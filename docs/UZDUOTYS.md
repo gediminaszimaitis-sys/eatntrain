@@ -1,0 +1,69 @@
+# Užduotys
+
+Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena užduotis – viena šaka.
+
+## 0 etapas. Pagrindas
+
+### [ ] 0.1 Projekto karkasas
+- Expo Router, TypeScript `strict`, lint, testai, `npm run check`, automatinis tikrinimas GitHub Actions.
+- 5 tušti ekranai: Diena, Registruoti, Produktai, Tendencijos, Nustatymai; apatinė navigacija; šviesi ir tamsi tema.
+- `.gitignore` apima `.env*` ir `private/`; pridėtas `.env.example` be tikrų reikšmių.
+- **Baigta, kai:** `npm run check` praeina, o visi 5 ekranai atsidaro 360 px pločio lange be slinkimo į šoną.
+
+### [ ] 0.2 Ekranų eskizai su išgalvotais duomenimis
+- Diena: kcal ir makroelementų likutis, valgiai, vanduo, nepatikrintų kalorijų kiekis.
+- Registruoti: paieška, dažni, kodas, įklijavimas. Produktas: gramai ir vertės. Tendencijos: svoris ir kcal.
+- **Baigta, kai:** savininkas patvirtina kiekvieną ekraną. Iki tol duomenų bazės nekurti.
+
+### [ ] 0.3 Supabase, prisijungimas ir paskelbimas
+- Iš savininko: Supabase projektas ES regione ir nemokama svetainės talpykla (pasiūlyk vieną, paaiškink kodėl).
+- Prisijungimas el. paštu, sesija išlieka atnaujinus puslapį; savininkui sukūrus paskyrą, nauja registracija išjungiama.
+- Lentelės `profiles` ir `targets` su RLS; asimetriniai JWT raktai (jų reikės MCP jungčiai).
+- Atskira bandymų aplinka: vietinė Supabase arba antras nemokamas projektas.
+- **Baigta, kai:** savininkas prisijungia telefone per HTTPS nuorodą, o RLS testas praeina.
+
+## 1 etapas. Registras ir istorija
+
+### [ ] 1.1 Duomenų modelis ir skaičiavimai
+- Lentelės pagal SPEC „Duomenų modelis“, RLS, sumų ir porcijų funkcijos.
+- **Baigta, kai:** testai apima `null` vertes, gramų perskaičiavimą, dienos ribą ir nekintančią istoriją.
+
+### [ ] 1.2 Produktai, paieška ir dienos registras (R5, R6, R7, G1, G2)
+- USDA pagrindiniai produktai su lietuviškais pavadinimais; paieška be lietuviškų raidžių irgi randa.
+- **Baigta, kai:** dažnas produktas įrašomas 2 paspaudimais, o visa diena suregistruojama be AI.
+
+### [ ] 1.3 Brūkšninis kodas (R3)
+- Open Food Facts pagal API taisykles: savas User-Agent, užklausų ribos, vietinė kopija.
+- **Baigta, kai:** 10 savininko produktų nuskenuota telefonu; nerastas kodas leidžia sukurti savo produktą.
+
+### [ ] 1.4 Tikslai, vanduo, svoris, eksportas ir kopija (A1, G3, G7)
+- **Baigta, kai:** CSV eksportas atitinka bazę, o duomenų atkūrimas iš kopijos išbandytas.
+
+### [ ] 1.5 ChatGPT istorijos importas
+- Formatas aprašytas SPEC. Failai tik `private/`. Pirma peržiūra ir klaidų sąrašas, tada įkėlimas.
+- **Baigta, kai:** pakartotas importas nesukuria dublikatų, o dienų sumos sutampa su CSV.
+
+## 2 etapas. AI per prenumeratą
+
+### [ ] 2.1 EAT jungtis (MCP)
+- Supabase Edge Function su OAuth 2.1, dinamine klientų registracija ir sutikimo puslapiu `/oauth/consent`.
+- Vadovas: https://supabase.com/docs/guides/ai-tools/byo-mcp
+- Įrankiai: `find_food`, `log_meal`, `correct_entry`, `undo_last`, `get_day`, `log_weight`.
+- `log_meal` turi unikalų užklausos raktą, kad pakartojimas nesukurtų dublikato. Serveris tikrina visus gramus ir datas.
+- **Baigta, kai:** neprisijungęs kvietimas gauna 401, kito naudotojo duomenys nepasiekiami, o MCP Inspector iškviečia visus įrankius.
+
+### [ ] 2.2 Registravimas iš Claude (R1, R2)
+- Įrankių aprašymai ir Claude projekto instrukcija: grąžinti produktus, gramus, ribas, paruošimą ir patikimumą; klausti daugiausia vieno klausimo.
+- Žymos „Patikrinta“, „Įvertinta“, „Neaišku“ ir pataisymų atmintis.
+- **Baigta, kai:** nuotrauka iš Claude programėlės telefone tampa teisingu EAT įrašu.
+
+### [ ] 2.3 Etiketė, įklijavimas ir ChatGPT (R4)
+- **Baigta, kai:** etiketės vertės patvirtinamos prieš išsaugant, netinkamas įklijuotas tekstas duoda aiškią klaidą, o ChatGPT įrašymas išbandytas ir rezultatas užrašytas.
+
+## 3 etapas. Tikslumo bandymas
+
+### [ ] 3.1 50 pasvertų patiekalų testas
+- Palyginami tikri ir AI įvertinti gramai bei kcal, prieš pataisymą ir po vieno pataisymo.
+- **Baigta, kai:** vidutinė absoliuti paklaida ne didesnė kaip 20 % ir 10 %. Jei didesnė, pirma taisomas registravimas.
+
+4–7 etapų užduotys bus suskaidytos po 3 etapo.
