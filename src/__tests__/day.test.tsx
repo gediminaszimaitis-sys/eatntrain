@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import DayScreen from '../../app/(tabs)/index';
 import { lt } from '@/i18n/lt';
@@ -202,5 +202,26 @@ describe('Day: adding, copying and editing on any day', () => {
     expect(store.waterOn(TODAY)).toBe(750);
     await fireEvent.press(screen.getByText(lt.common.cancel));
     expect(store.waterOn(YESTERDAY)).toBe(before);
+  });
+});
+
+describe('Day: after midnight', () => {
+  it('shows the new "today" (no "Šiandien" button, no past-day look) once the day changes', async () => {
+    await renderDay();
+    expect(screen.getByText(/gruodžio\s16\sd\./)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: lt.day.today })).toBeNull();
+    await act(async () => store.refreshToday(new Date('2026-12-16T22:30:00Z')));
+    expect(screen.getByText(/gruodžio\s17\sd\./)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: lt.day.today })).toBeNull(); // still "today", just a new one
+  });
+
+  it('a past day stays that day, and "Šiandien" now goes to the new today', async () => {
+    setParams({ diena: TODAY });
+    await renderDay();
+    expect(screen.queryByRole('button', { name: lt.day.today })).toBeNull();
+    await act(async () => store.refreshToday(new Date('2026-12-16T22:30:00Z')));
+    expect(screen.getByRole('button', { name: lt.day.today })).toBeTruthy(); // 16th is now a past day
+    await fireEvent.press(screen.getByRole('button', { name: lt.day.today }));
+    expect(router.setParams).toHaveBeenLastCalledWith({ diena: undefined });
   });
 });

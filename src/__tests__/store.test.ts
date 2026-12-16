@@ -60,3 +60,24 @@ describe('sketch store (shared memory until reload)', () => {
     expect(store.entriesOn(TODAY).length).toBeGreaterThan(0);
   });
 });
+
+describe('"today" after midnight', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('moves to the new day when asked again with a changed clock, and keeps the entries', () => {
+    const count = store.entriesOn(TODAY).length;
+    jest.useFakeTimers({ now: new Date('2026-12-16T21:30:00Z') }); // 23:30 in Vilnius, still the 16th
+    store.refreshToday();
+    expect(store.getState().today).toBe(TODAY);
+    jest.setSystemTime(new Date('2026-12-16T22:30:00Z')); // 00:30 in Vilnius, the 17th
+    store.refreshToday();
+    expect(store.getState().today).toBe('2026-12-17');
+    expect(store.entriesOn(TODAY)).toHaveLength(count);
+  });
+
+  it('a new Įrašyti visit is counted', () => {
+    const before = store.getState().logVisit;
+    store.startNewLogVisit();
+    expect(store.getState().logVisit).toBe(before + 1);
+  });
+});

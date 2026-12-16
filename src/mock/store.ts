@@ -13,6 +13,8 @@ type State = {
   entries: Record<string, MockEntry[]>;
   water: Record<string, number>;
   notice: Notice | null;
+  /** Bumped each time the Įrašyti tab is pressed, so a manual meal choice is forgotten. */
+  logVisit: number;
 };
 
 function seed(today: string): State {
@@ -21,6 +23,7 @@ function seed(today: string): State {
     entries: { [today]: todayEntries(), [addDays(today, -1)]: yesterdayEntries() },
     water: { [today]: 750, [addDays(today, -1)]: 1500 },
     notice: null,
+    logVisit: 0,
   };
 }
 
@@ -41,6 +44,16 @@ export const store = {
   /** Back to the starting data (tests, or after a page reload this happens by itself). */
   reset(today: string = localDate(new Date())) {
     set(seed(today));
+  },
+
+  /** Re-reads "today" (e.g. when the app is opened again after midnight). Entries are kept. */
+  refreshToday(now: Date = new Date()) {
+    const today = localDate(now);
+    if (today !== state.today) set({ ...state, today });
+  },
+  /** The Įrašyti tab was pressed: start again from today and the meal for the time of day. */
+  startNewLogVisit() {
+    set({ ...state, logVisit: state.logVisit + 1 });
   },
 
   entriesOn: (date: string): MockEntry[] => state.entries[date] ?? [],

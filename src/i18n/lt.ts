@@ -78,6 +78,7 @@ export const lt = {
     meal: 'Valgis',
     mealRow: 'Valgis',
     forDay: 'Įrašoma į',
+    switchToToday: 'Keisti į šiandien',
     searchPlaceholder: 'Ieškoti produkto',
     tabs: { frequent: 'Dažni', recent: 'Naujausi', code: 'Kodas', paste: 'Įklijuoti' },
     addAria: 'Įrašyti',

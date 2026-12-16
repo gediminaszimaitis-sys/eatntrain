@@ -163,3 +163,41 @@ describe('Įrašyti: logging puts the entry in the Day screen at once', () => {
     jest.useRealTimers();
   });
 });
+
+describe('Įrašyti: "Keisti į šiandien" and starting fresh', () => {
+  it('offers to switch to today on a past day, and removes the day from the link', async () => {
+    setParams({ diena: YESTERDAY, valgis: 'uzkandziai' });
+    await renderLog();
+    await fireEvent.press(screen.getByRole('button', { name: lt.log.switchToToday }));
+    expect(router.setParams).toHaveBeenCalledWith({ diena: undefined });
+  });
+
+  it('has no such button for today', async () => {
+    await renderLog();
+    expect(screen.queryByRole('button', { name: lt.log.switchToToday })).toBeNull();
+  });
+
+  it('forgets a manually chosen meal when the tab is pressed again', async () => {
+    setParams({ valgis: 'vakariene' });
+    await renderLog();
+    await fireEvent.press(screen.getByLabelText('Valgis: Vakarienė'));
+    await fireEvent.press(screen.getByRole('radio', { name: new RegExp(lt.meals.pusryciai) }));
+    expect(screen.getByText('Valgis: Pusryčiai')).toBeTruthy();
+    await act(async () => store.startNewLogVisit());
+    expect(screen.getByText('Valgis: Vakarienė')).toBeTruthy(); // back to the link's meal; with no link it is by time of day
+  });
+
+  it('keeps day and meal while the same visit goes on (like coming back from a product)', async () => {
+    setParams({ diena: YESTERDAY, valgis: 'uzkandziai' });
+    const view = await renderLog();
+    expect(screen.getByText('Valgis: Užkandžiai')).toBeTruthy();
+    await view.rerender(
+      <>
+        <LogScreen />
+        <Confirmation />
+      </>,
+    );
+    expect(screen.getByText('Valgis: Užkandžiai')).toBeTruthy();
+    expect(screen.getByTestId('day-banner')).toBeTruthy();
+  });
+});

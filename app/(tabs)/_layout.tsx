@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
+import { store } from '@/mock/store';
 import { TABS } from '@/navigation/tabs';
 import { MIN_FONT, TAB_BAR_HEIGHT } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
@@ -33,6 +34,17 @@ export default function TabsLayout() {
         <Tabs.Screen
           key={t.name}
           name={t.name}
+          // Pressing "Įrašyti" in the bar always starts from today and the meal for the time of day;
+          // another day or meal is used only when arriving through a "+" button.
+          listeners={({ navigation }) => ({
+            tabPress: (e) => {
+              if (t.name !== 'irasyti') return;
+              // Take over the default move: it would bring back the tab's old link parameters.
+              e.preventDefault();
+              store.startNewLogVisit();
+              navigation.navigate(t.name, { valgis: undefined, diena: undefined });
+            },
+          })}
           options={{
             title: t.title,
             // Active tab: filled icon + soft pill behind it + bold label (not colour alone).

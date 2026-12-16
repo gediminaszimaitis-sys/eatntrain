@@ -132,7 +132,12 @@ export default function ProductScreen() {
         footer={footer}
         bottomSafeArea
       >
-        <DayBanner label={editing ? lt.product.editing : lt.log.forDay} day={day} today={today} />
+        <DayBanner
+          label={editing ? lt.product.editing : lt.log.forDay}
+          day={day}
+          today={today}
+          onToday={editing ? undefined : () => router.setParams({ diena: undefined })}
+        />
         <View style={styles.tags}>
           {editing ? <Tag label={lt.product.editing} icon="create-outline" tone="primary" /> : null}
           <Tag label={lt.foods.sources[food.source]} icon="library-outline" />

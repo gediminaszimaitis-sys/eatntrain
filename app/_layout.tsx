@@ -1,8 +1,10 @@
 import { Stack, useSegments } from 'expo-router';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { store } from '@/mock/store';
 import { StoreSnackbar } from '@/features/eat/store-snackbar';
 import { PINNED_FOOTER_HEIGHT, SPACING, TAB_BAR_HEIGHT } from '@/theme/layout';
 
@@ -14,7 +16,17 @@ function Confirmation() {
   return <StoreSnackbar bottom={base + SPACING.sm} />;
 }
 
+/** After midnight (or a long time in the background) "today" must be re-read when the app is shown again. */
+function useFreshToday() {
+  useEffect(() => {
+    store.refreshToday();
+    const sub = AppState.addEventListener('change', () => store.refreshToday());
+    return () => sub.remove();
+  }, []);
+}
+
 export default function RootLayout() {
+  useFreshToday();
   return (
     <SafeAreaProvider>
       <StatusBar style="auto" />

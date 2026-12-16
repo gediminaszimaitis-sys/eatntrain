@@ -158,3 +158,17 @@ describe('Product: editing an entry', () => {
     expect(screen.getByText(lt.product.entryNotFoundTitle)).toBeTruthy();
   });
 });
+
+describe('Product: "Keisti į šiandien"', () => {
+  it('is offered for a new entry on a past day and clears the day from the link', async () => {
+    await open({ id: 'obuolys', diena: YESTERDAY });
+    await fireEvent.press(screen.getByRole('button', { name: lt.log.switchToToday }));
+    expect(router.setParams).toHaveBeenCalledWith({ diena: undefined });
+  });
+
+  it('is not offered while editing an existing entry', async () => {
+    const entry = store.entriesOn(YESTERDAY)[0];
+    await open({ id: entry.foodId, irasas: entry.id, diena: YESTERDAY });
+    expect(screen.queryByRole('button', { name: lt.log.switchToToday })).toBeNull();
+  });
+});

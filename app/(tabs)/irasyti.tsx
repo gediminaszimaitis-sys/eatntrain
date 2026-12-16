@@ -47,9 +47,10 @@ export default function LogScreen() {
   const day = resolveDay(diena, today);
 
   // Meal from the link (e.g. the "+" on Diena), else by time of day; a manual choice wins until the link changes.
-  const [picked, setPicked] = useState<{ forParam: string | undefined; meal: MealId } | null>(null);
+  const visit = useStore((s) => s.logVisit);
+  const [picked, setPicked] = useState<{ forParam: string | undefined; visit: number; meal: MealId } | null>(null);
   const meal: MealId =
-    picked && picked.forParam === valgis
+    picked && picked.forParam === valgis && picked.visit === visit
       ? picked.meal
       : isMealId(valgis)
         ? valgis
@@ -117,7 +118,12 @@ export default function LogScreen() {
           />
         ) : null}
 
-        <DayBanner label={lt.log.forDay} day={day} today={today} />
+        <DayBanner
+          label={lt.log.forDay}
+          day={day}
+          today={today}
+          onToday={() => router.setParams({ diena: undefined })}
+        />
 
         {/* One line: "Valgis: Pietūs"; tap to change */}
         <Pressable
@@ -134,7 +140,7 @@ export default function LogScreen() {
           <MealPicker
             value={meal}
             onChange={(m) => {
-              setPicked({ forParam: valgis, meal: m });
+              setPicked({ forParam: valgis, visit, meal: m });
               setMealOpen(false);
             }}
           />

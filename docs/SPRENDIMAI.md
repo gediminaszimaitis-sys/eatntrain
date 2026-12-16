@@ -29,3 +29,6 @@
 | 2026-12-16 | „Šiandien“ rodomas tik žiūrint kitą dieną; juosta „Įrašoma į: …“ tik ne šiandienos dienai | Mažiau triukšmo pagrindiniame vaizde |
 | 2026-12-16 | „Įrašyti“: paieška viršuje, valgis viena eilute („Valgis: Pietūs“), režimai `SegmentedControl` vienoje eilutėje; antraštė `Įrašyti` paslėpta vizualiai (lieka ekrano skaitytuvui) | Telpa ≥4 produktai be slinkimo 360×740 |
 | 2026-12-16 | Datos „d.“ susiejamas su dienos skaičiumi nepertraukiamu tarpu | Neliktų vieno „d.“ eilutėje |
+| 2026-12-16 | Paspaudus „Įrašyti“ apatinėje juostoje, `valgis` ir `diena` išvalomi (perimamas `tabPress`, nes standartinis perėjimas grąžina senus parametrus) ir pradedama nuo šiandienos bei valgio pagal laiką; ranka pasirinktas valgis taip pat pamirštamas | Kitą dieną ar valgį naudojame tik atėjus per „+“; grįžus „Atgal“ iš produkto jie išlieka (parametrai lieka adrese) |
+| 2026-12-16 | Juostoje „Įrašoma į: …“ yra „Keisti į šiandien“ (Įrašyti ir naujo įrašo produkto ekrane; taisant esamą įrašą – ne) | Savininko prašymas; valgis nekeičiamas |
+| 2026-12-16 | „Šiandien“ perskaitomas iš naujo, kai programa vėl parodoma (`AppState`), ir paleidžiant | Atidaryta per vidurnaktį programa nebeliks su vakarykšte „šiandien“; tikrina vienetų ir e2e testai su pakeistu laiku |
