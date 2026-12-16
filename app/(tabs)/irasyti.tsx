@@ -1,27 +1,30 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { ChipRow } from '@/components/chip-row';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
-import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
+import { SegmentedControl } from '@/components/segmented-control';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
-import { localHour } from '@/domain/dates';
+import { localHour, resolveDay } from '@/domain/dates';
 import { defaultMealForHour, isMealId, type MealId } from '@/domain/meals';
 import { scalePer100g } from '@/domain/nutrition';
 import { matchesQuery } from '@/domain/search';
 import { formatGrams, formatKcal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
+import { DayBanner } from '@/features/eat/day-banner';
 import { FoodRow } from '@/features/eat/food-row';
 import { MealPicker } from '@/features/eat/meal-picker';
 import { FOODS, FREQUENT_IDS, getFood, RECENT_IDS, type MockFood } from '@/mock/foods';
+import { store, useStore } from '@/mock/store';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
-import { SPACING } from '@/theme/layout';
+import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
+import { useTheme } from '@/theme/use-theme';
 
 type Mode = 'frequent' | 'recent' | 'code' | 'paste';
 const MODES = [
@@ -35,9 +38,13 @@ const usualKcal = (f: MockFood) => Math.round(scalePer100g(f.per100.kcal, f.usua
 const byIds = (ids: string[]) => ids.map((id) => getFood(id)!);
 
 export default function LogScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const sketch = useSketch();
-  const { valgis } = useLocalSearchParams<{ valgis?: string }>();
+  const { valgis, diena } = useLocalSearchParams<{ valgis?: string; diena?: string }>();
+
+  const today = useStore((s) => s.today);
+  const day = resolveDay(diena, today);
 
   // Meal from the link (e.g. the "+" on Diena), else by time of day; a manual choice wins until the link changes.
   const [picked, setPicked] = useState<{ forParam: string | undefined; meal: MealId } | null>(null);
@@ -47,7 +54,7 @@ export default function LogScreen() {
       : isMealId(valgis)
         ? valgis
         : defaultMealForHour(localHour(new Date()));
-  const setMeal = (m: MealId) => setPicked({ forParam: valgis, meal: m });
+  const [mealOpen, setMealOpen] = useState(false);
 
   const [mode, setMode] = useState<Mode>('frequent');
   const [query, setQuery] = useState('');
@@ -56,8 +63,6 @@ export default function LogScreen() {
   const [codeResult, setCodeResult] = useState<MockFood | null>(null);
   const [pasteText, setPasteText] = useState('');
   const [pasteReviewed, setPasteReviewed] = useState(false);
-  const [snack, setSnack] = useState<SnackbarMessage | null>(null);
-  const dismiss = useCallback(() => setSnack(null), []);
 
   const list = useMemo(() => {
     const base = query.trim() ? FOODS : byIds(mode === 'recent' ? RECENT_IDS : FREQUENT_IDS);
@@ -65,12 +70,16 @@ export default function LogScreen() {
   }, [mode, query]);
   const shown = sketch.state === 'empty' ? [] : list;
 
-  const log = (food: MockFood) =>
-    setSnack({
+  /** Logs the usual amount to the chosen day and meal; it shows up on Diena at once. "Atšaukti" removes it. */
+  const log = (food: MockFood) => {
+    const entry = store.addEntry(day, { meal, foodId: food.id, grams: food.usualGrams, status: food.status });
+    store.showNotice({
       text: `${lt.log.logged}: ${food.name}, ${formatGrams(food.usualGrams)} → ${lt.meals[meal]}`,
-      onUndo: () => undefined,
+      onUndo: () => store.removeMany(day, [entry.id]),
     });
-  const open = (food: MockFood) => router.push(`/produktas/${food.id}?valgis=${meal}`);
+  };
+  const open = (food: MockFood) =>
+    router.push({ pathname: `/produktas/${food.id}`, params: { valgis: meal, ...(day === today ? {} : { diena: day }) } });
 
   const searchCode = () => {
     if (!/^\d{8,13}$/.test(code.trim())) {
@@ -95,34 +104,52 @@ export default function LogScreen() {
 
   return (
     <SketchGate title={lt.log.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.log.title} overlay={<Snackbar message={snack} onDismiss={dismiss} />}>
-        <View style={styles.block}>
-          <Text variant="captionStrong" tone="textMuted">
-            {lt.log.meal}
-          </Text>
-          <MealPicker value={meal} onChange={setMeal} />
-        </View>
+      <Screen title={lt.log.title} hideTitle>
+        {/* Search first, right at the top */}
+        {mode === 'frequent' || mode === 'recent' ? (
+          <TextField
+            label={lt.common.search}
+            hideLabel
+            value={query}
+            onChangeText={setQuery}
+            placeholder={lt.log.searchPlaceholder}
+            returnKeyType="search"
+          />
+        ) : null}
 
-        <ChipRow options={MODES} value={mode} onChange={setMode} label={lt.log.title} />
+        <DayBanner label={lt.log.forDay} day={day} today={today} />
+
+        {/* One line: "Valgis: Pietūs"; tap to change */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: mealOpen }}
+          accessibilityLabel={`${lt.log.mealRow}: ${lt.meals[meal]}`}
+          onPress={() => setMealOpen((o) => !o)}
+          style={[styles.mealRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <Text variant="strong" style={styles.flex}>{`${lt.log.mealRow}: ${lt.meals[meal]}`}</Text>
+          <Ionicons name={mealOpen ? 'chevron-up' : 'chevron-down'} size={22} color={colors.text} />
+        </Pressable>
+        {mealOpen ? (
+          <MealPicker
+            value={meal}
+            onChange={(m) => {
+              setPicked({ forParam: valgis, meal: m });
+              setMealOpen(false);
+            }}
+          />
+        ) : null}
+
+        <SegmentedControl options={MODES} value={mode} onChange={setMode} label={lt.log.title} />
 
         {mode === 'frequent' || mode === 'recent' ? (
-          <>
-            <TextField
-              label={lt.common.search}
-              hideLabel
-              value={query}
-              onChangeText={setQuery}
-              placeholder={lt.log.searchPlaceholder}
-              returnKeyType="search"
-            />
-            <Card>
-              {shown.length === 0 ? (
-                <ScreenState kind="empty" title={lt.log.noResultsTitle} hint={lt.log.noResultsHint} />
-              ) : (
-                shown.map(renderFood)
-              )}
-            </Card>
-          </>
+          <Card>
+            {shown.length === 0 ? (
+              <ScreenState kind="empty" title={lt.log.noResultsTitle} hint={lt.log.noResultsHint} />
+            ) : (
+              shown.map(renderFood)
+            )}
+          </Card>
         ) : null}
 
         {mode === 'code' ? (
@@ -130,7 +157,7 @@ export default function LogScreen() {
             <Button
               label={lt.log.scan}
               icon="barcode-outline"
-              onPress={() => setSnack({ text: lt.sketch.notice })}
+              onPress={() => store.showNotice({ text: lt.sketch.notice })}
               fullWidth
             />
             <TextField
@@ -165,7 +192,7 @@ export default function LogScreen() {
                   {lt.log.pasteResult}
                 </Text>
                 {[getFood('kiausinis-virtas')!, getFood('juoda-duona')!].map(renderFood)}
-                <Button label={lt.log.pasteConfirm} onPress={() => setSnack({ text: lt.sketch.notice })} />
+                <Button label={lt.log.pasteConfirm} onPress={() => store.showNotice({ text: lt.sketch.notice })} />
               </View>
             ) : null}
           </Card>
@@ -175,4 +202,16 @@ export default function LogScreen() {
   );
 }
 
-const styles = StyleSheet.create({ block: { gap: SPACING.sm } });
+const styles = StyleSheet.create({
+  block: { gap: SPACING.sm },
+  flex: { flex: 1 },
+  mealRow: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    borderWidth: 1,
+    borderRadius: RADIUS,
+    paddingHorizontal: SPACING.md,
+  },
+});

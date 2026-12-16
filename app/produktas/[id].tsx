@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/back-button';
 import { Button, IconButton } from '@/components/button';
@@ -9,9 +8,8 @@ import { Card } from '@/components/card';
 import { ChipRow } from '@/components/chip-row';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
-import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
 import { Text } from '@/components/text';
-import { localHour } from '@/domain/dates';
+import { localHour, resolveDay } from '@/domain/dates';
 import { defaultMealForHour, isMealId, type MealId } from '@/domain/meals';
 import { scalePer100g, type Nullable } from '@/domain/nutrition';
 import { formatGrams, formatKcal, formatNumber, parseDecimal } from '@/i18n/format';
@@ -20,6 +18,8 @@ import { MealPicker } from '@/features/eat/meal-picker';
 import { StatusTag } from '@/features/eat/status-tag';
 import { Tag } from '@/components/tag';
 import { getFood } from '@/mock/foods';
+import { store, useStore } from '@/mock/store';
+import { DayBanner } from '@/features/eat/day-banner';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
@@ -42,14 +42,19 @@ export default function ProductScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const sketch = useSketch();
-  const insets = useSafeAreaInsets();
-  const { id, valgis } = useLocalSearchParams<{ id: string; valgis?: string }>();
-  const food = getFood(String(id));
+  const { id, valgis, diena, irasas } = useLocalSearchParams<{ id: string; valgis?: string; diena?: string; irasas?: string }>();
+  const today = useStore((s) => s.today);
+  const day = resolveDay(diena, today);
+  // Editing an existing diary entry: its grams and meal are the starting values. Keep the first snapshot,
+  // so the screen does not flash "not found" while it closes after a delete.
+  const [initial] = useState(() => (irasas ? store.findEntry(day, String(irasas)) : undefined));
+  const editing = !!irasas;
+  const food = getFood(editing ? (initial?.foodId ?? '') : String(id));
 
-  const [gramsText, setGramsText] = useState(food ? formatNumber(food.usualGrams) : '');
-  const [meal, setMeal] = useState<MealId>(isMealId(valgis) ? valgis : defaultMealForHour(localHour(new Date())));
-  const [snack, setSnack] = useState<SnackbarMessage | null>(null);
-  const dismiss = useCallback(() => setSnack(null), []);
+  const [gramsText, setGramsText] = useState(initial ? formatNumber(initial.grams, 1) : food ? formatNumber(food.usualGrams) : '');
+  const [meal, setMeal] = useState<MealId>(
+    initial?.meal ?? (isMealId(valgis) ? valgis : defaultMealForHour(localHour(new Date()))),
+  );
 
   // "Back" goes to the previous screen; when the page was opened directly, to the product list.
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/produktai'));
@@ -58,7 +63,13 @@ export default function ProductScreen() {
   if (!food) {
     return (
       <Screen title={lt.product.title} top={back} bottomSafeArea>
-        <ScreenState kind="empty" title={lt.product.notFoundTitle} hint={lt.product.notFoundHint} actionLabel={lt.foods.title} onAction={goBack} />
+        <ScreenState
+          kind="empty"
+          title={editing ? lt.product.entryNotFoundTitle : lt.product.notFoundTitle}
+          hint={editing ? lt.product.entryNotFoundHint : lt.product.notFoundHint}
+          actionLabel={editing ? lt.day.title : lt.foods.title}
+          onAction={goBack}
+        />
       </Screen>
     );
   }
@@ -81,19 +92,36 @@ export default function ProductScreen() {
   const kcal = value(food.per100.kcal);
   const anyUnknown = grams !== null && [food.per100.protein, food.per100.fat, food.per100.carbs].some((v) => v === null);
 
-  const footer = (
-    <Button
-      label={lt.product.logToDay}
-      icon="checkmark"
-      disabled={!valid}
-      fullWidth
-      onPress={() =>
-        setSnack({
-          text: `${lt.common.saved}: ${food.name}, ${formatGrams(grams!, 1)} → ${lt.meals[meal]}`,
-          onUndo: () => undefined,
-        })
-      }
-    />
+  const save = () => {
+    if (editing && initial) {
+      store.updateEntry(day, initial.id, { grams: grams!, meal });
+      goBack();
+      return;
+    }
+    const entry = store.addEntry(day, { meal, foodId: food.id, grams: grams!, status: food.status });
+    store.showNotice({
+      text: `${lt.common.saved}: ${food.name}, ${formatGrams(grams!, 1)} → ${lt.meals[meal]}`,
+      onUndo: () => store.removeMany(day, [entry.id]),
+    });
+  };
+  const remove = () => {
+    if (!initial) return;
+    const undo = store.removeEntry(day, initial.id);
+    store.showNotice({ text: `${lt.product.removed}: ${food.name}`, onUndo: undo ?? undefined });
+    goBack();
+  };
+
+  const footer = editing ? (
+    <View style={styles.footerRow}>
+      <View style={styles.flex}>
+        <Button label={lt.product.remove} icon="trash-outline" variant="secondary" fullWidth onPress={remove} />
+      </View>
+      <View style={styles.flex}>
+        <Button label={lt.product.save} icon="checkmark" disabled={!valid} fullWidth onPress={save} />
+      </View>
+    </View>
+  ) : (
+    <Button label={lt.product.logToDay} icon="checkmark" disabled={!valid} fullWidth onPress={save} />
   );
 
   return (
@@ -103,11 +131,12 @@ export default function ProductScreen() {
         top={back}
         footer={footer}
         bottomSafeArea
-        overlay={<Snackbar message={snack} onDismiss={dismiss} bottom={MIN_TOUCH + SPACING.lg + insets.bottom + SPACING.md} />}
       >
+        <DayBanner label={editing ? lt.product.editing : lt.log.forDay} day={day} today={today} />
         <View style={styles.tags}>
+          {editing ? <Tag label={lt.product.editing} icon="create-outline" tone="primary" /> : null}
           <Tag label={lt.foods.sources[food.source]} icon="library-outline" />
-          <StatusTag status={food.status} />
+          <StatusTag status={initial?.status ?? food.status} />
           {food.kind === 'recipe' ? <Tag label={lt.foods.recipe} icon="restaurant-outline" /> : null}
         </View>
 
@@ -185,6 +214,7 @@ export default function ProductScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  footerRow: { flexDirection: 'row', gap: SPACING.sm },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   input: {

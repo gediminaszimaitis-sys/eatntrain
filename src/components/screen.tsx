@@ -15,11 +15,13 @@ type Props = {
   footer?: ReactNode;
   /** Floating layer (e.g. a Snackbar) drawn over the content. */
   overlay?: ReactNode;
+  /** Keeps the h1 for screen readers but hides it visually (the active tab already names the screen). */
+  hideTitle?: boolean;
   /** Set on screens without a tab bar so content stays clear of the bottom inset. */
   bottomSafeArea?: boolean;
 };
 
-export function Screen({ title, children, top, footer, overlay, bottomSafeArea = false }: Props) {
+export function Screen({ title, children, top, footer, overlay, hideTitle = false, bottomSafeArea = false }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -43,7 +45,7 @@ export function Screen({ title, children, top, footer, overlay, bottomSafeArea =
         keyboardShouldPersistTaps="handled"
       >
         {top}
-        <Text variant="title" role="heading" aria-level={1}>
+        <Text variant="title" role="heading" aria-level={1} style={hideTitle ? styles.hidden : undefined}>
           {title}
         </Text>
         {children}
@@ -71,5 +73,6 @@ export function Screen({ title, children, top, footer, overlay, bottomSafeArea =
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { padding: SPACING.md, gap: SPACING.md },
+  hidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
   footer: { paddingHorizontal: SPACING.md, paddingTop: SPACING.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });

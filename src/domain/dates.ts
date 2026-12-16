@@ -39,3 +39,19 @@ export function monthIndex(isoDate: string): number {
 export function dayOfMonth(isoDate: string): number {
   return Number(isoDate.slice(8, 10));
 }
+
+export function isIsoDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  return addDays(value, 0) === value;
+}
+
+/** Day from a link parameter: a valid date that is not in the future, else today. */
+export function resolveDay(param: unknown, today: string): string {
+  return isIsoDate(param) && param <= today ? param : today;
+}
+
+/** Days between two ISO dates (b − a). */
+export function daysBetween(a: string, b: string): number {
+  const t = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+  return Math.round((t(b) - t(a)) / 86_400_000);
+}

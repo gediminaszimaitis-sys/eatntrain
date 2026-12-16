@@ -22,3 +22,10 @@
 | 2026-12-16 | Grafikai – paprasti `View` elementai, be bibliotekos; kiekvienas turi tekstinę santrauką | Savininko sprendimas; prieinamumas |
 | 2026-12-16 | Minimalus šriftas 12 px, apatinė juosta 64 px + apatinis saugus tarpas | Savininko reikalavimas; e2e tikrina šriftą, 44 px valdiklius ir apkarpytus užrašus |
 | 2026-12-16 | Paieška be lietuviškų raidžių (`src/domain/search.ts`) jau eskize | Maža, bet padaro eskizą tikresnį; pilna paieška – 1.2 |
+| 2026-12-16 | Apatinė juosta 72 px + apatinis saugus tarpas; užrašas `lineHeight 18`, `flexShrink 0` (anksčiau 64 px, `y`/`į` apačios buvo nukirptos) | e2e dabar tikrina `scrollHeight ≤ clientHeight`, tėvinių elementų `overflow` ir eilutės aukštį |
+| 2026-12-16 | Eskizo duomenys – bendra atminties saugykla `src/mock/store.ts` (iki puslapio perkrovimo), be duomenų bazės; vienas bendras patvirtinimo pranešimas šakniniame `app/_layout.tsx` | Įrašas iš „Įrašyti“ iškart matomas „Diena“, „Atšaukti“ jį pašalina |
+| 2026-12-16 | Rodoma diena perduodama adresu `?diena=YYYY-MM-DD` (šiandien – be parametro); netinkama ar būsima data → šiandien | Praeities dienos įrašomos, taisomos ir kopijuojamos kaip šiandien; „Kopijuoti“ ima dieną prieš rodomą |
+| 2026-12-16 | Įrašo taisymas – tas pats produkto ekranas su parametru `irasas`; mygtukai „Išsaugoti“ ir „Ištrinti“ (ištrynus – „Atšaukti“) | Savininko prašymas; verčių kopija nekeičiama produkto pataisymu |
+| 2026-12-16 | „Šiandien“ rodomas tik žiūrint kitą dieną; juosta „Įrašoma į: …“ tik ne šiandienos dienai | Mažiau triukšmo pagrindiniame vaizde |
+| 2026-12-16 | „Įrašyti“: paieška viršuje, valgis viena eilute („Valgis: Pietūs“), režimai `SegmentedControl` vienoje eilutėje; antraštė `Įrašyti` paslėpta vizualiai (lieka ekrano skaitytuvui) | Telpa ≥4 produktai be slinkimo 360×740 |
+| 2026-12-16 | Datos „d.“ susiejamas su dienos skaičiumi nepertraukiamu tarpu | Neliktų vieno „d.“ eilutėje |

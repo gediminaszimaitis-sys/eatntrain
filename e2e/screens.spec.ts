@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
-import { minFontSize } from './helpers';
+import { expectTabLabelsNotClipped, minFontSize } from './helpers';
 
 const tabs = [
   { path: '/', tab: lt.tabs.day, title: lt.day.title },
@@ -51,6 +51,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await expectNoHorizontalScroll(page);
         expect(await minFontSize(page)).toBeGreaterThanOrEqual(12);
         await expectTouchTargets(page);
+        await expectTabLabelsNotClipped(page);
 
         // All five tabs are visible, not cut off, and the current one is marked.
         for (const t of tabs) {
@@ -136,7 +137,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.goto('/');
       await page.getByRole('button', { name: `${lt.day.addTo}: ${lt.meals.pietus}` }).click();
       await expect(page.getByRole('heading', { name: lt.log.title, level: 1 })).toBeVisible();
-      await expect(page.getByRole('radio', { name: lt.meals.pietus })).toHaveAttribute('aria-checked', 'true');
+      await expect(page.getByRole('button', { name: `${lt.log.mealRow}: ${lt.meals.pietus}` })).toBeVisible();
     });
 
     test('logging shows "Įrašyta" with "Atšaukti"', async ({ page }) => {

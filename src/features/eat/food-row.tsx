@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
-    paddingVertical: SPACING.sm,
+    paddingVertical: SPACING.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   main: { flex: 1, minHeight: MIN_TOUCH, justifyContent: 'center', gap: 2 },

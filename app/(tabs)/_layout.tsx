@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
 import { TABS } from '@/navigation/tabs';
-import { MIN_FONT } from '@/theme/layout';
+import { MIN_FONT, TAB_BAR_HEIGHT } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
 
 export default function TabsLayout() {
@@ -21,7 +21,7 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          height: 64 + insets.bottom,
+          height: TAB_BAR_HEIGHT + insets.bottom,
           paddingTop: 6,
           paddingBottom: 6 + insets.bottom,
         },
@@ -44,7 +44,8 @@ export default function TabsLayout() {
             tabBarLabel: ({ focused, color }) => (
               <Text
                 numberOfLines={1}
-                style={{ fontSize: MIN_FONT, fontWeight: focused ? '800' : '400', color: color as string }}
+                // lineHeight leaves room for descenders (ę, į, y, ų) so the bottom of the letters is not cut.
+                style={{ fontSize: MIN_FONT, lineHeight: 18, flexShrink: 0, fontWeight: focused ? '800' : '400', color: color as string }}
               >
                 {t.title}
               </Text>
@@ -57,5 +58,5 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  pill: { width: 52, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  pill: { width: 52, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

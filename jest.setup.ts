@@ -12,7 +12,13 @@ jest.mock('expo-router', () => {
   return {
     useRouter: () => router,
     usePathname: () => '/',
+    useSegments: () => [],
     useLocalSearchParams: jest.fn(() => ({})),
     __router: router,
   };
 });
+
+// Tests choose the forced sketch state with setSketch() from src/__tests__/helpers.
+jest.mock('@/sketch/use-sketch', () => ({
+  useSketch: () => (globalThis as { __sketch?: object }).__sketch ?? { clear: jest.fn() },
+}));

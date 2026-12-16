@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, IconButton } from '@/components/button';
@@ -9,32 +8,28 @@ import { Collapsible } from '@/components/collapsible';
 import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
-import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
 import { Text } from '@/components/text';
-import { addDays, dayOfMonth, localDate, monthIndex, weekdayIndex } from '@/domain/dates';
+import { addDays, resolveDay } from '@/domain/dates';
 import { MEAL_IDS, type MealId } from '@/domain/meals';
 import { goalStatus, type KnownSum } from '@/domain/nutrition';
 import { formatGrams, formatKcal, formatMl, formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
-import { GoalCard } from '@/features/eat/goal-card';
+import { dateLabel } from '@/features/eat/day-label';
+import { DaySummary } from '@/features/eat/day-summary';
 import { kcalStatement, proteinStatement } from '@/features/eat/goal-text';
 import { MealSection } from '@/features/eat/meal-section';
-import { dayTotals, newEntryId, TARGETS, todayEntries, yesterdayEntries, type MockEntry } from '@/mock/day';
+import { dayTotals, TARGETS, type MockEntry } from '@/mock/day';
+import { store, useStore } from '@/mock/store';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
-import { SPACING } from '@/theme/layout';
+import { MIN_TOUCH, SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
-
-function dateLabel(iso: string): string {
-  const w = lt.weekdays[weekdayIndex(iso)];
-  return `${w.charAt(0).toUpperCase()}${w.slice(1)}, ${lt.monthsGenitive[monthIndex(iso)]} ${dayOfMonth(iso)} d.`;
-}
 
 function NutrientRow({ label, sum, unit }: { label: string; sum: KnownSum; unit: string }) {
   const value =
     sum.total === 0 ? `${formatNumber(0)} ${unit}` : sum.sum === null ? lt.common.unknown : `${formatNumber(sum.sum, 1)} ${unit}`;
   return (
-    <View style={styles.nutrient}>
+    <View style={styles.row}>
       <View style={styles.flex}>
         <Text variant="strong">{label}</Text>
         <Text variant="caption" tone="textMuted">
@@ -50,19 +45,17 @@ export default function DayScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const sketch = useSketch();
+  const params = useLocalSearchParams<{ diena?: string }>();
 
-  const today = useMemo(() => localDate(new Date()), []);
-  const [offset, setOffset] = useState(0);
-  const [todayList, setTodayList] = useState<MockEntry[]>(todayEntries);
-  const [water, setWater] = useState(750);
-  const [snack, setSnack] = useState<SnackbarMessage | null>(null);
-  const dismiss = useCallback(() => setSnack(null), []);
-  const yesterday = useMemo(() => yesterdayEntries(), []);
+  const today = useStore((s) => s.today);
+  const date = resolveDay(params.diena, today);
+  const isToday = date === today;
+  const previous = addDays(date, -1);
 
-  const date = addDays(today, offset);
-  const isToday = offset === 0;
-  const forcedEmpty = sketch.state === 'empty';
-  const entries: MockEntry[] = forcedEmpty ? [] : isToday ? todayList : offset === -1 ? yesterday : [];
+  const stored = useStore((s) => s.entries[date]) ?? [];
+  const previousEntries = useStore((s) => s.entries[previous]) ?? [];
+  const water = useStore((s) => s.water[date]) ?? 0;
+  const entries: MockEntry[] = sketch.state === 'empty' ? [] : stored;
   const totals = dayTotals(entries);
 
   // Sketch scenario "over": targets just below what was eaten, so the over/reached wording can be reviewed.
@@ -71,110 +64,107 @@ export default function DayScreen() {
   const kcal = goalStatus(kcalTarget, totals.kcal);
   const protein = goalStatus(proteinTarget, totals.protein);
 
-  const byMeal = (meal: MealId) => entries.filter((e) => e.meal === meal);
-  const copyYesterday = (meal: MealId) => {
-    const copies = yesterday.filter((e) => e.meal === meal).map((e) => ({ ...e, id: newEntryId() }));
-    setTodayList((l) => [...l, ...copies]);
-    setSnack({
+  const goDay = (iso: string) => router.setParams({ diena: iso === today ? undefined : iso });
+  const dayParam = isToday ? {} : { diena: date };
+  const openLog = (meal?: MealId) =>
+    router.push({ pathname: '/irasyti', params: { ...(meal ? { valgis: meal } : {}), ...dayParam } });
+  const openEntry = (e: MockEntry) => router.push({ pathname: `/produktas/${e.foodId}`, params: { irasas: e.id, ...dayParam } });
+
+  const copyLabel = (meal: MealId) =>
+    previousEntries.some((e) => e.meal === meal) ? (isToday ? lt.day.copyYesterday : lt.day.copyPrevious) : null;
+  const copyMeal = (meal: MealId) => {
+    const copies = store.addCopies(date, previousEntries.filter((e) => e.meal === meal));
+    store.showNotice({
       text: `${lt.day.copied}: ${lt.meals[meal]}`,
-      onUndo: () => setTodayList((l) => l.filter((e) => !copies.some((c) => c.id === e.id))),
+      onUndo: () => store.removeMany(date, copies.map((c) => c.id)),
     });
   };
   const addWater = () => {
-    setWater((w) => w + 250);
-    setSnack({ text: lt.day.waterAdded, onUndo: () => setWater((w) => w - 250) });
+    store.addWater(date, 250);
+    store.showNotice({ text: lt.day.waterAdded, onUndo: () => store.addWater(date, -250) });
   };
-  const openLog = (meal?: MealId) =>
-    router.push(meal ? { pathname: '/irasyti', params: { valgis: meal } } : '/irasyti');
+
+  const waterText = `${formatMl(water)} ${lt.day.of} ${formatMl(TARGETS.waterMl)}`;
+  const unverified = totals.unverifiedKcal;
 
   return (
     <SketchGate title={lt.day.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.day.title} overlay={<Snackbar message={snack} onDismiss={dismiss} />}>
-        {/* 1. Date with previous / next day and "Today" */}
+      <Screen title={lt.day.title}>
+        {/* 1. Date, previous / next day, and a small "Today" only when looking at another day */}
         <View style={styles.dateBar}>
-          <IconButton icon="chevron-back" label={lt.day.prev} onPress={() => setOffset((o) => o - 1)} />
-          <Text variant="strong" style={styles.dateText} accessibilityLiveRegion="polite">
-            {dateLabel(date)}
-          </Text>
-          <IconButton icon="chevron-forward" label={lt.day.next} disabled={isToday} onPress={() => setOffset((o) => o + 1)} />
-        </View>
-        <Button label={lt.day.today} variant="secondary" disabled={isToday} onPress={() => setOffset(0)} fullWidth />
-
-        {/* 2. Remaining kcal and protein */}
-        <GoalCard
-          title={lt.day.calories}
-          statement={kcalStatement(kcal)}
-          detail={`${lt.day.eaten} ${formatNumber(totals.kcal)} ${lt.day.of} ${formatKcal(kcalTarget)}`}
-          value={totals.kcal}
-          max={kcalTarget}
-          over={kcal.status === 'over'}
-        />
-        <GoalCard
-          title={lt.day.protein}
-          statement={proteinStatement(protein)}
-          detail={`${lt.day.eaten} ${formatNumber(totals.protein)} ${lt.day.of} ${formatGrams(proteinTarget)}`}
-          value={totals.protein}
-          max={proteinTarget}
-          reached={protein.status !== 'left'}
-        />
-
-        {/* 3. Fat and carbohydrates */}
-        <View style={styles.pair}>
-          {(
-            [
-              { key: 'fat', title: lt.day.fat, value: totals.fat, target: TARGETS.fat, known: totals.fatKnown },
-              { key: 'carbs', title: lt.day.carbs, value: totals.carbs, target: TARGETS.carbs, known: totals.carbsKnown },
-            ] as const
-          ).map((m) => (
-            <Card key={m.key} style={styles.half}>
-              <Text variant="captionStrong" tone="textMuted">
-                {m.title}
-              </Text>
-              <Text variant="h2">{formatGrams(m.value)}</Text>
-              <ProgressBar value={m.value} max={m.target} label={m.title} text={`${formatGrams(m.value)} ${lt.day.of} ${formatGrams(m.target)}`} />
-              <Text variant="caption" tone="textMuted">{`${lt.day.of} ${formatGrams(m.target)}`}</Text>
-              {m.known.known < m.known.total ? (
-                <Text variant="caption" tone="warning">
-                  {`${lt.day.known}: ${m.known.known} ${lt.day.of} ${m.known.total}`}
-                </Text>
-              ) : null}
-            </Card>
-          ))}
+          <IconButton icon="chevron-back" label={lt.day.prev} onPress={() => goDay(previous)} />
+          <View style={styles.dateMid}>
+            <Text variant="strong" style={styles.dateText} accessibilityLiveRegion="polite">
+              {dateLabel(date)}
+            </Text>
+            {isToday ? null : (
+              <Button label={lt.day.today} variant="secondary" onPress={() => goDay(today)} />
+            )}
+          </View>
+          <IconButton icon="chevron-forward" label={lt.day.next} disabled={isToday} onPress={() => goDay(addDays(date, 1))} />
         </View>
 
-        {/* 4. Unverified kcal */}
-        <Card>
-          <View style={styles.row}>
+        {/* 2. kcal and protein side by side, fat and carbs below */}
+        <DaySummary
+          kcal={{
+            title: lt.day.calories,
+            statement: kcalStatement(kcal),
+            detail: `${lt.day.eaten} ${formatNumber(totals.kcal)} ${lt.day.of} ${formatNumber(kcalTarget)}`,
+            value: totals.kcal,
+            max: kcalTarget,
+            over: kcal.status === 'over',
+          }}
+          protein={{
+            title: lt.day.protein,
+            statement: proteinStatement(protein),
+            detail: `${lt.day.eaten} ${formatNumber(totals.protein)} ${lt.day.of} ${formatGrams(proteinTarget)}`,
+            value: totals.protein,
+            max: proteinTarget,
+            reached: protein.status !== 'left',
+          }}
+          minis={[
+            {
+              key: 'fat',
+              title: lt.day.fat,
+              text: `${formatNumber(totals.fat)} ${lt.day.of} ${formatGrams(TARGETS.fat)}`,
+              value: totals.fat,
+              max: TARGETS.fat,
+              note: totals.fatKnown.known < totals.fatKnown.total ? `${lt.day.known}: ${totals.fatKnown.known} ${lt.day.of} ${totals.fatKnown.total}` : undefined,
+            },
+            {
+              key: 'carbs',
+              title: lt.day.carbs,
+              text: `${formatNumber(totals.carbs)} ${lt.day.of} ${formatGrams(TARGETS.carbs)}`,
+              value: totals.carbs,
+              max: TARGETS.carbs,
+              note: totals.carbsKnown.known < totals.carbsKnown.total ? `${lt.day.known}: ${totals.carbsKnown.known} ${lt.day.of} ${totals.carbsKnown.total}` : undefined,
+            },
+          ]}
+        />
+
+        {/* 3. Unverified kcal: one line, only when there are entries */}
+        {entries.length > 0 ? (
+          <View style={styles.oneLine}>
             <Ionicons
-              name={totals.unverifiedKcal > 0 ? 'alert-circle-outline' : 'checkmark-circle-outline'}
-              size={24}
-              color={totals.unverifiedKcal > 0 ? colors.warning : colors.primary}
+              name={unverified > 0 ? 'alert-circle-outline' : 'checkmark-circle-outline'}
+              size={22}
+              color={unverified > 0 ? colors.warning : colors.primary}
             />
-            <Text variant="strong" tone={totals.unverifiedKcal > 0 ? 'warning' : 'primary'} style={styles.flex}>
-              {totals.unverifiedKcal > 0
-                ? `${lt.day.unverified}: ${formatKcal(totals.unverifiedKcal)}`
-                : lt.day.allVerified}
+            <Text variant="strong" tone={unverified > 0 ? 'warning' : 'primary'}>
+              {unverified > 0 ? `${lt.day.unverified}: ${formatKcal(unverified)}` : lt.day.allVerified}
             </Text>
           </View>
-          {totals.unverifiedKcal > 0 ? (
-            <Text variant="caption" tone="textMuted">
-              {lt.day.unverifiedHint}
-            </Text>
-          ) : null}
-        </Card>
+        ) : null}
 
-        {/* 5. Meals */}
-        <Text variant="h2" role="heading" aria-level={2}>
-          {lt.day.meals}
-        </Text>
+        {/* 4. Meals */}
         {entries.length === 0 ? (
           <Card>
             <ScreenState
               kind="empty"
               title={lt.day.emptyTitle}
               hint={lt.day.emptyHint}
-              actionLabel={isToday ? lt.day.emptyAction : undefined}
-              onAction={isToday ? () => openLog() : undefined}
+              actionLabel={lt.day.emptyAction}
+              onAction={() => openLog()}
             />
           </Card>
         ) : null}
@@ -182,29 +172,29 @@ export default function DayScreen() {
           <MealSection
             key={meal}
             meal={meal}
-            entries={byMeal(meal)}
-            editable={isToday}
-            canCopyYesterday={yesterday.some((e) => e.meal === meal)}
+            entries={entries.filter((e) => e.meal === meal)}
+            copyLabel={copyLabel(meal)}
             onAdd={() => openLog(meal)}
-            onCopyYesterday={() => copyYesterday(meal)}
+            onCopy={() => copyMeal(meal)}
+            onOpenEntry={openEntry}
           />
         ))}
 
-        {/* 6. Water */}
+        {/* 5. Water */}
         <Card>
           <Text variant="h2" role="heading" aria-level={2}>
             {lt.day.water}
           </Text>
           <View style={styles.row}>
             <Text variant="strong" style={styles.flex}>
-              {`${formatMl(water)} ${lt.day.of} ${formatMl(TARGETS.waterMl)}`}
+              {waterText}
             </Text>
-            {isToday ? <Button label="+250 ml" accessibilityLabel={lt.day.addWater} variant="secondary" onPress={addWater} /> : null}
+            <Button label="+250 ml" accessibilityLabel={lt.day.addWater} variant="secondary" onPress={addWater} />
           </View>
-          <ProgressBar value={water} max={TARGETS.waterMl} label={lt.day.water} text={`${formatMl(water)} ${lt.day.of} ${formatMl(TARGETS.waterMl)}`} />
+          <ProgressBar value={water} max={TARGETS.waterMl} label={lt.day.water} text={waterText} />
         </Card>
 
-        {/* 7. Collapsed extra nutrients */}
+        {/* 6. Collapsed extra nutrients */}
         <Collapsible title={lt.day.more}>
           <Text variant="caption" tone="textMuted">
             {lt.day.moreHint}
@@ -221,10 +211,9 @@ export default function DayScreen() {
 
 const styles = StyleSheet.create({
   dateBar: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  dateText: { flex: 1, textAlign: 'center' },
-  pair: { flexDirection: 'row', gap: SPACING.sm },
-  half: { flex: 1 },
+  dateMid: { flex: 1, alignItems: 'center', gap: SPACING.xs, minHeight: MIN_TOUCH, justifyContent: 'center' },
+  dateText: { textAlign: 'center' },
+  oneLine: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 28 },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   flex: { flex: 1 },
-  nutrient: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
 });
