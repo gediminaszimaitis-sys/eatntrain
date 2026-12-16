@@ -10,7 +10,7 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - `.gitignore` apima `.env*` ir `private/`; pridėtas `.env.example` be tikrų reikšmių.
 - **Baigta, kai:** `npm run check` praeina, o visi 5 ekranai atsidaro 360 px pločio lange be slinkimo į šoną.
 
-### [~] 0.2 Ekranų eskizai su išgalvotais duomenimis
+### [x] 0.2 Ekranų eskizai su išgalvotais duomenimis
 - Apatinė juosta: Diena, Įrašyti, Produktai, Pokytis, Profilis. Vieno produkto ekranas (`/produktas/[id]`) yra virš skirtukų.
 - Diena: kcal ir baltymų likutis, riebalai ir angliavandeniai, nepatikrintos kalorijos, valgiai su „+“, vanduo, suskleistos papildomos medžiagos.
 - Įrašyti: pasirinktas valgis, paieška, dažni, kodas, įklijavimas. Produktas: gramai ir vertės. Pokytis: svoris ir kcal. Profilis: duomenys, tikslai, Claude jungtis (maketas).
