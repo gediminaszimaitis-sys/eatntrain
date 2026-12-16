@@ -1,0 +1,89 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Button, IconButton } from '@/components/button';
+import { Card } from '@/components/card';
+import { Text } from '@/components/text';
+import type { MealId } from '@/domain/meals';
+import { formatGrams, formatKcal } from '@/i18n/format';
+import { lt } from '@/i18n/lt';
+import { MIN_TOUCH, SPACING } from '@/theme/layout';
+import { useTheme } from '@/theme/use-theme';
+import { getFood } from '@/mock/foods';
+import { entryKcal, type MockEntry } from '@/mock/day';
+import { StatusTag } from './status-tag';
+
+type Props = {
+  meal: MealId;
+  entries: MockEntry[];
+  /** Label of the copy button, or null when the previous day has nothing for this meal. */
+  copyLabel: string | null;
+  onAdd: () => void;
+  onCopy: () => void;
+  onOpenEntry: (entry: MockEntry) => void;
+};
+
+export function MealSection({ meal, entries, copyLabel, onAdd, onCopy, onOpenEntry }: Props) {
+  const { colors } = useTheme();
+  const name = lt.meals[meal];
+  const subtotal = entries.reduce((a, e) => a + entryKcal(e), 0);
+  return (
+    <Card>
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          <Text variant="h2" role="heading" aria-level={2}>
+            {name}
+          </Text>
+          {entries.length > 0 ? (
+            <Text variant="caption" tone="textMuted">
+              {formatKcal(subtotal)}
+            </Text>
+          ) : null}
+        </View>
+        <IconButton icon="add" label={`${lt.day.addTo}: ${name}`} onPress={onAdd} filled />
+      </View>
+
+      {entries.length === 0 ? (
+        <View style={styles.empty}>
+          <Text tone="textMuted">{lt.day.emptyMeal}</Text>
+          {copyLabel ? <Button label={copyLabel} variant="secondary" icon="copy-outline" onPress={onCopy} /> : null}
+        </View>
+      ) : (
+        entries.map((e) => {
+          const food = getFood(e.foodId)!;
+          return (
+            <Pressable
+              key={e.id}
+              accessibilityRole="link"
+              accessibilityLabel={`${lt.day.entryOpen}: ${food.name}`}
+              onPress={() => onOpenEntry(e)}
+              style={[styles.entry, { borderTopColor: colors.border }]}
+            >
+              <View style={styles.entryText}>
+                <Text variant="strong">{food.name}</Text>
+                <Text variant="caption" tone="textMuted">
+                  {`${formatGrams(e.grams)} · ${formatKcal(entryKcal(e))}`}
+                </Text>
+              </View>
+              <StatusTag status={e.status} />
+            </Pressable>
+          );
+        })
+      )}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  headerText: { flex: 1 },
+  empty: { gap: SPACING.sm, alignItems: 'flex-start' },
+  entry: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingTop: SPACING.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  entryText: { flex: 1, gap: 2 },
+});

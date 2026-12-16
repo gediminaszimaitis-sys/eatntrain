@@ -1,0 +1,13 @@
+import { daysBetween, dayOfMonth, monthIndex, weekdayIndex } from '@/domain/dates';
+import { lt } from '@/i18n/lt';
+
+/** "Trečiadienis, gruodžio 16 d." */
+export function dateLabel(iso: string): string {
+  const w = lt.weekdays[weekdayIndex(iso)];
+  return `${w.charAt(0).toUpperCase()}${w.slice(1)}, ${lt.monthsGenitive[monthIndex(iso)]} ${dayOfMonth(iso)}\u00a0d.`;
+}
+
+/** "Vakar · antradienis, gruodžio 15 d." for yesterday, plain label otherwise. */
+export function dayLabelWithRelative(iso: string, today: string): string {
+  return daysBetween(iso, today) === 1 ? `${lt.day.yesterday} · ${dateLabel(iso).toLowerCase()}` : dateLabel(iso);
+}

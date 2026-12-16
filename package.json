@@ -5,14 +5,15 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "web": "expo start --web",
+    "web": "node scripts/with-env.mjs EXPO_PUBLIC_ESKIZAI=1 -- expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test": "jest",
     "check": "npm run typecheck && npm run lint && npm run test",
     "build:web": "expo export --platform web",
     "test:e2e": "playwright test",
-    "db:types": "node scripts/db-types.mjs"
+    "db:types": "node scripts/db-types.mjs",
+    "build:web:eskizai": "node scripts/with-env.mjs EXPO_PUBLIC_ESKIZAI=1 -- expo export --platform web"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",

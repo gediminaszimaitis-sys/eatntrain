@@ -23,6 +23,10 @@ describe.each(['light', 'dark'] as const)('%s palette', (name) => {
     ['danger on background', p.danger, p.background],
     ['button text on primary', p.onPrimary, p.primary],
     ['primary on surface', p.primary, p.surface],
+    ['warning on surface', p.warning, p.surface],
+    ['warning on background', p.warning, p.background],
+    ['primary on soft tint', p.primary, p.primarySoft],
+    ['text on soft tint', p.text, p.primarySoft],
   ])('%s has contrast of at least 4.5', (_label, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });

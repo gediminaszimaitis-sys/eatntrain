@@ -1,5 +1,6 @@
 module.exports = {
   preset: 'jest-expo',
-  testPathIgnorePatterns: ['/node_modules/', '/e2e/', '/dist/'],
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
+  testPathIgnorePatterns: ['/node_modules/', '/e2e/', '/dist/', '/dist-prod/'],
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
 };
