@@ -4,7 +4,7 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 
 ## 0 etapas. Pagrindas
 
-### [~] 0.1 Projekto karkasas
+### [x] 0.1 Projekto karkasas
 - Expo Router, TypeScript `strict`, lint, testai, `npm run check`, automatinis tikrinimas GitHub Actions.
 - 5 tušti ekranai: Diena, Registruoti, Produktai, Tendencijos, Nustatymai; apatinė navigacija; šviesi ir tamsi tema.
 - `.gitignore` apima `.env*` ir `private/`; pridėtas `.env.example` be tikrų reikšmių.
