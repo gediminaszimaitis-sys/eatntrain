@@ -1,0 +1,29 @@
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+.DS_Store
+npm-debug.*
+
+# Native
+/ios
+/android
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# Secrets and private data
+.env
+.env.*
+!.env.example
+private/
+
+# Test output
+test-results/
+playwright-report/
+coverage/
