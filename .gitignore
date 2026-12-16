@@ -27,3 +27,4 @@ private/
 test-results/
 playwright-report/
 coverage/
+dist-prod/

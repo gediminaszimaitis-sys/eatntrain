@@ -9,6 +9,9 @@ export type Palette = {
   primary: string;
   onPrimary: string;
   danger: string;
+  warning: string;
+  primarySoft: string;
+  track: string;
 };
 
 export const palettes: Record<ThemeName, Palette> = {
@@ -21,6 +24,9 @@ export const palettes: Record<ThemeName, Palette> = {
     primary: '#1B6E3C',
     onPrimary: '#FFFFFF',
     danger: '#B42318',
+    warning: '#8A4B00',
+    primarySoft: '#E3F3E9',
+    track: '#DDE2E9',
   },
   dark: {
     background: '#0F1318',
@@ -31,5 +37,8 @@ export const palettes: Record<ThemeName, Palette> = {
     primary: '#5FCB8A',
     onPrimary: '#0B1A12',
     danger: '#F97066',
+    warning: '#F5B84A',
+    primarySoft: '#1F3A2B',
+    track: '#34404D',
   },
 };

@@ -1,0 +1,79 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useCallback, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { Screen } from '@/components/screen';
+import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
+import { Text } from '@/components/text';
+import { formatGrams, formatKcal, formatNumber } from '@/i18n/format';
+import { lt } from '@/i18n/lt';
+import { TARGETS } from '@/mock/day';
+import { SketchGate } from '@/sketch/sketch-gate';
+import { useSketch } from '@/sketch/use-sketch';
+import { SPACING } from '@/theme/layout';
+import { useTheme } from '@/theme/use-theme';
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.flex}>{label}</Text>
+      <Text variant="strong">{value}</Text>
+    </View>
+  );
+}
+
+export default function ProfileScreen() {
+  const { colors } = useTheme();
+  const sketch = useSketch();
+  const [snack, setSnack] = useState<SnackbarMessage | null>(null);
+  const dismiss = useCallback(() => setSnack(null), []);
+  const notice = () => setSnack({ text: lt.sketch.notice });
+
+  return (
+    <SketchGate title={lt.profile.title} state={sketch.state} onRetry={sketch.clear}>
+      <Screen title={lt.profile.title} overlay={<Snackbar message={snack} onDismiss={dismiss} />}>
+        <Card>
+          <Text variant="h2" role="heading" aria-level={2}>{lt.profile.about}</Text>
+          <Row label={lt.profile.height} value={`${formatNumber(182)} ${lt.units.cm}`} />
+          <Row label={lt.profile.birthYear} value="1990" />
+          <Row label={lt.profile.sex} value="vyras" />
+          <Row label={lt.profile.activity} value="vidutinis" />
+        </Card>
+
+        <Card>
+          <Text variant="h2" role="heading" aria-level={2}>{lt.profile.goals}</Text>
+          <Row label={lt.day.calories} value={formatKcal(TARGETS.kcal)} />
+          <Row label={lt.day.protein} value={formatGrams(TARGETS.protein)} />
+          <Row label={lt.day.fat} value={formatGrams(TARGETS.fat)} />
+          <Row label={lt.day.carbs} value={formatGrams(TARGETS.carbs)} />
+          <Text variant="caption" tone="textMuted">{lt.profile.goalsHint}</Text>
+        </Card>
+
+        <Card>
+          <Text variant="h2" role="heading" aria-level={2}>{lt.profile.connections}</Text>
+          <View style={styles.row}>
+            <Ionicons name="close-circle-outline" size={22} color={colors.textMuted} />
+            <Text variant="strong" style={styles.flex}>{`${lt.profile.claude}: ${lt.profile.notConnected}`}</Text>
+          </View>
+          <Button label={lt.profile.connect} variant="secondary" icon="link-outline" onPress={notice} />
+        </Card>
+
+        <Card>
+          <Text variant="h2" role="heading" aria-level={2}>{lt.profile.data}</Text>
+          <Row label={lt.profile.language} value={lt.profile.languageValue} />
+          <Row label={lt.profile.theme} value={lt.profile.themeValue} />
+          <Button label={lt.profile.export} variant="secondary" icon="download-outline" onPress={notice} />
+          <Button label={lt.profile.signOut} variant="secondary" icon="log-out-outline" onPress={notice} />
+        </Card>
+        <Text variant="caption" tone="textMuted">{lt.sketch.fictional}</Text>
+      </Screen>
+    </SketchGate>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 32 },
+  flex: { flex: 1 },
+});
