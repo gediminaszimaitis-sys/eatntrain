@@ -1,12 +1,13 @@
+import type { ComponentRef, Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
 import { Text } from './text';
 
-type Props = Omit<TextInputProps, 'style'> & { label: string; error?: string; hideLabel?: boolean };
+type Props = Omit<TextInputProps, 'style'> & { label: string; error?: string; hideLabel?: boolean; ref?: Ref<ComponentRef<typeof TextInput>> };
 
-export function TextField({ label, error, hideLabel, multiline, ...rest }: Props) {
+export function TextField({ label, error, hideLabel, multiline, ref, ...rest }: Props) {
   const { colors } = useTheme();
   return (
     <View style={styles.wrap}>
@@ -17,6 +18,7 @@ export function TextField({ label, error, hideLabel, multiline, ...rest }: Props
       )}
       <TextInput
         {...rest}
+        ref={ref}
         multiline={multiline}
         accessibilityLabel={label}
         placeholderTextColor={colors.textMuted}

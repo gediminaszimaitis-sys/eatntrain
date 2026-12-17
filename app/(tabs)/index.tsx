@@ -89,7 +89,7 @@ export default function DayScreen() {
 
   return (
     <SketchGate title={lt.day.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.day.title}>
+      <Screen title={lt.day.title} sampleData>
         {/* 1. Date, previous / next day, and a small "Today" only when looking at another day */}
         <View style={styles.dateBar}>
           <IconButton icon="chevron-back" label={lt.day.prev} onPress={() => goDay(previous)} />

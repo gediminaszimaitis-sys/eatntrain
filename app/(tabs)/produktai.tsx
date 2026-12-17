@@ -39,7 +39,7 @@ export default function FoodsScreen() {
 
   return (
     <SketchGate title={lt.foods.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.foods.title} overlay={<Snackbar message={snack} onDismiss={() => setSnack(null)} />}>
+      <Screen title={lt.foods.title} sampleData overlay={<Snackbar message={snack} onDismiss={() => setSnack(null)} />}>
         <TextField
           label={lt.common.search}
           hideLabel

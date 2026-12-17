@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
+import { fakeSupabase, signIn } from './fake-supabase';
 import { expectTabLabelsNotClipped, minFontSize } from './helpers';
 
 const tabs = [
@@ -180,13 +181,16 @@ test.describe('published build (sketch switch off)', () => {
   test.use({ baseURL: 'http://localhost:8082' });
 
   test('ignores ?busena= and ?scenarijus=', async ({ page }) => {
+    await fakeSupabase(page);
     await page.goto('/?busena=klaida&scenarijus=virsyta');
+    await signIn(page);
     await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
     await expect(page.getByText(/Kažkas nepavyko/)).toHaveCount(0);
     await expect(page.getByText(/^Viršyta/)).toHaveCount(0);
     await expect(page.getByText(/^Liko .*\skcal$/)).toBeVisible();
 
     await page.goto('/?busena=krauna');
+    await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
     await expect(page.getByText(lt.states.loading)).toHaveCount(0);
   });
 });

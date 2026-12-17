@@ -17,6 +17,7 @@ import { matchesQuery } from '@/domain/search';
 import { formatGrams, formatKcal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { DayBanner } from '@/features/eat/day-banner';
+import { SampleDataBanner } from '@/features/env/sample-data-banner';
 import { FoodRow } from '@/features/eat/food-row';
 import { MealPicker } from '@/features/eat/meal-picker';
 import { FOODS, FREQUENT_IDS, getFood, RECENT_IDS, type MockFood } from '@/mock/foods';
@@ -118,6 +119,7 @@ export default function LogScreen() {
           />
         ) : null}
 
+        <SampleDataBanner />
         <DayBanner
           label={lt.log.forDay}
           day={day}

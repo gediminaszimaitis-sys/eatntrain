@@ -76,7 +76,7 @@ export default function TrendsScreen() {
 
   return (
     <SketchGate title={lt.trends.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.trends.title} overlay={<Snackbar message={snack} onDismiss={dismiss} />}>
+      <Screen title={lt.trends.title} sampleData overlay={<Snackbar message={snack} onDismiss={dismiss} />}>
         <ChipRow options={RANGES} value={range} onChange={setRange} label={lt.trends.title} />
 
         <Button

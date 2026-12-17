@@ -1,0 +1,114 @@
+# Applies the database migrations to the REAL Supabase project.
+#
+# Only by hand (Actions -> "Migracijos į tikrą bazę" -> Run workflow), only from the main branch,
+# and never automatically: this file has no other trigger.
+#
+# Two steps, so the owner sees what will happen before it happens:
+#   1. Run it with the fields empty. It only shows a dry-run (what would be applied) and prints a check code.
+#   2. If the list is what you expect, run it again: type TAIKYTI and the check code from step 1.
+#      It shows the dry-run again and only then applies the migrations.
+# The check code changes whenever any file in supabase/migrations changes, so a confirmation
+# given for an older list cannot apply a newer one.
+#
+# The seed (fictional data) is never applied here: this workflow runs migrations only.
+name: Migracijos į tikrą bazę
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Palik tuščią, kad tik pamatytum planą (dry-run). Taikymui įrašyk: TAIKYTI'
+        required: false
+        default: ''
+      code:
+        description: 'Patikros kodas iš ankstesnio dry-run (reikalingas taikant)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Migracijos į tikrą bazę leidžiamos tik iš main šakos (dabar: ${GITHUB_REF})."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      - name: Hide the database password in the log
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          # postgresql://USER:PASSWORD@HOST:PORT/DB -> mask the whole address and the password itself
+          if [ -n "$SUPABASE_DB_URL" ]; then
+            echo "::add-mask::$SUPABASE_DB_URL"
+            rest="${SUPABASE_DB_URL#*://}"
+            userpass="${rest%@*}"
+            password="${userpass#*:}"
+            if [ -n "$password" ]; then echo "::add-mask::$password"; fi
+          fi
+
+      - name: Check code for the current migrations
+        id: code
+        run: |
+          code="$(cd supabase/migrations && sha256sum -- *.sql | sha256sum | cut -c1-8)"
+          echo "value=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Dry-run (nothing is changed)
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          EXPECTED: ${{ steps.code.outputs.value }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::GitHub paslaptis SUPABASE_DB_URL nenustatyta."
+            exit 1
+          fi
+          supabase db push --dry-run --db-url "$SUPABASE_DB_URL" | tee dry-run.txt
+          {
+            echo "## Dry-run: ką taikytų ši komanda"
+            echo
+            echo '```'
+            cat dry-run.txt
+            echo '```'
+            echo
+            echo "**Patikros kodas: \`$EXPECTED\`**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply
+        if: success() && inputs.confirm == 'TAIKYTI' && inputs.code == steps.code.outputs.value
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase db push --yes --db-url "$SUPABASE_DB_URL"
+
+      - name: Not applied
+        if: success() && (inputs.confirm != 'TAIKYTI' || inputs.code != steps.code.outputs.value)
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          CODE: ${{ inputs.code }}
+          EXPECTED: ${{ steps.code.outputs.value }}
+        run: |
+          if [ -n "$CONFIRM" ] || [ -n "$CODE" ]; then
+            echo "::error::Nieko netaikyta: reikia žodžio TAIKYTI ir patikros kodo $EXPECTED."
+            exit 1
+          fi
+          echo "Tik dry-run. Norėdamas taikyti, paleisk iš naujo: TAIKYTI ir kodas $EXPECTED."

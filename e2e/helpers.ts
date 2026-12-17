@@ -94,3 +94,18 @@ export async function expectTabLabelsNotClipped(page: Page) {
   });
   expect(problems, `tab bar labels are clipped:\n${problems.join('\n')}`).toEqual([]);
 }
+
+/**
+ * How many elements with this test id are really on top at their centre. The tab screens that are not
+ * shown stay in the page behind the active one, so a plain "visible" count would include them.
+ */
+export function shownOnTop(page: Page, testId: string): Promise<number> {
+  return page.evaluate((id) => {
+    return Array.from(document.querySelectorAll(`[data-testid="${id}"]`)).filter((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return false;
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !!hit && el.contains(hit);
+    }).length;
+  }, testId);
+}

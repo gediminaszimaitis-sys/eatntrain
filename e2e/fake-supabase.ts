@@ -1,0 +1,61 @@
+import type { Page, Route } from '@playwright/test';
+
+import { lt } from '../src/i18n/lt';
+
+/** The made-up address the "published" test build was built with (see scripts/e2e-server.mjs). */
+export const FAKE_SUPABASE = 'http://127.0.0.1:54321';
+export const GOOD = { email: 'savininkas@example.invalid', password: 'teisingas-slaptazodis' };
+
+const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+
+function session(email: string) {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const user = { id: 'aaaaaaaa-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', email, app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
+  return {
+    access_token: `${b64({ alg: 'ES256', typ: 'JWT' })}.${b64({ sub: user.id, role: 'authenticated', exp })}.made-up`,
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: exp,
+    refresh_token: 'made-up-refresh',
+    user,
+  };
+}
+
+/**
+ * Answers the browser's requests to the made-up Supabase address, like a real login server would:
+ * the right details sign in, wrong ones get "invalid_credentials", and "pamesta@..." makes the server fail.
+ * `calls` records what the app asked for.
+ */
+export async function fakeSupabase(page: Page) {
+  const calls: string[] = [];
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  const json = (route: Route, status: number, body: unknown) =>
+    route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+  await page.route(`${FAKE_SUPABASE}/**`, async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    calls.push(`${req.method()} ${url.pathname}`);
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') {
+      const { email, password } = req.postDataJSON() as { email: string; password: string };
+      if (email.startsWith('pamesta')) return json(route, 503, { message: 'down' });
+      if (email === GOOD.email && password === GOOD.password) return json(route, 200, session(email));
+      return json(route, 400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+    }
+    if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token') {
+      return json(route, 200, session(GOOD.email));
+    }
+    if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors });
+    if (url.pathname === '/auth/v1/user') return json(route, 200, session(GOOD.email).user);
+    return json(route, 404, { message: 'not found' });
+  });
+  return calls;
+}
+
+/** Fills in the login form (the good details by default) and waits for the app. */
+export async function signIn(page: Page, who: { email: string; password: string } = GOOD) {
+  await page.getByLabel(lt.auth.email).fill(who.email);
+  await page.getByLabel(lt.auth.password).fill(who.password);
+  await page.getByRole('button', { name: lt.auth.submit }).click();
+}

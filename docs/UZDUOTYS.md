@@ -16,11 +16,13 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - Įrašyti: pasirinktas valgis, paieška, dažni, kodas, įklijavimas. Produktas: gramai ir vertės. Pokytis: svoris ir kcal. Profilis: duomenys, tikslai, Claude jungtis (maketas).
 - **Baigta, kai:** savininkas patvirtina kiekvieną ekraną. Iki tol duomenų bazės nekurti.
 
-### [ ] 0.3 Supabase, prisijungimas ir paskelbimas
-- Iš savininko: Supabase projektas ES regione ir nemokama svetainės talpykla (pasiūlyk vieną, paaiškink kodėl).
-- Prisijungimas el. paštu, sesija išlieka atnaujinus puslapį; savininkui sukūrus paskyrą, nauja registracija išjungiama.
+### [~] 0.3 Supabase, prisijungimas ir paskelbimas
+- Vienas tikras Supabase projektas ES regione (nemokamas limitas – 2 projektai, antras skirtas TRAIN). Antro, bandymų projekto nėra: migracijos, RLS ir `seed.sql` tikrinamos laikinoje vietinėje Supabase GitHub Actions aplinkoje.
+- Prisijungimas el. paštu ir slaptažodžiu, sesija išlieka atnaujinus puslapį; registracija išjungta.
 - Lentelės `profiles` ir `targets` su RLS; asimetriniai JWT raktai (jų reikės MCP jungčiai).
-- Atskira bandymų aplinka: vietinė Supabase arba antras nemokamas projektas.
+- Migracijos į tikrą bazę – tik rankiniu darbo srautu „Migracijos į tikrą bazę“ (tik iš `main`, su patvirtinimo žodžiu ir pirmiau parodytu bandomuoju paleidimu), per `SUPABASE_DB_URL` (Session pooler).
+- Paskelbimas: Cloudflare Workers Static Assets su GitHub integracija. Peržiūrų (preview) nėra; jei kada nors atsirastų, jose rodomi tik eskizai su juosta „BANDYMŲ APLINKA“.
+- Trūkstant aplinkos kintamųjų programa rodo aiškią klaidą, o ne išgalvotus duomenis.
 - **Baigta, kai:** savininkas prisijungia telefone per HTTPS nuorodą, o RLS testas praeina.
 
 ## 1 etapas. Registras ir istorija
