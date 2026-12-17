@@ -1,0 +1,87 @@
+# Encrypted backup of the real database (data only). It only READS from the database; it changes nothing there.
+#
+# Runs by itself once a week (Mondays) and can be started by hand (Actions -> "Atsarginė kopija" -> Run workflow).
+# The file is encrypted with GnuPG (AES-256) using the secret BACKUP_PASSPHRASE before it leaves the job; it is kept
+# as a GitHub "artifact" for 90 days (not in git). A failed run is red and GitHub e-mails about it.
+# How to download and restore: docs/ATKURIMAS.md
+name: Atsarginė kopija
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Hide the database password in the log
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          # postgresql://USER:PASSWORD@HOST:PORT/DB -> mask the whole address and the password itself
+          if [ -n "$SUPABASE_DB_URL" ]; then
+            echo "::add-mask::$SUPABASE_DB_URL"
+            rest="${SUPABASE_DB_URL#*://}"
+            userpass="${rest%@*}"
+            password="${userpass#*:}"
+            if [ -n "$password" ]; then echo "::add-mask::$password"; fi
+          fi
+
+      - name: Install PostgreSQL client tools of the same version as the database
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "::error::GitHub paslaptis SUPABASE_DB_URL nenustatyta."; exit 1; fi
+          scripts/install-pg-client.sh "$SUPABASE_DB_URL"
+
+      - name: Make the encrypted backup
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BACKUP_PASSPHRASE" ]; then echo "::error::GitHub paslaptis BACKUP_PASSPHRASE nenustatyta."; exit 1; fi
+          mkdir -p out
+          scripts/backup-db.sh "$SUPABASE_DB_URL" "out/eatntrain-$(date -u +%Y-%m-%d-%H%M).tar.gpg"
+
+      - name: Only an encrypted file may leave this job
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(ls out | wc -l)" = 1
+          for f in out/*; do
+            case "$f" in
+              *.tar.gpg) ;;
+              *) echo "::error::Unexpected file in out/: $f"; exit 1 ;;
+            esac
+            gpg --list-packets "$f" 2>/dev/null | grep 'encrypted data' > /dev/null
+          done
+          {
+            echo "## Atsarginė kopija sukurta"
+            echo
+            echo "Failas: \`$(ls out)\` ($(wc -c < out/*.tar.gpg) baitų), užšifruotas. Laikomas 90 dienų."
+            echo "Atsisiuntimas ir atkūrimas: docs/ATKURIMAS.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eatntrain-backup-${{ github.run_id }}
+          path: out/*.tar.gpg
+          retention-days: 90
+          if-no-files-found: error

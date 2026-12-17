@@ -144,25 +144,44 @@ Claude / ChatGPT     ->  EAT jungtis (MCP, OAuth) toje pačioje Supabase
 
 ## Duomenų modelis
 
-Kiekvienas dienoraščio įrašas išsaugo tuo metu galiojusias vertes, todėl vėliau pataisytas produktas nepakeičia istorijos.
+Kiekvienas dienoraščio įrašas išsaugo tuo metu galiojusias vertes, todėl vėliau pataisytas ar ištrintas produktas nepakeičia istorijos. Tikslus lentelių aprašas yra migracijose (`supabase/migrations/`); čia – taisyklės.
 
-| Lentelė | Kas saugoma |
-| --- | --- |
-| `profiles` | Ūgis, gimimo metai, lytis, aktyvumas, kalba, vienetai |
-| `targets` | Kalorijų ir medžiagų tikslai su galiojimo pradžia ir pakeitimo priežastimi |
-| `foods` | Produktas, kodas, šaltinis, licencija, patikrinimo būsena |
-| `nutrients`, `food_nutrients` | Maistinės medžiagos ir jų kiekis 100 g; nežinomos vertės neįrašomos |
-| `portions` | Porcijos gramais: riekė, šaukštas, stiklinė |
-| `recipes`, `recipe_items` | Sudėtis, porcijų skaičius, galutinis svoris |
-| `log_entries` | Laikas, valgis, gramai, verčių kopija, būdas, patikimumo žyma |
-| `ai_analyses` | AI atsakymas, modelis, užklausos versija, kaina |
-| `corrections` | Ką pasiūlė AI ir kaip buvo pataisyta |
-| `measurements` | Svoris, apimtys, vanduo, miegas, savijauta |
-| `fasting_sessions` | Badavimo pradžia, pabaiga, planas |
+### Lentelės
 
-Open Food Facts duomenys turi savo šaltinio žymą ir laikomi atskirai nuo savų įrašų. Taip komercinėje versijoje lengviau laikytis ODbL licencijos.
+| Lentelė | Kas saugoma | Būsena |
+| --- | --- | --- |
+| `profiles` | Ūgis, gimimo metai, lytis, aktyvumas, kalba, vienetai | 0.3 |
+| `targets` | Kalorijų ir medžiagų tikslai su galiojimo pradžia ir pakeitimo priežastimi | 0.3 |
+| `foods` | Tavo paties produktai: pavadinimas, kodas, vertės 100 g, patikrinimo būsena. Mato tik savininkas | 1.1 |
+| `reference_foods` | USDA produktai su šaltiniu, licencija, versija ir įkėlimo partija. Visiems prisijungusiems tik skaitymui | 1.1 (užpildoma 1.2) |
+| `off_foods` | Open Food Facts produktai, **atskiroje lentelėje**, su šaltiniu, licencija (ODbL), įkėlimo data ir partija. Tik skaitymui | 1.1 (užpildoma 1.3) |
+| `portions` | Porcijos gramais (riekė, šaukštas, stiklinė) savo ar USDA produktui | 1.1 |
+| `recipes`, `recipe_items` | Receptas: porcijų skaičius, galutinis svoris, sudėtis (savas, USDA ar OFF produktas) | 1.1 |
+| `log_entries` | Dienoraštis: diena, valgis, kiekis, verčių kopija, patikimumo žyma, būdas, pastaba | 1.1 |
+| `measurements` | Svoris, apimtys, vanduo, miegas, savijauta | 1.4 |
+| `ai_analyses`, `corrections` | AI atsakymas, modelis, kaina; ką AI pasiūlė ir kaip pataisyta | 2 etapas |
+| `fasting_sessions` | Badavimo pradžia, pabaiga, planas | P2 |
+
+Open Food Facts duomenys niekada nemaišomi su savais: atskira lentelė, privalomi šaltinis ir licencija, įkėlimo partija (visą partiją galima pašalinti). Taip komercinėje versijoje lengviau laikytis ODbL licencijos.
 
 TRAIN dalis naudos tą patį `profiles` ir `measurements`, o treniruotes rašys į atskiras lenteles.
+
+### Maistinės vertės
+
+- Vertės saugomos **stulpeliais**: kcal, baltymai, riebalai, angliavandeniai, skaidulos, cukrus, sočiosios riebalų rūgštys, druska (100 g produkto eilutėje; viso kiekio – dienoraščio įraše). Vitaminams, mineralams ir kitoms vertėms yra `extra_nutrients` (JSON), bet **tik iš patvirtinto sąrašo**: raktas turi vienetą pavadinime (`vitamin_c_mg`, `iron_mg`, `iodine_ug`…), kiekvienas turi viršutinę ribą; nežinomas raktas atmetamas. Sąrašas yra `public.extra_nutrient_limits()` ir `src/domain/extra-nutrients.ts` (testas tikrina, kad sutampa).
+- **Nežinoma vertė yra `null`, ne 0.** Duomenų bazė pati negali atskirti „nežinoma“ nuo 0, todėl atskiria programa ir importas (`src/domain/nutrient-input.ts`): tuščias laukas ar trūkstama vertė tampa `null`, įrašytas `0` lieka `0`, o neigiama, ne skaičius ar akivaizdžiai neįmanoma vertė atmetama (programoje ir bazėje).
+- Sumos: sudedamos tik žinomos vertės, kartu rodoma, kiek įrašų ją žinojo; jei jos nežino nė vienas įrašas, suma yra `null`, o ne 0. Receptas turi žinomą vertę tik kai ją žino **visi** ingredientai.
+
+### Dienoraščio įrašas (`log_entries`)
+
+- **Diena** `local_date` yra **privalomas laukas: diena, kurią pasirinko naudotojas**, o ne išvestinė iš laiko. Nenurodžius – šiandien pagal Europe/Vilnius. 00:30 užkandis gali būti priskirtas vakarykštei dienai.
+- **Laikas** `eaten_at` – UTC, gali būti `null`, kai laikas nežinomas.
+- **Gramai gali būti nežinomi.** Įrašas saugo viso kiekio vertes (kcal ir kitas, gali būti `null`), o gramus ir vertes 100 g – kai žinomi. Kai žinomi gramai ir vertės 100 g, viso kiekio vertes skaičiuoja duomenų bazė viena funkcija (`scale_per_100g`, apvalinama iki 2 ženklų), o `src/domain/entry-totals.ts` daro tą patį; testas tikrina, kad rezultatai sutampa. Kai žinoma tik „650 kcal“, laikoma 650 kcal, gramai `null`.
+- **Valgis:** pusryčiai, pietūs, vakarienė, užkandžiai. **Patikimumo žyma:** Patikrinta (`verified`), Įvertinta (`estimated`), Neaišku (`unclear`). **Įrašymo būdas:** ranka, kodas, etiketė, Claude, importas. Taip pat pastaba.
+- **Verčių kopija:** pavadinimas, gramai, vertės 100 g ir viso kiekio vertės yra paties įrašo. Produkto ar recepto pataisymas ar ištrynimas senų įrašų nekeičia.
+- **Dublikatai:** kiekvieną siuntimą pažymi programos sugeneruotas `client_id`; `(user_id, client_id)` unikalus, todėl pakartotas siuntimas nesukuria antros eilutės.
+- **Ištrynimas:** žyma `deleted_at` (visose naudotojo lentelėse). „Atšaukti“ ją nuima. Ištrintas įrašas į sumas neįeina. Tikro `DELETE` nėra jokiam naudotojui: nei politikos, nei teisės.
+- **Ryšiai:** įrašas, porcija ar recepto ingredientas gali rodyti tik to paties naudotojo produktą ar receptą (sudėtinis užsienio raktas). Produktai ir receptai taip pat trinami žyma, todėl juos naudojantys receptai nesugriūva.
 
 ## Kokybė, saugumas ir privatumas
 
@@ -173,6 +192,7 @@ Mityba, svoris ir savijauta gali būti sveikatos duomenys pagal BDAR, todėl aps
 - Nuotraukos lieka Claude arba ChatGPT pokalbyje pagal tos paskyros nustatymus; EAT saugo tik rezultatą.
 - AI jungtis veikia tik prisijungus, mato tik vieno naudotojo duomenis ir gali būti bet kada atjungta.
 - Naudotojas gali eksportuoti ir ištrinti visus savo duomenis.
+- Atsarginė kopija: nemokamas Supabase jų nedaro, todėl kartą per savaitę (ir paleidus ranka) GitHub Actions daro šifruotą duomenų kopiją (`.github/workflows/backup.yml`), laiko 90 dienų ne git, o atkūrimas išbandomas testuose. Instrukcija: `docs/ATKURIMAS.md`.
 - AI užklausoms taikomas dienos limitas, kad klaida nesukurtų didelės sąskaitos.
 - Pradinis ekranas atsidaro per 2 s vidutiniame telefone.
 - Prieš komercinį paleidimą: aiškus sutikimas, poveikio duomenų apsaugai vertinimas, sutartys su paslaugų teikėjais ir teisininko peržiūra.

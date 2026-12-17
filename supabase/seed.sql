@@ -28,3 +28,21 @@ insert into public.profiles (user_id, height_cm, birth_year, sex, activity) valu
 insert into public.targets (user_id, valid_from, kcal, protein_g, fat_g, carbs_g, water_ml, reason) values
   ('aaaaaaaa-0000-4000-8000-000000000001', '2026-01-01', 2300, 150, 75, 250, 2000, 'Pradinis tikslas'),
   ('bbbbbbbb-0000-4000-8000-000000000002', '2026-01-01', 1900, 110, 60, 210, 2000, 'Pradinis tikslas');
+
+-- Fictional foods and diary for the two people (used by the backup/restore test in GitHub Actions).
+insert into public.foods (id, user_id, name, kcal_per100, protein_g_per100, fat_g_per100, carbs_g_per100) values
+  ('a0000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001', 'Testinis jogurtas (A)', 61, 3.5, 3.3, 4.7),
+  ('b0000000-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000002', 'Testinė duona (B)', 250, 8.5, 3, 48);
+
+insert into public.log_entries (id, user_id, client_id, local_date, eaten_at, meal, name, food_id, confidence, method, grams,
+  kcal_per100, protein_g_per100, kcal, deleted_at) values
+  ('a1000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000001',
+   '2027-05-10', null, 'pietus', 'Restorano pietūs', null, 'estimated', 'manual', null, null, null, 650, null),
+  ('a1000000-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000002',
+   '2027-05-10', '2027-05-10 06:30:00+00', 'pusryciai', 'Testinis jogurtas (A)', 'a0000000-0000-4000-8000-000000000001', 'verified', 'manual', 100,
+   52, 0.3, null, null),
+  ('a1000000-0000-4000-8000-000000000003', 'aaaaaaaa-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000003',
+   '2027-05-10', null, 'vakariene', 'Ištrintas įrašas', null, 'unclear', 'manual', null, null, null, 999, now()),
+  ('b1000000-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000002', 'b2000000-0000-4000-8000-000000000001',
+   '2027-05-10', null, 'uzkandziai', 'Testinė duona (B)', 'b0000000-0000-4000-8000-000000000001', 'verified', 'manual', 250,
+   40, null, null, null);

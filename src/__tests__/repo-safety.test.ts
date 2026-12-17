@@ -124,3 +124,56 @@ describe('hosting', () => {
     expect(json.main).toBeUndefined(); // no server code, assets only
   });
 });
+
+describe('backups of the real database', () => {
+  const wf = read('.github/workflows/backup.yml');
+  const script = read('scripts/backup-db.sh');
+  const restore = read('scripts/restore-backup.sh');
+
+  it('runs by hand and once a week, and only the real database secret and the passphrase are used', () => {
+    expect(wf).toMatch(/workflow_dispatch:/);
+    expect(wf).toMatch(/schedule:\s*\n\s*- cron: '[^']+ \* \* 1'/);
+    expect(wf).toMatch(/secrets\.SUPABASE_DB_URL/);
+    expect(wf).toMatch(/secrets\.BACKUP_PASSPHRASE/);
+    expect(wf).not.toMatch(/ACCESS_TOKEN|supabase login|db push|db reset|restore-backup/);
+  });
+
+  it('stops on every error (pipefail) and masks the password and the address', () => {
+    const runs = wf.split(/\n\s*run: \|\n/).slice(1);
+    expect(runs.length).toBeGreaterThan(0);
+    for (const run of runs) expect(run).toMatch(/set -euo pipefail/);
+    expect(wf).toMatch(/::add-mask::\$SUPABASE_DB_URL/);
+    expect(wf).toMatch(/::add-mask::\$password/);
+    expect(wf.indexOf('::add-mask::')).toBeLessThan(wf.indexOf('backup-db.sh'));
+  });
+
+  it('uploads only encrypted files, for 90 days, and fails when there is no file', () => {
+    expect(wf).toMatch(/path: out\/\*\.tar\.gpg/);
+    expect(wf).toMatch(/retention-days: 90/);
+    expect(wf).toMatch(/if-no-files-found: error/);
+    expect(wf).toMatch(/Only an encrypted file may leave this job/);
+    // nothing but out/*.tar.gpg is ever uploaded, and nothing is committed or pushed
+    expect(wf.match(/^\s*path: .*/gm)).toEqual(['          path: out/*.tar.gpg']);
+    expect(wf).not.toMatch(/git (add|commit|push)/);
+  });
+
+  it('the backup script only reads, encrypts with an authenticated cipher and proves the round trip', () => {
+    expect(script).toMatch(/set -euo pipefail/);
+    expect(script).not.toMatch(/\b(insert|update|delete|drop|truncate|alter|create)\b\s+(into|table|from|schema|extension)/i);
+    expect(script).toMatch(/gpg .*--symmetric .*--cipher-algo AES256/s);
+    expect(script).toMatch(/Round trip failed/);
+    expect(script).toMatch(/\*\.tar\.gpg/);
+    expect(script).toMatch(/\$\{#pass\}" -lt 20/);
+  });
+
+  it('restoring needs an explicit confirmation and an empty database, and no workflow does it except the test job', () => {
+    expect(restore).toMatch(/CONFIRM_RESTORE:-\}" = "yes"/);
+    expect(restore).toMatch(/not empty/);
+    for (const name of ['db-migrate.yml', 'backup.yml']) expect(read(`.github/workflows/${name}`)).not.toMatch(/restore-backup/);
+  });
+
+  it('keeps dumps and encrypted backups out of git', () => {
+    const ignore = read('.gitignore');
+    for (const pattern of ['*.dump', '*.tar.gpg', '*.gpg']) expect(ignore).toContain(pattern);
+  });
+});

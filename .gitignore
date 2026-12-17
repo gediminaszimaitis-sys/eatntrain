@@ -35,3 +35,11 @@ supabase/.branches/
 supabase/functions/.env
 .wrangler/
 .dev.vars
+
+# Backups and database dumps (the real ones are encrypted and live outside git)
+*.dump
+*.tar.gpg
+*.gpg
+backups/
+before.txt
+after.txt

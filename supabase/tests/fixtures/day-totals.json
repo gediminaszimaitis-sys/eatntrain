@@ -1,0 +1,25 @@
+{
+  "_comment": "Made-up diary of one day. Used by the app test (src/__tests__/entry-totals.test.ts) and by the database API test (supabase/tests/model.test.mjs): both must give the same sums.",
+  "date": "2027-06-14",
+  "entries": [
+    { "name": "Jogurtas", "meal": "pusryciai", "grams": 150,
+      "per100": { "kcal": 61, "protein_g": 3.5, "fat_g": 3.3, "carbs_g": 4.7, "sugar_g": 4.7 }, "given": {} },
+    { "name": "Restorano pietūs", "meal": "pietus", "grams": null, "per100": {}, "given": { "kcal": 650 } },
+    { "name": "Duona", "meal": "pietus", "grams": 33.3,
+      "per100": { "kcal": 250, "protein_g": 8.5, "carbs_g": 48, "fiber_g": 6.5, "salt_g": 1.2 }, "given": {} },
+    { "name": "Ištrintas", "meal": "vakariene", "grams": 100, "per100": { "kcal": 500 }, "given": {}, "deleted": true }
+  ],
+  "expected": {
+    "entries": 3,
+    "values": {
+      "kcal": { "sum": 824.75, "known": 3 },
+      "protein_g": { "sum": 8.08, "known": 2 },
+      "fat_g": { "sum": 4.95, "known": 1 },
+      "carbs_g": { "sum": 23.03, "known": 2 },
+      "fiber_g": { "sum": 2.16, "known": 1 },
+      "sugar_g": { "sum": 7.05, "known": 1 },
+      "sat_fat_g": { "sum": null, "known": 0 },
+      "salt_g": { "sum": 0.4, "known": 1 }
+    }
+  }
+}

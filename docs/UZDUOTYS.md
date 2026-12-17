@@ -28,9 +28,12 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 
 ## 1 etapas. Registras ir istorija
 
-### [ ] 1.1 Duomenų modelis ir skaičiavimai
-- Lentelės pagal SPEC „Duomenų modelis“, RLS, sumų ir porcijų funkcijos.
-- **Baigta, kai:** testai apima `null` vertes, gramų perskaičiavimą, dienos ribą ir nekintančią istoriją.
+### [~] 1.1 Duomenų modelis ir skaičiavimai
+- Lentelės `foods`, `reference_foods` (USDA), `off_foods` (Open Food Facts, atskirai), `portions`, `recipes`, `recipe_items`, `log_entries` su RLS, žymomis vietoj trynimo ir verčių kopija įraše; diena `local_date` – naudotojo pasirinkta; gramai gali būti nežinomi.
+- Skaičiavimai: viena formulė bazėje ir `src/domain` (testas lygina), sumos su žinomų verčių dalimi, receptai, `null` vs 0 (visas kelias nuo laukelio ir importo iki bazės).
+- Šifruota atsarginė kopija kartą per savaitę (GitHub Actions, 90 dienų) ir atkūrimo testas; `docs/ATKURIMAS.md`.
+- **Baigta, kai:** testai apima `null` vertes, gramų perskaičiavimą, dienos ribą ir nekintančią istoriją, o atkūrimo testas praeina.
+- Migracija į tikrą bazę taikoma tik savininko ranka (dry-run, `TAIKYTI`, kodas).
 
 ### [ ] 1.2 Produktai, paieška ir dienos registras (R5, R6, R7, G1, G2)
 - USDA pagrindiniai produktai su lietuviškais pavadinimais; paieška be lietuviškų raidžių irgi randa.
