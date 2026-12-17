@@ -16,7 +16,7 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - Įrašyti: pasirinktas valgis, paieška, dažni, kodas, įklijavimas. Produktas: gramai ir vertės. Pokytis: svoris ir kcal. Profilis: duomenys, tikslai, Claude jungtis (maketas).
 - **Baigta, kai:** savininkas patvirtina kiekvieną ekraną. Iki tol duomenų bazės nekurti.
 
-### [~] 0.3 Supabase, prisijungimas ir paskelbimas
+### [x] 0.3 Supabase, prisijungimas ir paskelbimas
 - Vienas tikras Supabase projektas ES regione (nemokamas limitas – 2 projektai, antras skirtas TRAIN). Antro, bandymų projekto nėra: migracijos, RLS ir `seed.sql` tikrinamos laikinoje vietinėje Supabase GitHub Actions aplinkoje.
 - Prisijungimas el. paštu ir slaptažodžiu, sesija išlieka atnaujinus puslapį; registracija išjungta.
 - Lentelės `profiles` ir `targets` su RLS; asimetriniai JWT raktai (jų reikės MCP jungčiai).
@@ -24,12 +24,16 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - Paskelbimas: Cloudflare Workers Static Assets su GitHub integracija. Peržiūrų (preview) nėra; jei kada nors atsirastų, jose rodomi tik eskizai su juosta „BANDYMŲ APLINKA“.
 - Trūkstant aplinkos kintamųjų programa rodo aiškią klaidą, o ne išgalvotus duomenis.
 - **Baigta, kai:** savininkas prisijungia telefone per HTTPS nuorodą, o RLS testas praeina.
+- **Būsena:** patvirtinta 2026-12-17. Adresas `https://eatntrain.ntx-crm.workers.dev`; registracija Supabase išjungta; telefone sesija išlieka, `/produktai` atsidaro tiesiogiai, pavyzdinių duomenų juosta matoma, atsijungimas veikia. Neužbaigta: savininkas dar nepatvirtino, ar Supabase „JWT Signing Keys“ turi asimetrinį raktą (Current) – tai reikia patikrinti iki 2.1 (MCP jungtis). Pirma migracija (`profiles`, `targets`) pritaikyta tikrai bazei savininko ranka per darbo srautą „Migracijos į tikrą bazę“.
 
 ## 1 etapas. Registras ir istorija
 
-### [ ] 1.1 Duomenų modelis ir skaičiavimai
-- Lentelės pagal SPEC „Duomenų modelis“, RLS, sumų ir porcijų funkcijos.
-- **Baigta, kai:** testai apima `null` vertes, gramų perskaičiavimą, dienos ribą ir nekintančią istoriją.
+### [~] 1.1 Duomenų modelis ir skaičiavimai
+- Lentelės `foods`, `reference_foods` (USDA), `off_foods` (Open Food Facts, atskirai), `portions`, `recipes`, `recipe_items`, `log_entries` su RLS, žymomis vietoj trynimo ir verčių kopija įraše; diena `local_date` – naudotojo pasirinkta; gramai gali būti nežinomi.
+- Skaičiavimai: viena tiksli formulė bazėje ir `src/domain` (testas lygina; vertės 100 g su 3 skaitmenimis, nieko neapvalinama saugant, rodant – „<0,01“), taisyklė pakeitus įrašą (pagrindas tapo nežinomas → `null`, įvesta suma išlieka), sumos su žinomų verčių dalimi, receptai, `null` vs 0 (visas kelias nuo laukelio ir importo iki bazės).
+- Šifruota atsarginė kopija kartą per savaitę (GitHub Actions, 90 dienų) ir atkūrimo testas, lyginantis visas vertes ir tai, kad atkūrimas neperskaičiuoja senų įrašų; `docs/ATKURIMAS.md`.
+- **Baigta, kai:** testai apima `null` vertes, gramų perskaičiavimą, dienos ribą ir nekintančią istoriją, o atkūrimo testas praeina.
+- Migracija į tikrą bazę taikoma tik savininko ranka (dry-run, `TAIKYTI`, kodas).
 
 ### [ ] 1.2 Produktai, paieška ir dienos registras (R5, R6, R7, G1, G2)
 - USDA pagrindiniai produktai su lietuviškais pavadinimais; paieška be lietuviškų raidžių irgi randa.

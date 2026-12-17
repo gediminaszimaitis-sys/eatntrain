@@ -12,6 +12,18 @@ export function formatNumber(value: number, maxDecimals = 0): string {
   return sign + grouped + (trimmedFrac ? ',' + trimmedFrac : '');
 }
 
+/**
+ * An amount for display, rounded only here. `null` = unknown (the caller shows the "unknown" text, never 0).
+ * A real 0 is "0". A positive amount that would round to 0 is "<0,01" (with 2 decimals), never a plain 0.
+ */
+export function formatAmount(value: number | null, maxDecimals = 2): string | null {
+  if (value === null) return null;
+  if (value === 0) return '0';
+  const shown = formatNumber(value, maxDecimals);
+  if (value > 0 && shown === '0') return `<${formatNumber(10 ** -maxDecimals, maxDecimals)}`;
+  return shown;
+}
+
 /** Same as formatNumber but always shows a sign for non-zero values (+0,4 / −1,2). */
 export function formatSigned(value: number, maxDecimals = 0): string {
   const text = formatNumber(value, maxDecimals);

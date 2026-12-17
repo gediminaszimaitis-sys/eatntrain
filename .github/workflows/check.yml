@@ -43,13 +43,49 @@ jobs:
           version: 2.122.1
       - name: Start local Supabase (applies migrations and supabase/seed.sql)
         run: supabase start
-      - name: Row level security (SQL)
-        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
+      - name: Row level security and the food model (SQL)
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/model.sql
       - name: Login and row level security through the API
         run: |
           eval "$(supabase status -o env | sed 's/^/export /')"
           export SUPABASE_URL="$API_URL" SUPABASE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}"
           npm run test:db
+      - name: Backup and restore into an empty database
+        # The same scripts the real weekly backup uses, with a made-up passphrase and the fictional seed.
+        # Every value of every table is compared, not only the row counts.
+        run: |
+          set -euo pipefail
+          DB="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          export BACKUP_PASSPHRASE="test-only-made-up-passphrase-0123456789"
+          scripts/install-pg-client.sh "$DB"
+          export PATH="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1):$PATH"
+          # every table must have rows, otherwise the comparison proves nothing for it
+          scripts/db-fingerprint.sh "$DB" > all.txt
+          for t in public.profiles public.targets public.foods public.reference_foods public.off_foods public.portions \
+                   public.recipes public.recipe_items public.log_entries auth.users auth.identities; do
+            n="$(grep "^$t|" all.txt | cut -d'|' -f2)"
+            test "${n:-0}" -ge 1 || { echo "the seed has no rows in $t"; exit 1; }
+          done
+          test "$(psql "$DB" -X -At -c 'select count(*) from public.log_entries where deleted_at is not null')" -ge 1
+          test "$(psql "$DB" -X -At -c 'select count(*) from public.log_entries where grams is null')" -ge 1
+          # An "old" entry whose stored value differs from what today's formula gives (as after a formula change):
+          # the restore must give it back as it was, not recalculate it.
+          psql "$DB" -X -v ON_ERROR_STOP=1 -c "
+            alter table public.log_entries disable trigger log_entries_compute_totals;
+            update public.log_entries set kcal = 111.111 where id = 'a1000000-0000-4000-8000-000000000004';
+            alter table public.log_entries enable trigger log_entries_compute_totals;"
+          scripts/db-fingerprint.sh "$DB" > before.txt
+          mkdir -p /tmp/backup && scripts/backup-db.sh "$DB" /tmp/backup/test.tar.gpg
+          supabase db reset --no-seed
+          test "$(psql "$DB" -X -At -c 'select count(*) from auth.users')" = 0
+          CONFIRM_RESTORE=yes scripts/restore-backup.sh /tmp/backup/test.tar.gpg "$DB"
+          scripts/db-fingerprint.sh "$DB" > after.txt
+          diff before.txt after.txt
+          eval "$(supabase status -o env | sed 's/^/export /')"
+          export SUPABASE_URL="$API_URL" SUPABASE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}"
+          node --test supabase/tests/restore.test.mjs
       - name: Everything again from an empty database (db reset)
         run: |
           supabase db reset
