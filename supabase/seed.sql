@@ -51,7 +51,7 @@ insert into public.log_entries (id, user_id, client_id, local_date, eaten_at, me
 -- backup test makes "old" on purpose (see .github/workflows/check.yml): all fictional, so every table has rows.
 insert into public.reference_foods (id, source_id, name, name_en, kcal_per100, protein_g_per100, fat_g_per100, carbs_g_per100, salt_g_per100,
   license, source_url, source_version, import_batch) values
-  ('11111111-0000-4000-8000-000000000001', '170000', 'Testinis obuolys', 'Test apple', 52, 0.3, 0.2, 14, 0.004,
+  ('11111111-0000-4000-8000-000000000001', 'TEST-0001', 'Testinis obuolys', 'Test apple', 52, 0.3, 0.2, 14, 0.004,
    'CC0 1.0', 'https://example.invalid/usda/170000', 'test-2026', '99999999-0000-4000-8000-000000000001');
 insert into public.off_foods (id, barcode, name, brand, serving_g, kcal_per100, protein_g_per100, salt_g_per100,
   license, source_url, source_version, import_batch) values

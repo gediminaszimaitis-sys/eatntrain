@@ -19,13 +19,13 @@ Kas pirmadienį (apie 06:17–07:17 Lietuvos laiku) GitHub Actions darbas **„A
 ## Kaip atkurti (naujame, tuščiame Supabase projekte)
 Atkūrimas **niekada** nedaromas į projektą, kuriame jau yra duomenų: skriptas tokį atmeta. Reikia kompiuterio su terminalu; jei to nedarysi pats, pakviesk mane ir eisime žingsnis po žingsnio.
 1. Sukurk naują Supabase projektą. **Nekurk jame naudotojo** ir neįjunk nieko kito.
-2. Pritaikyk migracijas: GitHub darbo srautu „Migracijos į tikrą bazę“ (jam reikia `SUPABASE_DB_URL` naujo projekto Session pooler adreso).
+2. Pritaikyk migracijas: GitHub darbo srautu „Migracijos į tikrą bazę“ (jam reikia `SUPABASE_DB_URL` naujo projekto Session pooler adreso). Migracijos įkelia ir bendrus USDA produktus; atkūrimas juos pakeičia tais pačiais produktais iš kopijos (su senais id, nes dienoraščio įrašai į juos remiasi). Tik šios dvi lentelės (`reference_foods`, `off_foods`) gali būti netuščios prieš atkūrimą.
 3. Savo kompiuteryje reikia: `gpg` (macOS: `brew install gnupg`) ir PostgreSQL klientas, **tokios pat versijos kaip Supabase bazė** (dabar 17: `brew install postgresql@17`).
 4. Iš saugyklos paleisk (naują Session pooler adresą įrašyk vietoj `ADRESAS`, jo niekam nerodyk):
    ```bash
    CONFIRM_RESTORE=yes BACKUP_PASSPHRASE='tavo slaptafrazė' scripts/restore-backup.sh eatntrain-…tar.gpg 'ADRESAS'
    ```
-5. Pabaigoje turi pasirodyti „Restore finished and the row counts match“. Skriptas palygina kiekvienos lentelės eilučių skaičių su kopijos sąrašu. Senų įrašų vertės nepersiskaičiuoja: atkūrimas jas grąžina tokias, kokios buvo.
+5. Pabaigoje turi pasirodyti „Restore finished.“ Skriptas palygina kiekvienos lentelės eilučių skaičių su kopijos sąrašu, o tada dar kartą paleidžia pasikartojančias duomenų migracijas (`supabase/migrations/*_reference_data_*.sql`): senesnėje kopijoje trūkstami bendri produktai (USDA) grįžta, esami lieka su kopijos id. Senų įrašų vertės nepersiskaičiuoja: atkūrimas jas grąžina tokias, kokios buvo.
 6. Prisijunk programoje tuo pačiu el. paštu ir slaptažodžiu kaip anksčiau. Pakeisk Cloudflare kintamuosius (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_KEY`) į naujo projekto ir perstatyk svetainę.
 
 ## Kaip tikrinama, kad kopija veikia

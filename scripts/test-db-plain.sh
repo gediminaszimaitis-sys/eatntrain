@@ -14,7 +14,7 @@ if [ "$(id -u)" = 0 ]; then chown postgres "$DIR"; RUN=(runuser -u postgres --);
 cleanup() { "${RUN[@]}" "$BIN/pg_ctl" -D "$DIR/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$DIR"; }
 trap cleanup EXIT
 
-"${RUN[@]}" "$BIN/initdb" -D "$DIR/data" -A trust -U postgres >/dev/null
+"${RUN[@]}" "$BIN/initdb" -D "$DIR/data" -A trust -U postgres -E UTF8 --locale=C.UTF-8 >/dev/null
 "${RUN[@]}" "$BIN/pg_ctl" -D "$DIR/data" -o "-p 54999 -k $DIR -c listen_addresses=''" -l "$DIR/log" -w start >/dev/null
 
 psql_() { PGHOST="$DIR" PGPORT=54999 psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres "$@"; }
@@ -23,11 +23,13 @@ psql_ -f "$ROOT/supabase/tests/support/plain-postgres.sql"
 for f in "$ROOT"/supabase/migrations/*.sql; do echo "migracija: $(basename "$f")"; psql_ -f "$f"; done
 psql_ -f "$ROOT/supabase/tests/rls.sql"
 psql_ -f "$ROOT/supabase/tests/model.sql"
+psql_ -f "$ROOT/supabase/tests/usda.sql"
 # The fictional seed must load on top of the migrations (the real check of it is on Supabase's own stack in CI).
 psql_ -f "$ROOT/supabase/seed.sql"
 # the SQL tests must also pass on top of the seed (that is how they run in CI)
 psql_ -f "$ROOT/supabase/tests/rls.sql" >/dev/null
 psql_ -f "$ROOT/supabase/tests/model.sql" >/dev/null
+psql_ -f "$ROOT/supabase/tests/usda.sql" >/dev/null
 psql_ -tA -c "select 'seed: ' || (select count(*) from auth.users) || ' naudotojai, ' || (select count(*) from public.profiles) || ' profiliai, ' || (select count(*) from public.targets) || ' tikslai'"
 
 # Backup -> restore into a second EMPTY database, then compare every value. (The same check runs on Supabase's own
@@ -77,4 +79,13 @@ if BACKUP_PASSPHRASE="wrong-passphrase-wrong-passphrase" CONFIRM_RESTORE=yes "$R
 if CONFIRM_RESTORE=yes "$ROOT/scripts/restore-backup.sh" "$OUTDIR/test.tar.gpg" "$(url restored)" >/dev/null 2>&1; then echo "Backup test: restore into a non-empty database was accepted" >&2; exit 1; fi
 # and without the explicit confirmation nothing happens
 if "$ROOT/scripts/restore-backup.sh" "$OUTDIR/test.tar.gpg" "$(url restored)" >/dev/null 2>&1; then echo "Backup test: restore without confirmation was accepted" >&2; exit 1; fi
+# Old backups: made before the USDA foods existed, or with only some of them. (The same script runs in CI.)
+reset_restored() {
+  PGHOST="$DIR" PGPORT=54999 psql -X -q -U postgres -d postgres -c "drop database restored" -c "create database restored"
+  PGHOST="$DIR" PGPORT=54999 psql -X -q -U postgres -d restored -f "$ROOT/supabase/tests/support/plain-postgres.sql" 2>&1 | grep -v "already exists\|NOTICE" || true
+  for f in "$ROOT"/supabase/migrations/*.sql; do PGHOST="$DIR" PGPORT=54999 psql -X -q -v ON_ERROR_STOP=1 -U postgres -d restored -f "$f" >/dev/null; done
+}
+export -f reset_restored
+export DIR ROOT
+RESET_DB=reset_restored "$ROOT/scripts/test-restore-usda.sh" "$(url restored)"
 echo "Backup test: OK"

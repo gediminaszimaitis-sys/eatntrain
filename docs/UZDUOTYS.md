@@ -36,8 +36,10 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - Migracija į tikrą bazę taikoma tik savininko ranka (dry-run, `TAIKYTI`, kodas).
 - **Būsena:** patvirtinta 2026-12-17: savininkas patvirtino migraciją ir pirmą šifruotą kopiją (Actions → „Atsarginė kopija“ žalia, failas Artifacts skiltyje). Pirmas tikras paleidimas rado klaidą (`gpg --list-packets` be slaptafrazės grąžina 2); patikra perkelta į `scripts/verify-backup-file.sh`, kurį naudoja ir CI (PR su šia pataisa).
 
-### [ ] 1.2 Produktai, paieška ir dienos registras (R5, R6, R7, G1, G2)
+### [~] 1.2 Produktai, paieška ir dienos registras (R5, R6, R7, G1, G2)
 - USDA pagrindiniai produktai su lietuviškais pavadinimais; paieška be lietuviškų raidžių irgi randa.
+- **Privalomas darbas PR 3 (bendros USDA porcijos):** porcijos be `user_id` bus įkeltos pasikartojančia duomenų migracija (`*_reference_data_*.sql`). Dabartinė atkūrimo tvarka (`scripts/restore-backup.sh`: patikra „lentelė tuščia“ ir `delete from public.reference_foods`) tada sustotų: `portions` turi išorinį raktą į `reference_foods`, o bendros porcijos būtų netuščios. Reikia: bendras porcijas laikyti tokia pat bendra lentele kaip `reference_foods` (tuščio tikslo patikroje jos praleidžiamos), prieš `reference_foods` trynimą pašalinti bendras porcijas, atkūrus iš kopijos pakartotinai paleisti duomenų migracijas, o dienoraščio ir savų porcijų ryšius palikti nepakitusius. **Testas** (`scripts/test-restore-usda.sh`, kuris veikia ir vietoje, ir GitHub Actions): kopija be porcijų ir kopija su dalimi jų → po atkūrimo yra visos USDA porcijos, produktų ir porcijų ryšiai bei dienoraštis nepakitę.
+- **Skaidymas:** 1a migracija, importas ir testai (be ekrano); 1b Produktų ekranas; 2 – likę produktai; 3 – įrašymas ir Diena (su dažnomis porcijomis: kiaušinis, bananas, obuolys, duonos riekė, šaukštas aliejaus; USDA porcijų svoriai ir valgomos dalies svoris); 4 – eilė neprisijungus; 5 – savi produktai; 6 – receptai; 7 – kopijavimas, tikslas, juostų sutvarkymas. PR su migracija: pirma migracija sujungiama ir pritaikoma, tik tada ekranas.
 - **Baigta, kai:** dažnas produktas įrašomas 2 paspaudimais, o visa diena suregistruojama be AI.
 
 ### [ ] 1.3 Brūkšninis kodas (R3)

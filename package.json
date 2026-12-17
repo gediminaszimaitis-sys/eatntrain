@@ -14,7 +14,7 @@
     "test:e2e": "playwright test",
     "db:types": "node scripts/db-types.mjs",
     "build:web:eskizai": "node scripts/build-web.mjs --target=preview",
-    "test:db": "node --test supabase/tests/api.test.mjs supabase/tests/model.test.mjs"
+    "test:db": "node --test supabase/tests/api.test.mjs supabase/tests/model.test.mjs supabase/tests/usda.test.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",

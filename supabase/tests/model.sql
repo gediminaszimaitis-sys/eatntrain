@@ -38,7 +38,7 @@ grant execute on function test_helpers.ok(boolean, text), test_helpers.expect_er
 -- Shared reference data, made by the "import" (here: the superuser) --------------------------------
 insert into public.reference_foods (id, source_id, name, kcal_per100, protein_g_per100, fat_g_per100, carbs_g_per100,
   license, source_url, source_version, import_batch)
-values ('11111111-0000-4000-8000-0000000000f1', '170999', 'Testinis obuolys', 52, 0.3, 0.2, 14,
+values ('11111111-0000-4000-8000-0000000000f1', 'TEST-0002', 'Testinis obuolys', 52, 0.3, 0.2, 14,
   'CC0 1.0', 'https://example.invalid/usda/170000', 'test-2026', '99999999-0000-4000-8000-000000000001');
 insert into public.portions (reference_food_id, label, grams)
 values ('11111111-0000-4000-8000-0000000000f1', '1 modelio obuolys', 182);
