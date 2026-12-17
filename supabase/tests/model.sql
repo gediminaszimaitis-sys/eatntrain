@@ -38,13 +38,13 @@ grant execute on function test_helpers.ok(boolean, text), test_helpers.expect_er
 -- Shared reference data, made by the "import" (here: the superuser) --------------------------------
 insert into public.reference_foods (id, source_id, name, kcal_per100, protein_g_per100, fat_g_per100, carbs_g_per100,
   license, source_url, source_version, import_batch)
-values ('11111111-0000-4000-8000-000000000001', '170000', 'Testinis obuolys', 52, 0.3, 0.2, 14,
+values ('11111111-0000-4000-8000-0000000000f1', '170999', 'Testinis obuolys', 52, 0.3, 0.2, 14,
   'CC0 1.0', 'https://example.invalid/usda/170000', 'test-2026', '99999999-0000-4000-8000-000000000001');
 insert into public.portions (reference_food_id, label, grams)
-values ('11111111-0000-4000-8000-000000000001', '1 vidutinis obuolys', 182);
+values ('11111111-0000-4000-8000-0000000000f1', '1 modelio obuolys', 182);
 insert into public.off_foods (id, barcode, name, kcal_per100, license, source_url, source_version, import_batch)
-values ('22222222-0000-4000-8000-000000000001', '4770000000017', 'Testinis jogurtas', 61,
-  'ODbL 1.0', 'https://example.invalid/off/4770000000017', 'test-2026', '99999999-0000-4000-8000-000000000002');
+values ('22222222-0000-4000-8000-0000000000f1', '4770000000998', 'Testinis jogurtas', 61,
+  'ODbL 1.0', 'https://example.invalid/off/4770000000998', 'test-2026', '99999999-0000-4000-8000-000000000002');
 
 -- 1. The diary day in Europe/Vilnius: midnight and the clock changes ------------------------------
 do $$
@@ -352,7 +352,7 @@ begin
   perform test_helpers.expect_error($q$insert into public.log_entries (client_id, meal, name, confidence, method, kcal_per100) values (gen_random_uuid(), 'pietus', 'x', 'unclear', 'manual', 5000)$q$, array['23514', '22003']);
   perform test_helpers.expect_error($q$insert into public.log_entries (client_id, meal, name, confidence, method, local_date) values (gen_random_uuid(), 'pietus', 'x', 'unclear', 'manual', '1999-12-31')$q$, array['23514']);
   perform test_helpers.expect_error($q$insert into public.log_entries (client_id, meal, name, confidence, method, local_date) values (gen_random_uuid(), 'pietus', 'x', 'unclear', 'manual', null)$q$, array['23502']);
-  perform test_helpers.expect_error($q$insert into public.log_entries (client_id, meal, name, confidence, method, food_id, reference_food_id) values (gen_random_uuid(), 'pietus', 'x', 'unclear', 'manual', 'c0000000-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001')$q$, array['23514']);
+  perform test_helpers.expect_error($q$insert into public.log_entries (client_id, meal, name, confidence, method, food_id, reference_food_id) values (gen_random_uuid(), 'pietus', 'x', 'unclear', 'manual', 'c0000000-0000-4000-8000-000000000001', '11111111-0000-4000-8000-0000000000f1')$q$, array['23514']);
   perform test_helpers.expect_error($q$insert into public.log_entries (client_id, meal, name, method, confidence) values (gen_random_uuid(), 'pietus', 'x', 'manual', null)$q$, array['23502']);
 end $$;
 
@@ -411,22 +411,22 @@ insert into public.portions (id, food_id, label, grams) values ('c3000000-0000-4
 do $$
 begin
   perform test_helpers.ok((select count(*) from public.portions where label = '1 stiklinė') = 1, 'own portion is readable');
-  perform test_helpers.ok((select count(*) from public.portions where label = '1 vidutinis obuolys') = 1, 'shared USDA portion is readable');
+  perform test_helpers.ok((select count(*) from public.portions where label = '1 modelio obuolys') = 1, 'shared USDA portion is readable');
   perform test_helpers.expect_error($q$insert into public.portions (food_id, label, grams) values ('c0000000-0000-4000-8000-000000000002', 'x', 0)$q$, array['23514']);
-  perform test_helpers.expect_error($q$insert into public.portions (reference_food_id, label, grams) values ('11111111-0000-4000-8000-000000000001', 'mano', 10)$q$, array['42501', '23514']);
+  perform test_helpers.expect_error($q$insert into public.portions (reference_food_id, label, grams) values ('11111111-0000-4000-8000-0000000000f1', 'mano', 10)$q$, array['42501', '23514']);
   perform test_helpers.expect_error($q$insert into public.portions (label, grams) values ('niekieno', 10)$q$, array['42501', '23514']);
 end $$;
 
 insert into public.recipes (id, name, servings, final_weight_g) values ('c4000000-0000-4000-8000-000000000001', 'Mano sriuba', 4, 1200);
 insert into public.recipe_items (recipe_id, food_id, grams) values ('c4000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000003', 300); -- uses the food marked as deleted
-insert into public.recipe_items (recipe_id, reference_food_id, grams) values ('c4000000-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 200);
-insert into public.recipe_items (recipe_id, off_food_id, grams) values ('c4000000-0000-4000-8000-000000000001', '22222222-0000-4000-8000-000000000001', 100);
+insert into public.recipe_items (recipe_id, reference_food_id, grams) values ('c4000000-0000-4000-8000-000000000001', '11111111-0000-4000-8000-0000000000f1', 200);
+insert into public.recipe_items (recipe_id, off_food_id, grams) values ('c4000000-0000-4000-8000-000000000001', '22222222-0000-4000-8000-0000000000f1', 100);
 do $$
 begin
   perform test_helpers.ok((select count(*) from public.recipe_items) = 3, 'the recipe keeps working although one food is marked as deleted');
   perform test_helpers.expect_error($q$insert into public.recipes (name, servings) values ('x', 0)$q$, array['23514']);
   perform test_helpers.expect_error($q$insert into public.recipe_items (recipe_id, grams) values ('c4000000-0000-4000-8000-000000000001', 10)$q$, array['23514']);
-  perform test_helpers.expect_error($q$insert into public.recipe_items (recipe_id, food_id, reference_food_id, grams) values ('c4000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', 10)$q$, array['23514']);
+  perform test_helpers.expect_error($q$insert into public.recipe_items (recipe_id, food_id, reference_food_id, grams) values ('c4000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000003', '11111111-0000-4000-8000-0000000000f1', 10)$q$, array['23514']);
   perform test_helpers.expect_error($q$insert into public.recipe_items (recipe_id, food_id, grams) values ('c4000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000003', 0)$q$, array['23514']);
 end $$;
 -- Changing the recipe later does not change an entry that was made from it.
@@ -444,8 +444,8 @@ end $$;
 -- Reference foods: readable, never writable through the API.
 do $$
 begin
-  perform test_helpers.ok((select count(*) from public.reference_foods) = 1, 'USDA food is readable');
-  perform test_helpers.ok((select count(*) from public.off_foods) = 1, 'Open Food Facts food is readable');
+  perform test_helpers.ok((select count(*) from public.reference_foods where id = '11111111-0000-4000-8000-0000000000f1') = 1, 'USDA food is readable');
+  perform test_helpers.ok((select count(*) from public.off_foods where id = '22222222-0000-4000-8000-0000000000f1') = 1, 'Open Food Facts food is readable');
   perform test_helpers.expect_error($q$insert into public.reference_foods (source_id, name, license, source_url, source_version, import_batch) values ('1', 'x', 'CC0', 'u', 'v', gen_random_uuid())$q$, array['42501']);
   perform test_helpers.expect_error($q$update public.reference_foods set name = 'hacked'$q$, array['42501']);
   perform test_helpers.expect_error($q$delete from public.reference_foods$q$, array['42501']);
@@ -470,8 +470,8 @@ begin
   perform test_helpers.ok((select count(*) from public.log_entries) = 0, 'D sees none of the diary of C');
   perform test_helpers.ok((select count(*) from public.recipes) = 1 and (select count(*) from public.recipe_items) = 0, 'D sees none of the recipes of C');
   perform test_helpers.ok((select count(*) from public.portions where user_id is not null) = 0, 'D sees none of the own portions of C');
-  perform test_helpers.ok((select count(*) from public.portions) = 1, 'D does see the shared USDA portion');
-  perform test_helpers.ok((select count(*) from public.reference_foods) = 1 and (select count(*) from public.off_foods) = 1, 'D sees the shared foods');
+  perform test_helpers.ok((select count(*) from public.portions where label = '1 modelio obuolys') = 1, 'D does see the shared USDA portion');
+  perform test_helpers.ok((select count(*) from public.reference_foods where id = '11111111-0000-4000-8000-0000000000f1') = 1 and (select count(*) from public.off_foods where id = '22222222-0000-4000-8000-0000000000f1') = 1, 'D sees the shared foods');
   perform test_helpers.ok((select entries from public.day_totals('2027-02-02')) = 0, 'day sums of D do not include C');
   perform test_helpers.ok((select kcal from public.day_totals('2027-02-02')) is null, 'and are unknown, not 0');
 

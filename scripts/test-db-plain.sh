@@ -25,6 +25,9 @@ psql_ -f "$ROOT/supabase/tests/rls.sql"
 psql_ -f "$ROOT/supabase/tests/model.sql"
 # The fictional seed must load on top of the migrations (the real check of it is on Supabase's own stack in CI).
 psql_ -f "$ROOT/supabase/seed.sql"
+# the SQL tests must also pass on top of the seed (that is how they run in CI)
+psql_ -f "$ROOT/supabase/tests/rls.sql" >/dev/null
+psql_ -f "$ROOT/supabase/tests/model.sql" >/dev/null
 psql_ -tA -c "select 'seed: ' || (select count(*) from auth.users) || ' naudotojai, ' || (select count(*) from public.profiles) || ' profiliai, ' || (select count(*) from public.targets) || ' tikslai'"
 
 # Backup -> restore into a second EMPTY database, then compare every value. (The same check runs on Supabase's own
