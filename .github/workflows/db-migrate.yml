@@ -82,7 +82,7 @@ jobs:
             echo "::error::GitHub paslaptis SUPABASE_DB_URL nenustatyta."
             exit 1
           fi
-          supabase db push --dry-run --db-url "$SUPABASE_DB_URL" | tee dry-run.txt
+          supabase db push --dry-run --db-url "$SUPABASE_DB_URL" 2>&1 | tee dry-run.txt
           {
             echo "## Dry-run: ką taikytų ši komanda"
             echo
