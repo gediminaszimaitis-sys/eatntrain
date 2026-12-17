@@ -83,6 +83,8 @@ describe('the real database is only touched by hand, from main, after a dry-run'
     const dry = wf.slice(wf.indexOf('- name: Dry-run'), wf.indexOf('- name: Apply'));
     expect(dry).toMatch(/shell: bash/);
     expect(dry).toMatch(/set -euo pipefail/);
+    // the CLI prints the list of pending migrations on stderr: it must reach the summary
+    expect(dry).toMatch(/--dry-run --db-url "\$SUPABASE_DB_URL" 2>&1 \| tee/);
     // the summary with the check code is written after the dry-run command, so a failure stops before it
     expect(dry.indexOf('db push --dry-run')).toBeLessThan(dry.indexOf('GITHUB_STEP_SUMMARY'));
     const apply = wf.slice(wf.indexOf('- name: Apply'), wf.indexOf('- name: Not applied'));
