@@ -28,12 +28,13 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 
 ## 1 etapas. Registras ir istorija
 
-### [~] 1.1 Duomenų modelis ir skaičiavimai
+### [x] 1.1 Duomenų modelis ir skaičiavimai
 - Lentelės `foods`, `reference_foods` (USDA), `off_foods` (Open Food Facts, atskirai), `portions`, `recipes`, `recipe_items`, `log_entries` su RLS, žymomis vietoj trynimo ir verčių kopija įraše; diena `local_date` – naudotojo pasirinkta; gramai gali būti nežinomi.
 - Skaičiavimai: viena tiksli formulė bazėje ir `src/domain` (testas lygina; vertės 100 g su 3 skaitmenimis, nieko neapvalinama saugant, rodant – „<0,01“), taisyklė pakeitus įrašą (pagrindas tapo nežinomas → `null`, įvesta suma išlieka), sumos su žinomų verčių dalimi, receptai, `null` vs 0 (visas kelias nuo laukelio ir importo iki bazės).
 - Šifruota atsarginė kopija kartą per savaitę (GitHub Actions, 90 dienų) ir atkūrimo testas, lyginantis visas vertes ir tai, kad atkūrimas neperskaičiuoja senų įrašų; `docs/ATKURIMAS.md`.
 - **Baigta, kai:** testai apima `null` vertes, gramų perskaičiavimą, dienos ribą ir nekintančią istoriją, o atkūrimo testas praeina.
 - Migracija į tikrą bazę taikoma tik savininko ranka (dry-run, `TAIKYTI`, kodas).
+- **Būsena:** patvirtinta 2026-12-17: savininkas patvirtino migraciją ir pirmą šifruotą kopiją (Actions → „Atsarginė kopija“ žalia, failas Artifacts skiltyje). Pirmas tikras paleidimas rado klaidą (`gpg --list-packets` be slaptafrazės grąžina 2); patikra perkelta į `scripts/verify-backup-file.sh`, kurį naudoja ir CI (PR su šia pataisa).
 
 ### [ ] 1.2 Produktai, paieška ir dienos registras (R5, R6, R7, G1, G2)
 - USDA pagrindiniai produktai su lietuviškais pavadinimais; paieška be lietuviškų raidžių irgi randa.
