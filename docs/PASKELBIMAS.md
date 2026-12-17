@@ -2,6 +2,8 @@
 
 Čia trumpai, kaip viskas sujungta. Žingsnius savininkui rašo asistentas po vieną dalį.
 
+- Adresas: https://eatntrain.ntx-crm.workers.dev (`ntx-crm` – savininko Cloudflare paskyros subdomenas).
+- Pirma migracija (`profiles`, `targets`) pritaikyta 2026-12-17 savininko ranka; naudotojas sukurtas Supabase skydelyje, registracija išjungta.
 - Programa: Expo naršyklės versija, statinė (`npm run build:web` → `dist/`).
 - Talpinimas: Cloudflare Workers Static Assets (`wrangler.jsonc`), kuria Cloudflare iš GitHub `main` šakos.
 - Cloudflare kūrimo kintamieji (tik šie du, abu vieši): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_KEY` (publishable raktas).
