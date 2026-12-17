@@ -113,3 +113,37 @@ describe('build plan (scripts/lib/build-plan.cjs)', () => {
     expect(findLeaks([{ path: 'dist/a.js', text: `x="${env.SUPABASE_DB_URL}"` }], secrets)).toHaveLength(1);
   });
 });
+
+describe('npm run build:web on another branch', () => {
+  const { spawnSync } = require('node:child_process');
+  const run = (env: Record<string, string>) => {
+    const r = spawnSync('npm', ['run', '--silent', 'build:web', '--', '--plan'], {
+      cwd: require('node:path').resolve(__dirname, '../..'),
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env },
+    });
+    return { code: r.status, out: r.stdout.trim(), err: r.stderr };
+  };
+  const live = { EXPO_PUBLIC_SUPABASE_URL: URL, EXPO_PUBLIC_SUPABASE_KEY: KEY };
+
+  it('never makes the real version on a branch other than main, even with --target=production', () => {
+    const r = run({ ...live, WORKERS_CI_BRANCH: 'claude/anything' });
+    expect(r.code).toBe(0);
+    const plan = JSON.parse(r.out);
+    expect(plan.target).toBe('preview');
+    expect(plan.overrides).toEqual({ EXPO_PUBLIC_ESKIZAI: '1', EXPO_PUBLIC_SUPABASE_URL: '', EXPO_PUBLIC_SUPABASE_KEY: '' });
+  });
+
+  it('still makes the real version on main', () => {
+    const r = run({ ...live, WORKERS_CI_BRANCH: 'main' });
+    expect(JSON.parse(r.out).target).toBe('production');
+  });
+
+  it('stops on main when the address or key is missing', () => {
+    expect(run({ WORKERS_CI_BRANCH: 'main' }).code).toBe(1);
+  });
+
+  it('planBuild ignores --target=production off main', () => {
+    expect(planBuild({ argv: ['--target=production'], env: { ...live, WORKERS_CI_BRANCH: 'feature' } }).target).toBe('preview');
+  });
+});

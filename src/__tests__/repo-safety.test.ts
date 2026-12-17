@@ -76,7 +76,23 @@ describe('the real database is only touched by hand, from main, after a dry-run'
     const apply = wf.indexOf('db push --yes');
     expect(dry).toBeGreaterThan(0);
     expect(apply).toBeGreaterThan(dry);
-    expect(wf).toMatch(/if: inputs\.confirm == 'TAIKYTI' && inputs\.code == steps\.code\.outputs\.value/);
+    expect(wf).toMatch(/if: success\(\) && inputs\.confirm == 'TAIKYTI' && inputs\.code == steps\.code\.outputs\.value/);
+  });
+
+  it('stops when the dry-run fails: pipefail, no check code shown, nothing applied', () => {
+    const dry = wf.slice(wf.indexOf('- name: Dry-run'), wf.indexOf('- name: Apply'));
+    expect(dry).toMatch(/shell: bash/);
+    expect(dry).toMatch(/set -euo pipefail/);
+    // the summary with the check code is written after the dry-run command, so a failure stops before it
+    expect(dry.indexOf('db push --dry-run')).toBeLessThan(dry.indexOf('GITHUB_STEP_SUMMARY'));
+    const apply = wf.slice(wf.indexOf('- name: Apply'), wf.indexOf('- name: Not applied'));
+    expect(apply).toMatch(/if: success\(\) &&/);
+  });
+
+  it('hides the password itself in the log, not only the whole address', () => {
+    expect(wf).toMatch(/::add-mask::\$SUPABASE_DB_URL/);
+    expect(wf).toMatch(/::add-mask::\$password/);
+    expect(wf.indexOf('::add-mask::')).toBeLessThan(wf.indexOf('db push'));
   });
 
   it('uses the pooler address from the secret SUPABASE_DB_URL, not the account-wide token', () => {

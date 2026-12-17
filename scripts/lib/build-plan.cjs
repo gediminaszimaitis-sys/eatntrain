@@ -45,7 +45,10 @@ function checkLiveEnv(env) {
 function planBuild({ argv, env }) {
   const flag = argv.find((a) => a.startsWith('--target='));
   let target = flag ? flag.slice('--target='.length) : null;
-  if (!target && env.WORKERS_CI_BRANCH) target = env.WORKERS_CI_BRANCH === 'main' ? 'production' : 'preview';
+  // On Cloudflare the branch decides, whatever the command asks for: a branch other than main
+  // never gets a real build (no real address, no key), even with --target=production.
+  const branch = (env.WORKERS_CI_BRANCH || '').trim();
+  if (branch) target = branch === 'main' ? target || 'production' : 'preview';
   if (target !== 'production' && target !== 'preview') {
     return { target: null, overrides: {}, errors: ['Nurodyk --target=production arba --target=preview (Cloudflare pasirenka pagal šaką).'] };
   }

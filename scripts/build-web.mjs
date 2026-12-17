@@ -1,7 +1,8 @@
 // Builds the web app into dist/ (or --out=DIR):
 //   --target=production  the real app: needs the Supabase address and publishable key
 //   --target=preview     sketches only (ribbon "BANDYMŲ APLINKA"): never gets the real address or key
-// On Cloudflare the target follows the branch (main = production, anything else = preview).
+// On Cloudflare the branch decides (WORKERS_CI_BRANCH): main = production, any other branch = preview,
+// even if --target=production is given.
 import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -16,6 +17,12 @@ if (plan.errors.length > 0) {
   console.error(`Nepavyko pradėti statymo (${plan.target ?? 'tikslas nežinomas'}):`);
   for (const e of plan.errors) console.error(` - ${e}`);
   process.exit(1);
+}
+
+if (argv.includes('--plan')) {
+  // Shows the decision without building (used by tests).
+  console.log(JSON.stringify({ target: plan.target, overrides: plan.overrides }));
+  process.exit(0);
 }
 
 const out = argv.find((a) => a.startsWith('--out='))?.slice('--out='.length) ?? 'dist';
