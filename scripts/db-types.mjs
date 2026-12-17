@@ -1,2 +1,2 @@
-// Placeholder: the database is connected in task 0.3 (Supabase).
-console.log('Duomenų bazė dar neprijungta (užduotis 0.3). Tipai bus generuojami tada.');
+// Placeholder: database types are generated in task 1.1, when the data tables exist.
+console.log('Duomenų bazės tipai bus generuojami užduotyje 1.1 (kai atsiras duomenų lentelės).');

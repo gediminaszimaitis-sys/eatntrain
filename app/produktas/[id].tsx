@@ -130,6 +130,7 @@ export default function ProductScreen() {
         title={food.name}
         top={back}
         footer={footer}
+        sampleData
         bottomSafeArea
       >
         <DayBanner

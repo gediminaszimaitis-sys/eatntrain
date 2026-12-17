@@ -7,6 +7,7 @@ import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
 import { Text } from '@/components/text';
+import { useAuth } from '@/features/auth/auth-context';
 import { formatGrams, formatKcal, formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { TARGETS } from '@/mock/day';
@@ -27,13 +28,32 @@ function Row({ label, value }: { label: string; value: string }) {
 export default function ProfileScreen() {
   const { colors } = useTheme();
   const sketch = useSketch();
+  const auth = useAuth(); // null in the sketch build
+  const email = auth?.state.status === 'signedIn' ? auth.state.email : null;
   const [snack, setSnack] = useState<SnackbarMessage | null>(null);
   const dismiss = useCallback(() => setSnack(null), []);
   const notice = () => setSnack({ text: lt.sketch.notice });
+  const [signOutFailed, setSignOutFailed] = useState(false);
+  const signOut = async () => {
+    setSignOutFailed(!(await auth?.signOut()));
+  };
 
   return (
     <SketchGate title={lt.profile.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.profile.title} overlay={<Snackbar message={snack} onDismiss={dismiss} />}>
+      <Screen title={lt.profile.title} sampleData overlay={<Snackbar message={snack} onDismiss={dismiss} />}>
+        {auth ? (
+          <Card>
+            <Text variant="h2" role="heading" aria-level={2}>{lt.auth.account}</Text>
+            <Text>{email ? `${lt.auth.signedInAs}: ${email}` : lt.auth.signedInAs}</Text>
+            <Button label={lt.profile.signOut} variant="secondary" icon="log-out-outline" onPress={signOut} />
+            {signOutFailed ? (
+              <Text tone="danger" role="alert">
+                {'⚠ ' + lt.auth.signOutFailed}
+              </Text>
+            ) : null}
+          </Card>
+        ) : null}
+
         <Card>
           <Text variant="h2" role="heading" aria-level={2}>{lt.profile.about}</Text>
           <Row label={lt.profile.height} value={`${formatNumber(182)} ${lt.units.cm}`} />
@@ -65,7 +85,7 @@ export default function ProfileScreen() {
           <Row label={lt.profile.language} value={lt.profile.languageValue} />
           <Row label={lt.profile.theme} value={lt.profile.themeValue} />
           <Button label={lt.profile.export} variant="secondary" icon="download-outline" onPress={notice} />
-          <Button label={lt.profile.signOut} variant="secondary" icon="log-out-outline" onPress={notice} />
+          {auth ? null : <Button label={lt.profile.signOut} variant="secondary" icon="log-out-outline" onPress={notice} />}
         </Card>
         <Text variant="caption" tone="textMuted">{lt.sketch.fictional}</Text>
       </Screen>

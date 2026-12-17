@@ -1,9 +1,12 @@
 import { Stack, useSegments } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AppState, StyleSheet, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { APP_MODE } from '@/config/app-mode';
+import { RootGate } from '@/features/auth/root-gate';
+import { EnvironmentRibbon } from '@/features/env/environment-ribbon';
 import { store } from '@/mock/store';
 import { StoreSnackbar } from '@/features/eat/store-snackbar';
 import { PINNED_FOOTER_HEIGHT, SPACING, TAB_BAR_HEIGHT } from '@/theme/layout';
@@ -25,18 +28,36 @@ function useFreshToday() {
   }, []);
 }
 
+/** The sketch build gets a ribbon on top; the screens below it no longer add the top inset again. */
+function SketchFrame({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  if (APP_MODE.kind !== 'sketch') return <>{children}</>;
+  return (
+    <>
+      <EnvironmentRibbon topInset={insets.top} />
+      <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
+        <View style={styles.root}>{children}</View>
+      </SafeAreaInsetsContext.Provider>
+    </>
+  );
+}
+
 export default function RootLayout() {
   useFreshToday();
   return (
     <SafeAreaProvider>
       <StatusBar style="auto" />
       <View style={styles.root}>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-          {/* Product screen sits above the tabs: no bottom bar. */}
-          <Stack.Screen name="produktas/[id]" />
-        </Stack>
-        <Confirmation />
+        <SketchFrame>
+          <RootGate mode={APP_MODE}>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              {/* Product screen sits above the tabs: no bottom bar. */}
+              <Stack.Screen name="produktas/[id]" />
+            </Stack>
+            <Confirmation />
+          </RootGate>
+        </SketchFrame>
       </View>
     </SafeAreaProvider>
   );

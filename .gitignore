@@ -28,3 +28,10 @@ test-results/
 playwright-report/
 coverage/
 dist-prod/
+
+# Supabase CLI and Cloudflare local state
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+.wrangler/
+.dev.vars

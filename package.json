@@ -10,13 +10,15 @@
     "lint": "expo lint",
     "test": "jest",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "build:web": "expo export --platform web",
+    "build:web": "node scripts/build-web.mjs --target=production",
     "test:e2e": "playwright test",
     "db:types": "node scripts/db-types.mjs",
-    "build:web:eskizai": "node scripts/with-env.mjs EXPO_PUBLIC_ESKIZAI=1 -- expo export --platform web"
+    "build:web:eskizai": "node scripts/build-web.mjs --target=preview",
+    "test:db": "node --test supabase/tests/"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
+    "@supabase/supabase-js": "^2.120.1",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",

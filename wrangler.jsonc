@@ -1,0 +1,13 @@
+// Cloudflare Workers Static Assets: serves the built web app (dist/) and sends every unknown
+// address to index.html, so deep links like /produktai and /produktas/obuolys work after a refresh.
+// Builds run from GitHub on Cloudflare (see docs/PASKELBIMAS.md); there is no server code.
+{
+  "name": "eatntrain",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "workers_dev": true,
+  "preview_urls": false
+}

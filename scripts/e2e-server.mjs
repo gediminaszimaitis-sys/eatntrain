@@ -1,13 +1,17 @@
 // Builds the web app twice and serves both builds for the Playwright tests:
-//   :8082  production build (sketch-state switch OFF)
-//   :8081  sketch build (EXPO_PUBLIC_ESKIZAI=1)
+//   :8082  the real app (login required), built with a made-up Supabase address and key.
+//          Nothing listens there: the tests answer its requests themselves (see e2e/fake-supabase.ts).
+//   :8081  the sketch build (preview target: ribbon "BANDYMŲ APLINKA", fictional data only)
 import { execSync, spawn } from 'node:child_process';
 
-const run = (cmd, extra = {}) =>
-  execSync(cmd, { stdio: 'inherit', env: { ...process.env, ...extra } });
+const run = (cmd, extra = {}) => execSync(cmd, { stdio: 'inherit', env: { ...process.env, ...extra } });
 
-run('npx expo export --platform web --output-dir dist-prod', { EXPO_PUBLIC_ESKIZAI: '' });
-run('npx expo export --platform web --output-dir dist', { EXPO_PUBLIC_ESKIZAI: '1' });
+run('node scripts/build-web.mjs --target=production --out=dist-prod', {
+  EXPO_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
+  EXPO_PUBLIC_SUPABASE_KEY: 'sb_publishable_e2e_made_up_key_0000000000',
+  EXPO_PUBLIC_ESKIZAI: '',
+});
+run('node scripts/build-web.mjs --target=preview --out=dist');
 
 const serve = (dir, port) =>
   spawn('npx', ['serve', '-s', dir, '-l', String(port)], { stdio: 'inherit', shell: process.platform === 'win32' });
