@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Hide the database password in the log
         shell: bash
@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           scripts/make-backup.sh "$SUPABASE_DB_URL" out
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: eatntrain-backup-${{ github.run_id }}
           path: out/*.tar.gpg

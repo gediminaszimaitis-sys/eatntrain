@@ -42,11 +42,11 @@ jobs:
           echo "::error::Migracijos į tikrą bazę leidžiamos tik iš main šakos (dabar: ${GITHUB_REF})."
           exit 1
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
 
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v2
         with:
           version: 2.122.1
 
