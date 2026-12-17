@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Restores a backup made by scripts/backup-db.sh into an EMPTY database (a fresh Supabase project that has had
 # the migrations applied and has no people yet). It refuses to touch a database that already has any data.
+# Exception: the shared reference foods (USDA, Open Food Facts). Migrations put the same foods into every new project,
+# and diary entries point at them by id, so the restore replaces them with the rows from the backup (same ids).
 #
 # Usage:  CONFIRM_RESTORE=yes BACKUP_PASSPHRASE=... scripts/restore-backup.sh BACKUP.tar.gpg DB_URL
 set -euo pipefail
@@ -20,7 +22,8 @@ pg_restore --list "$work/data.dump" >/dev/null
 
 nonempty="$(psql "$url" -X -At -c "
   select string_agg(t, ', ') from (
-    select format('%I.%I', schemaname, tablename) as t from pg_tables where schemaname = 'public'
+    select format('%I.%I', schemaname, tablename) as t from pg_tables
+    where schemaname = 'public' and tablename not in ('reference_foods', 'off_foods')
     union all select 'auth.users' union all select 'auth.identities'
   ) s
   where (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %s', t), false, true, '')))[1]::text <> '0'")"
@@ -34,6 +37,8 @@ echo "Restoring (old rows are put back exactly as they were, nothing is recalcul
 # (only the database owner role may use it; see supabase/migrations/20261218090000_food_model.sql).
 {
   echo "set local eatntrain.restore = 'on';"
+  # shared reference foods: only the ones put there by migrations; the backup brings them back with their old ids
+  echo "delete from public.reference_foods; delete from public.off_foods;"
   pg_restore --data-only --no-owner --no-privileges -f - "$work/data.dump"
 } | psql "$url" -X -q -1 -v ON_ERROR_STOP=1 -f - >/dev/null
 

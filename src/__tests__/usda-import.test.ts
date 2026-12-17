@@ -92,19 +92,89 @@ describe('data/usda files', () => {
   const fs = require('node:fs') as typeof import('node:fs');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const path = require('node:path') as typeof import('node:path');
-  const read = (f: string) => fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'usda', f), 'utf8').trim().split('\n').slice(1);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { spawnSync } = require('node:child_process') as typeof import('node:child_process');
+  const root = path.join(__dirname, '..', '..');
+  const text = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
+  const table = (f: string) => {
+    const [head, ...lines] = text(f).trim().split('\n');
+    const cols = head.split(';');
+    return lines.map((l) => Object.fromEntries(l.split(';').map((v, i) => [cols[i], v])) as Record<string, string>);
+  };
+  const foods = table('data/usda/foods.csv');
+  const selection = table('data/usda/selection.csv');
 
   it('foods.csv holds exactly the selected foods, each once, with a source and a version', () => {
-    const selected = read('selection.csv').map((l) => l.split(';')[0]);
-    const built = read('foods.csv').map((l) => l.split(';'));
-    expect(new Set(selected).size).toBe(selected.length);
-    expect(built.map((r) => r[0])).toEqual(selected);
-    for (const r of built) {
-      expect(['Foundation', 'SR Legacy']).toContain(r[1]);
-      expect(r[2]).toMatch(/^\d{4}-\d{2}(-\d{2})?$/);
+    expect(new Set(selection.map((r) => r.fdc_id)).size).toBe(selection.length);
+    expect(foods.map((r) => r.selected_fdc_id)).toEqual(selection.map((r) => r.fdc_id));
+    expect(new Set(foods.map((r) => r.fdc_id)).size).toBe(foods.length); // two choices never end on the same USDA food
+    for (const r of foods) {
+      expect(['Foundation', 'SR Legacy']).toContain(r.source);
+      expect(r.source_version).toMatch(/^\d{4}-\d{2}(-\d{2})?$/);
+      expect(r.issues).toBe('');
     }
   });
+
   it('the big USDA files are not in git', () => {
-    expect(fs.readdirSync(path.join(__dirname, '..', '..', 'data', 'usda')).sort()).toEqual(['foods.csv', 'selection.csv']);
+    expect(fs.readdirSync(path.join(root, 'data', 'usda')).sort()).toEqual(['foods.csv', 'selection.csv']);
+  });
+
+  it('the migration is exactly what the reviewed table gives (nothing edited by hand)', () => {
+    const r = spawnSync('node', ['scripts/usda/make-migration.mjs', '--check'], { cwd: root, encoding: 'utf8' });
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+  });
+
+  it('a replaced row is a whole SR Legacy row that knows more values, never a mix of two sources', () => {
+    const replaced = foods.filter((r) => r.replaced_description !== '');
+    expect(replaced.length).toBeGreaterThan(20);
+    for (const r of replaced) {
+      expect(r.source).toBe('SR Legacy');
+      expect(Number(r.known_values)).toBeGreaterThan(Number(r.replaced_known_values));
+      expect(r.fdc_id).not.toBe(r.selected_fdc_id);
+    }
+    // nothing that is still a Foundation row lacks values for which an SR Legacy row was offered
+    for (const r of foods.filter((x) => x.source === 'Foundation')) {
+      const alt = selection.find((s) => s.fdc_id === r.selected_fdc_id)?.alt_fdc_id;
+      expect(alt === '' || Number(r.known_values) === 8).toBe(true);
+    }
+  });
+
+  it('unknown stays null: carbs are empty only where fibre is unknown and by-difference is not 0', () => {
+    const noCarbs = foods.filter((r) => r.carbs_g_eu === '');
+    expect(noCarbs.map((r) => r.lt_name)).toEqual(['Krevetės, virtos']);
+    expect(noCarbs[0].exception).not.toBe('');
+    for (const r of foods.filter((x) => x.fiber_g === '' && x.carbs_g_eu !== '')) expect(Number(r.carbs_by_difference_g)).toBeLessThanOrEqual(0.5);
+    for (const r of foods.filter((x) => x.kcal === '')) expect(r.energy_field).toBe('');
+  });
+
+  it('the review decisions are in: names, search words, one grape row', () => {
+    const byName = (n: string) => foods.find((r) => r.lt_name === n);
+    expect(byName('Kiaulienos nugarinė, žalia')?.aliases).not.toMatch(/išpjova/);
+    expect(byName('Kiaulienos išpjova, žalia')?.aliases).not.toMatch(/nugarinė/);
+    expect(byName('Jautienos kumpis, liesas, žalias')?.aliases).toMatch(/liesa jautiena/);
+    expect(byName('Čederio sūris')?.aliases).toMatch(/čederis.*čedaras.*cheddar/);
+    expect(byName('Migdolai, neskrudinti')).toBeDefined();
+    expect(byName('Žemės riešutų sviestas')?.aliases).toMatch(/žemės riešutų kremas/);
+    expect(foods.filter((r) => r.lt_name.startsWith('Vynuogės')).map((r) => r.lt_name)).toEqual(['Vynuogės']);
+    for (const r of foods.filter((x) => /cooked, (roasted|dry heat)/i.test(x.usda_description))) expect(r.lt_name).toMatch(/kepta orkaitėje/);
+    const all = foods.map((r) => `${r.lt_name} ${r.aliases}`).join(' ').toLowerCase();
+    for (const gone of ['humusas', 'pupos', 'kotletas', 'sumuštinis', 'pienas 2,5', 'pienas 2.5']) expect(all).not.toContain(gone);
+    expect(byName('Avižų košė, virta vandenyje')?.doubt).toBe('USDA: be druskos');
+    expect(foods.map((r) => r.doubt).join('')).not.toMatch(/ ,|,{2}|, {2}/);
+    expect(text('data/usda/selection.csv')).not.toMatch(/,  /);
+  });
+
+  it('the search folding in the database (migration) is the same as foldText in the app', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { foldText } = require('../domain/search') as typeof import('../domain/search');
+    const sql = text('supabase/migrations/20261219090000_usda_reference_schema.sql');
+    const m = /translate\(t, '([^']+)', '([^']+)'\)/.exec(sql);
+    expect(m).not.toBeNull();
+    const [, from, to] = m as RegExpExecArray;
+    expect([...from].length).toBe([...to].length);
+    const sample = 'Kiaušinis ČĘĖĮŠŲŪŽ ąčęėįšųūž Žemės riešutų KREMAS';
+    const viaSql = [...sample].map((ch) => { const i = [...from].indexOf(ch); return i >= 0 ? [...to][i] : ch; }).join('').toLowerCase();
+    expect(viaSql).toBe(foldText(sample));
   });
 });

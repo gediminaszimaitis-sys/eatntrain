@@ -1,78 +1,77 @@
-fdc_id;lt_name;aliases;doubt;alt_fdc_id
-2646170;Vištienos krūtinėlė, žalia;višta|vištiena|krūtinėlė|vištos krūtinėlė;;
-171477;Vištienos krūtinėlė, kepta;višta|vištiena|krūtinėlė|vištos krūtinėlė|keptos vištienos krūtinėlė;USDA: „roasted, meat only“ (be odos);
-2646171;Vištienos šlaunelė be odos, žalia;višta|vištiena|šlaunelė|vištos šlaunelė;;
-172388;Vištienos šlaunelė be odos, kepta;višta|vištiena|šlaunelė|vištos šlaunelė;USDA: „roasted, meat only“;
-171098;Kalakutienos krūtinėlė, žalia;kalakutas|kalakutiena|krūtinėlė;USDA: be odos („meat only“);
-171496;Kalakutienos krūtinėlė, kepta;kalakutas|kalakutiena|krūtinėlė;USDA: „roasted, meat only“;
-2514743;Jautienos faršas (apie 10 % riebumo), žalias;jautiena|faršas|malta mėsa|malta jautiena;USDA Foundation „90 % lean“: riebalų faktiškai 12,8 g/100 g, ne 10;
-171793;Jautienos faršas (apie 10 % riebumo), keptas;jautiena|faršas|malta mėsa|kotletas;USDA: paplotėlis keptuvėje;
-746760;Liesa jautiena (apvalioji dalis), žalia;jautiena|liesa jautiena|jautienos kumpis;Abejoju: USDA „eye of round“,  nežinau, kurią lietuvišką išpjovą turite omenyje;
-2646168;Kiaulienos išpjova, žalia;kiauliena|išpjova|nugarinė;Abejoju: „išpjova“ = USDA „loin, boneless“ (su riebalų dalimi);
-2646169;Kiaulienos išpjova (filė), žalia;kiauliena|filė|nugarinė|išpjova;Abejoju: USDA „tenderloin“ (liesesnė už ankstesnę);
-167849;Kiaulienos sprandinė, žalia;kiauliena|sprandinė|sprandinės;Abejoju: USDA „shoulder, Boston butt blade, lean and fat“ – panašiausia, bet ne tas pats pjaustymas;
-2684441;Lašiša (auginta), žalia;lašiša|salmon|atlanto lašiša;;
-175168;Lašiša (auginta), kepta;lašiša|salmon|atlanto lašiša;USDA: „dry heat“;
-2684444;Menkė, žalia;menkė|cod|atlanto menkė;USDA: laukinė;
-171956;Menkė, kepta;menkė|cod;USDA: „dry heat“;
-334194;Tunas konservuotas (nusunktas);tunas|tunas savo sultyse|tunas vandenyje|konservai;Abejoju: USDA „canned in water, drained“,  „savo sultyse“ gali šiek tiek skirtis;173709
-175116;Silkė, žalia;silkė|atlanto silkė|herring;Abejoju: žalia,  parduodama silkė paprastai sūdyta ar marinuota;
-2684443;Krevetės, žalios;krevetė|krevetės|shrimp;;175179
-175180;Krevetės, virtos;krevetė|krevetės|shrimp;;
-171287;Kiaušinis (visas), žalias;kiaušinis|kiaušiniai|egg;USDA vertės 100 g, ne vienam kiaušiniui,  porcijos bus vėliau;
-173424;Kiaušinis, kietai virtas;kiaušinis|kiaušiniai|virtas kiaušinis|egg;;
-172183;Kiaušinio baltymas, žalias;kiaušinis|baltymas|kiaušinio baltymas;;
-746778;Pienas 2 % riebumo;pienas|pienas 2,5|pienas 2.5|pasterizuotas pienas;Abejoju: 2,5 % USDA nėra, rodomas artimiausias 2 % („reduced fat“);171267
-2259794;Graikiškas jogurtas, natūralus, viso pieno;jogurtas|graikiškas jogurtas|natūralus jogurtas;;171304
-330137;Graikiškas jogurtas, natūralus, be riebalų;jogurtas|graikiškas jogurtas|natūralus jogurtas|0 %;;170894
-170845;Mocarela (viso pieno);mocarela|mozzarella|sūris;Abejoju: USDA „whole milk“ mocarela,  šviežia lietuviška mocarela kamuoliukuose gali būti drėgnesnė ir mažiau kaloringa;
-328637;Čedaras (kietasis sūris);sūris|kietasis sūris|čederis|čedaras|cheddar;Abejoju: „kietasis sūris“ – tik vienas iš daugelio,  geriau naudoti savo pagal etiketę;173414
-171241;Goudos sūris (kietasis sūris);sūris|kietasis sūris|gouda;Abejoju: tas pats kaip čedaro;
-173430;Sviestas, nesūdytas;sviestas|sviestas nesūdytas|butter;;
-2346387;Grietinė (apie 18 % riebumo);grietinė|rūgšti grietinė|sour cream;Abejoju: parduodama grietinė 10–30 % riebumo,  šis rodiklis – 18 %;171257
-2346396;Avižiniai dribsniai, sausi;avižos|avižiniai dribsniai|dribsniai|košė;USDA: stambūs („old fashioned“);
-171675;Avižų košė, virta vandenyje;avižos|avižiniai dribsniai|košė|avižų košė;;
-170685;Grikiai (skrudinti), sausi;grikiai|kruopos;;
-170686;Grikiai (skrudinti), virti;grikiai|kruopos|grikių košė;;
-168877;Baltieji ryžiai (ilgagrūdžiai), sausi;ryžiai|baltieji ryžiai|rice;;
-168878;Baltieji ryžiai (ilgagrūdžiai), virti;ryžiai|baltieji ryžiai|rice;;
-169736;Makaronai, sausi;makaronai|spagečiai|pasta;;
-169737;Makaronai, virti;makaronai|spagečiai|pasta;USDA: be druskos;
-170026;Bulvės, žalios (su žieve);bulvės|bulvė|potato;USDA: „flesh and skin“;
-170440;Bulvės, virtos be žievės;bulvės|bulvė|virtos bulvės|potato;USDA: be druskos;
-2346404;Saldžioji bulvė, žalia;saldžioji bulvė|batatas|bulvė;;
-168484;Saldžioji bulvė, virta;saldžioji bulvė|batatas|bulvė;USDA: be žievės;
-172688;Duona, viso grūdo (kvietinė);duona|viso grūdo duona|pilno grūdo duona|sumuštinis;Abejoju: JAV pramoninė viso grūdo duona,  lietuviška gali skirtis – geriau naudoti pagal etiketę;
-172421;Lęšiai, virti;lęšiai|ankštiniai;USDA: be druskos;
-173757;Avinžirniai, virti;avinžirniai|nutai|ankštiniai|humusas;USDA: be druskos;
-173740;Pupelės raudonosios, virtos;pupelės|pupos|ankštiniai;Abejoju: „virtos pupelės“ – nežinau, kokias turite omenyje,  paimtos raudonosios (kidney);
-2346406;Agurkas (su žieve);agurkas|agurkai;;168409
-170457;Pomidoras;pomidoras|pomidorai;;
-2258586;Morka;morka|morkos;;
-2346407;Kopūstas baltagūžis;kopūstas|kopūstai|baltagūžis kopūstas;USDA „green cabbage“;169975
-747447;Brokolis, žalias;brokolis|brokoliai;;
-170108;Paprika, raudona;paprika|paprikos|saldžioji paprika;;
-790646;Svogūnas, geltonas;svogūnas|svogūnai;;
-168462;Špinatai, žali;špinatai|špinatas;;
-2346391;Salotos, lapinės (žalios);salotos|salotų lapai|lapinės salotos;Abejoju: „salotos“ – daug rūšių,  paimtos žalios lapinės;169249
-2685576;Burokėlis, žalias;burokėlis|burokėliai|burokai;;
-2685568;Cukinija;cukinija|cukinijos|zucchini;;
-169251;Pievagrybiai, žali;pievagrybiai|grybai|šampinjonai;;
-1105314;Bananas;bananas|bananai;USDA: prinokęs;
-171688;Obuolys (su žieve);obuolys|obuoliai;;
-746771;Apelsinas;apelsinas|apelsinai|oranžas;USDA: „navel“;
-169118;Kriaušė;kriaušė|kriaušės;;
-2346413;Vynuogės, žalios;vynuogės|vynuogė;;174683
-2346412;Vynuogės, raudonos;vynuogės|vynuogė;;174683
-2346411;Mėlynės;mėlynės|mėlynė|uogos;;171711
-2346409;Braškės;braškės|braškė|uogos;;167762
-171705;Avokadas;avokadas|avokadai;USDA: visos komercinės veislės;
-171413;Alyvuogių aliejus;aliejus|alyvuogių aliejus|alyvų aliejus;;
-171025;Saulėgrąžų aliejus;aliejus|saulėgrąžų aliejus;Abejoju: USDA „linoleic ~65 %“,  vertės praktiškai tos pačios kaip kitų aliejų;
-2346393;Migdolai, žali;migdolai|riešutai;;
-2346394;Graikiniai riešutai;graikiniai riešutai|riešutai|graikinis;;
-174266;Žemės riešutų sviestas;žemės riešutų sviestas|riešutų sviestas|peanut butter;USDA: vientisas, su druska;
-169640;Medus;medus|honey;;
-169655;Cukrus, baltas;cukrus|baltas cukrus|sugar;;
-170273;Juodasis šokoladas (70–85 % kakavos);šokoladas|juodas šokoladas|juodasis šokoladas;;
-171890;Juoda kava (užplikyta);kava|juoda kava|coffee;;
+fdc_id;lt_name;aliases;doubt;alt_fdc_id;exception
+2646170;Vištienos krūtinėlė, žalia;višta|vištiena|krūtinėlė|vištos krūtinėlė;;171077;
+171477;Vištienos krūtinėlė, kepta orkaitėje;višta|vištiena|krūtinėlė|vištos krūtinėlė|keptos vištienos krūtinėlė;USDA: „roasted“/„dry heat“ – be pridėto riebalo;;
+2646171;Vištienos šlaunelė be odos, žalia;višta|vištiena|šlaunelė|vištos šlaunelė;;173627;
+172388;Vištienos šlaunelė be odos, kepta orkaitėje;višta|vištiena|šlaunelė|vištos šlaunelė;USDA: „roasted“/„dry heat“ – be pridėto riebalo;;
+171098;Kalakutienos krūtinėlė, žalia;kalakutas|kalakutiena|krūtinėlė;USDA: be odos („meat only“);;
+171496;Kalakutienos krūtinėlė, kepta orkaitėje;kalakutas|kalakutiena|krūtinėlė;USDA: „roasted“/„dry heat“ – be pridėto riebalo;;
+2514743;Jautienos faršas (apie 10 % riebumo), žalias;jautiena|faršas|malta mėsa|malta jautiena;;174030;
+171793;Jautienos faršas (apie 10 % riebumo), keptas keptuvėje;jautiena|faršas|malta mėsa|malta jautiena;USDA: paplotėlis keptuvėje;;
+746760;Jautienos kumpis, liesas, žalias;jautiena|liesa jautiena|kumpis|apvalioji dalis;USDA: „eye of round“, liesa mėsa be riebalų;171819;
+2646168;Kiaulienos nugarinė, žalia;kiauliena|nugarinė;USDA: „loin“, mėsa su riebalų dalimi;167818;
+2646169;Kiaulienos išpjova, žalia;kiauliena|išpjova|filė;USDA: „tenderloin“ (liesesnė už nugarinę);168312;
+167849;Kiaulienos sprandinė, žalia;kiauliena|sprandinė|sprandinės;Abejoju: USDA „shoulder, Boston butt blade, lean and fat“ – panašiausia, bet ne tas pats pjaustymas;;
+2684441;Lašiša (auginta), žalia;lašiša|salmon|atlanto lašiša;;175167;
+175168;Lašiša (auginta), kepta orkaitėje;lašiša|salmon|atlanto lašiša;USDA: „roasted“/„dry heat“ – be pridėto riebalo;;
+2684444;Menkė, žalia;menkė|cod|atlanto menkė;USDA: laukinė;171955;
+171956;Menkė, kepta orkaitėje;menkė|cod;USDA: „roasted“/„dry heat“ – be pridėto riebalo;;
+334194;Tunas konservuotas (nusunktas);tunas|tunas savo sultyse|tunas vandenyje|konservai;Abejoju: USDA „canned in water, drained“, „savo sultyse“ gali šiek tiek skirtis;173709;
+175116;Silkė, žalia;silkė|atlanto silkė|herring;Abejoju: žalia, parduodama silkė paprastai sūdyta ar marinuota;;
+2684443;Krevetės, žalios;krevetė|krevetės|shrimp;;175179;
+175180;Krevetės, virtos;krevetė|krevetės|shrimp;;;angliavandeniai null: skaidulos nežinomos (savininko leista išimtis)
+171287;Kiaušinis (visas), žalias;kiaušinis|kiaušiniai|egg;USDA vertės 100 g, ne vienam kiaušiniui, porcijos bus vėliau;;
+173424;Kiaušinis, kietai virtas;kiaušinis|kiaušiniai|virtas kiaušinis|egg;;;
+172183;Kiaušinio baltymas, žalias;kiaušinis|baltymas|kiaušinio baltymas;;;
+746778;Pienas 2 % riebumo;pienas|pasterizuotas pienas;Abejoju: 2,5 % USDA nėra, rodomas artimiausias 2 % („reduced fat“);171267;
+2259794;Graikiškas jogurtas, natūralus, viso pieno;jogurtas|graikiškas jogurtas|natūralus jogurtas;;171304;
+330137;Graikiškas jogurtas, natūralus, be riebalų;jogurtas|graikiškas jogurtas|natūralus jogurtas|0 %;;170894;
+170845;Mocarela (viso pieno);mocarela|mozzarella|sūris;Abejoju: USDA „whole milk“ mocarela, šviežia lietuviška mocarela kamuoliukuose gali būti drėgnesnė ir mažiau kaloringa;;
+328637;Čederio sūris;sūris|kietasis sūris|čederis|čedaras|cheddar;Abejoju: „kietasis sūris“ – tik vienas iš daugelio, geriau naudoti savo pagal etiketę;173414;
+171241;Goudos sūris (kietasis sūris);sūris|kietasis sūris|gouda;Abejoju: tas pats kaip čedaro;;
+173430;Sviestas, nesūdytas;sviestas|sviestas nesūdytas|butter;;;
+2346387;Grietinė (apie 19 % riebumo);grietinė|rūgšti grietinė|sour cream;Abejoju: parduodama grietinė 10–30 % riebumo, šis rodiklis – apie 19 %;171257;
+2346396;Avižiniai dribsniai, sausi;avižos|avižiniai dribsniai|dribsniai|košė;USDA: stambūs („old fashioned“);173904;
+173905;Avižų košė, virta vandenyje;avižos|avižiniai dribsniai|košė|avižų košė;USDA: be druskos;;
+170685;Grikiai (skrudinti), sausi;grikiai|kruopos;;;
+170686;Grikiai (skrudinti), virti;grikiai|kruopos|grikių košė;;;
+168877;Baltieji ryžiai (ilgagrūdžiai), sausi;ryžiai|baltieji ryžiai|rice;;;
+168878;Baltieji ryžiai (ilgagrūdžiai), virti;ryžiai|baltieji ryžiai|rice;;;
+169736;Makaronai, sausi;makaronai|spagečiai|pasta;;;
+169737;Makaronai, virti;makaronai|spagečiai|pasta;USDA: be druskos;;
+170026;Bulvės, žalios (su žieve);bulvės|bulvė|potato;USDA: „flesh and skin“;;
+170440;Bulvės, virtos be žievės;bulvės|bulvė|virtos bulvės|potato;USDA: be druskos;;
+2346404;Saldžioji bulvė, žalia;saldžioji bulvė|batatas|bulvė;;168482;
+168484;Saldžioji bulvė, virta;saldžioji bulvė|batatas|bulvė;USDA: be žievės;;
+172688;Duona, viso grūdo (kvietinė);duona|viso grūdo duona|pilno grūdo duona;Abejoju: JAV pramoninė viso grūdo duona, lietuviška gali skirtis – geriau naudoti pagal etiketę;;
+172421;Lęšiai, virti;lęšiai|ankštiniai;USDA: be druskos;;
+173757;Avinžirniai, virti;avinžirniai|nutai|ankštiniai;USDA: be druskos;;
+173740;Pupelės raudonosios, virtos;pupelės|ankštiniai;Abejoju: „virtos pupelės“ – nežinau, kokias turite omenyje, paimtos raudonosios (kidney);;
+2346406;Agurkas (su žieve);agurkas|agurkai;;168409;
+170457;Pomidoras;pomidoras|pomidorai;;;
+2258586;Morka;morka|morkos;;170393;
+2346407;Kopūstas baltagūžis;kopūstas|kopūstai|baltagūžis kopūstas;USDA „green cabbage“;169975;
+747447;Brokolis, žalias;brokolis|brokoliai;;;
+170108;Paprika, raudona;paprika|paprikos|saldžioji paprika;;;
+790646;Svogūnas, geltonas;svogūnas|svogūnai;;170000;
+168462;Špinatai, žali;špinatai|špinatas;;;
+2346391;Salotos, lapinės (žalios);salotos|salotų lapai|lapinės salotos;Abejoju: „salotos“ – daug rūšių, paimtos žalios lapinės;169249;
+2685576;Burokėlis, žalias;burokėlis|burokėliai|burokai;;169145;
+2685568;Cukinija;cukinija|cukinijos|zucchini;;169291;
+169251;Pievagrybiai, žali;pievagrybiai|grybai|šampinjonai;;;
+1105314;Bananas;bananas|bananai;USDA: prinokęs;173944;
+171688;Obuolys (su žieve);obuolys|obuoliai;;;
+746771;Apelsinas;apelsinas|apelsinai|oranžas;USDA: „navel“;169917;
+169118;Kriaušė;kriaušė|kriaušės;;;
+2346413;Vynuogės;vynuogės|vynuogė;;174683;
+2346411;Mėlynės;mėlynės|mėlynė|uogos;;171711;
+2346409;Braškės;braškės|braškė|uogos;;167762;
+171705;Avokadas;avokadas|avokadai;USDA: visos komercinės veislės;;
+171413;Alyvuogių aliejus;aliejus|alyvuogių aliejus|alyvų aliejus;;;
+171025;Saulėgrąžų aliejus;aliejus|saulėgrąžų aliejus;Abejoju: USDA „linoleic ~65 %“, vertės praktiškai tos pačios kaip kitų aliejų;;
+2346393;Migdolai, neskrudinti;migdolai|riešutai;;170567;
+2346394;Graikiniai riešutai;graikiniai riešutai|riešutai|graikinis;;170187;
+174266;Žemės riešutų sviestas;žemės riešutų sviestas|riešutų sviestas|žemės riešutų kremas|peanut butter;USDA: vientisas, su druska;;
+169640;Medus;medus|honey;;;
+169655;Cukrus, baltas;cukrus|baltas cukrus|sugar;;;
+170273;Juodasis šokoladas (70–85 % kakavos);šokoladas|juodas šokoladas|juodasis šokoladas;;;
+171890;Juoda kava (užplikyta);kava|juoda kava|coffee;;;

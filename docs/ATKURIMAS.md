@@ -19,7 +19,7 @@ Kas pirmadienį (apie 06:17–07:17 Lietuvos laiku) GitHub Actions darbas **„A
 ## Kaip atkurti (naujame, tuščiame Supabase projekte)
 Atkūrimas **niekada** nedaromas į projektą, kuriame jau yra duomenų: skriptas tokį atmeta. Reikia kompiuterio su terminalu; jei to nedarysi pats, pakviesk mane ir eisime žingsnis po žingsnio.
 1. Sukurk naują Supabase projektą. **Nekurk jame naudotojo** ir neįjunk nieko kito.
-2. Pritaikyk migracijas: GitHub darbo srautu „Migracijos į tikrą bazę“ (jam reikia `SUPABASE_DB_URL` naujo projekto Session pooler adreso).
+2. Pritaikyk migracijas: GitHub darbo srautu „Migracijos į tikrą bazę“ (jam reikia `SUPABASE_DB_URL` naujo projekto Session pooler adreso). Migracijos įkelia ir bendrus USDA produktus; atkūrimas juos pakeičia tais pačiais produktais iš kopijos (su senais id, nes dienoraščio įrašai į juos remiasi). Tik šios dvi lentelės (`reference_foods`, `off_foods`) gali būti netuščios prieš atkūrimą.
 3. Savo kompiuteryje reikia: `gpg` (macOS: `brew install gnupg`) ir PostgreSQL klientas, **tokios pat versijos kaip Supabase bazė** (dabar 17: `brew install postgresql@17`).
 4. Iš saugyklos paleisk (naują Session pooler adresą įrašyk vietoj `ADRESAS`, jo niekam nerodyk):
    ```bash

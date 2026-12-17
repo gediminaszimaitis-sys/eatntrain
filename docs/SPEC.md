@@ -153,7 +153,7 @@ Kiekvienas dienoraščio įrašas išsaugo tuo metu galiojusias vertes, todėl v
 | `profiles` | Ūgis, gimimo metai, lytis, aktyvumas, kalba, vienetai | 0.3 |
 | `targets` | Kalorijų ir medžiagų tikslai su galiojimo pradžia ir pakeitimo priežastimi | 0.3 |
 | `foods` | Tavo paties produktai: pavadinimas, kodas, vertės 100 g, patikrinimo būsena. Mato tik savininkas | 1.1 |
-| `reference_foods` | USDA produktai su šaltiniu, licencija, versija ir įkėlimo partija. Visiems prisijungusiems tik skaitymui | 1.1 (užpildoma 1.2) |
+| `reference_foods` | USDA produktai su lietuvišku pavadinimu, paieškos žodžiais, šaltiniu, licencija, versija ir įkėlimo partija. Visiems prisijungusiems tik skaitymui. Paieška: `public.search_reference_foods` (be lietuviškų raidžių, kelios žodžių dalys bet kokia tvarka) | 1.1; užpildoma 1.2a (76 produktai) |
 | `off_foods` | Open Food Facts produktai, **atskiroje lentelėje**, su šaltiniu, licencija (ODbL), įkėlimo data ir partija. Tik skaitymui | 1.1 (užpildoma 1.3) |
 | `portions` | Porcijos gramais (riekė, šaukštas, stiklinė) savo ar USDA produktui | 1.1 |
 | `recipes`, `recipe_items` | Receptas: porcijų skaičius, galutinis svoris, sudėtis (savas, USDA ar OFF produktas) | 1.1 |
@@ -170,6 +170,7 @@ TRAIN dalis naudos tą patį `profiles` ir `measurements`, o treniruotes rašys 
 
 - Vertės saugomos **stulpeliais**: kcal, baltymai, riebalai, angliavandeniai, skaidulos, cukrus, sočiosios riebalų rūgštys, druska (100 g produkto eilutėje; viso kiekio – dienoraščio įraše). Vitaminams, mineralams ir kitoms vertėms yra `extra_nutrients` (JSON), bet **tik iš patvirtinto sąrašo**: raktas turi vienetą pavadinime (`vitamin_c_mg`, `iron_mg`, `iodine_ug`…), kiekvienas turi viršutinę ribą; nežinomas raktas atmetamas. Sąrašas yra `public.extra_nutrient_limits()` ir `src/domain/extra-nutrients.ts` (testas tikrina, kad sutampa).
 - **Nežinoma vertė yra `null`, ne 0.** Duomenų bazė pati negali atskirti „nežinoma“ nuo 0, todėl atskiria programa ir importas (`src/domain/nutrient-input.ts`): tuščias laukas ar trūkstama vertė tampa `null`, įrašytas `0` lieka `0`, o neigiama, ne skaičius ar akivaizdžiai neįmanoma vertė atmetama (programoje ir bazėje).
+- **USDA vertės (1.2):** angliavandeniai saugomi ES etikečių būdu – USDA „by difference“ minus skaidulos (originali reikšmė paliekama `carbs_by_difference_g_per100`); kcal imamas iš kcal lauko, kitaip Atwater Specific, kitaip Atwater General, kJ nekeičiamas; druska g = natris mg × 2,5 / 1000; trūkstanti vertė – `null`. Jei Foundation eilutėje trūksta verčių, o SR Legacy turi tą patį produktą su daugiau žinomų verčių, imama visa SR Legacy eilutė (šaltinių nemaišoma). Taisyklės: `src/domain/usda-import.ts`.
 - Sumos: sudedamos tik žinomos vertės, kartu rodoma, kiek įrašų ją žinojo; jei jos nežino nė vienas įrašas, suma yra `null`, o ne 0. Receptas turi žinomą vertę tik kai ją žino **visi** ingredientai.
 
 ### Dienoraščio įrašas (`log_entries`)
