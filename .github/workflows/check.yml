@@ -77,10 +77,10 @@ jobs:
             update public.log_entries set kcal = 111.111 where id = 'a1000000-0000-4000-8000-000000000004';
             alter table public.log_entries enable trigger log_entries_compute_totals;"
           scripts/db-fingerprint.sh "$DB" > before.txt
-          mkdir -p /tmp/backup && scripts/backup-db.sh "$DB" /tmp/backup/test.tar.gpg
+          scripts/make-backup.sh "$DB" /tmp/backup
           supabase db reset --no-seed
           test "$(psql "$DB" -X -At -c 'select count(*) from auth.users')" = 0
-          CONFIRM_RESTORE=yes scripts/restore-backup.sh /tmp/backup/test.tar.gpg "$DB"
+          CONFIRM_RESTORE=yes scripts/restore-backup.sh /tmp/backup/eatntrain-*.tar.gpg "$DB"
           scripts/db-fingerprint.sh "$DB" > after.txt
           diff before.txt after.txt
           eval "$(supabase status -o env | sed 's/^/export /')"

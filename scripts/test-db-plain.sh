@@ -60,7 +60,8 @@ psql -X -q -v ON_ERROR_STOP=1 "$(url postgres)" -c "
   alter table public.log_entries enable trigger log_entries_compute_totals;"
 "$ROOT/scripts/db-fingerprint.sh" "$(url postgres)" > "$OUTDIR/before.txt"
 
-"$ROOT/scripts/backup-db.sh" "$(url postgres)" "$OUTDIR/test.tar.gpg"
+"$ROOT/scripts/make-backup.sh" "$(url postgres)" "$OUTDIR/made"
+cp "$OUTDIR"/made/eatntrain-*.tar.gpg "$OUTDIR/test.tar.gpg"
 CONFIRM_RESTORE=yes "$ROOT/scripts/restore-backup.sh" "$OUTDIR/test.tar.gpg" "$(url restored)"
 "$ROOT/scripts/db-fingerprint.sh" "$(url restored)" > "$OUTDIR/after.txt"
 diff "$OUTDIR/before.txt" "$OUTDIR/after.txt" || { echo "Backup test: values differ after restore" >&2; exit 1; }

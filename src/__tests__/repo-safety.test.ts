@@ -92,9 +92,9 @@ describe('the real database is only touched by hand, from main, after a dry-run'
   });
 
   it('hides the password itself in the log, not only the whole address', () => {
-    expect(wf).toMatch(/::add-mask::\$SUPABASE_DB_URL/);
-    expect(wf).toMatch(/::add-mask::\$password/);
-    expect(wf.indexOf('::add-mask::')).toBeLessThan(wf.indexOf('db push'));
+    // the masking code lives in one tested script (src/__tests__/backup-scripts.test.ts)
+    expect(wf).toMatch(/scripts\/mask-db-url\.sh/);
+    expect(wf.indexOf('mask-db-url.sh')).toBeLessThan(wf.indexOf('db push'));
   });
 
   it('uses the pooler address from the secret SUPABASE_DB_URL, not the account-wide token', () => {
@@ -142,16 +142,23 @@ describe('backups of the real database', () => {
     const runs = wf.split(/\n\s*run: \|\n/).slice(1);
     expect(runs.length).toBeGreaterThan(0);
     for (const run of runs) expect(run).toMatch(/set -euo pipefail/);
-    expect(wf).toMatch(/::add-mask::\$SUPABASE_DB_URL/);
-    expect(wf).toMatch(/::add-mask::\$password/);
-    expect(wf.indexOf('::add-mask::')).toBeLessThan(wf.indexOf('backup-db.sh'));
+    expect(wf).toMatch(/scripts\/mask-db-url\.sh/);
+    expect(wf.indexOf('mask-db-url.sh')).toBeLessThan(wf.indexOf('make-backup.sh'));
+    expect(read('scripts/mask-db-url.sh')).toMatch(/::add-mask::\$url/);
+    expect(read('scripts/mask-db-url.sh')).toMatch(/::add-mask::\$password/);
   });
 
   it('uploads only encrypted files, for 90 days, and fails when there is no file', () => {
     expect(wf).toMatch(/path: out\/\*\.tar\.gpg/);
     expect(wf).toMatch(/retention-days: 90/);
     expect(wf).toMatch(/if-no-files-found: error/);
-    expect(wf).toMatch(/Only an encrypted file may leave this job/);
+    // the check of the file is one script, used by the real run, by backup-db.sh and by the restore test in CI
+    expect(read('scripts/make-backup.sh')).toMatch(/verify-backup-file\.sh/);
+    expect(script).toMatch(/verify-backup-file\.sh/);
+    expect(wf).toMatch(/scripts\/make-backup\.sh/);
+    expect(wf).not.toMatch(/gpg /);
+    const ci = read('.github/workflows/check.yml');
+    expect(ci).toMatch(/scripts\/make-backup\.sh "\$DB" \/tmp\/backup/);
     // nothing but out/*.tar.gpg is ever uploaded, and nothing is committed or pushed
     expect(wf.match(/^\s*path: .*/gm)).toEqual(['          path: out/*.tar.gpg']);
     expect(wf).not.toMatch(/git (add|commit|push)/);
