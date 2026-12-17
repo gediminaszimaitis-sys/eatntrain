@@ -54,8 +54,7 @@ gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 \
 echo "Checking that the encrypted file decrypts to exactly the same data..."
 gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt "$work/backup.tar.gpg" 3<<<"$pass" > "$work/check.tar"
 [ "$(sha256sum "$work/check.tar" | cut -d' ' -f1)" = "$(cat "$work/backup.tar.sha256")" ] || { echo "Round trip failed." >&2; exit 1; }
-packets="$(gpg --list-packets "$work/backup.tar.gpg" 2>/dev/null || true)"
-case "$packets" in *"encrypted data packet"*) ;; *) echo "File is not encrypted." >&2; exit 1 ;; esac
+"$(dirname "${BASH_SOURCE[0]}")/verify-backup-file.sh" "$work/backup.tar.gpg"
 [ "$(tar -tf "$work/check.tar" | sort | tr '\n' ' ')" = "data.dump manifest.txt " ] || { echo "Unexpected archive content." >&2; exit 1; }
 
 mv "$work/backup.tar.gpg" "$out"

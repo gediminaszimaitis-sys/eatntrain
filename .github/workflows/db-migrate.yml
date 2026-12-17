@@ -42,11 +42,11 @@ jobs:
           echo "::error::Migracijos į tikrą bazę leidžiamos tik iš main šakos (dabar: ${GITHUB_REF})."
           exit 1
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
 
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v2
         with:
           version: 2.122.1
 
@@ -56,14 +56,7 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
-          # postgresql://USER:PASSWORD@HOST:PORT/DB -> mask the whole address and the password itself
-          if [ -n "$SUPABASE_DB_URL" ]; then
-            echo "::add-mask::$SUPABASE_DB_URL"
-            rest="${SUPABASE_DB_URL#*://}"
-            userpass="${rest%@*}"
-            password="${userpass#*:}"
-            if [ -n "$password" ]; then echo "::add-mask::$password"; fi
-          fi
+          scripts/mask-db-url.sh
 
       - name: Check code for the current migrations
         id: code
