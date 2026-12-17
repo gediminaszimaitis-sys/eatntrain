@@ -3,6 +3,9 @@
 # the migrations applied and has no people yet). It refuses to touch a database that already has any data.
 # Exception: the shared reference foods (USDA, Open Food Facts). Migrations put the same foods into every new project,
 # and diary entries point at them by id, so the restore replaces them with the rows from the backup (same ids).
+# A backup made before some of those foods were added does not have them: after the restore (and the row count check)
+# the data migrations supabase/migrations/*_reference_data_*.sql are run again. They are written to be repeatable
+# ("insert ... on conflict (source, source_id) do update"): missing foods come back, existing ones keep the id they have.
 #
 # Usage:  CONFIRM_RESTORE=yes BACKUP_PASSPHRASE=... scripts/restore-backup.sh BACKUP.tar.gpg DB_URL
 set -euo pipefail
@@ -50,4 +53,13 @@ while read -r _ table count; do
   if [ "$got" != "$count" ]; then echo "MISMATCH $table: backup $count, restored $got" >&2; fail=1; else echo "ok $table: $got"; fi
 done < <(grep '^rows ' "$work/manifest.txt")
 [ "$fail" = 0 ] || exit 1
-echo "Restore finished and the row counts match."
+echo "Row counts match the backup."
+
+# Foods added by migrations after the backup was made (and a fresh copy of the rest of them).
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../supabase/migrations" && pwd)"
+shopt -s nullglob
+for f in "$dir"/*_reference_data_*.sql; do
+  echo "Running again (repeatable): $(basename "$f")"
+  psql "$url" -X -q -1 -v ON_ERROR_STOP=1 -f "$f" >/dev/null
+done
+echo "Restore finished."

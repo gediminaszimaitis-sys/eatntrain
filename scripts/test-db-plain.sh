@@ -79,4 +79,13 @@ if BACKUP_PASSPHRASE="wrong-passphrase-wrong-passphrase" CONFIRM_RESTORE=yes "$R
 if CONFIRM_RESTORE=yes "$ROOT/scripts/restore-backup.sh" "$OUTDIR/test.tar.gpg" "$(url restored)" >/dev/null 2>&1; then echo "Backup test: restore into a non-empty database was accepted" >&2; exit 1; fi
 # and without the explicit confirmation nothing happens
 if "$ROOT/scripts/restore-backup.sh" "$OUTDIR/test.tar.gpg" "$(url restored)" >/dev/null 2>&1; then echo "Backup test: restore without confirmation was accepted" >&2; exit 1; fi
+# Old backups: made before the USDA foods existed, or with only some of them. (The same script runs in CI.)
+reset_restored() {
+  PGHOST="$DIR" PGPORT=54999 psql -X -q -U postgres -d postgres -c "drop database restored" -c "create database restored"
+  PGHOST="$DIR" PGPORT=54999 psql -X -q -U postgres -d restored -f "$ROOT/supabase/tests/support/plain-postgres.sql" 2>&1 | grep -v "already exists\|NOTICE" || true
+  for f in "$ROOT"/supabase/migrations/*.sql; do PGHOST="$DIR" PGPORT=54999 psql -X -q -v ON_ERROR_STOP=1 -U postgres -d restored -f "$f" >/dev/null; done
+}
+export -f reset_restored
+export DIR ROOT
+RESET_DB=reset_restored "$ROOT/scripts/test-restore-usda.sh" "$(url restored)"
 echo "Backup test: OK"

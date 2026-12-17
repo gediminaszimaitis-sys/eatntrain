@@ -160,9 +160,41 @@ describe('data/usda files', () => {
     for (const r of foods.filter((x) => /cooked, (roasted|dry heat)/i.test(x.usda_description))) expect(r.lt_name).toMatch(/kepta orkaitėje/);
     const all = foods.map((r) => `${r.lt_name} ${r.aliases}`).join(' ').toLowerCase();
     for (const gone of ['humusas', 'pupos', 'kotletas', 'sumuštinis', 'pienas 2,5', 'pienas 2.5']) expect(all).not.toContain(gone);
-    expect(byName('Avižų košė, virta vandenyje')?.doubt).toBe('USDA: be druskos');
+    expect(byName('Avižų košė, virta vandenyje')?.note).toBe('Be druskos.');
+    expect(byName('Svogūnas')).toBeDefined();
+    expect(foods.find((r) => r.lt_name === 'Apelsinas')?.aliases).not.toMatch(/oranžas/);
+    expect(byName('Kiaušinis (visas), žalias')?.note).toBe('');
+    for (const n of ['Avižiniai dribsniai, sausi', 'Menkė, žalia', 'Bananas', 'Kopūstas baltagūžis']) expect(byName(n)?.doubt).toBe('');
     expect(foods.map((r) => r.doubt).join('')).not.toMatch(/ ,|,{2}|, {2}/);
     expect(text('data/usda/selection.csv')).not.toMatch(/,  /);
+  });
+
+  it('notes shown in the app are short, for the person, and free of internal words (the internal ones stay in the CSV)', () => {
+    const banned = /abejoju|nežinau|savinink|null|usda/i;
+    const noted = foods.filter((r) => r.note !== '');
+    expect(noted.length).toBeGreaterThan(20);
+    for (const r of noted) {
+      expect(r.note).not.toMatch(banned);
+      expect(r.note.length).toBeLessThanOrEqual(80);
+      expect(r.note).toMatch(/^[A-ZĄČĘĖĮŠŲŪŽ].*[.]$/); // a sentence
+      expect(r.note).not.toMatch(/  |\s,/);
+    }
+    // the exact texts the owner asked for
+    const note = (n: string) => foods.find((r) => r.lt_name === n)?.note;
+    expect(note('Vištienos krūtinėlė, kepta orkaitėje')).toBe('Be pridėto riebalo.');
+    expect(note('Jautienos faršas (apie 10 % riebumo), keptas keptuvėje')).toBe('Paplotėlis, keptas keptuvėje be pridėto riebalo.');
+    expect(note('Kiaulienos sprandinė, žalia')).toBe('Artimiausias atitikmuo, riebumas gali skirtis.');
+    expect(note('Tunas konservuotas (nusunktas)')).toBe('Vandenyje, nusunktas.');
+    expect(note('Silkė, žalia')).toBe('Žalia. Sūdyta ar marinuota turi daugiau druskos.');
+    expect(note('Krevetės, virtos')).toBe('Angliavandenių kiekis nežinomas.');
+    expect(note('Pienas 2 % riebumo')).toBe('Kito riebumo pieną kurkite pagal etiketę.');
+    expect(note('Mocarela (viso pieno)')).toBe('Šviežia mocarela gali būti mažiau kaloringa.');
+    for (const n of ['Čederio sūris', 'Goudos sūris (kietasis sūris)', 'Duona, viso grūdo (kvietinė)']) expect(note(n)).toBe('Tikslesnės vertės – jūsų produkto etiketėje.');
+    expect(note('Grietinė (apie 19 % riebumo)')).toBe('Apie 19 % riebumo. Kito riebumo kurkite pagal etiketę.');
+    for (const n of ['Pupelės raudonosios, virtos', 'Salotos, lapinės (žalios)', 'Saulėgrąžų aliejus']) expect(note(n)).toBe('');
+    // and the database gets exactly these texts (nothing from the internal columns)
+    const sql = text('supabase/migrations/20261219090100_usda_reference_data_1.sql');
+    expect(sql).not.toMatch(/Abejoju|nežinau|savinink|savininko/i);
   });
 
   it('the search folding in the database (migration) is the same as foldText in the app', () => {

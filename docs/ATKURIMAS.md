@@ -25,7 +25,7 @@ Atkūrimas **niekada** nedaromas į projektą, kuriame jau yra duomenų: skripta
    ```bash
    CONFIRM_RESTORE=yes BACKUP_PASSPHRASE='tavo slaptafrazė' scripts/restore-backup.sh eatntrain-…tar.gpg 'ADRESAS'
    ```
-5. Pabaigoje turi pasirodyti „Restore finished and the row counts match“. Skriptas palygina kiekvienos lentelės eilučių skaičių su kopijos sąrašu. Senų įrašų vertės nepersiskaičiuoja: atkūrimas jas grąžina tokias, kokios buvo.
+5. Pabaigoje turi pasirodyti „Restore finished.“ Skriptas palygina kiekvienos lentelės eilučių skaičių su kopijos sąrašu, o tada dar kartą paleidžia pasikartojančias duomenų migracijas (`supabase/migrations/*_reference_data_*.sql`): senesnėje kopijoje trūkstami bendri produktai (USDA) grįžta, esami lieka su kopijos id. Senų įrašų vertės nepersiskaičiuoja: atkūrimas jas grąžina tokias, kokios buvo.
 6. Prisijunk programoje tuo pačiu el. paštu ir slaptažodžiu kaip anksčiau. Pakeisk Cloudflare kintamuosius (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_KEY`) į naujo projekto ir perstatyk svetainę.
 
 ## Kaip tikrinama, kad kopija veikia

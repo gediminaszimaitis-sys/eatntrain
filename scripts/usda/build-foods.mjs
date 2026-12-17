@@ -39,14 +39,14 @@ const header = [
   'fdc_id', 'selected_fdc_id', 'source', 'source_version', 'usda_description', 'lt_name', 'aliases',
   'kcal', 'protein_g', 'fat_g', 'carbs_g_eu', 'fiber_g', 'sugar_g', 'sat_fat_g', 'salt_g', 'known_values',
   'carbs_by_difference_g', 'sodium_mg', 'energy_field', 'fat_field', 'fiber_field', 'sugar_field',
-  'doubt', 'exception', 'replaced_description', 'replaced_known_values', 'kcal_change_pct', 'protein_change_pct', 'fat_change_pct', 'issues',
+  'note', 'doubt', 'exception', 'replaced_description', 'replaced_known_values', 'kcal_change_pct', 'protein_change_pct', 'fat_change_pct', 'issues',
 ];
 const lines = readFileSync(resolve(root, 'data/usda/selection.csv'), 'utf8').trim().split('\n').slice(1);
 const out = [header.join(';')];
 const report = { replaced: [], big: [], issues: [], exceptions: [], incomplete: [] };
 const seen = new Set();
 for (const line of lines) {
-  const [id, ltName, aliases, doubt = '', altId = '', exception = ''] = line.split(';');
+  const [id, ltName, aliases, doubt = '', altId = '', exception = '', note = ''] = line.split(';');
   const selectedId = Number(id);
   if (seen.has(selectedId)) throw new Error(`duplicate fdc_id ${selectedId}`);
   seen.add(selectedId);
@@ -86,7 +86,7 @@ for (const line of lines) {
     cell(v.kcal), cell(v.protein), cell(v.fat), cell(v.carbs), cell(v.fiber), cell(v.sugar), cell(v.satFat), cell(v.salt), known(c),
     cell(c.carbsByDifference), cell(c.sodiumMg),
     fieldName[c.fields.kcal] ?? '', fieldName[c.fields.fat] ?? '', fieldName[c.fields.fiber] ?? '', fieldName[c.fields.sugar] ?? '',
-    doubt, exception, replaced ? replaced.description : '', replaced ? replaced.known : '',
+    note, doubt, exception, replaced ? replaced.description : '', replaced ? replaced.known : '',
     cell(changes.kcal), cell(changes.protein), cell(changes.fat), issues.join(' | '),
   ].join(';'));
 }

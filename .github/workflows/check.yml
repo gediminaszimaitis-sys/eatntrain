@@ -87,6 +87,16 @@ jobs:
           eval "$(supabase status -o env | sed 's/^/export /')"
           export SUPABASE_URL="$API_URL" SUPABASE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}"
           node --test supabase/tests/restore.test.mjs
+      - name: Restore from an older backup (USDA foods missing or only some of them)
+        # A backup made before the USDA migration has no USDA rows; the restore must bring them all back and leave the
+        # diary and its links to the foods unchanged. Starts from the state the previous step left (seed + all USDA foods).
+        env:
+          RESET_DB: supabase db reset --no-seed
+        run: |
+          set -euo pipefail
+          export BACKUP_PASSPHRASE="test-only-made-up-passphrase-0123456789"
+          export PATH="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1):$PATH"
+          scripts/test-restore-usda.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
       - name: Everything again from an empty database (db reset)
         run: |
           supabase db reset

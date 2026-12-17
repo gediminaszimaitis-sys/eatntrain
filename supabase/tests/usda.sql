@@ -49,6 +49,9 @@ begin
   -- source, licence, version and a link are on every imported row
   perform test_helpers.ok(not exists (select 1 from public.reference_foods where import_batch = '5d1a0000-0000-4000-8000-000000000001'
     and (source <> 'usda' or license !~ 'CC0' or source_version !~ '^(SR Legacy|Foundation) ' or source_url !~ '^https://fdc.nal.usda.gov/food-details/')), 'source, licence and version on every row');
+  -- the notes are shown in the app: no internal words
+  perform test_helpers.ok(not exists (select 1 from public.reference_foods where note ~* '(abejoju|nežinau|savinink|null|usda)'), 'notes have no internal words');
+  perform test_helpers.ok(not exists (select 1 from public.reference_foods where import_batch = '5d1a0000-0000-4000-8000-000000000001' and name = 'Kiaušinis (visas), žalias' and note is not null), 'raw egg has no note');
   -- unknown stays NULL: no imported row has an invented 0 where the source had nothing (shrimp: no fibre in the source)
   perform test_helpers.ok((select fiber_g_per100 is null and carbs_g_per100 is null from public.reference_foods where name = 'Krevetės, virtos'), 'unknown fibre and carbs stay NULL');
   perform test_helpers.ok((select carbs_g_per100 = 0 from public.reference_foods where name = 'Vištienos krūtinėlė, žalia'), 'a known 0 stays 0');

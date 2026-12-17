@@ -21,7 +21,7 @@ const aliases = (s) => s.split('|').join(' ');
 const values = rows.map((r) => {
   if (r.issues) throw new Error(`${r.fdc_id} has unresolved issues`);
   const doubtful = r.doubt.startsWith('Abejoju');
-  const note = [doubtful ? r.doubt.replace(/^Abejoju:\s*/, '') : r.doubt, r.exception].filter(Boolean).join('; ');
+  const note = r.note; // the short text for the person; internal remarks (doubt, exception) stay in the CSV
   const extra = r.sodium_mg === '' ? '{}' : JSON.stringify({ sodium_mg: Number(r.sodium_mg) });
   return `  (${str(r.fdc_id)}, ${str(r.lt_name)}, ${str(r.usda_description)}, ${num(r.kcal)}, ${num(r.protein_g)}, ${num(r.fat_g)}, ${num(r.carbs_g_eu)}, ${num(r.fiber_g)}, ${num(r.sugar_g)}, ${num(r.sat_fat_g)}, ${num(r.salt_g)}, ${str(extra)}::jsonb, ${str(aliases(r.aliases))}, ${note ? str(note) : 'null'}, ${doubtful}, ${num(r.carbs_by_difference_g)}, ${r.energy_field ? str(r.energy_field) : 'null'}, ${str(`${r.source} ${r.source_version}`)}, ${str(`https://fdc.nal.usda.gov/food-details/${r.fdc_id}/nutrients`)})`;
 });
