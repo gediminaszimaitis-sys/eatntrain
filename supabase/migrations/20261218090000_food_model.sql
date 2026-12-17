@@ -1,5 +1,7 @@
 -- Task 1.1: the food and diary model.
--- Units: grams, kcal, ml, UTC time. Unknown values are NULL, never 0 (the database cannot tell the two
+-- Units: grams, kcal, ml, UTC time. Precision: values per 100 g keep 3 decimals (kcal: 1), values of a whole
+-- portion keep the exact product (6 decimals); nothing is rounded for storage, only for display
+-- (a tiny amount is shown as "<0,01", never as a real 0; see src/i18n/format.ts). Unknown values are NULL, never 0 (the database cannot tell the two
 -- apart by itself, so the app and importers turn "empty" into NULL before writing; see src/domain/nutrient-input.ts).
 -- Nothing is ever hard-deleted by the app: rows get `deleted_at` (there is no DELETE policy or grant).
 
@@ -17,7 +19,8 @@ as $$
   select (p_now at time zone 'Europe/Vilnius')::date
 $$;
 
--- The ONE formula for "value of a portion": value per 100 g times grams, rounded to 2 decimals.
+-- The ONE formula for "value of a portion": value per 100 g times grams / 100. With at most 3 decimals per 100 g
+-- and 1 decimal in grams the result has at most 6 decimals, so it is exact (the round only fixes the scale).
 -- The app mirrors it in src/domain/entry-totals.ts with exact integer arithmetic and a test compares them.
 create function public.scale_per_100g(per100 numeric, grams numeric)
 returns numeric
@@ -25,7 +28,32 @@ language sql
 immutable
 set search_path = ''
 as $$
-  select case when per100 is null or grams is null then null else round(per100 * grams / 100, 2) end
+  select case when per100 is null or grams is null then null else round(per100 * grams / 100, 6) end
+$$;
+
+-- The ONE rule for "what is the stored whole-portion value of an entry after it is written or changed".
+--  * Both the value per 100 g and the grams are known: the value is computed (the formula always wins, a given
+--    value is ignored). This also covers "grams were unknown and now are known": a typed value is replaced.
+--  * Otherwise, if it WAS computed before (both were known) and nothing new was given in this change (the value is
+--    the same as before): it becomes NULL, because its basis is no longer known. Never a stale number.
+--  * Otherwise the given value is kept: a typed value such as "650 kcal" (with no value per 100 g or no grams)
+--    stays, and a value given together with the change is the new typed value.
+-- Limit: a new typed value equal to the old computed one cannot be told from "nothing given". The app mirrors
+-- this function in src/domain/entry-totals.ts (totalsAfterChange) and the tests compare them on the same cases.
+create function public.entry_total(
+  old_per100 numeric, old_grams numeric, old_total numeric,
+  new_per100 numeric, new_grams numeric, new_total numeric
+)
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when new_per100 is not null and new_grams is not null then public.scale_per_100g(new_per100, new_grams)
+    when old_per100 is not null and old_grams is not null and new_total is not distinct from old_total then null
+    else new_total
+  end
 $$;
 
 -- Values per 100 g that cannot be true are refused (negative, more than 100 g in 100 g, ...).
@@ -121,13 +149,13 @@ create table public.reference_foods (
   name text not null check (char_length(btrim(name)) between 1 and 200),
   name_en text check (name_en is null or char_length(name_en) <= 200),
   kcal_per100 numeric(7, 1),
-  protein_g_per100 numeric(7, 1),
-  fat_g_per100 numeric(7, 1),
-  carbs_g_per100 numeric(7, 1),
-  fiber_g_per100 numeric(7, 1),
-  sugar_g_per100 numeric(7, 1),
-  sat_fat_g_per100 numeric(7, 1),
-  salt_g_per100 numeric(7, 1),
+  protein_g_per100 numeric(8, 3),
+  fat_g_per100 numeric(8, 3),
+  carbs_g_per100 numeric(8, 3),
+  fiber_g_per100 numeric(8, 3),
+  sugar_g_per100 numeric(8, 3),
+  sat_fat_g_per100 numeric(8, 3),
+  salt_g_per100 numeric(8, 3),
   extra_nutrients jsonb not null default '{}' check (public.valid_extra_nutrients(extra_nutrients)),
   license text not null check (btrim(license) <> ''),
   source_url text not null check (btrim(source_url) <> ''),
@@ -148,13 +176,13 @@ create table public.off_foods (
   brand text check (brand is null or char_length(brand) <= 200),
   serving_g numeric(7, 1) check (serving_g is null or (serving_g > 0 and serving_g <= 20000)),
   kcal_per100 numeric(7, 1),
-  protein_g_per100 numeric(7, 1),
-  fat_g_per100 numeric(7, 1),
-  carbs_g_per100 numeric(7, 1),
-  fiber_g_per100 numeric(7, 1),
-  sugar_g_per100 numeric(7, 1),
-  sat_fat_g_per100 numeric(7, 1),
-  salt_g_per100 numeric(7, 1),
+  protein_g_per100 numeric(8, 3),
+  fat_g_per100 numeric(8, 3),
+  carbs_g_per100 numeric(8, 3),
+  fiber_g_per100 numeric(8, 3),
+  sugar_g_per100 numeric(8, 3),
+  sat_fat_g_per100 numeric(8, 3),
+  salt_g_per100 numeric(8, 3),
   extra_nutrients jsonb not null default '{}' check (public.valid_extra_nutrients(extra_nutrients)),
   license text not null check (btrim(license) <> ''),
   source_url text not null check (btrim(source_url) <> ''),
@@ -178,13 +206,13 @@ create table public.foods (
   barcode text check (barcode is null or barcode ~ '^[0-9]{6,14}$'),
   verification text not null default 'unverified' check (verification in ('unverified', 'verified')),
   kcal_per100 numeric(7, 1),
-  protein_g_per100 numeric(7, 1),
-  fat_g_per100 numeric(7, 1),
-  carbs_g_per100 numeric(7, 1),
-  fiber_g_per100 numeric(7, 1),
-  sugar_g_per100 numeric(7, 1),
-  sat_fat_g_per100 numeric(7, 1),
-  salt_g_per100 numeric(7, 1),
+  protein_g_per100 numeric(8, 3),
+  fat_g_per100 numeric(8, 3),
+  carbs_g_per100 numeric(8, 3),
+  fiber_g_per100 numeric(8, 3),
+  sugar_g_per100 numeric(8, 3),
+  sat_fat_g_per100 numeric(8, 3),
+  salt_g_per100 numeric(8, 3),
   extra_nutrients jsonb not null default '{}' check (public.valid_extra_nutrients(extra_nutrients)),
   deleted_at timestamptz,
   created_at timestamptz not null default now(),
@@ -266,7 +294,7 @@ create trigger recipe_items_set_updated_at before update on public.recipe_items
 -- One row per thing eaten. It keeps its OWN copy of the values (and the food name), so fixing or deleting
 -- a food or recipe later never changes history. Grams may be unknown; then only the whole-portion values
 -- the person knows (e.g. "about 650 kcal") are stored. When grams and values per 100 g are both known, the
--- whole-portion values are computed by the trigger below with public.scale_per_100g, so they cannot differ.
+-- whole-portion values are computed by the trigger below (public.entry_total, which uses public.scale_per_100g), so they cannot differ.
 create table public.log_entries (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -291,23 +319,23 @@ create table public.log_entries (
   portion_count numeric(6, 2) check (portion_count is null or (portion_count > 0 and portion_count <= 1000)),
   -- copy of the values per 100 g at the time of logging (known only when they were known)
   kcal_per100 numeric(7, 1),
-  protein_g_per100 numeric(7, 1),
-  fat_g_per100 numeric(7, 1),
-  carbs_g_per100 numeric(7, 1),
-  fiber_g_per100 numeric(7, 1),
-  sugar_g_per100 numeric(7, 1),
-  sat_fat_g_per100 numeric(7, 1),
-  salt_g_per100 numeric(7, 1),
+  protein_g_per100 numeric(8, 3),
+  fat_g_per100 numeric(8, 3),
+  carbs_g_per100 numeric(8, 3),
+  fiber_g_per100 numeric(8, 3),
+  sugar_g_per100 numeric(8, 3),
+  sat_fat_g_per100 numeric(8, 3),
+  salt_g_per100 numeric(8, 3),
   extra_per100 jsonb not null default '{}' check (public.valid_extra_nutrients(extra_per100)),
   -- values of the whole amount eaten
-  kcal numeric(9, 2),
-  protein_g numeric(9, 2),
-  fat_g numeric(9, 2),
-  carbs_g numeric(9, 2),
-  fiber_g numeric(9, 2),
-  sugar_g numeric(9, 2),
-  sat_fat_g numeric(9, 2),
-  salt_g numeric(9, 2),
+  kcal numeric(14, 6),
+  protein_g numeric(14, 6),
+  fat_g numeric(14, 6),
+  carbs_g numeric(14, 6),
+  fiber_g numeric(14, 6),
+  sugar_g numeric(14, 6),
+  sat_fat_g numeric(14, 6),
+  salt_g numeric(14, 6),
   deleted_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -330,15 +358,32 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  if new.grams is not null then
-    new.kcal := coalesce(public.scale_per_100g(new.kcal_per100, new.grams), new.kcal);
-    new.protein_g := coalesce(public.scale_per_100g(new.protein_g_per100, new.grams), new.protein_g);
-    new.fat_g := coalesce(public.scale_per_100g(new.fat_g_per100, new.grams), new.fat_g);
-    new.carbs_g := coalesce(public.scale_per_100g(new.carbs_g_per100, new.grams), new.carbs_g);
-    new.fiber_g := coalesce(public.scale_per_100g(new.fiber_g_per100, new.grams), new.fiber_g);
-    new.sugar_g := coalesce(public.scale_per_100g(new.sugar_g_per100, new.grams), new.sugar_g);
-    new.sat_fat_g := coalesce(public.scale_per_100g(new.sat_fat_g_per100, new.grams), new.sat_fat_g);
-    new.salt_g := coalesce(public.scale_per_100g(new.salt_g_per100, new.grams), new.salt_g);
+  -- A restore of a backup puts old rows back exactly as they were: it must not recompute them
+  -- (scripts/restore-backup.sh sets this; the API roles cannot use it).
+  if tg_op = 'INSERT'
+     and coalesce(current_setting('eatntrain.restore', true), '') = 'on'
+     and current_user not in ('anon', 'authenticated') then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    new.kcal := public.entry_total(null, null, null, new.kcal_per100, new.grams, new.kcal);
+    new.protein_g := public.entry_total(null, null, null, new.protein_g_per100, new.grams, new.protein_g);
+    new.fat_g := public.entry_total(null, null, null, new.fat_g_per100, new.grams, new.fat_g);
+    new.carbs_g := public.entry_total(null, null, null, new.carbs_g_per100, new.grams, new.carbs_g);
+    new.fiber_g := public.entry_total(null, null, null, new.fiber_g_per100, new.grams, new.fiber_g);
+    new.sugar_g := public.entry_total(null, null, null, new.sugar_g_per100, new.grams, new.sugar_g);
+    new.sat_fat_g := public.entry_total(null, null, null, new.sat_fat_g_per100, new.grams, new.sat_fat_g);
+    new.salt_g := public.entry_total(null, null, null, new.salt_g_per100, new.grams, new.salt_g);
+  else
+    new.kcal := public.entry_total(old.kcal_per100, old.grams, old.kcal, new.kcal_per100, new.grams, new.kcal);
+    new.protein_g := public.entry_total(old.protein_g_per100, old.grams, old.protein_g, new.protein_g_per100, new.grams, new.protein_g);
+    new.fat_g := public.entry_total(old.fat_g_per100, old.grams, old.fat_g, new.fat_g_per100, new.grams, new.fat_g);
+    new.carbs_g := public.entry_total(old.carbs_g_per100, old.grams, old.carbs_g, new.carbs_g_per100, new.grams, new.carbs_g);
+    new.fiber_g := public.entry_total(old.fiber_g_per100, old.grams, old.fiber_g, new.fiber_g_per100, new.grams, new.fiber_g);
+    new.sugar_g := public.entry_total(old.sugar_g_per100, old.grams, old.sugar_g, new.sugar_g_per100, new.grams, new.sugar_g);
+    new.sat_fat_g := public.entry_total(old.sat_fat_g_per100, old.grams, old.sat_fat_g, new.sat_fat_g_per100, new.grams, new.sat_fat_g);
+    new.salt_g := public.entry_total(old.salt_g_per100, old.grams, old.salt_g, new.salt_g_per100, new.grams, new.salt_g);
   end if;
   return new;
 end;

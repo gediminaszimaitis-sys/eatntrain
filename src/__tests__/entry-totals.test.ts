@@ -1,29 +1,38 @@
 import fixture from '../../supabase/tests/fixtures/day-totals.json';
+import totalsChanges from '../../supabase/tests/fixtures/totals-changes.json';
 import { localDate } from '@/domain/dates';
+import { formatAmount } from '@/i18n/format';
 import {
   dayTotals,
   entryTotals,
   NUTRIENT_KEYS,
   scalePer100g,
+  totalsAfterChange,
   UNKNOWN_VALUES,
   type NutrientValues,
 } from '@/domain/entry-totals';
 
 const values = (partial: Partial<NutrientValues>): NutrientValues => ({ ...UNKNOWN_VALUES, ...partial });
 
-describe('scalePer100g (the same cases as supabase/tests/model.sql)', () => {
+describe('scalePer100g is exact, nothing is rounded (the same cases as supabase/tests/model.sql)', () => {
   it.each([
-    [12.5, 33.3, 4.16],
-    [0.5, 1.0, 0.01], // half rounds up: 0.005 -> 0.01
-    [0.5, 10.1, 0.05],
+    [12.5, 33.3, 4.1625],
+    [0.5, 1.0, 0.005],
+    [0.5, 10.1, 0.0505],
     [0, 250, 0], // a real zero stays 0
     [999.9, 20000, 199980],
     [52.5, 200, 105],
     [250, 33.3, 83.25],
-    [8.5, 33.3, 2.83],
-    [48, 33.3, 15.98],
-    [6.5, 33.3, 2.16],
-    [1.2, 33.3, 0.4],
+    [8.5, 33.3, 2.8305],
+    [48, 33.3, 15.984],
+    [6.5, 33.3, 2.1645],
+    [1.2, 33.3, 0.3996],
+    // small amounts keep their digits (salt 0,04 and 0,13 per 100 g used to become 0,0 and 0,1)
+    [0.04, 100, 0.04],
+    [0.13, 100, 0.13],
+    [0.004, 100, 0.004],
+    [0.004, 5, 0.0002],
+    [0.001, 0.1, 0.000001],
   ])('%d per 100 g x %d g = %d', (per100, grams, expected) => {
     expect(scalePer100g(per100, grams)).toBe(expected);
   });
@@ -34,10 +43,40 @@ describe('scalePer100g (the same cases as supabase/tests/model.sql)', () => {
     expect(scalePer100g(null, null)).toBeNull();
   });
 
-  it('is exact where floating point is not (1.005-like cases)', () => {
-    expect(scalePer100g(10.1, 0.5)).toBe(0.05); // 0.0505
-    expect(scalePer100g(0.7, 0.5)).toBe(0); // 0.0035
-    expect(scalePer100g(0.7, 0.8)).toBe(0.01); // 0.0056
+  it('a very small amount is never turned into 0', () => {
+    for (const [per100, grams] of [[0.001, 0.1], [0.004, 5], [0.01, 1]] as const) {
+      expect(scalePer100g(per100, grams)).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('a tiny amount is shown as "<0,01", never as a real 0', () => {
+  it.each([
+    [null, null],
+    [0, '0'],
+    [0.04, '0,04'],
+    [0.13, '0,13'],
+    [0.004, '<0,01'],
+    [0.0002, '<0,01'],
+    [0.0049, '<0,01'],
+    [0.01, '0,01'],
+    [0.5, '0,5'],
+    [1234.5678, '1\u00a0234,57'],
+  ])('%s -> %s', (value, text) => {
+    expect(formatAmount(value as number | null)).toBe(text);
+  });
+
+  it('follows the number of decimals asked for', () => {
+    expect(formatAmount(0.04, 1)).toBe('<0,1');
+    expect(formatAmount(0.04, 3)).toBe('0,04');
+    expect(formatAmount(0.0004, 3)).toBe('<0,001');
+    expect(formatAmount(0.0004, 0)).toBe('<1');
+  });
+
+  it('a stored tiny amount from the database formula is shown as a small amount', () => {
+    expect(formatAmount(scalePer100g(0.004, 5))).toBe('<0,01');
+    expect(formatAmount(scalePer100g(0.04, 5))).toBe('<0,01'); // 0,002 g
+    expect(formatAmount(scalePer100g(0.04, 100))).toBe('0,04');
   });
 });
 
@@ -91,7 +130,7 @@ describe('dayTotals (the shared fixture; the database gives the same through the
     expect(dayTotals(entries.map((e) => ({ ...e, deleted: true }))).entries).toBe(0);
   });
 
-  it('adds cents exactly (0.1 + 0.2)', () => {
+  it('adds exactly (0.1 + 0.2) and keeps tiny amounts', () => {
     const t = dayTotals([{ totals: values({ kcal: 0.1 }) }, { totals: values({ kcal: 0.2 }) }]);
     expect(t.values.kcal.sum).toBe(0.3);
   });
@@ -117,5 +156,42 @@ describe('the diary day in Europe/Vilnius (the same instants as supabase/tests/m
     ['2027-10-31T22:00:00Z', '2027-11-01'],
   ])('%s -> %s', (instant, expected) => {
     expect(localDate(new Date(instant))).toBe(expected);
+  });
+});
+
+
+describe('what happens to the stored values when an entry is changed (the same cases as through the database API)', () => {
+  type Part = { kcal?: number | null; protein_g?: number | null; salt_g?: number | null };
+  type Insert = { grams: number | null; per100: Part; totals?: Part };
+  type Update = { grams?: number | null; per100?: Part; totals?: Part; note?: string };
+
+  const toState = (grams: number | null, per100: Part, totals: Part) => ({
+    grams,
+    per100: values(per100 as Partial<NutrientValues>),
+    totals: values(totals as Partial<NutrientValues>),
+  });
+
+  it.each(totalsChanges.cases.map((c) => [c.name, c] as const))('%s', (_name, c) => {
+    const insert = c.insert as Insert;
+    const update = c.update as Update;
+    const first = toState(insert.grams, insert.per100, insert.totals ?? {});
+    const stored = entryTotals(first.per100, first.grams, first.totals);
+    const before = { ...first, totals: stored };
+    const after = {
+      grams: update.grams !== undefined ? update.grams : before.grams,
+      per100: { ...before.per100, ...(update.per100 ?? {}) },
+      totals: { ...before.totals, ...(update.totals ?? {}) },
+    };
+    const result = totalsAfterChange(before, after);
+    for (const [key, expected] of Object.entries(c.expect)) {
+      expect(result[key as keyof NutrientValues]).toBe(expected);
+    }
+  });
+
+  it('covers the cases the owner asked about', () => {
+    const names = totalsChanges.cases.map((c) => c.name).join('\n');
+    expect(names).toMatch(/value per 100 g becomes unknown/);
+    expect(names).toMatch(/typed 650 kcal without a value per 100 g survives/);
+    expect(names).toMatch(/null becomes grams/);
   });
 });

@@ -53,6 +53,37 @@ describe('after the restore', () => {
     assert.ok(bEntries.every((e) => e.user_id === B.id), 'B sees only own entries');
   });
 
+  it('an old entry comes back with the value it had, not recalculated', async () => {
+    const a = await signedIn(A);
+    // the backup test made this entry "old": stored 111.111 kcal although 100 g x 40 per 100 g would give 40
+    const { data } = await a.from('log_entries').select('kcal, kcal_per100, grams').eq('id', 'a1000000-0000-4000-8000-000000000004').single();
+    assert.equal(data.kcal, 111.111);
+    assert.equal(data.kcal_per100, 40);
+    assert.equal(data.grams, 100);
+    const day = one((await a.rpc('day_totals', { p_date: '2027-05-11' })).data);
+    assert.equal(day.kcal, 111.111);
+  });
+
+  it('small amounts, recipes and shared foods are back with their exact values', async () => {
+    const a = await signedIn(A);
+    const entry = (await a.from('log_entries').select('salt_g, kcal, extra_per100, recipe_id').eq('id', 'a1000000-0000-4000-8000-000000000005').single()).data;
+    assert.equal(entry.salt_g, 0.16); // 400 g x 0.04 per 100 g
+    assert.equal(entry.kcal, 320);
+    assert.deepEqual(entry.extra_per100, { vitamin_c_mg: 3.5 });
+    assert.equal(entry.recipe_id, 'a4000000-0000-4000-8000-000000000001');
+    const items = (await a.from('recipe_items').select('grams, deleted_at').eq('recipe_id', entry.recipe_id)).data;
+    assert.equal(items.length, 3);
+    assert.equal(items.filter((i) => i.deleted_at !== null).length, 1);
+    const ref = (await a.from('reference_foods').select('salt_g_per100, license').eq('id', '11111111-0000-4000-8000-000000000001').single()).data;
+    assert.equal(ref.salt_g_per100, 0.004);
+    assert.equal(ref.license, 'CC0 1.0');
+    const off = (await a.from('off_foods').select('salt_g_per100, license, barcode').eq('barcode', '4770000000017').single()).data;
+    assert.equal(off.salt_g_per100, 0.13);
+    assert.equal(off.license, 'ODbL 1.0');
+    const portions = (await a.from('portions').select('label')).data.map((p) => p.label).sort();
+    assert.deepEqual(portions, ['1 puodelis', '1 vidutinis obuolys']);
+  });
+
   it('the foods and profiles are attached to the right person too', async () => {
     const a = await signedIn(A);
     const foods = (await a.from('foods').select('user_id, name').like('name', 'Testinis jogurtas%')).data;

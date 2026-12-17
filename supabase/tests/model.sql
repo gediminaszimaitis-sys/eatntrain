@@ -172,17 +172,120 @@ begin
   perform test_helpers.ok(e.local_date = date '2027-02-02', 'chosen day is kept');
 end $$;
 
--- Rounding: the same cases as in the app test (src/__tests__/entry-totals.test.ts).
+-- The formula is exact, nothing is rounded for storage: the same cases as in the app test
+-- (src/__tests__/entry-totals.test.ts).
 do $$
 begin
-  perform test_helpers.ok(public.scale_per_100g(12.5, 33.3) = 4.16, '12.5 per 100 g x 33.3 g');
-  perform test_helpers.ok(public.scale_per_100g(0.5, 1.0) = 0.01, 'half rounds up: 0.005 -> 0.01');
-  perform test_helpers.ok(public.scale_per_100g(0.5, 10.1) = 0.05, '0.0505 -> 0.05');
+  perform test_helpers.ok(public.scale_per_100g(12.5, 33.3) = 4.1625, '12.5 per 100 g x 33.3 g');
+  perform test_helpers.ok(public.scale_per_100g(0.5, 1.0) = 0.005, '0.5 x 1 g');
+  perform test_helpers.ok(public.scale_per_100g(0.5, 10.1) = 0.0505, '0.5 x 10.1 g');
+  perform test_helpers.ok(public.scale_per_100g(0.04, 100) = 0.04, '0.04 salt per 100 g in 100 g');
+  perform test_helpers.ok(public.scale_per_100g(0.13, 100) = 0.13, '0.13 per 100 g in 100 g');
+  perform test_helpers.ok(public.scale_per_100g(0.004, 100) = 0.004, '0.004 per 100 g in 100 g');
+  perform test_helpers.ok(public.scale_per_100g(0.004, 5) = 0.0002, 'a very small amount is exact, not 0');
+  perform test_helpers.ok(public.scale_per_100g(0.001, 0.1) = 0.000001, 'the smallest case');
+  perform test_helpers.ok(public.scale_per_100g(8.5, 33.3) = 2.8305, '8.5 x 33.3 g');
   perform test_helpers.ok(public.scale_per_100g(null, 100) is null, 'unknown stays unknown');
   perform test_helpers.ok(public.scale_per_100g(100, null) is null, 'unknown grams stay unknown');
   perform test_helpers.ok(public.scale_per_100g(0, 250) = 0, 'a real 0 stays 0');
   perform test_helpers.ok(public.scale_per_100g(999.9, 20000) = 199980, 'large values');
 end $$;
+
+-- Small values per 100 g are kept with 3 decimals (salt 0.04 used to become 0.0, 0.13 became 0.1).
+insert into public.foods (id, name, salt_g_per100, protein_g_per100, fat_g_per100, kcal_per100)
+values ('c0000000-0000-4000-8000-000000000004', 'Mažos vertės', 0.04, 0.13, 0.004, 52.46);
+do $$
+declare f public.foods;
+begin
+  select * into f from public.foods where id = 'c0000000-0000-4000-8000-000000000004';
+  perform test_helpers.ok(f.salt_g_per100 = 0.04, 'salt 0.04 must stay 0.04, got ' || f.salt_g_per100);
+  perform test_helpers.ok(f.protein_g_per100 = 0.13, 'protein 0.13 must stay 0.13, got ' || f.protein_g_per100);
+  perform test_helpers.ok(f.fat_g_per100 = 0.004, 'fat 0.004 must stay 0.004, got ' || f.fat_g_per100);
+  perform test_helpers.ok(f.kcal_per100 = 52.5, 'kcal keeps one decimal (52.46 -> 52.5), got ' || f.kcal_per100);
+end $$;
+insert into public.log_entries (id, client_id, local_date, meal, name, confidence, method, grams, salt_g_per100, protein_g_per100, fat_g_per100)
+values ('c1000000-0000-4000-8000-000000000007', 'c2000000-0000-4000-8000-000000000007', '2027-02-03', 'pietus', 'Mažas kiekis', 'verified', 'manual', 5, 0.04, 0.13, 0.004);
+do $$
+declare e public.log_entries;
+begin
+  select * into e from public.log_entries where id = 'c1000000-0000-4000-8000-000000000007';
+  perform test_helpers.ok(e.salt_g = 0.002, '5 g of 0.04 per 100 g = 0.002, got ' || e.salt_g);
+  perform test_helpers.ok(e.protein_g = 0.0065, '5 g of 0.13 per 100 g = 0.0065, got ' || e.protein_g);
+  perform test_helpers.ok(e.fat_g = 0.0002, '5 g of 0.004 per 100 g = 0.0002 (not 0), got ' || e.fat_g);
+  perform test_helpers.ok((select fat_g from public.day_totals('2027-02-03')) = 0.0002, 'the day sum keeps the tiny amount');
+end $$;
+
+-- 2b-2. What happens to the stored whole-portion values when an entry is CHANGED (the same cases as
+-- supabase/tests/fixtures/totals-changes.json, which also runs in the app and through the API).
+insert into public.log_entries (id, client_id, local_date, meal, name, confidence, method, grams, kcal_per100)
+values ('c1000000-0000-4000-8000-000000000008', 'c2000000-0000-4000-8000-000000000008', '2027-02-04', 'pietus', 'Keičiamas', 'verified', 'manual', 200, 150);
+do $$
+begin
+  perform test_helpers.ok((select kcal from public.log_entries where id = 'c1000000-0000-4000-8000-000000000008') = 300, 'computed 300');
+end $$;
+-- (a) the value per 100 g becomes unknown: the computed 300 must not stay
+update public.log_entries set kcal_per100 = null where id = 'c1000000-0000-4000-8000-000000000008';
+do $$
+begin
+  perform test_helpers.ok((select kcal is null from public.log_entries where id = 'c1000000-0000-4000-8000-000000000008'), 'computed sum must become NULL when its basis becomes unknown');
+  perform test_helpers.ok((select kcal_per100 is null and grams = 200 from public.log_entries where id = 'c1000000-0000-4000-8000-000000000008'), 'the rest is unchanged');
+end $$;
+-- (b) back to known: computed again
+update public.log_entries set kcal_per100 = 150 where id = 'c1000000-0000-4000-8000-000000000008';
+do $$ begin perform test_helpers.ok((select kcal = 300 from public.log_entries where id = 'c1000000-0000-4000-8000-000000000008'), 'computed again'); end $$;
+-- (c) basis becomes unknown AND the same change gives a new typed sum: the typed sum is kept
+update public.log_entries set kcal_per100 = null, kcal = 320 where id = 'c1000000-0000-4000-8000-000000000008';
+do $$ begin perform test_helpers.ok((select kcal = 320 from public.log_entries where id = 'c1000000-0000-4000-8000-000000000008'), 'a new typed sum given with the change is kept'); end $$;
+-- (d) a typed sum survives unrelated changes and a basis that is still incomplete
+update public.log_entries set note = 'x' where id = 'c1000000-0000-4000-8000-000000000008';
+update public.log_entries set grams = null where id = 'c1000000-0000-4000-8000-000000000008';
+update public.log_entries set kcal_per100 = 100 where id = 'c1000000-0000-4000-8000-000000000008';
+do $$ begin perform test_helpers.ok((select kcal = 320 from public.log_entries where id = 'c1000000-0000-4000-8000-000000000008'), 'a typed sum stays while the basis is incomplete'); end $$;
+-- (e) null becomes grams while the value per 100 g is known: the formula wins over the typed sum
+update public.log_entries set grams = 200 where id = 'c1000000-0000-4000-8000-000000000008';
+do $$ begin perform test_helpers.ok((select kcal = 200 from public.log_entries where id = 'c1000000-0000-4000-8000-000000000008'), 'grams become known: computed 200 g x 100 = 200 replaces the typed 320'); end $$;
+-- (f) grams become unknown again: the computed sum becomes unknown
+update public.log_entries set grams = null where id = 'c1000000-0000-4000-8000-000000000008';
+do $$ begin perform test_helpers.ok((select kcal is null from public.log_entries where id = 'c1000000-0000-4000-8000-000000000008'), 'grams become unknown: the computed sum becomes NULL'); end $$;
+-- (g) typed sums are separate per value: kcal computed, protein typed
+insert into public.log_entries (id, client_id, local_date, meal, name, confidence, method, grams, kcal_per100, protein_g)
+values ('c1000000-0000-4000-8000-000000000009', 'c2000000-0000-4000-8000-000000000009', '2027-02-04', 'pietus', 'Atskiros vertės', 'verified', 'manual', 100, 100, 5);
+update public.log_entries set grams = null, kcal_per100 = null where id = 'c1000000-0000-4000-8000-000000000009';
+do $$
+declare e public.log_entries;
+begin
+  select * into e from public.log_entries where id = 'c1000000-0000-4000-8000-000000000009';
+  perform test_helpers.ok(e.kcal is null and e.protein_g = 5, 'kcal was computed (now unknown), protein was typed (kept)');
+end $$;
+-- (h) the typed "650 kcal, no grams" entry from 2a survives a change of its name
+update public.log_entries set name = 'Restorano pietūs (pataisyta)' where id = 'c1000000-0000-4000-8000-000000000001';
+do $$ begin perform test_helpers.ok((select kcal = 650 from public.log_entries where id = 'c1000000-0000-4000-8000-000000000001'), 'typed 650 kcal survives'); end $$;
+update public.log_entries set name = 'Restorano pietūs' where id = 'c1000000-0000-4000-8000-000000000001';
+
+-- The restore switch: the API roles cannot use it, the restoring (database owner) role can.
+set local eatntrain.restore = 'on';
+insert into public.log_entries (id, client_id, local_date, meal, name, confidence, method, grams, kcal_per100, kcal)
+values ('c1000000-0000-4000-8000-00000000000a', 'c2000000-0000-4000-8000-00000000000a', '2027-02-05', 'pietus', 'Bandymas apeiti', 'verified', 'manual', 100, 50, 123);
+do $$
+begin
+  perform test_helpers.ok((select kcal = 50 from public.log_entries where id = 'c1000000-0000-4000-8000-00000000000a'), 'the API role must not be able to switch the formula off');
+end $$;
+reset role;
+insert into public.log_entries (id, user_id, client_id, local_date, meal, name, confidence, method, grams, kcal_per100, kcal)
+values ('c1000000-0000-4000-8000-00000000000b', 'cccccccc-0000-4000-8000-00000000000c', 'c2000000-0000-4000-8000-00000000000b', '2027-02-05', 'pietus', 'Atkūrimas', 'verified', 'manual', 100, 50, 123);
+do $$
+begin
+  perform test_helpers.ok((select kcal = 123 from public.log_entries where id = 'c1000000-0000-4000-8000-00000000000b'), 'a restore puts the old row back exactly as it was (no recalculation)');
+end $$;
+set local eatntrain.restore = 'off';
+insert into public.log_entries (id, user_id, client_id, local_date, meal, name, confidence, method, grams, kcal_per100, kcal)
+values ('c1000000-0000-4000-8000-00000000000c', 'cccccccc-0000-4000-8000-00000000000c', 'c2000000-0000-4000-8000-00000000000c', '2027-02-05', 'pietus', 'Įprastas', 'verified', 'manual', 100, 50, 123);
+do $$
+begin
+  perform test_helpers.ok((select kcal = 50 from public.log_entries where id = 'c1000000-0000-4000-8000-00000000000c'), 'without the switch the formula runs for every role');
+end $$;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+set local role authenticated;
 
 -- 2c. A 00:30 snack belongs to the day the person chose (yesterday), not to the day of the clock.
 insert into public.log_entries (id, client_id, local_date, eaten_at, meal, name, confidence, method, grams, kcal_per100)

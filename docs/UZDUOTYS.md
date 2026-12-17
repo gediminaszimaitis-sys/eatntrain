@@ -30,8 +30,8 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 
 ### [~] 1.1 Duomenų modelis ir skaičiavimai
 - Lentelės `foods`, `reference_foods` (USDA), `off_foods` (Open Food Facts, atskirai), `portions`, `recipes`, `recipe_items`, `log_entries` su RLS, žymomis vietoj trynimo ir verčių kopija įraše; diena `local_date` – naudotojo pasirinkta; gramai gali būti nežinomi.
-- Skaičiavimai: viena formulė bazėje ir `src/domain` (testas lygina), sumos su žinomų verčių dalimi, receptai, `null` vs 0 (visas kelias nuo laukelio ir importo iki bazės).
-- Šifruota atsarginė kopija kartą per savaitę (GitHub Actions, 90 dienų) ir atkūrimo testas; `docs/ATKURIMAS.md`.
+- Skaičiavimai: viena tiksli formulė bazėje ir `src/domain` (testas lygina; vertės 100 g su 3 skaitmenimis, nieko neapvalinama saugant, rodant – „<0,01“), taisyklė pakeitus įrašą (pagrindas tapo nežinomas → `null`, įvesta suma išlieka), sumos su žinomų verčių dalimi, receptai, `null` vs 0 (visas kelias nuo laukelio ir importo iki bazės).
+- Šifruota atsarginė kopija kartą per savaitę (GitHub Actions, 90 dienų) ir atkūrimo testas, lyginantis visas vertes ir tai, kad atkūrimas neperskaičiuoja senų įrašų; `docs/ATKURIMAS.md`.
 - **Baigta, kai:** testai apima `null` vertes, gramų perskaičiavimą, dienos ribą ir nekintančią istoriją, o atkūrimo testas praeina.
 - Migracija į tikrą bazę taikoma tik savininko ranka (dry-run, `TAIKYTI`, kodas).
 

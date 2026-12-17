@@ -177,3 +177,24 @@ describe('backups of the real database', () => {
     for (const pattern of ['*.dump', '*.tar.gpg', '*.gpg']) expect(ignore).toContain(pattern);
   });
 });
+
+describe('restore is exact', () => {
+  const restore = read('scripts/restore-backup.sh');
+  const migration = read('supabase/migrations/20261218090000_food_model.sql');
+  const check = read('.github/workflows/check.yml');
+
+  it('puts rows back in one transaction with the restore switch, and the switch is closed to the API roles', () => {
+    expect(restore).toMatch(/set local eatntrain\.restore = 'on'/);
+    expect(restore).toMatch(/psql .* -1 /);
+    expect(migration).toMatch(/current_user not in \('anon', 'authenticated'\)/);
+  });
+
+  it('the CI test compares every value of every table and makes one entry "old" on purpose', () => {
+    expect(check).toMatch(/db-fingerprint\.sh/);
+    expect(check).toMatch(/diff before\.txt after\.txt/);
+    expect(check).toMatch(/disable trigger log_entries_compute_totals/);
+    for (const table of ['profiles', 'targets', 'foods', 'reference_foods', 'off_foods', 'portions', 'recipes', 'recipe_items', 'log_entries', 'auth.users', 'auth.identities']) {
+      expect(check).toContain(table);
+    }
+  });
+});

@@ -9,7 +9,7 @@ import { after, before, describe, it } from 'node:test';
 
 import { createClient } from '@supabase/supabase-js';
 
-import { dayTotals, entryTotals, NUTRIENT_KEYS, UNKNOWN_VALUES } from '../../src/domain/entry-totals.ts';
+import { dayTotals, entryTotals, NUTRIENT_KEYS, totalsAfterChange, UNKNOWN_VALUES } from '../../src/domain/entry-totals.ts';
 import { parseNutrientInput } from '../../src/domain/nutrient-input.ts';
 
 const url = process.env.SUPABASE_URL ?? process.env.API_URL;
@@ -18,6 +18,7 @@ assert.ok(url && key, 'Nustatyk SUPABASE_URL ir SUPABASE_KEY.');
 assert.match(url, /^http:\/\/(127\.0\.0\.1|localhost)[:/]/, 'Šis testas leidžiamas tik prieš VIETINĘ Supabase.');
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/day-totals.json', import.meta.url), 'utf8'));
+const changes = JSON.parse(readFileSync(new URL('./fixtures/totals-changes.json', import.meta.url), 'utf8'));
 
 const A = { id: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'testas.a@example.invalid', password: 'Testas-A-12345' };
 const B = { id: 'bbbbbbbb-0000-4000-8000-000000000002', email: 'testas.b@example.invalid', password: 'Testas-B-12345' };
@@ -30,7 +31,7 @@ async function signedIn(who) {
 }
 
 /** Writes a value from a typed/imported field the way the app will: through the parser. */
-const field = (raw, options) => {
+const field = (raw, options = undefined) => {
   const r = parseNutrientInput(raw, options);
   assert.ok(r.ok, `field ${JSON.stringify(raw)} must parse`);
   return r.value;
@@ -60,8 +61,8 @@ describe('the whole way of a value: typed or imported -> API -> database -> back
   it('an empty field becomes NULL, a typed 0 stays 0 (form)', async () => {
     const { data, error } = await a.from('foods').insert({
       name: `Forma ${randomUUID()}`,
-      kcal_per100: field(''), protein_g_per100: field('0'), fat_g_per100: field('  '),
-      carbs_g_per100: field('12,5'), sugar_g_per100: field('0,0'),
+      kcal_per100: field('', { decimals: 1 }), protein_g_per100: field('0'), fat_g_per100: field('  '),
+      carbs_g_per100: field('12,5'), sugar_g_per100: field('0,0'), salt_g_per100: field('0,04'),
     }).select().single();
     assert.equal(error, null, error?.message);
     assert.equal(data.kcal_per100, null);
@@ -70,6 +71,7 @@ describe('the whole way of a value: typed or imported -> API -> database -> back
     assert.equal(data.protein_g_per100, 0);
     assert.equal(data.sugar_g_per100, 0);
     assert.equal(data.carbs_g_per100, 12.5);
+    assert.equal(data.salt_g_per100, 0.04); // small values keep their digits
     await a.from('foods').update({ deleted_at: new Date().toISOString() }).eq('id', data.id);
   });
 
@@ -155,6 +157,50 @@ describe('sums: the database and the app agree', () => {
     assert.equal(r.grams, null);
     assert.equal(r.protein_g, null);
   });
+});
+
+describe('what happens to the stored values when an entry is changed', () => {
+  let a;
+  const ids = [];
+  before(async () => { a = await signedIn(A); });
+  after(async () => {
+    for (const id of ids) await a.from('log_entries').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+  });
+
+  const COLUMNS = { ...PER100_COLUMNS };
+  const columnsOf = (per100) => Object.fromEntries(Object.entries(per100).map(([k, v]) => [COLUMNS[k], v]));
+
+  for (const c of changes.cases) {
+    it(c.name, async () => {
+      const row = {
+        client_id: randomUUID(), local_date: '2027-07-01', meal: 'pietus', name: c.name.slice(0, 100),
+        confidence: 'verified', method: 'manual', grams: c.insert.grams, ...columnsOf(c.insert.per100), ...(c.insert.totals ?? {}),
+      };
+      const inserted = await a.from('log_entries').insert(row).select().single();
+      assert.equal(inserted.error, null, inserted.error?.message);
+      ids.push(inserted.data.id);
+
+      const patch = { ...columnsOf(c.update.per100 ?? {}), ...(c.update.totals ?? {}) };
+      if ('grams' in c.update) patch.grams = c.update.grams;
+      if ('note' in c.update) patch.note = c.update.note;
+      const updated = await a.from('log_entries').update(patch).eq('id', inserted.data.id).select().single();
+      assert.equal(updated.error, null, updated.error?.message);
+
+      for (const [k, expected] of Object.entries(c.expect)) assert.equal(updated.data[k], expected, `${k}`);
+
+      // the app's function gives the same on the same case
+      const first = { grams: c.insert.grams, per100: { ...UNKNOWN_VALUES, ...c.insert.per100 }, totals: { ...UNKNOWN_VALUES, ...(c.insert.totals ?? {}) } };
+      const stored = entryTotals(first.per100, first.grams, first.totals);
+      const before = { ...first, totals: stored };
+      const after = {
+        grams: 'grams' in c.update ? c.update.grams : before.grams,
+        per100: { ...before.per100, ...(c.update.per100 ?? {}) },
+        totals: { ...before.totals, ...(c.update.totals ?? {}) },
+      };
+      const ours = totalsAfterChange(before, after);
+      for (const k of NUTRIENT_KEYS) assert.equal(updated.data[k], ours[k], `database and app agree on ${k}`);
+    });
+  }
 });
 
 describe('days, time and repeated submits', () => {

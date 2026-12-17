@@ -29,8 +29,13 @@ if [ -n "$nonempty" ]; then
   exit 1
 fi
 
-echo "Restoring..."
-pg_restore --data-only --no-owner --no-privileges --single-transaction --exit-on-error --dbname="$url" "$work/data.dump"
+echo "Restoring (old rows are put back exactly as they were, nothing is recalculated)..."
+# One transaction. The first statement tells the trigger on log_entries not to recompute old rows
+# (only the database owner role may use it; see supabase/migrations/20261218090000_food_model.sql).
+{
+  echo "set local eatntrain.restore = 'on';"
+  pg_restore --data-only --no-owner --no-privileges -f - "$work/data.dump"
+} | psql "$url" -X -q -1 -v ON_ERROR_STOP=1 -f - >/dev/null
 
 echo "Comparing row counts with the manifest..."
 fail=0

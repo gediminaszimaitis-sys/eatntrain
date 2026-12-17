@@ -12,39 +12,40 @@ export type RecipeNutrition = {
   coverage: Record<NutrientKey, { known: number; of: number }>;
   /** Per 100 g of the finished dish; null when the final weight is unknown. */
   per100: NutrientValues | null;
-  /** Per serving. */
+  /** Per serving (not rounded: round only for display). */
   perServing: NutrientValues;
 };
 
 const nulls = (): NutrientValues =>
   ({ kcal: null, protein_g: null, fat_g: null, carbs_g: null, fiber_g: null, sugar_g: null, sat_fat_g: null, salt_g: null });
 
-const round1 = (n: number) => Math.round(n * 10) / 10; // values per 100 g have one decimal, like in the database
-const round2 = (n: number) => Math.round(n * 100) / 100;
+// values per 100 g keep what the database keeps: 3 decimals, kcal 1 (these are stored as the copy in a diary entry)
+const per100Decimals = (key: NutrientKey) => (key === 'kcal' ? 1 : 3);
+const roundTo = (n: number, decimals: number) => Number(`${Math.round(Number(`${n}e${decimals}`))}e-${decimals}`);
 
 export function recipeNutrition(items: readonly RecipeItem[], servings: number, finalWeightG: number | null): RecipeNutrition {
   const live = items.filter((i) => !i.deleted);
   const total = nulls();
   const coverage = {} as RecipeNutrition['coverage'];
   for (const key of NUTRIENT_KEYS) {
-    let hundredths = 0;
+    let micros = 0;
     let known = 0;
     for (const item of live) {
       const v = scalePer100g(item.per100[key], item.grams);
       if (v !== null) {
-        hundredths += Math.round(v * 100);
+        micros += Math.round(v * 1_000_000);
         known += 1;
       }
     }
     coverage[key] = { known, of: live.length };
-    total[key] = live.length > 0 && known === live.length ? hundredths / 100 : null;
+    total[key] = live.length > 0 && known === live.length ? micros / 1_000_000 : null;
   }
   const per100 = finalWeightG === null || finalWeightG <= 0 ? null : nulls();
   const perServing = nulls();
   for (const key of NUTRIENT_KEYS) {
     const t = total[key];
-    if (per100 && t !== null && finalWeightG !== null) per100[key] = round1((t * 100) / finalWeightG);
-    if (t !== null && servings > 0) perServing[key] = round2(t / servings);
+    if (per100 && t !== null && finalWeightG !== null) per100[key] = roundTo((t * 100) / finalWeightG, per100Decimals(key));
+    if (t !== null && servings > 0) perServing[key] = t / servings;
   }
   return { total, coverage, per100, perServing };
 }

@@ -25,11 +25,11 @@ Atkūrimas **niekada** nedaromas į projektą, kuriame jau yra duomenų: skripta
    ```bash
    CONFIRM_RESTORE=yes BACKUP_PASSPHRASE='tavo slaptafrazė' scripts/restore-backup.sh eatntrain-…tar.gpg 'ADRESAS'
    ```
-5. Pabaigoje turi pasirodyti „Restore finished and the row counts match“. Skriptas palygina kiekvienos lentelės eilučių skaičių su kopijos sąrašu.
+5. Pabaigoje turi pasirodyti „Restore finished and the row counts match“. Skriptas palygina kiekvienos lentelės eilučių skaičių su kopijos sąrašu. Senų įrašų vertės nepersiskaičiuoja: atkūrimas jas grąžina tokias, kokios buvo.
 6. Prisijunk programoje tuo pačiu el. paštu ir slaptažodžiu kaip anksčiau. Pakeisk Cloudflare kintamuosius (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_KEY`) į naujo projekto ir perstatyk svetainę.
 
 ## Kaip tikrinama, kad kopija veikia
-Kiekvieno PR metu GitHub Actions (darbas `database`): sukuria kopiją iš išgalvotų duomenų su tais pačiais skriptais, ištuština bazę, atkuria ir tikrina, kad dienų sumos sutampa, kiekvienas naudotojas prisijungia senu slaptažodžiu ir mato tik savo įrašus. Be to patikrinta, kad sugadintas failas ir neteisinga slaptafrazė neatkuriami, o atkūrimas į ne tuščią bazę atmetamas.
+Kiekvieno PR metu GitHub Actions (darbas `database`): sukuria kopiją iš išgalvotų duomenų su tais pačiais skriptais, ištuština bazę, atkuria ir tikrina, kad **kiekvienos lentelės kiekvienos eilutės visos vertės sutampa** (ne tik eilučių skaičius; kiekvienoje lentelėje yra bent viena eilutė, taip pat ištrintas įrašas ir įrašas be gramų), kad atkūrimas nepersiskaičiavo „seno“ įrašo, kad dienų sumos sutampa, kiekvienas naudotojas prisijungia senu slaptažodžiu ir mato tik savo įrašus. Be to patikrinta, kad sugadintas failas ir neteisinga slaptafrazė neatkuriami, o atkūrimas į ne tuščią bazę atmetamas.
 
 ## Ko tai nepadengia
 - Kopija daroma kartą per savaitę: tarp dviejų kopijų įvesti įrašai gali dingti, jei bazė sugestų. Dažnesnę kopiją galima paleisti ranka.

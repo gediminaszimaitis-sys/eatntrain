@@ -46,3 +46,29 @@ insert into public.log_entries (id, user_id, client_id, local_date, eaten_at, me
   ('b1000000-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000002', 'b2000000-0000-4000-8000-000000000001',
    '2027-05-10', null, 'uzkandziai', 'Testinė duona (B)', 'b0000000-0000-4000-8000-000000000001', 'verified', 'manual', 250,
    40, null, null, null);
+
+-- Shared reference foods (normally imported later), portions, a recipe, a diary entry from the recipe, and an entry that the
+-- backup test makes "old" on purpose (see .github/workflows/check.yml): all fictional, so every table has rows.
+insert into public.reference_foods (id, source_id, name, name_en, kcal_per100, protein_g_per100, fat_g_per100, carbs_g_per100, salt_g_per100,
+  license, source_url, source_version, import_batch) values
+  ('11111111-0000-4000-8000-000000000001', '170000', 'Testinis obuolys', 'Test apple', 52, 0.3, 0.2, 14, 0.004,
+   'CC0 1.0', 'https://example.invalid/usda/170000', 'test-2026', '99999999-0000-4000-8000-000000000001');
+insert into public.off_foods (id, barcode, name, brand, serving_g, kcal_per100, protein_g_per100, salt_g_per100,
+  license, source_url, source_version, import_batch) values
+  ('22222222-0000-4000-8000-000000000001', '4770000000017', 'Testinis jogurtas (OFF)', 'Testas', 125, 61, 3.5, 0.13,
+   'ODbL 1.0', 'https://example.invalid/off/4770000000017', 'test-2026', '99999999-0000-4000-8000-000000000002');
+insert into public.portions (id, user_id, food_id, reference_food_id, label, grams) values
+  ('a3000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', null, '1 puodelis', 125),
+  ('a3000000-0000-4000-8000-000000000002', null, null, '11111111-0000-4000-8000-000000000001', '1 vidutinis obuolys', 182);
+insert into public.recipes (id, user_id, name, servings, final_weight_g) values
+  ('a4000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001', 'Testinė sriuba', 4, 1200);
+insert into public.recipe_items (id, recipe_id, user_id, food_id, reference_food_id, off_food_id, grams, position, deleted_at) values
+  ('a5000000-0000-4000-8000-000000000001', 'a4000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', null, null, 300, 0, null),
+  ('a5000000-0000-4000-8000-000000000002', 'a4000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001', null, '11111111-0000-4000-8000-000000000001', null, 200, 1, null),
+  ('a5000000-0000-4000-8000-000000000003', 'a4000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001', null, null, '22222222-0000-4000-8000-000000000001', 100, 2, now());
+insert into public.log_entries (id, user_id, client_id, local_date, meal, name, recipe_id, confidence, method, grams,
+  kcal_per100, salt_g_per100, extra_per100) values
+  ('a1000000-0000-4000-8000-000000000005', 'aaaaaaaa-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000005',
+   '2027-05-12', 'vakariene', 'Testinė sriuba', 'a4000000-0000-4000-8000-000000000001', 'estimated', 'manual', 400, 80, 0.04, '{"vitamin_c_mg": 3.5}'),
+  ('a1000000-0000-4000-8000-000000000004', 'aaaaaaaa-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000004',
+   '2027-05-11', 'pietus', 'Senas įrašas', null, 'verified', 'import', 100, 40, 0.13, '{}');

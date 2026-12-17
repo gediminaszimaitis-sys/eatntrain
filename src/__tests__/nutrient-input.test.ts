@@ -29,10 +29,22 @@ describe('an empty field is unknown (null), a typed 0 stays 0', () => {
     expect(value(' 7. ')).toBe(7);
   });
 
-  it('keeps the decimals the database keeps', () => {
-    expect(value('12,34')).toBe(12.3);
-    expect(value('12,35')).toBe(12.4);
+  it('keeps the decimals the database keeps (3 per 100 g, 1 for kcal, up to 6 for a whole portion)', () => {
+    expect(value('12,3456')).toBe(12.346);
+    expect(value('0,04')).toBe(0.04);
+    expect(value('0,13')).toBe(0.13);
+    expect(value('0,004')).toBe(0.004);
+    expect(value('52,45', { decimals: 1 })).toBe(52.5);
     expect(value('650,555', { decimals: 2 })).toBe(650.56);
+    expect(value('0,000123', { decimals: 6 })).toBe(0.000123);
+  });
+
+  it('a positive amount too small to keep is an error, never a silent 0', () => {
+    expect(reason('0,0004')).toBe('too-small');
+    expect(reason('0,04', { decimals: 1 })).toBe('too-small');
+    expect(reason(0.0000001, { decimals: 6 })).toBe('too-small');
+    expect(value('0,0005')).toBe(0.001); // rounds up, still a real amount
+    expect(value('0')).toBe(0);
   });
 });
 
