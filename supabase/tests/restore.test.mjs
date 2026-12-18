@@ -80,8 +80,10 @@ describe('after the restore', () => {
     const off = (await a.from('off_foods').select('salt_g_per100, license, barcode').eq('barcode', '4770000000017').single()).data;
     assert.equal(off.salt_g_per100, 0.13);
     assert.equal(off.license, 'ODbL 1.0');
-    const portions = (await a.from('portions').select('label')).data.map((p) => p.label).sort();
-    assert.deepEqual(portions, ['1 puodelis', '1 vidutinis obuolys']);
+    // the person's own portion and the fictional shared one (the real shared USDA portions are there too)
+    const portions = (await a.from('portions').select('label')).data.map((p) => p.label);
+    assert.ok(portions.includes('1 puodelis') && portions.includes('1 vidutinis obuolys'));
+    assert.ok(portions.includes('duonos riekė'), 'shared USDA portions are back');
   });
 
   it('the foods and profiles are attached to the right person too', async () => {

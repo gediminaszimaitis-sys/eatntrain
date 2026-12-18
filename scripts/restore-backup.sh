@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Restores a backup made by scripts/backup-db.sh into an EMPTY database (a fresh Supabase project that has had
 # the migrations applied and has no people yet). It refuses to touch a database that already has any data.
-# Exception: the shared reference foods (USDA, Open Food Facts). Migrations put the same foods into every new project,
-# and diary entries point at them by id, so the restore replaces them with the rows from the backup (same ids).
+# Exception: the shared reference foods (USDA, Open Food Facts) and the shared USDA portions (portions without an owner,
+# user_id is null). Migrations put the same foods and portions into every new project, and diary entries point at the
+# foods by id, so the restore replaces them with the rows from the backup (same ids). Any portion that belongs to a
+# person (user_id is not null) is NOT shared: it means the target has people's data, so the restore stops.
 # A backup made before some of those foods were added does not have them: after the restore (and the row count check)
 # the data migrations supabase/migrations/*_reference_data_*.sql are run again. They are written to be repeatable
 # ("insert ... on conflict (source, source_id) do update"): missing foods come back, existing ones keep the id they have.
@@ -26,12 +28,18 @@ pg_restore --list "$work/data.dump" >/dev/null
 nonempty="$(psql "$url" -X -At -c "
   select string_agg(t, ', ') from (
     select format('%I.%I', schemaname, tablename) as t from pg_tables
-    where schemaname = 'public' and tablename not in ('reference_foods', 'off_foods')
+    where schemaname = 'public' and tablename not in ('reference_foods', 'off_foods', 'portions')
     union all select 'auth.users' union all select 'auth.identities'
   ) s
   where (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %s', t), false, true, '')))[1]::text <> '0'")"
 if [ -n "$nonempty" ]; then
   echo "The target database is not empty (has data in: $nonempty). Restore only into a fresh project." >&2
+  exit 1
+fi
+
+own_portions="$(psql "$url" -X -At -c "select count(*) from public.portions where user_id is not null")"
+if [ "$own_portions" != "0" ]; then
+  echo "The target database is not empty (has $own_portions portion(s) that belong to a person). Restore only into a fresh project." >&2
   exit 1
 fi
 
@@ -41,7 +49,7 @@ echo "Restoring (old rows are put back exactly as they were, nothing is recalcul
 {
   echo "set local eatntrain.restore = 'on';"
   # shared reference foods: only the ones put there by migrations; the backup brings them back with their old ids
-  echo "delete from public.reference_foods; delete from public.off_foods;"
+  echo "delete from public.portions where user_id is null; delete from public.reference_foods; delete from public.off_foods;"
   pg_restore --data-only --no-owner --no-privileges -f - "$work/data.dump"
 } | psql "$url" -X -q -1 -v ON_ERROR_STOP=1 -f - >/dev/null
 
