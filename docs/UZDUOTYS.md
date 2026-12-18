@@ -28,6 +28,8 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 
 ## 1 etapas. Registras ir istorija
 
+> **Eiliškumo pakeitimas (2026-12-18, savininko sprendimas).** Dabar: 1.2 PR 3 (įrašymas ir tikra Diena), iškart po jo – 1.6 „Fotografuoti“ pačioje EAT. **Atidėta:** 1.2 PR 2 (likę produktai) ir PR 4–7, 1.3 (brūkšninis kodas), 1.5 (ChatGPT istorija), 2.1 (Claude jungtis/MCP). Atidėtų užduočių turinys nekeičiamas, jos laukia savininko nurodymo.
+
 ### [x] 1.1 Duomenų modelis ir skaičiavimai
 - Lentelės `foods`, `reference_foods` (USDA), `off_foods` (Open Food Facts, atskirai), `portions`, `recipes`, `recipe_items`, `log_entries` su RLS, žymomis vietoj trynimo ir verčių kopija įraše; diena `local_date` – naudotojo pasirinkta; gramai gali būti nežinomi.
 - Skaičiavimai: viena tiksli formulė bazėje ir `src/domain` (testas lygina; vertės 100 g su 3 skaitmenimis, nieko neapvalinama saugant, rodant – „<0,01“), taisyklė pakeitus įrašą (pagrindas tapo nežinomas → `null`, įvesta suma išlieka), sumos su žinomų verčių dalimi, receptai, `null` vs 0 (visas kelias nuo laukelio ir importo iki bazės).
@@ -43,20 +45,27 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - **Būsena:** 1a atlikta (sujungta, migracija pritaikyta tikrai bazei). 1b – Produktų ekranas su tikra paieška – atliktas PR (laukia savininko patvirtinimo); įrašymo mygtuko jame dar nėra, jis ateis su PR 3.
 - **Baigta, kai:** dažnas produktas įrašomas 2 paspaudimais, o visa diena suregistruojama be AI.
 
-### [ ] 1.3 Brūkšninis kodas (R3)
+### [-] 1.3 Brūkšninis kodas (R3) – atidėta
 - Open Food Facts pagal API taisykles: savas User-Agent, užklausų ribos, vietinė kopija.
 - **Baigta, kai:** 10 savininko produktų nuskenuota telefonu; nerastas kodas leidžia sukurti savo produktą.
 
 ### [ ] 1.4 Tikslai, vanduo, svoris, eksportas ir kopija (A1, G3, G7)
 - **Baigta, kai:** CSV eksportas atitinka bazę, o duomenų atkūrimas iš kopijos išbandytas.
 
-### [ ] 1.5 ChatGPT istorijos importas
+### [-] 1.5 ChatGPT istorijos importas – atidėta
 - Formatas aprašytas SPEC. Failai tik `private/`. Pirma peržiūra ir klaidų sąrašas, tada įkėlimas.
 - **Baigta, kai:** pakartotas importas nesukuria dublikatų, o dienų sumos sutampa su CSV.
 
+### [ ] 1.6 „Fotografuoti“ pačioje EAT (R1, R4)
+- Mygtukas „Fotografuoti“ EAT programoje: nuotrauka (patiekalas arba etiketė) siunčiama į Supabase Edge Function, ši kviečia AI (Claude API) ir grąžina **produktus ir gramus** – ne maistines vertes. Vertes skaičiuoja serveris iš duomenų bazės. Produkto, kurio bazėje nėra, AI įvertis leidžiamas tik su žyma „Neaišku“. Rezultatas rodomas peržiūrai ir įrašomas tik naudotojui patvirtinus, per PR 3 įrašymo funkciją (visi arba nė vienas).
+- **AI tiekėjas ir modelis lengvai keičiami:** vienas konfigūracijos taškas (tiekėjo adapteris + modelio pavadinimas serverio konfigūracijoje, ne programoje); pradinis modelis – Claude Sonnet 5.5. Apmokama iš savininko Claude Max plano API kreditų.
+- **Raktas** laikomas tik Supabase Edge Function paslaptyse (Supabase Secrets): niekada programoje, git ar pokalbyje. Savininkas jį įveda pats; pokalbyje jo neprašoma. Funkcija tikrina prisijungimą, riboja nuotraukos dydį ir užklausų skaičių per dieną.
+- Nuotrauka po apdorojimo nelaikoma (nebent savininkas nuspręs kitaip; užrašyti SPRENDIMAI.md).
+- **Baigta, kai:** nuotrauka telefone tampa teisingu įrašu po patvirtinimo; be rakto ar be kreditų – aiški klaida be programos lūžio; kito naudotojo duomenys nepasiekiami.
+
 ## 2 etapas. AI per prenumeratą
 
-### [ ] 2.1 EAT jungtis (MCP)
+### [-] 2.1 EAT jungtis (MCP) – atidėta
 - Supabase Edge Function su OAuth 2.1, dinamine klientų registracija ir sutikimo puslapiu `/oauth/consent`.
 - Vadovas: https://supabase.com/docs/guides/ai-tools/byo-mcp
 - Įrankiai: `find_food`, `log_meal`, `correct_entry`, `undo_last`, `get_day`, `log_weight`.
