@@ -60,6 +60,7 @@ test.describe('1. Įrašyti → "Atgal" → "Įrašyti" is a second entry; a fai
     await expect(page.getByText(/^✓ Įrašyta: /)).toBeVisible();
     expect(diary.rows).toHaveLength(1);
 
+    await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible(); // on Diena before going back
     await page.goBack();
     await expect(page.getByRole('heading', { name: lt.live.formTitle })).toBeVisible();
     await page.getByRole('button', { name: lt.live.formSubmit }).click();
@@ -113,6 +114,7 @@ test.describe('2. Įrašyti → "Atšaukti" → "Atgal" → "Įrašyti"', () => 
     await page.getByRole('button', { name: lt.common.cancel }).click();
     await expect.poll(() => live(diary).length).toBe(0);
 
+    await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible(); // on Diena before going back
     await page.goBack();
     await page.getByRole('button', { name: lt.live.formSubmit }).click();
     await expect(page.getByText(/^✓ Įrašyta: /)).toBeVisible();
