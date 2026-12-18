@@ -28,6 +28,10 @@ other_hash() { "$root/scripts/db-fingerprint.sh" "$url" | grep -v -e '^public.re
 # removes USDA foods (and, first, their shared portions: portions point at foods) the way an older database would not have them
 drop_usda() { q "delete from public.portions where user_id is null and reference_food_id in ($1)" >/dev/null; q "delete from public.reference_foods where id in ($1)" >/dev/null; }
 fail() { echo "Old backup test: $*" >&2; exit 1; }
+# compares a saved fingerprint with the current one and shows WHICH table differs
+same() { # $1 = saved fingerprint, $2 = current fingerprint, $3 = message
+  [ "$1" = "$2" ] || { diff <(echo "$1") <(echo "$2") >&2 || true; fail "$3"; }
+}
 fresh_and_restore() {
   eval "$RESET_DB" >/dev/null
   [ "$(q "select count(*) from public.reference_foods where import_batch = '$batch'")" = "$total" ] || fail "the fresh database has not got all $total USDA foods from the migrations"
@@ -36,20 +40,25 @@ fresh_and_restore() {
 }
 
 [ "$(q "select count(*) from public.reference_foods where import_batch = '$batch'")" = "$total" ] || fail "start with all $total USDA foods"
+# an entry that points at a USDA food that scenario 1 drops (as the API tests do in CI): dropping must not break the comparison
+q "insert into public.log_entries (user_id, client_id, local_date, meal, name, reference_food_id, confidence, method, grams, kcal_per100)
+   select 'aaaaaaaa-0000-4000-8000-000000000001', 'b1a1a1a1-0000-4000-8000-000000000098', '2027-05-10', 'pusryciai', f.name, f.id, 'verified', 'manual', 50, f.kcal_per100
+   from public.reference_foods f where f.source_id = '171287'" >/dev/null
 ref_before="$(ref_hash)"
 "$root/scripts/make-backup.sh" "$url" "$work/full" >/dev/null
 portions_before="$(usda_portion_hash)"
 [ "${portions_before%%|*}" -ge 10 ] || fail "start with the shared USDA portions (found ${portions_before%%|*})"
-other_before="$(other_hash)"
 foreign_before="$(q "select count(*) from public.reference_foods where import_batch <> '$batch'")"
 
 # 1. a backup made before the USDA migration: the USDA rows are not in it
 drop_usda "select id from public.reference_foods where import_batch = '$batch'"
+# (taken AFTER the drop: entries that pointed at a dropped food lose that link, exactly as in a database that never had it)
+other_before="$(other_hash)"
 "$root/scripts/make-backup.sh" "$url" "$work/old" >/dev/null
 fresh_and_restore "$work"/old/*.tar.gpg
 [ "$(ref_hash)" = "$ref_before" ] || fail "scenario 1: the USDA foods are not all back with the same values"
 [ "$(usda_portion_hash)" = "$portions_before" ] || fail "scenario 1: the shared USDA portions are not all back with the same grams"
-[ "$(other_hash)" = "$other_before" ] || fail "scenario 1: the diary or other tables changed"
+same "$other_before" "$(other_hash)" "scenario 1: the diary or other tables changed"
 [ "$(q "select count(*) from public.reference_foods where import_batch <> '$batch'")" = "$foreign_before" ] || fail "scenario 1: the other reference foods changed"
 
 # 2. a backup that has half of the USDA rows and a diary entry that points at one of them (mozzarella, FDC 170845)
@@ -68,7 +77,7 @@ rm -rf "$work/old"
 fresh_and_restore "$work"/part/*.tar.gpg
 [ "$(ref_hash)" = "$ref_before" ] || fail "scenario 2: the USDA foods are not all back with the same values"
 [ "$(usda_portion_hash)" = "$portions_before" ] || fail "scenario 2: the shared USDA portions are not all back with the same grams"
-[ "$(other_hash)" = "$other_before2" ] || fail "scenario 2: the diary or other tables changed"
+same "$other_before2" "$(other_hash)" "scenario 2: the diary or other tables changed"
 [ "$(q "select reference_food_id from public.log_entries where client_id = 'b1a1a1a1-0000-4000-8000-000000000099'")" = "$linked_before" ] || fail "scenario 2: the diary entry points at another food"
 [ "$(q "select source_id from public.reference_foods where id = '$linked_before'")" = 170845 ] || fail "scenario 2: the linked food is not mozzarella"
 [ "$(q "select count(*) from public.reference_foods where id = any (string_to_array('$kept', ',')::uuid[])")" = "$kept_n" ] || fail "scenario 2: foods that were in the backup lost their id"
@@ -101,7 +110,7 @@ fresh_and_restore "$work"/pre3a/*.tar.gpg
 [ "$(q "select count(*) from information_schema.columns where table_name = 'log_entries' and column_name in ('batch_id', 'ai_model', 'ai_grams_estimate')")" = 3 ] || fail "scenario 4: the new columns are missing after the restore"
 [ "$(q "select count(*) from public.log_entries where batch_id is not null or ai_model is not null or ai_grams_estimate is not null")" = 0 ] || fail "scenario 4: old entries got batch or AI values"
 [ "$(log_hash)" = "$log_before" ] || fail "scenario 4: the diary changed (apart from the new empty columns)"
-[ "$(no_log)" = "$other_before4" ] || fail "scenario 4: other tables changed"
+same "$other_before4" "$(no_log)" "scenario 4: other tables changed"
 [ "$(ref_hash)" = "$ref_before" ] || fail "scenario 4: the USDA foods are not all back"
 [ "$(usda_portion_hash)" = "$portions_before" ] || fail "scenario 4: the shared USDA portions are not all back after restoring a backup made before them"
 [ "$(q "select count(*) from pg_proc where proname = 'log_meal'")" = 1 ] || fail "scenario 4: log_meal is missing in the new schema"
