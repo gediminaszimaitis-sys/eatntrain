@@ -5,7 +5,7 @@ export const TODAY = '2026-12-16';
 export const YESTERDAY = '2026-12-15';
 export const DAY_BEFORE = '2026-12-14';
 
-type Router = { push: jest.Mock; replace: jest.Mock; back: jest.Mock; canGoBack: jest.Mock; setParams: jest.Mock };
+type Router = { push: jest.Mock; replace: jest.Mock; navigate: jest.Mock; back: jest.Mock; canGoBack: jest.Mock; setParams: jest.Mock };
 const expoRouter = jest.requireMock('expo-router');
 export const router: Router = expoRouter.__router;
 

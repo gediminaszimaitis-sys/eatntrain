@@ -1,0 +1,85 @@
+import { DiaryError, type DiaryApi, type LogRequest } from '@/data/diary';
+import { amountGrams, toDayTotals, type DiaryEntry, type Meal, type Portion, type RecentFood } from '@/domain/diary';
+
+export const EGG_ID = '11111111-1111-4111-8111-111111111111';
+export const EGG_PORTIONS: Portion[] = [
+  { id: 'p-s', label: 'kiaušinis, S dydis', grams: 44 },
+  { id: 'p-m', label: 'kiaušinis, M dydis', grams: 50 },
+];
+
+export const entry = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
+  id: 'e1', clientId: 'c1', batchId: null, localDate: '2026-12-16', meal: 'pusryciai', name: 'Kiaušinis (visas), žalias', referenceFoodId: EGG_ID,
+  confidence: 'verified', note: null, grams: 100, portionLabel: null, portionCount: null, kcal: 143, protein: 12.6, fat: 9.5, carbs: 0.7,
+  fiber: null, sugar: 0.4, satFat: 3.1, salt: 0.3, deleted: false, ...over,
+});
+
+/** An in-memory diary that behaves like log_meal: the same client id gives the same row, a different content is a conflict. */
+export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[]; frequent?: RecentFood[]; portions?: Portion[] } = {}) {
+  const rows = [...seed];
+  let n = 100;
+  const api: jest.Mocked<DiaryApi> = {
+    logMeal: jest.fn(async (r: LogRequest) => {
+      const out: DiaryEntry[] = [];
+      for (const item of r.items) {
+        const grams = amountGrams(item.amount);
+        const old = rows.find((e) => e.clientId === item.clientId);
+        if (old) {
+          const same = old.localDate === r.localDate && old.meal === r.meal && old.grams === grams && old.referenceFoodId === item.referenceFoodId;
+          if (!same) throw new DiaryError('conflict', old);
+          out.push(old);
+          continue;
+        }
+        const e = entry({
+          id: `e${++n}`, clientId: item.clientId, batchId: r.batchId, localDate: r.localDate, meal: r.meal as Meal, grams,
+          portionLabel: item.amount.kind === 'portion' ? item.amount.portion.label : null, portionCount: item.amount.kind === 'portion' ? item.amount.count : null,
+          kcal: Math.round(grams * 1.43 * 10) / 10,
+        });
+        rows.push(e);
+        out.push(e);
+      }
+      return out;
+    }),
+    day: jest.fn(async (d: string) => {
+      const entries = rows.filter((e) => e.localDate === d && !e.deleted);
+      const sum = (pick: (e: DiaryEntry) => number | null) => {
+        const known = entries.filter((e) => pick(e) !== null);
+        return { value: known.length === 0 ? null : known.reduce((a, e) => a + (pick(e) ?? 0), 0), known: known.length };
+      };
+      const k = sum((e) => e.kcal); const p = sum((e) => e.protein); const f = sum((e) => e.fat); const c = sum((e) => e.carbs);
+      const fi = sum((e) => e.fiber); const su = sum((e) => e.sugar); const sa = sum((e) => e.satFat); const sl = sum((e) => e.salt);
+      return {
+        entries,
+        totals: toDayTotals({
+          entries: entries.length, kcal: k.value, kcal_known: k.known, protein_g: p.value, protein_g_known: p.known, fat_g: f.value, fat_g_known: f.known,
+          carbs_g: c.value, carbs_g_known: c.known, fiber_g: fi.value, fiber_g_known: fi.known, sugar_g: su.value, sugar_g_known: su.known,
+          sat_fat_g: sa.value, sat_fat_g_known: sa.known, salt_g: sl.value, salt_g_known: sl.known,
+        }),
+      };
+    }),
+    entry: jest.fn(async (id: string) => rows.find((e) => e.id === id) ?? null),
+    updateEntry: jest.fn(async (id, change) => {
+      const e = rows.find((x) => x.id === id)!;
+      if (change.amount) {
+        e.grams = amountGrams(change.amount);
+        e.portionLabel = change.amount.kind === 'portion' ? change.amount.portion.label : null;
+        e.portionCount = change.amount.kind === 'portion' ? change.amount.count : null;
+        e.kcal = Math.round((e.grams ?? 0) * 1.43 * 10) / 10;
+      }
+      if (change.meal) e.meal = change.meal;
+      return { ...e };
+    }),
+    setDeleted: jest.fn(async (id, deleted) => {
+      const e = rows.find((x) => x.id === id)!;
+      e.deleted = deleted;
+      return { ...e };
+    }),
+    recent: jest.fn(async () => extra.recent ?? []),
+    frequent: jest.fn(async () => extra.frequent ?? []),
+    portions: jest.fn(async (_id: string) => extra.portions ?? EGG_PORTIONS),
+  };
+  return { api, rows };
+}
+
+export const recentFood = (over: Partial<RecentFood> = {}): RecentFood => ({
+  kind: 'reference', productId: EGG_ID, name: 'Kiaušinis (visas), žalias', lastGrams: 100, lastPortionLabel: null, lastPortionCount: null, timesLogged: 3, ...over,
+});

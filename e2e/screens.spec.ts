@@ -187,7 +187,7 @@ test.describe('published build (sketch switch off)', () => {
     await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
     await expect(page.getByText(/Kažkas nepavyko/)).toHaveCount(0);
     await expect(page.getByText(/^Viršyta/)).toHaveCount(0);
-    await expect(page.getByText(/^Liko .*\skcal$/)).toBeVisible();
+    await expect(page.getByText(lt.live.emptyDayTitle)).toBeVisible();
 
     await page.goto('/?busena=krauna');
     await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();

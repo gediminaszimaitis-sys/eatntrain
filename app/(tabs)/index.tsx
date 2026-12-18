@@ -20,6 +20,8 @@ import { kcalStatement, proteinStatement } from '@/features/eat/goal-text';
 import { MealSection } from '@/features/eat/meal-section';
 import { dayTotals, TARGETS, type MockEntry } from '@/mock/day';
 import { store, useStore } from '@/mock/store';
+import { useDiaryApi } from '@/features/diary/diary-context';
+import { LiveDayScreen } from '@/features/diary/live-day-screen';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
 import { MIN_TOUCH, SPACING } from '@/theme/layout';
@@ -41,7 +43,13 @@ function NutrientRow({ label, sum, unit }: { label: string; sum: KnownSum; unit:
   );
 }
 
+/** Real diary when signed in to the live app; the fictional sketch in the sketch build. */
 export default function DayScreen() {
+  const api = useDiaryApi();
+  return api ? <LiveDayScreen api={api} /> : <SketchDayScreen />;
+}
+
+function SketchDayScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const sketch = useSketch();

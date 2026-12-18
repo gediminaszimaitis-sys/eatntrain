@@ -159,11 +159,24 @@ describe('Product screen with real data', () => {
     expect(screen.queryByText(lt.env.sampleData)).toBeNull();
   });
 
-  it('shows the note and the doubt warning', async () => {
-    const f = food('Sūris', { note: 'Tikslesnės vertės – etiketėje.', doubtful: true });
-    await open(api({ get: jest.fn().mockResolvedValue(f) }));
+  it('shows the note and the doubt warning, but only one text when the note already says the same', async () => {
+    const same = food('Sūris', { note: 'Tikslesnės vertės – etiketėje.', doubtful: true });
+    await open(api({ get: jest.fn().mockResolvedValue(same) }));
     expect(screen.getByText('Tikslesnės vertės – etiketėje.')).toBeTruthy();
-    expect(screen.getByText(`⚠ ${lt.product.live.doubtful}`)).toBeTruthy();
+    expect(screen.queryByText(`⚠ ${lt.product.live.doubtful}`)).toBeNull();
+  });
+
+  it('shows the doubt warning (new wording) next to a note about something else', async () => {
+    const other = food('Sūris', { note: 'JAV produktas.', doubtful: true });
+    await open(api({ get: jest.fn().mockResolvedValue(other) }));
+    expect(screen.getByText('JAV produktas.')).toBeTruthy();
+    expect(screen.getByText('⚠ Jūsų produkto vertės gali skirtis. Tikslesnės – etiketėje.')).toBeTruthy();
+  });
+
+  it('writes saturated fat in full', async () => {
+    await open(api());
+    expect(screen.getByText('iš jų sočiosios riebalų rūgštys')).toBeTruthy();
+    expect(screen.queryByText('iš jų sotieji')).toBeNull();
   });
 
   it('shows not found, loading, no internet, expired login and error separately', async () => {

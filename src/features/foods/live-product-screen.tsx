@@ -7,7 +7,9 @@ import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
+import type { DiaryApi } from '@/data/diary';
 import { FoodsError, type FoodsApi, type FoodsErrorKind } from '@/data/foods';
+import { LogForm } from '@/features/diary/log-form';
 import type { ReferenceFood } from '@/domain/reference-food';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
@@ -36,8 +38,8 @@ function Row({ label, hint, value, unit, decimals, indent }: { label: string; hi
   );
 }
 
-/** One USDA product with all eight values per 100 g. There is no logging button: logging comes in a later task. */
-export function LiveProductScreen({ api }: { api: FoodsApi }) {
+/** One USDA product with all eight values per 100 g and, when signed in, the form that logs it to the diary. */
+export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: DiaryApi | null }) {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [attempt, setAttempt] = useState(0);
@@ -104,7 +106,7 @@ export function LiveProductScreen({ api }: { api: FoodsApi }) {
           </Text>
         ) : null}
       </Card>
-      {food.doubtful ? <Text>{'⚠ ' + p.live.doubtful}</Text> : null}
+      {food.doubtful && !(food.note && /etiket/i.test(food.note)) ? <Text>{'⚠ ' + p.live.doubtful}</Text> : null}
       {food.note ? (
         <Card>
           <Text variant="captionStrong" tone="textMuted">
@@ -118,10 +120,8 @@ export function LiveProductScreen({ api }: { api: FoodsApi }) {
           {p.source}
         </Text>
         <Text>{p.live.sourceValue(food.sourceVersion)}</Text>
-        <Text variant="caption" tone="textMuted">
-          {p.live.loggingSoon}
-        </Text>
       </Card>
+      {diary ? <LogForm api={diary} food={food} /> : null}
     </Screen>
   );
 }
