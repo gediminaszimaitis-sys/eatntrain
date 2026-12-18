@@ -31,8 +31,8 @@ const stopped = (sql: string, part?: string) => {
 };
 
 describe('ordinary migrations pass', () => {
-  it('the two pending 20261220... migrations pass', () => {
-    for (const f of ['20261220090000_log_meal.sql', '20261220090100_usda_reference_data_portions.sql']) {
+  it('the pending migrations (20261220..., 20261221 ai_usage) pass', () => {
+    for (const f of ['20261220090000_log_meal.sql', '20261220090100_usda_reference_data_portions.sql', '20261221090000_ai_usage.sql']) {
       const r = spawnSync('node', [cli, join(root, 'supabase', 'migrations', f)], { encoding: 'utf8' });
       expect(`${f}: ${r.stdout}`).toMatch(/OK /);
       expect(r.status).toBe(0);
