@@ -32,8 +32,20 @@ describe('no secrets in the repository', () => {
     expect(bad).toEqual([]);
   });
 
-  it('never mentions the account-wide access token', () => {
-    expect(files.filter((f) => /SUPABASE_ACCESS_TOKEN/.test(readFileSync(join(root, f), 'utf8')) && f !== 'docs/SPRENDIMAI.md')).toEqual([]);
+  it('mentions the Supabase access-token variable only where the scoped token is explained or used', () => {
+    const allowed = ['docs/SPRENDIMAI.md', 'docs/AI-NUOTRAUKA.md', '.github/workflows/functions-deploy.yml'];
+    expect(files.filter((f) => /SUPABASE_ACCESS_TOKEN/.test(readFileSync(join(root, f), 'utf8')) && !allowed.includes(f))).toEqual([]);
+  });
+
+  it('the function-publishing workflow uses only the scoped token secret, only after green tests of main, and never for pull requests', () => {
+    const wf = read('.github/workflows/functions-deploy.yml');
+    expect(wf).toMatch(/SUPABASE_ACCESS_TOKEN: \$\{\{ secrets\.SUPABASE_FUNCTIONS_TOKEN \}\}/);
+    expect(wf.match(/SUPABASE_ACCESS_TOKEN/g)).toHaveLength(1);
+    expect(wf).toMatch(/workflow_run:\s+workflows: \[check\]/);
+    expect(wf).toMatch(/head_branch == 'main'/);
+    expect(wf).toMatch(/head_repository\.full_name == github\.repository/);
+    expect(wf).not.toMatch(/pull_request/);
+    expect(wf).not.toMatch(/SUPABASE_DB_URL|BACKUP_PASSPHRASE|service_role|ANTHROPIC_API_KEY/i);
   });
 
   it('keeps env files and private data out of git', () => {

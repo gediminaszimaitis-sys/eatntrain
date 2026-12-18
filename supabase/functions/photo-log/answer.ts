@@ -1,0 +1,145 @@
+// What the AI says, checked strictly, and turned into what the app shows. Nothing the AI writes is trusted:
+// numbers must be in range, a food number that does not exist means "no match", values per 100 g are used only for
+// a food that has no match, and a cooked dish is never silently matched to a raw / dry food.
+import { foodState, stateLabel, type Catalog, type FoodState } from './catalog.ts';
+
+export type Prepared = 'raw' | 'cooked' | 'dry' | 'processed' | 'unknown';
+export const MAX_ITEMS = 12;
+export const GRAMS_MAX = 5000;
+
+/** JSON schema of the answer the AI must give (also checked again by validateAnswer). */
+export const ANSWER_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['items'],
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['name', 'prepared', 'kind', 'grams', 'catalog_number', 'alternatives', 'estimate_per_100g'],
+        properties: {
+          name: { type: 'string' },
+          prepared: { type: 'string', enum: ['raw', 'cooked', 'dry', 'processed', 'unknown'] },
+          kind: { type: 'string', enum: ['food', 'hidden_fat'] },
+          grams: { type: 'number' },
+          catalog_number: { type: ['integer', 'null'] },
+          alternatives: { type: 'array', items: { type: 'integer' } },
+          estimate_per_100g: {
+            anyOf: [
+              { type: 'null' },
+              {
+                type: 'object',
+                additionalProperties: false,
+                required: ['kcal', 'protein_g', 'fat_g', 'carbs_g'],
+                properties: { kcal: { type: 'number' }, protein_g: { type: 'number' }, fat_g: { type: 'number' }, carbs_g: { type: 'number' } },
+              },
+            ],
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+export type RawItem = {
+  name: string;
+  prepared: Prepared;
+  kind: 'food' | 'hidden_fat';
+  grams: number;
+  catalogNumber: number | null;
+  alternatives: number[];
+  estimate: { kcal: number; protein: number; fat: number; carbs: number } | null;
+};
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const clean = (s: string, max: number) => s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+
+/** Returns the items that are usable; anything else is dropped (and counted). Never throws on a bad item. */
+export function validateAnswer(raw: unknown): { items: RawItem[]; dropped: number } | null {
+  if (!isObj(raw) || !Array.isArray(raw.items)) return null;
+  const items: RawItem[] = [];
+  let dropped = 0;
+  for (const it of raw.items.slice(0, MAX_ITEMS + 20)) {
+    if (!isObj(it)) { dropped++; continue; }
+    const name = typeof it.name === 'string' ? clean(it.name, 80) : '';
+    const grams = num(it.grams);
+    if (!name || grams === null || grams <= 0 || grams > GRAMS_MAX) { dropped++; continue; }
+    const prepared: Prepared = ['raw', 'cooked', 'dry', 'processed', 'unknown'].includes(it.prepared as string) ? (it.prepared as Prepared) : 'unknown';
+    const kind = it.kind === 'hidden_fat' ? 'hidden_fat' : 'food';
+    const cn = num(it.catalog_number);
+    const alts = Array.isArray(it.alternatives) ? it.alternatives.map(num).filter((n): n is number => n !== null) : [];
+    let estimate: RawItem['estimate'] = null;
+    if (isObj(it.estimate_per_100g)) {
+      const e = it.estimate_per_100g;
+      const kcal = num(e.kcal), p = num(e.protein_g), f = num(e.fat_g), c = num(e.carbs_g);
+      if (kcal !== null && p !== null && f !== null && c !== null && kcal >= 0 && kcal <= 900 && [p, f, c].every((x) => x >= 0 && x <= 100) && p + f + c <= 100.5) {
+        estimate = { kcal: round1(kcal), protein: round1(p), fat: round1(f), carbs: round1(c) };
+      }
+    }
+    items.push({ name, prepared, kind, grams: round1(grams), catalogNumber: cn !== null && Number.isInteger(cn) ? cn : null, alternatives: alts, estimate });
+    if (items.length >= MAX_ITEMS) break;
+  }
+  return { items, dropped };
+}
+
+export type Candidate = { food_id: string; name: string; state: string };
+export type Match = 'matched' | 'choose' | 'none';
+export type ResolvedItem = {
+  key: string;
+  name: string;
+  grams: number;
+  kind: 'food' | 'hidden_fat';
+  /** Hidden fats are only a guess and are NOT counted unless the person adds them. */
+  include_by_default: boolean;
+  prepared: Prepared;
+  match: Match;
+  /** matched: the food. choose: nothing is chosen until the person picks (suggested_food_id is only highlighted). */
+  food_id: string | null;
+  suggested_food_id: string | null;
+  candidates: Candidate[];
+  /** 'state_mismatch': the dish is cooked and the food is raw / dry (or the other way round). */
+  warning: 'state_mismatch' | null;
+  /** Estimated values per 100 g: only for an item with NO match; they always mean "Neaišku". */
+  estimate: { kcal: number; protein_g: number; fat_g: number; carbs_g: number } | null;
+};
+
+const incompatible = (prepared: Prepared, state: FoodState): boolean => {
+  if (state === 'unknown') return false;
+  const wantCooked = prepared === 'cooked';
+  const wantRaw = prepared === 'raw' || prepared === 'dry';
+  return (wantCooked && state === 'raw') || (wantRaw && state === 'cooked');
+};
+
+export function resolveItems(items: RawItem[], catalog: Catalog): ResolvedItem[] {
+  return items.map((it, i) => {
+    const main = it.catalogNumber === null ? null : catalog.byNumber(it.catalogNumber);
+    const altFoods = it.alternatives
+      .map((n) => catalog.byNumber(n))
+      .filter((f): f is NonNullable<typeof f> => f !== null && f.id !== main?.id)
+      .filter((f, k, a) => a.findIndex((x) => x.id === f.id) === k)
+      .slice(0, 2);
+    const cand = (f: { id: string; name: string; nameEn: string | null }): Candidate => ({ food_id: f.id, name: f.name, state: stateLabel(foodState(f)) });
+    const base = { key: `i${i + 1}`, name: it.name, grams: it.grams, kind: it.kind, include_by_default: it.kind !== 'hidden_fat', prepared: it.prepared };
+
+    if (!main && altFoods.length === 0) {
+      return { ...base, match: 'none', food_id: null, suggested_food_id: null, candidates: [], warning: null,
+        estimate: it.estimate ? { kcal: it.estimate.kcal, protein_g: it.estimate.protein, fat_g: it.estimate.fat, carbs_g: it.estimate.carbs } : null };
+    }
+    const all = [...(main ? [main] : []), ...altFoods];
+    const mismatch = !!main && incompatible(it.prepared, foodState(main));
+    if (mismatch) {
+      // Never pick it quietly: show the warning and let the person choose (a compatible alternative is only suggested).
+      const better = altFoods.find((f) => !incompatible(it.prepared, foodState(f))) ?? null;
+      return { ...base, match: 'choose', food_id: null, suggested_food_id: better?.id ?? null, candidates: all.map(cand), warning: 'state_mismatch', estimate: null };
+    }
+    if (!main || altFoods.length > 0) {
+      const sugg = main ?? altFoods[0];
+      return { ...base, match: 'choose', food_id: null, suggested_food_id: sugg?.id ?? null, candidates: all.map(cand), warning: null, estimate: null };
+    }
+    return { ...base, match: 'matched', food_id: main.id, suggested_food_id: main.id, candidates: [cand(main)], warning: null, estimate: null };
+  });
+}
