@@ -1,0 +1,169 @@
+# Applies ORDINARY new migrations to the REAL Supabase project automatically, after the tests of main are green.
+#
+# When it runs: only after the workflow "check" (npm run check + e2e + the "database" job) has FINISHED SUCCESSFULLY
+# for a push to main of THIS repository. It uses exactly the commit those tests passed on. Pull requests and other
+# branches never reach this file: GitHub runs a workflow_run workflow from the default branch only, and the job
+# below refuses every other branch / event / fork.
+#
+# Steps (each one needs the previous to succeed; the first failure stops everything after it):
+#   1. find the migrations that are not applied yet (none -> nothing to do, no backup)
+#   2. safety check of ONLY those files: anything dangerous or unclear stops here, nothing is applied
+#      (then apply by hand: Actions -> "Migracijos į tikrą bazę" -> TAIKYTI + check code)
+#   3. encrypted backup of the real database, uploaded as an artifact (90 days)
+#   4. dry-run (what the CLI would apply must be exactly the list from step 1)
+#   5. apply
+#   6. check that no unapplied migration is left
+#
+# Two runs never apply at the same time (same concurrency group as the manual workflow), and a run that is applying
+# is never cancelled. The manual workflow stays as it was.
+name: Automatinės migracijos į tikrą bazę
+
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # the commit whose tests passed (not "the latest main")
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - uses: supabase/setup-cli@v2
+        with:
+          version: 2.122.1
+
+      - name: Hide the database password in the log
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          scripts/mask-db-url.sh
+
+      - name: Install PostgreSQL client tools of the same version as the database
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "::error::GitHub paslaptis SUPABASE_DB_URL nenustatyta."; exit 1; fi
+          scripts/install-pg-client.sh "$SUPABASE_DB_URL"
+
+      - name: Which migrations are not applied yet
+        id: pending
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          scripts/pending-migrations.sh "$SUPABASE_DB_URL" > pending.txt
+          count="$(wc -l < pending.txt | tr -d ' ')"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Neįtaikytos migracijos: $count"
+            echo
+            if [ "$count" = 0 ]; then echo "Nieko taikyti nereikia."; else sed 's/^/- `/; s/$/`/' pending.txt; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat pending.txt
+
+      - name: Safety check of the new migrations (dangerous or unclear -> stop, nothing is applied)
+        if: steps.pending.outputs.count != '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=()
+          while IFS= read -r name; do files+=("supabase/migrations/$name"); done < pending.txt
+          if node scripts/check-migration-safety.mjs "${files[@]}" | tee safety.txt; then
+            { echo "## Saugos patikra: visos įprastos"; echo; echo '```'; cat safety.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "## STOP: migracija netaikoma automatiškai"
+              echo
+              echo '```'
+              cat safety.txt
+              echo '```'
+              echo
+              echo "Nieko netaikyta. Taikyk rankiniu būdu: Actions → „Migracijos į tikrą bazę“ → Run workflow: pirma be patvirtinimo (gausi kodą), paskui TAIKYTI ir kodas."
+              echo "Kol ši migracija netaikyta, vėlesnės irgi laukia (jos taikomos iš eilės)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Migracija pavojinga arba neaiški: automatiškai netaikoma. Žr. suvestinę."
+            exit 1
+          fi
+
+      - name: Encrypted backup of the real database (before anything is changed)
+        if: steps.pending.outputs.count != '0'
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          scripts/make-backup.sh "$SUPABASE_DB_URL" out
+
+      - name: Upload the backup (Artifacts)
+        if: steps.pending.outputs.count != '0'
+        uses: actions/upload-artifact@v6
+        with:
+          name: eatntrain-backup-before-migration-${{ github.run_id }}
+          path: out/*.tar.gpg
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Dry-run (nothing is changed) - must list exactly the new migrations
+        if: steps.pending.outputs.count != '0'
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          supabase db push --dry-run --db-url "$SUPABASE_DB_URL" 2>&1 | tee dry-run.txt
+          while IFS= read -r name; do
+            grep -q -- "${name%%_*}" dry-run.txt || { echo "::error::Dry-run neparodo migracijos $name: nieko netaikoma."; exit 1; }
+          done < pending.txt
+          { echo "## Dry-run"; echo; echo '```'; cat dry-run.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply
+        if: steps.pending.outputs.count != '0'
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase db push --yes --db-url "$SUPABASE_DB_URL"
+
+      - name: Check that no unapplied migration is left
+        if: steps.pending.outputs.count != '0'
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          left="$(scripts/pending-migrations.sh "$SUPABASE_DB_URL")"
+          if [ -n "$left" ]; then
+            echo "::error::Po taikymo dar liko neįtaikytų migracijų: $left"
+            exit 1
+          fi
+          {
+            echo "## Migracijos pritaikytos"
+            echo
+            echo "Neįtaikytų migracijų nebeliko. Atsarginė kopija prieš taikymą: Artifacts → eatntrain-backup-before-migration-${GITHUB_RUN_ID}."
+          } >> "$GITHUB_STEP_SUMMARY"
