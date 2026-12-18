@@ -4,11 +4,23 @@
 //
 // How it works: the SQL text is first "masked": comments, text in quotes and quoted names are replaced by spaces
 // (same length, same line breaks), so a word inside a comment or a string can neither trigger nor hide a rule.
-// Text between $$ ... $$ is the body of a function (not run when the migration is applied) and is ignored, except
-// in a DO block, which IS run: its body is checked like normal code. Then every statement is checked by the rules.
+// Text between $$ ... $$ is the body of a function (not run when the migration is applied) and is ignored.
+// A DO block IS run and cannot be checked reliably, so it always stops. Every statement is checked by the rules, and
+// every match in it is reported (not only the first). The check protects against mistakes, not against every possible
+// case: the description of a migration pull request must always explain its effect (docs/SPRENDIMAI.md).
 
-const ALLOWED_FIRST = new Set(['create', 'alter', 'comment', 'grant', 'revoke', 'insert', 'update', 'drop', 'do', 'set', 'reset', 'begin', 'commit', 'notify']);
+const ALLOWED_FIRST = new Set(['create', 'alter', 'comment', 'grant', 'revoke', 'insert', 'update', 'drop', 'set', 'reset', 'begin', 'commit', 'notify']);
 const SHARED_TABLES = ['reference_foods', 'off_foods']; // shared reference data: nobody's personal data
+
+// words that are followed by "(" but are not function calls
+const NOT_CALLS = new Set(['values', 'select', 'from', 'where', 'and', 'or', 'not', 'in', 'exists', 'any', 'all', 'as', 'on', 'set', 'then', 'when', 'else',
+  'case', 'is', 'by', 'join', 'using', 'returning', 'with', 'union', 'limit', 'over', 'array', 'row', 'distinct', 'between', 'like', 'ilike', 'into', 'add',
+  'column', 'constraint', 'check', 'default', 'conflict', 'excluded', 'only', 'table', 'index', 'type', 'if', 'to', 'for', 'each', 'key', 'references',
+  'numeric', 'decimal', 'varchar', 'char', 'character', 'varying', 'timestamptz', 'timestamp', 'time', 'bit', 'interval', 'generated', 'always', 'stored', 'do', 'nothing']);
+// harmless built-in functions (no schema name, or auth.uid): none of them can change or delete data
+const SAFE_CALLS = new Set(['gen_random_uuid', 'now', 'current_date', 'lower', 'upper', 'trim', 'btrim', 'length', 'char_length', 'coalesce', 'nullif', 'greatest', 'least',
+  'round', 'abs', 'concat', 'left', 'right', 'substr', 'substring', 'array_length', 'cardinality', 'jsonb_build_object', 'jsonb_build_array', 'to_jsonb', 'jsonb_typeof',
+  'date_trunc', 'extract', 'make_date', 'to_char', 'unnest', 'generate_series', 'auth.uid', 'pg_catalog.lower', 'pg_catalog.upper']);
 
 function isSpaceChar(ch) {
   return ch === '\n' || ch === '\r';
@@ -115,26 +127,9 @@ export function checkMigration(sql) {
     const first = /\S/.exec(st.text);
     const at = st.start + (first ? first.index : 0);
     const firstWord = (/^[a-z]+/i.exec(st.text.trim()) ?? [''])[0].toLowerCase();
-    let text = st.text;
+    const text = st.text;
 
-    if (firstWord === 'do') {
-      // a DO block is run: check its body like normal code
-      const chars = text.split('');
-      for (const seg of m.segments) {
-        if (seg.start >= st.start && seg.end <= st.end) {
-          const inner = mask(sql.slice(seg.start, seg.end));
-          if (inner.error) {
-            add(seg.start, 'unclear', `Nepavyko perskaityti DO bloko: ${inner.error}.`);
-            continue;
-          }
-          const body = inner.masked;
-          for (let k = 0; k < body.length; k++) chars[seg.start - st.start + k] = body[k];
-        }
-      }
-      text = chars.join('');
-      if (/\bexecute\b/i.test(text)) add(at, 'unclear', 'DO bloke yra EXECUTE (dinaminis SQL): negalima patikrinti, ką jis daro.');
-    }
-
+    if (firstWord === 'do') add(at, 'do', 'DO blokas vykdo kodą, kurio negalima patikimai patikrinti: automatiškai netaikomas niekada.');
     if (!ALLOWED_FIRST.has(firstWord)) {
       add(at, 'unclear', `Neaiški komanda „${firstWord || text.trim().slice(0, 12)}“: automatiškai leidžiamos tik įprastos (create, alter, grant, revoke, insert ir pan.).`);
     }
@@ -142,8 +137,7 @@ export function checkMigration(sql) {
 
     const low = text.toLowerCase();
     const rx = (re, rule, message) => {
-      const found = re.exec(low);
-      if (found) add(st.start + found.index, rule, message);
+      for (const found of low.matchAll(new RegExp(re.source, 'g'))) add(st.start + found.index, rule, message);
     };
 
     // --- drop: only the harmless kinds ---
@@ -177,20 +171,59 @@ export function checkMigration(sql) {
       rx(/\banon\b|\bto\s+(?:[\w,\s]*,\s*)?public\b/, 'anon', 'Politika neprisijungusiems (anon / PUBLIC): pavojinga.');
     }
 
-    // --- changing existing rows ---
-    const upd = /\bupdate\s+(?:only\s+)?([\w."]+)(?:\s+(?:as\s+)?(?!set\b)[\w"]+)?\s+set\b/.exec(low);
-    if (upd) {
+    // --- changing existing rows (every UPDATE in the statement) ---
+    const updRe = /\bupdate\s+(?:only\s+)?([\w."]+)(?:\s+(?:as\s+)?(?!set\b)[\w"]+)?\s+set\b/g;
+    let updCount = 0;
+    for (const upd of low.matchAll(updRe)) {
+      updCount++;
       const table = upd[1].replace(/^public\./, '').replace(/"/g, '');
       if (!SHARED_TABLES.includes(table)) {
         add(st.start + upd.index, 'update', 'UPDATE keičia esamus duomenis: pavojinga (leidžiama tik bendrų žinyno lentelių duomenims).');
       }
     }
-    if (firstWord === 'update' && !upd) add(at, 'unclear', 'Neįprasta UPDATE komanda: negalima patikrinti.');
+    if (firstWord === 'update' && updCount === 0) add(at, 'unclear', 'Neįprasta UPDATE komanda: negalima patikrinti.');
     if (firstWord === 'insert' && /\bon\s+conflict\b[\s\S]*\bdo\s+update\b/.test(low)) {
       const target = (/\binsert\s+into\s+([\w."]+)/.exec(low) ?? [])[1]?.replace(/^public\./, '').replace(/"/g, '');
       const sharedRows = target === 'portions' && /\bwhere\s+user_id\s+is\s+null\b/.test(low);
       if (!SHARED_TABLES.includes(target) && !sharedRows) {
         add(at, 'update', 'INSERT ... ON CONFLICT DO UPDATE gali pakeisti esamus naudotojo duomenis: pavojinga.');
+      }
+    }
+
+    // --- functions that run while the migration is applied: only well-known harmless ones ---
+    const runs = firstWord === 'insert' || firstWord === 'update' || /^alter\s+table\b/.test(low.trim()) ||
+      /^create\s+(?:or\s+replace\s+)?(?:materialized\s+view|table\b[\s\S]*\bas\s+(?:select|with|table|values))/.test(low.trim());
+    if (runs) {
+      const stripped = low
+        .replace(/\binsert\s+into\s+[\w."]+\s*\([^)]*\)/g, 'insert into t')
+        .replace(/\bon\s+conflict\s*\([^)]*\)/g, 'on conflict')
+        .replace(/\b(?:references\s+[\w."]+|foreign\s+key|primary\s+key|unique)\s*\([^)]*\)/g, ' ')
+        .replace(/\bas\s+[\w"]+\s*\([^)]*\)/g, ' ')
+        .replace(/\bset\s+\([^)]*\)\s*=/g, 'set x =');
+      for (const call of stripped.matchAll(/\b(?:([a-z_][\w]*)\.)?([a-z_][\w]*)\s*\(/g)) {
+        const name = call[1] ? `${call[1]}.${call[2]}` : call[2];
+        if (NOT_CALLS.has(name) || SAFE_CALLS.has(name)) continue;
+        add(st.start + call.index, 'function', `Kviečiama funkcija „${name}“, kurios patikra nežino (ji gali keisti ar trinti duomenis): automatiškai netaikoma.`);
+      }
+    }
+
+    // --- things that open data to others ---
+    rx(/\bsecurity\s+definer\b/, 'security-definer', 'SECURITY DEFINER funkcija veikia savininko teisėmis ir apeina RLS: pavojinga.');
+    if (/^create\s+(?:or\s+replace\s+)?(?:(?:temp|temporary|recursive)\s+)*(?:materialized\s+)?view\b/.test(low.trim())) {
+      const invoker = /\bsecurity_invoker\s*(?:=\s*(?:true|on|1)\b|[,)])/.test(low);
+      if (!invoker || /\bmaterialized\b/.test(low)) add(at, 'view', 'Rodinys be security_invoker = true apeina RLS (materializuotas – visada): pavojinga.');
+    }
+    if (/^alter\s+view\b/.test(low.trim()) && /\bsecurity_invoker\b/.test(low) && !/\bsecurity_invoker\s*=\s*(?:true|on|1)\b/.test(low)) {
+      add(at, 'view', 'Rodinio security_invoker išjungimas apeina RLS: pavojinga.');
+    }
+    if (/^create\s+policy\b/.test(low.trim())) {
+      const table = (/\bon\s+([\w."]+)/.exec(low) ?? [])[1]?.replace(/^public\./, '').replace(/"/g, '');
+      if (!/\bto\s+authenticated\b/.test(low) || /\bto\b[^;]*\b(?:anon|public)\b/.test(low)) {
+        add(at, 'policy', 'Politika be aiškaus „to authenticated“ (ar su anon / PUBLIC): pavojinga.');
+      }
+      const sharedRead = SHARED_TABLES.includes(table) && /\bfor\s+select\b/.test(low);
+      if (!sharedRead && !/\bauth\.uid\s*\(\s*\)/.test(low)) {
+        add(at, 'policy', 'Politika naudotojo lentelei be auth.uid(): gali atverti kitų žmonių duomenis.');
       }
     }
   }

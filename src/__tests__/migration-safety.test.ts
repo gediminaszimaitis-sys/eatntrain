@@ -31,13 +31,20 @@ const stopped = (sql: string, part?: string) => {
 };
 
 describe('ordinary migrations pass', () => {
-  it('every migration in the repository is ordinary today', () => {
+  it('the two pending 20261220... migrations pass', () => {
+    for (const f of ['20261220090000_log_meal.sql', '20261220090100_usda_reference_data_portions.sql']) {
+      const r = spawnSync('node', [cli, join(root, 'supabase', 'migrations', f)], { encoding: 'utf8' });
+      expect(`${f}: ${r.stdout}`).toMatch(/OK /);
+      expect(r.status).toBe(0);
+    }
+  });
+
+  it('every other migration is either ordinary or stopped with a reason (never silently skipped)', () => {
     const files = readdirSync(join(root, 'supabase', 'migrations')).filter((f) => f.endsWith('.sql'));
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) {
       const r = spawnSync('node', [cli, join(root, 'supabase', 'migrations', f)], { encoding: 'utf8' });
-      expect(`${f}: ${r.stdout}`).toMatch(/OK /);
-      expect(r.status).toBe(0);
+      expect(r.stdout).toMatch(/^(OK|STOP) /);
     }
   });
 
@@ -118,6 +125,75 @@ describe('each dangerous kind is stopped', () => {
     const r = run('create table a (id int);\n\ndrop table a;');
     expect(r.out).toMatch(/m\d+\.sql:3: .*DROP TABLE/);
     expect(r.out).toMatch(/TAIKYTI/);
+  });
+});
+
+describe('bypasses found in review: all stopped', () => {
+  const FN = 'create function public.f() returns void language plpgsql as $f$ begin delete from public.log_entries; end $f$;';
+  it.each([
+    ['1. DO block with two UPDATEs, only the first on a shared table', "do $$ begin update public.reference_foods set name_lt = 'a'; update public.log_entries set name = 'b'; end $$;"],
+    ['2. DO block granting to anon', 'do $$ begin grant select on public.log_entries to anon; end $$;'],
+    ['3. DO block with an upsert', 'do $$ begin insert into public.log_entries (id) values (1) on conflict (id) do update set name = null; end $$;'],
+    ['4. DO block with MERGE', 'do $$ begin merge into public.log_entries l using public.t t on l.id = t.id when matched then update set name = t.name; end $$;'],
+    ['5. function that deletes, then DO ... perform', `${FN}\ndo $$ begin perform public.f(); end $$;`],
+    ['6. the same function called from INSERT ... SELECT', `${FN}\ninsert into public.t (a) select public.f();`],
+    ['7. SECURITY DEFINER function', 'create function public.g() returns int language sql security definer as $$ select 1 $$;'],
+    ['8. view without security_invoker', 'create view public.v as select * from public.log_entries;'],
+    ['9. policy using (true) on a user table', 'create policy p on public.log_entries for select to authenticated using (true);'],
+  ])('%s', (_n, sql) => stopped(sql));
+
+  it('a DO block is never applied automatically, however harmless', () => {
+    stopped("do $$ begin raise notice 'hi'; end $$;", 'DO blokas');
+  });
+
+  it('a function call in INSERT / UPDATE / ALTER TABLE / CREATE TABLE AS stops, harmless built-ins do not', () => {
+    stopped('insert into public.t (a) values (public.f());', 'public.f');
+    stopped('insert into public.t (a) select other.f();', 'other.f');
+    stopped('insert into public.t (a) values (f());', 'f');
+    stopped('update public.reference_foods set name_lt = public.f(name_lt);');
+    stopped('alter table public.t add column a int default public.f();');
+    stopped('alter table public.t add constraint c check (public.f(a));');
+    stopped('create table public.t2 as select public.f() as a;');
+    stopped('create materialized view public.mv as select 1;');
+    safe("insert into public.t (id, a) values (gen_random_uuid(), lower('X')) on conflict (id) do nothing;");
+    safe('alter table public.t add column a int default 0, add column u uuid default auth.uid(), add column n numeric(10, 2);');
+    safe('alter table public.t add constraint fk foreign key (a, b) references public.o (a, b);');
+    safe("insert into public.reference_foods (a) select v.a from (values (1), (2)) as v (a);");
+  });
+
+  it('SECURITY DEFINER stops also when written in ALTER FUNCTION; SECURITY INVOKER is fine', () => {
+    stopped('alter function public.g() security definer;');
+    safe('create function public.g() returns int language sql security invoker as $$ select 1 $$;');
+  });
+
+  it('views: only with security_invoker = true', () => {
+    safe('create view public.v with (security_invoker = true) as select 1 as a;');
+    safe('create or replace view public.v with (security_invoker = on) as select 1 as a;');
+    stopped('create view public.v with (security_invoker = false) as select 1 as a;');
+    stopped('create view public.v with (security_barrier = true) as select 1 as a;');
+    stopped('create or replace view public.v as select 1 as a;');
+    stopped('alter view public.v set (security_invoker = false);');
+  });
+
+  it('policies: always "to authenticated"; user tables also need auth.uid()', () => {
+    safe('create policy p on public.log_entries for select to authenticated using ((select auth.uid()) = user_id);');
+    safe('create policy p on public.reference_foods for select to authenticated using (true);');
+    stopped('create policy p on public.log_entries for select using ((select auth.uid()) = user_id);', 'to authenticated');
+    stopped('create policy p on public.log_entries for select to authenticated, anon using ((select auth.uid()) = user_id);');
+    stopped('create policy p on public.log_entries for select to public using ((select auth.uid()) = user_id);');
+    stopped('create policy p on public.log_entries for update to authenticated using (true);', 'auth.uid');
+    stopped('create policy p on public.reference_foods for update to authenticated using (true);');
+    stopped('create policy p on public.log_entries for select to authenticated using (user_id is not null);');
+  });
+
+  it('every match is reported, not only the first', () => {
+    const r = run('update public.reference_foods set a = 1;\nupdate public.log_entries set a = 1;\nupdate public.profiles set a = 1;');
+    expect(r.out).toMatch(/:2: /);
+    expect(r.out).toMatch(/:3: /);
+    const g = run('grant select on public.a to authenticated, anon, public;');
+    expect((g.out.match(/STOP/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    const d = run('alter table public.t drop column a, drop column b, drop column c;');
+    expect((d.out.match(/STOP/g) ?? []).length).toBe(3);
   });
 });
 
