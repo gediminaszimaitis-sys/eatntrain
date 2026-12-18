@@ -97,6 +97,8 @@ jobs:
           export BACKUP_PASSPHRASE="test-only-made-up-passphrase-0123456789"
           export PATH="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1):$PATH"
           scripts/test-restore-usda.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+      - name: Which migrations are still pending (the script the automatic migration uses)
+        run: scripts/test-pending-migrations.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
       - name: Everything again from an empty database (db reset)
         run: |
           supabase db reset

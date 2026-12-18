@@ -20,7 +20,7 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - Vienas tikras Supabase projektas ES regione (nemokamas limitas – 2 projektai, antras skirtas TRAIN). Antro, bandymų projekto nėra: migracijos, RLS ir `seed.sql` tikrinamos laikinoje vietinėje Supabase GitHub Actions aplinkoje.
 - Prisijungimas el. paštu ir slaptažodžiu, sesija išlieka atnaujinus puslapį; registracija išjungta.
 - Lentelės `profiles` ir `targets` su RLS; asimetriniai JWT raktai (jų reikės MCP jungčiai).
-- Migracijos į tikrą bazę – tik rankiniu darbo srautu „Migracijos į tikrą bazę“ (tik iš `main`, su patvirtinimo žodžiu ir pirmiau parodytu bandomuoju paleidimu), per `SUPABASE_DB_URL` (Session pooler).
+- Migracijos į tikrą bazę (nuo 2026-12-18): įprastos – automatiškai po žalio `check` ant `main` (kopija → dry-run → taikymas); pavojingos ir neaiškios – rankiniu darbo srautu „Migracijos į tikrą bazę“ (tik iš `main`, su patvirtinimo žodžiu ir pirmiau parodytu bandomuoju paleidimu); abu per `SUPABASE_DB_URL` (Session pooler).
 - Paskelbimas: Cloudflare Workers Static Assets su GitHub integracija. Peržiūrų (preview) nėra; jei kada nors atsirastų, jose rodomi tik eskizai su juosta „BANDYMŲ APLINKA“.
 - Trūkstant aplinkos kintamųjų programa rodo aiškią klaidą, o ne išgalvotus duomenis.
 - **Baigta, kai:** savininkas prisijungia telefone per HTTPS nuorodą, o RLS testas praeina.

@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(__dirname, '../..');
@@ -109,10 +109,109 @@ describe('the real database is only touched by hand, from main, after a dry-run'
     expect(risky).toEqual([]);
   });
 
-  it('is the only workflow with the real secret, and no other workflow can touch the real database', () => {
+  it('only the manual, the automatic and the backup workflow have the real secret; the tests workflow never does', () => {
     const check = read('.github/workflows/check.yml');
     expect(check).not.toMatch(/\$\{\{\s*secrets\./);
     expect(check).not.toMatch(/SUPABASE_DB_URL|--db-url|db push/);
+    const withSecret = readdirSync(join(root, '.github', 'workflows'))
+      .filter((f) => /secrets\.(SUPABASE_DB_URL|BACKUP_PASSPHRASE)/.test(read(`.github/workflows/${f}`)))
+      .sort();
+    expect(withSecret).toEqual(['backup.yml', 'db-auto-migrate.yml', 'db-migrate.yml']);
+    // only these two can change the real database
+    const writers = readdirSync(join(root, '.github', 'workflows')).filter((f) => /db push --yes/.test(read(`.github/workflows/${f}`))).sort();
+    expect(writers).toEqual(['db-auto-migrate.yml', 'db-migrate.yml']);
+  });
+});
+
+describe('automatic migrations: only from a green main push, only ordinary ones, backup first', () => {
+  const wf = read('.github/workflows/db-auto-migrate.yml');
+  const manual = read('.github/workflows/db-migrate.yml');
+  const step = (name: string) => {
+    const from = wf.indexOf(`- name: ${name}`);
+    expect(from).toBeGreaterThan(0);
+    const next = wf.indexOf('\n      - ', from + 5);
+    return wf.slice(from, next < 0 ? undefined : next);
+  };
+
+  it('starts only when the workflow "check" has finished, never from a pull request or a branch', () => {
+    const onBlock = wf.slice(wf.indexOf('\non:'), wf.indexOf('\npermissions:'));
+    expect([...onBlock.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1])).toEqual(['workflow_run']);
+    expect(onBlock).toMatch(/workflows: \[check\]/);
+    expect(onBlock).toMatch(/types: \[completed\]/);
+    expect(wf).not.toMatch(/pull_request|workflow_dispatch|schedule:|push:/);
+  });
+
+  it('needs a successful check, a push, the main branch and this very repository (no forks)', () => {
+    const cond = wf.slice(wf.indexOf('    if: >-'), wf.indexOf('    runs-on'));
+    expect(cond).toMatch(/workflow_run\.conclusion == 'success'/);
+    expect(cond).toMatch(/workflow_run\.event == 'push'/);
+    expect(cond).toMatch(/workflow_run\.head_branch == 'main'/);
+    expect(cond).toMatch(/workflow_run\.head_repository\.full_name == github\.repository/);
+    expect(cond.split('&&').length).toBe(4);
+  });
+
+  it('uses exactly the commit whose tests passed', () => {
+    expect(wf).toMatch(/ref: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/);
+  });
+
+  it('never applies two at once with the manual workflow and never cancels one that is running', () => {
+    expect(wf).toMatch(/concurrency:\n {2}group: db-migrate\n {2}cancel-in-progress: false/);
+    expect(manual).toMatch(/concurrency:\n {2}group: db-migrate\n {2}cancel-in-progress: false/);
+    expect(wf).not.toMatch(/cancel-in-progress: true/);
+  });
+
+  it('runs the steps in the right order: pending, safety check, backup, dry-run, apply, final check', () => {
+    const order = [
+      'scripts/pending-migrations.sh',
+      'scripts/check-migration-safety.mjs',
+      'scripts/make-backup.sh',
+      'upload-artifact',
+      'db push --dry-run',
+      'db push --yes',
+    ].map((t) => wf.indexOf(t));
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // the final check comes after the apply
+    expect(wf.lastIndexOf('scripts/pending-migrations.sh')).toBeGreaterThan(wf.indexOf('db push --yes'));
+  });
+
+  it('checks only the migrations that are not applied yet', () => {
+    expect(step('Safety check')).toMatch(/pending\.txt/);
+    expect(step('Safety check')).not.toMatch(/supabase\/migrations\/\*/);
+  });
+
+  it('stops everything when a step fails: no "continue-on-error", no "if: always()" or "failure()", every later step needs success', () => {
+    expect(wf).not.toMatch(/continue-on-error|if: always\(\)|failure\(\)|cancelled\(\)/);
+    for (const name of ['Encrypted backup', 'Upload the backup', 'Dry-run', 'Apply', 'Check that no unapplied']) {
+      expect(step(name)).toMatch(/if: steps\.pending\.outputs\.count != '0'/);
+    }
+  });
+
+  it('the backup is encrypted, kept as an artifact for 90 days, and the secret is not in the artifact name', () => {
+    expect(step('Encrypted backup')).toMatch(/BACKUP_PASSPHRASE: \$\{\{ secrets\.BACKUP_PASSPHRASE \}\}/);
+    const up = step('Upload the backup');
+    expect(up).toMatch(/path: out\/\*\.tar\.gpg/);
+    expect(up).toMatch(/retention-days: 90/);
+    expect(up).toMatch(/if-no-files-found: error/);
+  });
+
+  it('hides the password, uses only the pooler secret, never the account token, never the seed or a reset', () => {
+    expect(wf.indexOf('mask-db-url.sh')).toBeGreaterThan(0);
+    expect(wf.indexOf('mask-db-url.sh')).toBeLessThan(wf.indexOf('scripts/pending-migrations.sh'));
+    expect(wf).toMatch(/--db-url "\$SUPABASE_DB_URL"/);
+    expect(wf).not.toMatch(/ACCESS_TOKEN|supabase login|link --project-ref|--include-seed|seed\.sql|db reset|--include-all/);
+    expect(wf).toMatch(/permissions:\n {2}contents: read/);
+  });
+
+  it('never takes text from GitHub events into a shell (only the commit hash, as an action input)', () => {
+    const risky = wf.split('\n').filter((l) => /\$\{\{\s*github\.event/.test(l) && !/^\s*(if:|ref: |github\.event|[a-z_.]+ ==)/.test(l));
+    expect(risky).toEqual([]);
+    expect(wf).not.toMatch(/run:[^\n]*\$\{\{/);
+  });
+
+  it('the manual way stays: same manual workflow, still only workflow_dispatch', () => {
+    expect(manual).toMatch(/TAIKYTI/);
+    expect(manual).toMatch(/on:\n {2}workflow_dispatch:/);
   });
 });
 

@@ -60,6 +60,9 @@ Saugumas
 - Raktų nerašyk į kodą, pokalbį ar git. `service_role` raktas nepatenka į programą.
 - MCP įrankiai veikia prisijungusio naudotojo teisėmis. Juose nėra viso registro trynimo.
 - Jau pritaikytos migracijos nekeisk – kurk naują. Prieš naikindamas duomenis ar stulpelius, gauk aiškų sutikimą ir padaryk kopiją.
+- Įprastos migracijos tikrai bazei taikomos automatiškai: sujungus į `main`, kai `check` ir `database` žali – užšifruota kopija, dry-run, taikymas (`.github/workflows/db-auto-migrate.yml`). Pavojingos (DROP TABLE/COLUMN/SCHEMA, TRUNCATE, DELETE, tipo keitimas, RLS išjungimas ar politikos šalinimas, teisės `anon`, UPDATE naudotojo lentelėse) ir neaiškios sustoja; jas taiko savininkas rankiniu būdu (`TAIKYTI` + kodas). Neapeik šios patikros ir nekeisk jos taisyklių be savininko sutikimo.
+- Kiekvieno PR su migracija aprašyme paprastais žodžiais parašyk: ką ji keičia ir ar ji pavojinga (ar sustos automatinė patikra).
+- Migracija ir nuo jos priklausantis ekranas – atskiri PR. Ekrano PR jungk tik pats asmeniškai patikrinęs Actions žurnale, kad migracija pritaikyta (Apply žalias, neįtaikytų nebeliko); savininko tada klausti nereikia. Pačios migracijos PR be savininko patvirtinimo nejunk. Tikrai bazei migracijų ranka netaikyk.
 - Tikrų savininko mitybos ir svorio duomenų nekelk į git. Testams naudok išgalvotus. Katalogas `private/` įtrauktas į `.gitignore`.
 
 Sąsaja

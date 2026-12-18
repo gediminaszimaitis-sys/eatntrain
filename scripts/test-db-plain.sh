@@ -92,3 +92,4 @@ export -f reset_restored
 export DIR ROOT
 RESET_DB=reset_restored "$ROOT/scripts/test-restore-usda.sh" "$(url restored)"
 echo "Backup test: OK"
+"$ROOT/scripts/test-pending-migrations.sh" "$(url postgres)"
