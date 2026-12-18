@@ -31,6 +31,10 @@ create temp table before_rerun as
   select count(*) as n, md5(string_agg(f::text, E'\n' order by f.source_id)) as h
   from public.reference_foods f where import_batch = '5d1a0000-0000-4000-8000-000000000001';
 grant select on before_rerun to authenticated;
+create temp table portions_before_rerun as
+  select count(*) as n, md5(string_agg(p::text, E'\n' order by p.reference_food_id, p.label)) as h
+  from public.portions p where p.user_id is null and p.reference_food_id in (select id from public.reference_foods where import_batch = '5d1a0000-0000-4000-8000-000000000001');
+grant select on portions_before_rerun to authenticated;
 
 do $$
 begin
@@ -39,6 +43,7 @@ begin
 end $$;
 
 \ir ../migrations/20261219090100_usda_reference_data_1.sql
+\ir ../migrations/20261220090100_usda_reference_data_portions.sql
 
 do $$
 begin
@@ -46,6 +51,11 @@ begin
     'a repeated import makes no duplicates');
   perform test_helpers.ok((select md5(string_agg(f::text, E'\n' order by f.source_id)) from public.reference_foods f where import_batch = '5d1a0000-0000-4000-8000-000000000001') = (select h from before_rerun),
     'a repeated import gives exactly the same rows');
+  -- the shared USDA portions are loaded, and loading them again changes nothing (not even updated_at)
+  perform test_helpers.ok((select n from portions_before_rerun) >= 15, 'the shared USDA portions are loaded');
+  perform test_helpers.ok((select count(*) from public.portions p where p.user_id is null and p.reference_food_id in (select id from public.reference_foods where import_batch = '5d1a0000-0000-4000-8000-000000000001')) = (select n from portions_before_rerun), 'a repeated portion import makes no duplicates');
+  perform test_helpers.ok((select md5(string_agg(p::text, E'\n' order by p.reference_food_id, p.label)) from public.portions p where p.user_id is null and p.reference_food_id in (select id from public.reference_foods where import_batch = '5d1a0000-0000-4000-8000-000000000001')) = (select h from portions_before_rerun), 'a repeated portion import gives exactly the same rows');
+  perform test_helpers.ok((select grams from public.portions p join public.reference_foods f on f.id = p.reference_food_id where f.name = 'Duona, viso grūdo (kvietinė)' and p.label = 'duonos riekė') = 32, 'a bread slice is 32 g (USDA)');
   -- source, licence, version and a link are on every imported row
   perform test_helpers.ok(not exists (select 1 from public.reference_foods where import_batch = '5d1a0000-0000-4000-8000-000000000001'
     and (source <> 'usda' or license !~ 'CC0' or source_version !~ '^(SR Legacy|Foundation) ' or source_url !~ '^https://fdc.nal.usda.gov/food-details/')), 'source, licence and version on every row');

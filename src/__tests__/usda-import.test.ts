@@ -116,13 +116,38 @@ describe('data/usda files', () => {
   });
 
   it('the big USDA files are not in git', () => {
-    expect(fs.readdirSync(path.join(root, 'data', 'usda')).sort()).toEqual(['foods.csv', 'selection.csv']);
+    expect(fs.readdirSync(path.join(root, 'data', 'usda')).sort()).toEqual(['foods.csv', 'portions-selection.csv', 'portions.csv', 'selection.csv']);
   });
 
   it('the migration is exactly what the reviewed table gives (nothing edited by hand)', () => {
     const r = spawnSync('node', ['scripts/usda/make-migration.mjs', '--check'], { cwd: root, encoding: 'utf8' });
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
+  });
+
+  it('the portions migration is exactly what the reviewed portions table gives', () => {
+    const r = spawnSync('node', ['scripts/usda/make-portions-migration.mjs', '--check'], { cwd: root, encoding: 'utf8' });
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+  });
+
+  it('every portion is a USDA portion of a food in the table: traceable, positive grams, one label per food', () => {
+    const portions = table('data/usda/portions.csv');
+    const selection = table('data/usda/portions-selection.csv');
+    const ids = new Set(foods.map((r) => r.fdc_id));
+    expect(portions.length).toBe(selection.length);
+    expect(portions.length).toBeGreaterThanOrEqual(15);
+    expect(new Set(portions.map((p) => `${p.fdc_id}|${p.label}`)).size).toBe(portions.length);
+    for (const p of portions) {
+      expect(ids.has(p.fdc_id)).toBe(true);
+      expect(Number(p.grams)).toBeGreaterThan(0);
+      expect(p.usda_portion_id).toMatch(/^\d+$/);
+      expect(p.usda_portion).not.toBe('');
+      expect(p.source_version).toMatch(/^(SR Legacy|Foundation) /);
+    }
+    // the five groups the owner asked for are all there
+    const has = (re: RegExp) => portions.some((p) => re.test(p.label));
+    expect([has(/kiaušinis/), has(/bananas/), has(/obuolys/), has(/duonos riekė/), has(/valgomasis šaukštas/)]).toEqual([true, true, true, true, true]);
   });
 
   it('a replaced row is a whole SR Legacy row that knows more values, never a mix of two sources', () => {

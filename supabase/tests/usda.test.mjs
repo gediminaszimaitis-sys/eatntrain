@@ -66,6 +66,22 @@ describe('USDA reference foods', () => {
     assert.ok(r2.data.some((f) => f.name.startsWith('Lašiša')));
   });
 
+  it('the shared USDA portions equal the reviewed portions table, and are readable but not writable', async () => {
+    const [phead, ...plines] = readFileSync(new URL('../../data/usda/portions.csv', import.meta.url), 'utf8').trim().split('\n');
+    const pcols = phead.split(';');
+    const csvPortions = plines.map((l) => Object.fromEntries(l.split(';').map((v, i) => [pcols[i], v])));
+    const byId = new Map(rows.map((r) => [r.id, r.source_id]));
+    const r = await a.from('portions').select('id, label, grams, user_id, reference_food_id').is('user_id', null).in('reference_food_id', rows.map((x) => x.id));
+    assert.equal(r.error, null, r.error?.message);
+    assert.equal(r.data.length, csvPortions.length);
+    const got = new Map(r.data.map((p) => [`${byId.get(p.reference_food_id)}|${p.label}`, Number(p.grams)]));
+    for (const c of csvPortions) assert.equal(got.get(`${c.fdc_id}|${c.label}`), Number(c.grams), `${c.fdc_id} ${c.label}`);
+    const upd = await a.from('portions').update({ grams: 1 }).eq('id', r.data[0].id).select();
+    assert.ok(upd.error || upd.data.length === 0, 'a shared portion must not be changeable');
+    const ins = await a.from('portions').insert({ reference_food_id: r.data[0].reference_food_id, label: 'mano', grams: 5 });
+    assert.ok(ins.error, 'nobody adds a shared portion through the API');
+  });
+
   it('nobody can change the table through the API', async () => {
     const target = rows[0];
     const upd = await a.from('reference_foods').update({ name: 'hacked' }).eq('id', target.id).select();
