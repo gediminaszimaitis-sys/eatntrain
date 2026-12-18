@@ -1,0 +1,46 @@
+-- Rights on every table in the public schema, checked against how the REAL project is set up: "Automatically expose new
+-- tables" is OFF there, so only rights that a migration grants on purpose exist. One transaction, nothing is changed.
+\set ON_ERROR_STOP on
+begin;
+do $$
+declare bad text;
+begin
+  -- 1. visitors who are not signed in (anon) have no right on any table
+  select string_agg(format('%s: anon %s', c.relname, p), ', ') into bad
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace,
+       unnest(array['select','insert','update','delete','truncate','references','trigger']) p
+  where n.nspname = 'public' and c.relkind in ('r', 'p', 'v') and has_table_privilege('anon', c.oid, p);
+  if bad is not null then raise exception 'anon has rights: %', bad; end if;
+
+  -- 2. signed-in people (authenticated) can never delete or truncate anything
+  select string_agg(format('%s: authenticated %s', c.relname, p), ', ') into bad
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace,
+       unnest(array['delete','truncate','references','trigger']) p
+  where n.nspname = 'public' and c.relkind in ('r', 'p', 'v') and has_table_privilege('authenticated', c.oid, p);
+  if bad is not null then raise exception 'authenticated has rights: %', bad; end if;
+
+  -- 3. the server role (service_role) can touch DATA only in ai_usage, and only select, insert and update.
+  -- (truncate/references/trigger are not checked: the local Supabase image gives them to service_role itself, not our migrations.)
+  select string_agg(format('%s: service_role %s', c.relname, p), ', ') into bad
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace,
+       unnest(array['select','insert','update','delete']) p
+  where n.nspname = 'public' and c.relkind in ('r', 'p', 'v') and has_table_privilege('service_role', c.oid, p)
+    and not (c.relname = 'ai_usage' and p in ('select', 'insert', 'update'));
+  if bad is not null then raise exception 'service_role has unexpected rights: %', bad; end if;
+  if not (has_table_privilege('service_role', 'public.ai_usage', 'select') and has_table_privilege('service_role', 'public.ai_usage', 'insert')
+          and has_table_privilege('service_role', 'public.ai_usage', 'update')) then
+    raise exception 'service_role cannot use ai_usage (select, insert, update)';
+  end if;
+
+  -- 4. signed-in people can only READ ai_usage
+  if has_table_privilege('authenticated', 'public.ai_usage', 'insert') or has_table_privilege('authenticated', 'public.ai_usage', 'update')
+     or not has_table_privilege('authenticated', 'public.ai_usage', 'select') then
+    raise exception 'ai_usage must be read-only for authenticated';
+  end if;
+
+  -- 5. no table without row level security (also future tables)
+  select string_agg(c.relname, ', ') into bad from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity;
+  if bad is not null then raise exception 'RLS is off for: %', bad; end if;
+end $$;
+rollback;

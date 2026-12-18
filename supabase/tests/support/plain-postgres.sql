@@ -1,7 +1,7 @@
 -- ONLY for running supabase/tests/rls.sql on a plain Postgres (no Docker, no Supabase).
 -- A real Supabase database already has all of this, so it is never applied there.
--- It copies the parts the migrations and the tests rely on: the three API roles, the grants
--- Supabase gives new tables by default, auth.users, auth.uid() and the "extensions" schema.
+-- It copies the parts the migrations and the tests rely on: the three API roles, the schema
+-- usage grants, auth.users, auth.uid() and the "extensions" schema.
 
 create role anon nologin noinherit;
 create role authenticated nologin noinherit;
@@ -34,5 +34,5 @@ as $$
 $$;
 
 grant usage on schema auth, public, extensions to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+-- NO automatic grants on new tables or functions: the real project has "Automatically expose new tables" switched off,
+-- so every migration must grant what it needs by itself. (Do not add "alter default privileges" back.)
