@@ -4,6 +4,8 @@ import { lt } from '../src/i18n/lt';
 import { fakeSupabase, GOOD, signIn } from './fake-supabase';
 import { shownOnTop } from './helpers';
 
+const s = lt.foods.search;
+
 test.describe('published build: login', () => {
   test.use({ baseURL: 'http://localhost:8082' });
 
@@ -75,11 +77,15 @@ test.describe('published build: login', () => {
     await fakeSupabase(page);
     await page.goto('/');
     await signIn(page);
-    for (const tab of [lt.tabs.day, lt.tabs.log, lt.tabs.foods, lt.tabs.trends, lt.tabs.profile]) {
+    for (const tab of [lt.tabs.day, lt.tabs.log, lt.tabs.trends, lt.tabs.profile]) {
       await page.getByRole('tab', { name: tab }).click();
       await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: tab }).toBe(1);
       await expect(page.getByText(lt.env.sampleData).last()).toBeVisible();
     }
+    // Produktai shows real products now, so it has no sample-data banner.
+    await page.getByRole('tab', { name: lt.tabs.foods }).click();
+    await expect(page.getByText(s.startTitle)).toBeVisible();
+    await expect.poll(() => shownOnTop(page, 'sample-data-banner')).toBe(0);
     await page.goto('/produktas/obuolys');
     await expect.poll(() => shownOnTop(page, 'sample-data-banner')).toBe(1);
   });

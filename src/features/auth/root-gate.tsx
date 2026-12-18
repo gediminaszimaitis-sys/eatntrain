@@ -5,7 +5,9 @@ import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import type { AppMode } from '@/config/app-mode';
 import type { AuthClient } from '@/data/auth-client';
+import { createFoodsApi, type FoodsApi, type FoodsClient } from '@/data/foods';
 import { asAuthClient, createBrowserClient } from '@/data/supabase';
+import { FoodsProvider } from '@/features/foods/foods-context';
 import { lt } from '@/i18n/lt';
 import { AuthProvider, useAuth } from './auth-context';
 import { ConfigErrorScreen } from './config-error-screen';
@@ -32,11 +34,18 @@ function SignedInOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function LiveGate({ url, keyValue, children, client }: { url: string; keyValue: string; children: ReactNode; client?: AuthClient }) {
-  const real = useMemo(() => client ?? asAuthClient(createBrowserClient(url, keyValue)), [client, url, keyValue]);
+type LiveProps = { url: string; keyValue: string; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi };
+
+function LiveGate({ url, keyValue, children, client, foodsApi }: LiveProps) {
+  // One browser client for login and product data. Tests give their own fakes instead.
+  const browser = useMemo(() => (client && foodsApi ? null : createBrowserClient(url, keyValue)), [client, foodsApi, url, keyValue]);
+  const auth = useMemo(() => client ?? asAuthClient(browser!), [client, browser]);
+  const foods = useMemo(() => foodsApi ?? createFoodsApi(browser as unknown as FoodsClient), [foodsApi, browser]);
   return (
-    <AuthProvider client={real}>
-      <SignedInOnly>{children}</SignedInOnly>
+    <AuthProvider client={auth}>
+      <FoodsProvider api={foods}>
+        <SignedInOnly>{children}</SignedInOnly>
+      </FoodsProvider>
     </AuthProvider>
   );
 }
@@ -45,11 +54,11 @@ function LiveGate({ url, keyValue, children, client }: { url: string; keyValue: 
  * Decides what the app shows: the sketches (no login), the real app behind a login, or a clear
  * configuration error. A broken configuration never turns into fictional data.
  */
-export function RootGate({ mode, children, client }: { mode: AppMode; children: ReactNode; client?: AuthClient }) {
+export function RootGate({ mode, children, client, foodsApi }: { mode: AppMode; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi }) {
   if (mode.kind === 'sketch') return <>{children}</>;
   if (mode.kind === 'misconfigured') return <ConfigErrorScreen problems={mode.problems} />;
   return (
-    <LiveGate url={mode.url} keyValue={mode.key} client={client}>
+    <LiveGate url={mode.url} keyValue={mode.key} client={client} foodsApi={foodsApi}>
       {children}
     </LiveGate>
   );
