@@ -16,6 +16,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Edge Function type check (the real Deno runtime)
+        working-directory: supabase/functions/photo-log
+        run: npx --yes deno@2.9.9 check --config deno.json index.ts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
         env:
