@@ -25,7 +25,8 @@ grant execute on function test_helpers.ok(boolean, text), test_helpers.expect_er
 
 insert into auth.users (id, email) values
   ('aa000000-0000-4000-8000-0000000000a1', 'ai1@example.invalid'),
-  ('aa000000-0000-4000-8000-0000000000a2', 'ai2@example.invalid');
+  ('aa000000-0000-4000-8000-0000000000a2', 'ai2@example.invalid'),
+  ('aa000000-0000-4000-8000-0000000000a3', 'ai3@example.invalid');
 
 -- 1. The server reserves, finishes and fails requests.
 set local role service_role;
@@ -75,7 +76,10 @@ begin
   -- a reservation that is too old (the function died) may be tried again
   update public.ai_usage set created_at = now() - interval '10 minutes' where request_id = 'e0000000-0000-4000-8000-0000000000b1';
   r := public.ai_reserve('aa000000-0000-4000-8000-0000000000a2', 'e0000000-0000-4000-8000-0000000000b1', 10, 1, 'model-x');
+  perform test_helpers.ok(r ->> 'state' = 'month_limit', 'a stale reservation may have been paid for: the retry needs a new place, got ' || r::text);
+  r := public.ai_reserve('aa000000-0000-4000-8000-0000000000a2', 'e0000000-0000-4000-8000-0000000000b1', 10, 10, 'model-x');
   perform test_helpers.ok(r ->> 'state' = 'go', 'a stale reservation may be taken again, got ' || r::text);
+  perform test_helpers.ok((public.ai_spent('aa000000-0000-4000-8000-0000000000a2') ->> 'today')::int = 2, 'the lost try and the new try are both counted');
   -- saved answers expire; the photo and the note are never stored (the table has no column for them)
   perform public.ai_finish('aa000000-0000-4000-8000-0000000000a2', 'e0000000-0000-4000-8000-0000000000b1', 1, 1, 0.001, '{"x":1}', 1);
   update public.ai_usage set response_expires_at = now() - interval '1 minute' where request_id = 'e0000000-0000-4000-8000-0000000000b1';
@@ -86,6 +90,25 @@ begin
     and column_name ~* '(photo|image|note|text|prompt)'), 'no column for the photo, note or prompt');
   -- finishing a request that is not reserved is an error
   perform test_helpers.expect_error($q$select public.ai_finish('aa000000-0000-4000-8000-0000000000a2', 'e0000000-0000-4000-8000-0000000000ff', 1, 1, 0, '{}', 24)$q$, array['PT404']);
+end $$;
+
+-- 1b. A time out (the AI may have been paid for, tokens recorded as 0): every try with the same id uses up a place
+do $$
+declare r jsonb; u uuid := 'aa000000-0000-4000-8000-0000000000a3'; x uuid := 'e0000000-0000-4000-8000-0000000000c1';
+begin
+  r := public.ai_reserve(u, x, 2, 100, 'model-x');
+  perform test_helpers.ok(r ->> 'state' = 'go', 'time out test: first try');
+  perform public.ai_fail(u, x, 'timeout', 0, 0, null);
+  perform test_helpers.ok((public.ai_spent(u) ->> 'today')::int = 1, 'a time out counts as one try');
+  r := public.ai_reserve(u, x, 2, 100, 'model-x');
+  perform test_helpers.ok(r ->> 'state' = 'go' and (r ->> 'used_day')::int = 2, 'second try with the same id takes a second place, got ' || r::text);
+  perform public.ai_fail(u, x, 'timeout', 0, 0, null);
+  perform test_helpers.ok((public.ai_spent(u) ->> 'today')::int = 2, 'two time outs with one id count as two');
+  r := public.ai_reserve(u, x, 2, 100, 'model-x');
+  perform test_helpers.ok(r ->> 'state' = 'day_limit', 'a third try with the same id is over the limit, got ' || r::text);
+  r := public.ai_reserve(u, 'e0000000-0000-4000-8000-0000000000c2', 2, 100, 'model-x');
+  perform test_helpers.ok(r ->> 'state' = 'day_limit', 'a new id is over the limit too');
+  perform test_helpers.ok((select count(*) from public.ai_usage where user_id = u) = 1 and (select extra_attempts from public.ai_usage where user_id = u) = 1, 'one row, one earlier try recorded');
 end $$;
 reset role;
 

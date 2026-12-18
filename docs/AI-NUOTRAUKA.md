@@ -31,11 +31,13 @@ Jei skelbimas vėliau parašys „permission“ / 403 klaidą – parašykite ma
 
 ## B. Claude API raktas
 
-1. Atidarykite https://console.anthropic.com (Claude Console; tai kita paskyra nei claude.ai) ir prisijunkite.
-2. **Settings → Limits**: nustatykite mėnesio išlaidų ribą (pvz., 10 USD). Tai antra apsauga šalia mūsų ribų.
-3. **API keys → Create key**, pavadinimas `eatntrain`. Nukopijuokite raktą (rodomas vieną kartą).
+1. Atidarykite https://console.anthropic.com (Claude Console; tai kita paskyra nei claude.ai) ir prisijunkite. **Svarbu: viršuje pasirinkite tą Console organizaciją, kuri susieta su jūsų „Max“ kreditais** (Settings → Organization / Billing turi rodyti tuos kreditus). Raktą kurkite tik joje, kitaip išlaidos eis iš kitos organizacijos.
+2. **Settings → Billing**: **automatinį papildymą (auto-reload) palikite išjungtą**, kad išleidus kreditus niekas nebūtų nurašoma papildomai; kai kreditai baigsis, programa tiesiog parašys „nėra kreditų“. **Settings → Limits**: nustatykite mėnesio išlaidų ribą (pvz., 10 USD). Tai antra apsauga šalia mūsų ribų.
+3. **API keys → Create key** (toje pačioje organizacijoje), pavadinimas `eatntrain`. Nukopijuokite raktą (rodomas vieną kartą).
 4. Supabase → projektas **eatntrain** → **Edge Functions → Secrets → Add new secret**. Name: `ANTHROPIC_API_KEY`, Value: raktas. Išsaugokite.
 5. (Neprivaloma) tame pačiame puslapyje galima pridėti nustatymus: `AI_MODEL` (pagal nutylėjimą `claude-sonnet-5-5`), `AI_DAY_LIMIT` (30 nuotraukų per dieną), `AI_MONTH_LIMIT` (300 per mėnesį), `ALLOWED_ORIGINS` (pagal nutylėjimą `https://eatntrain.ntx-crm.workers.dev`).
+
+Supabase raktų (`SUPABASE_URL`, slaptasis ir viešasis raktas) pats Supabase funkcijai įdeda automatiškai; funkcija supranta ir naujus (`SUPABASE_SECRET_KEYS`, `SUPABASE_PUBLISHABLE_KEYS`), ir senus (`SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`) – nieko vesti nereikia.
 
 Rakto Supabase nustatymuose po išsaugojimo nebematysite; jei pamesite – sukurkite naują ir pakeiskite.
 

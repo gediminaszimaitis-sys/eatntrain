@@ -23,6 +23,8 @@ export type Deps = {
   };
   loadFoods: (token: string) => Promise<CatalogFood[]>;
   recognize: (input: { imageBase64: string; mediaType: string; note: string | null; catalogText: string; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
+  /** Pause between two tries to save the result (tests pass a no-op). */
+  sleep?: (ms: number) => Promise<void>;
   /** Only counts and kinds. Never the photo, the note, ids or the answer. */
   log: (event: Record<string, string | number | boolean>) => void;
 };
@@ -122,9 +124,13 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   if (slot.state === 'day_limit' || slot.state === 'month_limit') return reply(429, { error: slot.state }, slot.state);
 
   // 7. the AI
+  // A time out or an unclear error AFTER the AI was called may still have been paid for: it is recorded with 0 tokens,
+  // which counts as one used place (a failure before the call, with no tokens at all, gives the place back).
+  const mayBePaid = (kind: string) => kind === 'timeout' || kind === 'failed';
   const failWith = async (kind: string, tokens: Tokens | null) => {
+    const recorded: Tokens | null = tokens ?? (mayBePaid(kind) ? { input: 0, output: 0 } : null);
     try {
-      await deps.usage.fail(user!.id, requestId, { kind, tokens, costUsd: tokens ? costUsd(cfg.model, tokens) : null });
+      await deps.usage.fail(user!.id, requestId, { kind, tokens: recorded, costUsd: tokens ? costUsd(cfg.model, tokens) : null });
     } catch {
       deps.log({ outcome: 'fail_record_error' });
     }
@@ -164,10 +170,25 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   }
   const response: PhotoResponse = { request_id: requestId, model: cfg.model, items: resolveItems(checked.items, catalog), dropped: checked.dropped };
   const cost = costUsd(cfg.model, result.tokens);
-  try {
-    await deps.usage.finish(user.id, requestId, { tokens: result.tokens, costUsd: cost, response, keepHours: cfg.keepHours });
-  } catch {
-    deps.log({ outcome: 'finish_record_error' });
+  // Saving the result must not be lost: try three times. If it still fails, say so in the log and record the call as
+  // paid (failed with its tokens), so a repeat of the same id uses up a new place instead of being a free second call.
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  let saved = false;
+  for (let attempt = 1; attempt <= 3 && !saved; attempt++) {
+    try {
+      await deps.usage.finish(user.id, requestId, { tokens: result.tokens, costUsd: cost, response, keepHours: cfg.keepHours });
+      saved = true;
+    } catch {
+      deps.log({ outcome: 'finish_record_error', attempt });
+      if (attempt < 3) await sleep(attempt * 400);
+    }
+  }
+  if (!saved) {
+    try {
+      await deps.usage.fail(user.id, requestId, { kind: 'finish_lost', tokens: result.tokens, costUsd: cost });
+    } catch {
+      deps.log({ outcome: 'finish_lost_unrecorded' });
+    }
   }
   return reply(200, response as unknown as Record<string, unknown>, 'ok', { items: response.items.length, input_tokens: result.tokens.input, output_tokens: result.tokens.output });
 }

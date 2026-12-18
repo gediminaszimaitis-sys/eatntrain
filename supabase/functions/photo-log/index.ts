@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { makeRecognize } from './anthropic.ts';
 import { readConfig } from './config.ts';
+import { readKeys } from './keys.ts';
 import { handle, type Deps } from './handler.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve(handler: (req: Request) => Promise<Response> | Response): void };
@@ -11,8 +12,7 @@ declare const Deno: { env: { get(name: string): string | undefined }; serve(hand
 const env = (n: string) => Deno.env.get(n);
 const config = readConfig(env);
 const url = env('SUPABASE_URL') ?? '';
-const anonKey = env('SUPABASE_ANON_KEY') ?? env('SUPABASE_PUBLISHABLE_KEY') ?? '';
-const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const { serviceKey, publicKey: anonKey } = readKeys(env);
 
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const rpc = async (fn: string, args: Record<string, unknown>) => {
@@ -47,9 +47,9 @@ const deps: Deps = {
   loadFoods: async (token) => {
     // with the person's own sign-in: row level security decides what may be read
     const c = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
-    const { data, error } = await c.from('reference_foods').select('id, name, name_en').order('name').limit(2000);
+    const { data, error } = await c.from('reference_foods').select('id, name, name_en, source_id').order('name').limit(2000);
     if (error) throw new Error('foods');
-    return (data ?? []).map((r) => ({ id: r.id as string, name: r.name as string, nameEn: (r.name_en as string | null) ?? null }));
+    return (data ?? []).map((r) => ({ id: r.id as string, name: r.name as string, nameEn: (r.name_en as string | null) ?? null, sourceId: (r.source_id as string | null) ?? null }));
   },
   recognize: config.hasKey ? makeRecognize(config, env('ANTHROPIC_API_KEY')!) : async () => { throw new Error('no key'); },
   log: (e) => console.log(JSON.stringify({ fn: 'photo-log', ...e })),

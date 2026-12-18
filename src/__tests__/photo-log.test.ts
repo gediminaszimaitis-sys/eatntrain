@@ -2,7 +2,14 @@
 import { resolveItems, validateAnswer, type RawItem } from '../../supabase/functions/photo-log/answer.ts';
 import { buildCatalog, foodState, type CatalogFood } from '../../supabase/functions/photo-log/catalog.ts';
 import { readConfig } from '../../supabase/functions/photo-log/config.ts';
+import Anthropic from '@anthropic-ai/sdk';
+
+import { classifyError } from '../../supabase/functions/photo-log/anthropic.ts';
+import { readKeys } from '../../supabase/functions/photo-log/keys.ts';
 import { costUsd } from '../../supabase/functions/photo-log/cost.ts';
+import { readFileSync } from 'node:fs';
+
+import { FOOD_STATES } from '../../supabase/functions/photo-log/food-states.ts';
 import { AiError, handle, sniffImage, type Deps, type Reserve } from '../../supabase/functions/photo-log/handler.ts';
 
 const ORIGIN = 'https://eatntrain.example.test';
@@ -12,11 +19,11 @@ const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(
 const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(300, 7)]).toString('base64');
 
 const FOODS: CatalogFood[] = [
-  { id: 'f0000000-0000-4000-8000-000000000001', name: 'Ryžiai, balti, žali', nameEn: 'Rice, white, long-grain, regular, raw, enriched' },
-  { id: 'f0000000-0000-4000-8000-000000000002', name: 'Ryžiai, balti, virti', nameEn: 'Rice, white, long-grain, regular, cooked' },
-  { id: 'f0000000-0000-4000-8000-000000000003', name: 'Alyvuogių aliejus', nameEn: 'Oil, olive, salad or cooking' },
-  { id: 'f0000000-0000-4000-8000-000000000004', name: 'Kiaušinis (visas), žalias', nameEn: 'Egg, whole, raw, fresh' },
-  { id: 'f0000000-0000-4000-8000-000000000005', name: 'Brokolis, žalias', nameEn: 'Broccoli, raw' },
+  { id: 'f0000000-0000-4000-8000-000000000001', name: 'Ryžiai, balti, žali', nameEn: 'Rice, white, long-grain, regular, raw, enriched', sourceId: '168877' },
+  { id: 'f0000000-0000-4000-8000-000000000002', name: 'Ryžiai, balti, virti', nameEn: 'Rice, white, long-grain, regular, cooked', sourceId: '168878' },
+  { id: 'f0000000-0000-4000-8000-000000000003', name: 'Alyvuogių aliejus', nameEn: 'Oil, olive, salad or cooking', sourceId: '171413' },
+  { id: 'f0000000-0000-4000-8000-000000000004', name: 'Kiaušinis (visas), žalias', nameEn: 'Egg, whole, raw, fresh', sourceId: '171287' },
+  { id: 'f0000000-0000-4000-8000-000000000005', name: 'Brokolis, žalias', nameEn: 'Broccoli, raw', sourceId: '747447' },
 ];
 const catalog = buildCatalog(FOODS);
 const num = (name: string) => catalog.text.split('\n').findIndex((l) => l.includes(name)) + 1;
@@ -184,6 +191,47 @@ describe('what goes wrong with the AI', () => {
     expect(r.status).toBe(504);
     expect(calls.fail[0].kind).toBe('timeout');
   });
+  it('the SDK throws APIUserAbortError when our time limit stops the call: that is a time out, not a failure', () => {
+    const ctl = new AbortController();
+    ctl.abort();
+    expect(classifyError(new Anthropic.APIUserAbortError(), ctl.signal).kind).toBe('timeout');
+    expect(classifyError(new Anthropic.APIUserAbortError(), new AbortController().signal).kind).toBe('timeout');
+    expect(classifyError(new Anthropic.APIConnectionTimeoutError(), new AbortController().signal).kind).toBe('timeout');
+    expect(classifyError(new Error('boom'), new AbortController().signal).kind).toBe('failed');
+    expect(classifyError(new Error('boom'), ctl.signal).kind).toBe('timeout');
+  });
+  it('a time out may have been paid for: recorded with 0 tokens so it counts; an unpaid failure gives the place back', async () => {
+    for (const [kind, expected] of [['timeout', { input: 0, output: 0 }], ['failed', { input: 0, output: 0 }], ['busy', null], ['bad_key', null], ['no_credit', null]] as const) {
+      const { deps, calls } = makeDeps({ recognize: async () => { throw new AiError(kind); } });
+      await call(deps);
+      expect(calls.fail).toEqual([{ kind, tokens: expected }]);
+    }
+    const { deps, calls } = makeDeps({ recognize: (i) => new Promise((_ok, no) => i.signal.addEventListener('abort', () => no(new Error('aborted')))) });
+    deps.config.aiTimeoutMs = 20;
+    await call(deps);
+    expect(calls.fail).toEqual([{ kind: 'timeout', tokens: { input: 0, output: 0 } }]);
+  });
+  it('saving the result is tried three times; a hiccup does not lose it', async () => {
+    let n = 0;
+    const base = makeDeps();
+    base.deps.usage.finish = async (_u, rid, p) => { n++; if (n < 3) throw new Error('db'); base.store.set(rid, { status: 'done', response: p.response }); };
+    base.deps.sleep = async () => {};
+    expect((await call(base.deps)).status).toBe(200);
+    expect(n).toBe(3);
+    expect(base.calls.fail).toEqual([]);
+    expect(base.logs.filter((l) => l.outcome === 'finish_record_error')).toHaveLength(2);
+  });
+  it('if saving never works: the answer still goes to the person, the error is logged, and the call is recorded as paid', async () => {
+    const base = makeDeps();
+    let tries = 0;
+    base.deps.usage.finish = async () => { tries++; throw new Error('db'); };
+    base.deps.sleep = async () => {};
+    const r = await call(base.deps);
+    expect(r.status).toBe(200);
+    expect(tries).toBe(3);
+    expect(base.logs.filter((l) => l.outcome === 'finish_record_error')).toHaveLength(3);
+    expect(base.calls.fail).toEqual([{ kind: 'finish_lost', tokens: { input: 1000, output: 200 } }]);
+  });
   it('an answer that is not a list of items is a failure, not a crash', async () => {
     const { deps, calls } = makeDeps({}, 'hello');
     expect((await call(deps)).status).toBe(502);
@@ -303,6 +351,93 @@ describe('cooked is never silently raw / dry', () => {
         }
       }
     }
+  });
+});
+
+describe('state of every real food (written list, not guessed from words)', () => {
+  const rows = readFileSync('data/usda/foods.csv', 'utf8').trim().split(/\r?\n/).slice(1).map((l) => l.split(';'));
+  const real = rows.map((c) => ({ id: c[0], desc: c[4], lt: c[5], state: FOOD_STATES[c[0]] }));
+  const st = (desc: string) => real.find((f) => f.desc.startsWith(desc))!.state;
+  it('has a state for each of the 76 products, and no state for a product that does not exist', () => {
+    expect(real).toHaveLength(76);
+    expect(real.filter((f) => !f.state).map((f) => f.lt)).toEqual([]);
+    expect(Object.keys(FOOD_STATES).filter((k) => !rows.some((c) => c[0] === k))).toEqual([]);
+  });
+  it('dry / raw outweigh "roasted"; "cooked, dry heat" stays cooked', () => {
+    expect(st('Buckwheat groats, roasted, dry')).toBe('raw');
+    expect(st('Buckwheat groats, roasted, cooked')).toBe('cooked');
+    expect(st('Fish, salmon, Atlantic, farmed, cooked, dry heat')).toBe('cooked');
+    expect(st('Fish, cod, Atlantic, cooked, dry heat')).toBe('cooked');
+    expect(st('Cereals, oats, regular and quick, not fortified, dry')).toBe('raw');
+    expect(st('Pasta, dry')).toBe('raw');
+  });
+  it('agrees with the English name for all 76 (a "cooked" name is cooked; a "raw" or "dry" name is raw, or eaten as it is)', () => {
+    for (const f of real) {
+      const d = f.desc.toLowerCase();
+      if (/\bdry\b(?!\s+heat)|\braw\b/.test(d)) expect(['raw', 'asis', 'unknown']).toContain(f.state);
+      if (/cooked|boiled/.test(d) && !/\bdry\b(?!\s+heat)/.test(d)) expect(f.state).toBe('cooked');
+      if (f.state === 'cooked') expect(/cooked|boiled/.test(d)).toBe(true);
+    }
+  });
+  it('uses the written list for the catalog text and the matching, with a Lithuanian name that starts with "ž" no problem', () => {
+    const foods: CatalogFood[] = real.map((f) => ({ id: `00000000-0000-4000-8000-${f.id.padStart(12, '0')}`, name: f.lt, nameEn: f.desc, sourceId: f.id }));
+    const cat = buildCatalog(foods);
+    expect(cat.size).toBe(76);
+    const numOf = (lt: string) => cat.text.split('\n').findIndex((l) => l.includes(`| ${lt} |`)) + 1;
+    const buckwheatDry = numOf('Grikiai (skrudinti), sausi');
+    const buckwheatCooked = numOf('Grikiai (skrudinti), virti');
+    expect(buckwheatDry).toBeGreaterThan(0);
+    const [cooked] = resolveItems([rawItem({ name: 'virti grikiai', prepared: 'cooked', catalogNumber: buckwheatDry })], cat);
+    expect(cooked).toMatchObject({ match: 'choose', warning: 'state_mismatch', food_id: null });
+    const [ok] = resolveItems([rawItem({ name: 'virti grikiai', prepared: 'cooked', catalogNumber: buckwheatCooked })], cat);
+    expect(ok).toMatchObject({ match: 'matched', warning: null });
+    // every product: a cooked dish is never "matched" to a raw / dry one, and an unclear dish never to a raw / dry one
+    for (let n = 1; n <= 76; n++) {
+      for (const prepared of ['cooked', 'raw', 'dry', 'processed', 'unknown'] as const) {
+        const [r] = resolveItems([rawItem({ prepared, catalogNumber: n })], cat);
+        const food = foods.find((x) => x.id === r.candidates[0].food_id)!;
+        const s = foodState(food);
+        if (r.match === 'matched') {
+          expect(prepared === 'cooked' && s === 'raw').toBe(false);
+          expect((prepared === 'raw' || prepared === 'dry') && s === 'cooked').toBe(false);
+          expect((prepared === 'unknown' || prepared === 'processed') && s === 'raw').toBe(false);
+        }
+      }
+    }
+  });
+  it('raw / dry rice with an unknown or processed dish: choose with a warning; fruit and salad vegetables: no needless question', () => {
+    for (const prepared of ['unknown', 'processed'] as const) {
+      const [r] = resolveItems([rawItem({ prepared, catalogNumber: num('balti, žali') })], catalog);
+      expect(r).toMatchObject({ match: 'choose', warning: 'state_unclear', food_id: null });
+    }
+    const fruit: CatalogFood[] = [
+      { id: 'a0000000-0000-4000-8000-000000000001', name: 'Obuolys (su žieve)', nameEn: 'Apples, raw, with skin', sourceId: '171688' },
+      { id: 'a0000000-0000-4000-8000-000000000002', name: 'Agurkas (su žieve)', nameEn: 'Cucumber, with peel, raw', sourceId: '168409' },
+    ];
+    const c2 = buildCatalog(fruit);
+    for (const prepared of ['unknown', 'processed', 'raw', 'cooked'] as const) {
+      for (const n of [1, 2]) {
+        const [r] = resolveItems([rawItem({ prepared, catalogNumber: n })], c2);
+        expect(r).toMatchObject({ match: 'matched', warning: null });
+      }
+    }
+  });
+});
+
+describe('Supabase keys of the function', () => {
+  const from = (o: Record<string, string>) => readKeys((n) => o[n]);
+  it('uses the new JSON keys', () => {
+    expect(from({ SUPABASE_SECRET_KEYS: '{"default":"sb_secret_abc"}', SUPABASE_PUBLISHABLE_KEYS: '{"default":"sb_publishable_xyz"}' })).toEqual({ serviceKey: 'sb_secret_abc', publicKey: 'sb_publishable_xyz' });
+    expect(from({ SUPABASE_SECRET_KEYS: '{"web":"sb_secret_one"}' }).serviceKey).toBe('sb_secret_one');
+  });
+  it('falls back to the old keys, also when the JSON is broken or has a wrong kind of key', () => {
+    expect(from({ SUPABASE_SERVICE_ROLE_KEY: 'old-service', SUPABASE_ANON_KEY: 'old-anon' })).toEqual({ serviceKey: 'old-service', publicKey: 'old-anon' });
+    expect(from({ SUPABASE_SECRET_KEYS: 'not json', SUPABASE_SERVICE_ROLE_KEY: 'old-service' }).serviceKey).toBe('old-service');
+    expect(from({ SUPABASE_SECRET_KEYS: '{"default":"sb_publishable_x"}', SUPABASE_SERVICE_ROLE_KEY: 'old-service' }).serviceKey).toBe('old-service');
+    expect(from({})).toEqual({ serviceKey: '', publicKey: '' });
+  });
+  it('the new keys win over the old ones', () => {
+    expect(from({ SUPABASE_SECRET_KEYS: '{"default":"sb_secret_new"}', SUPABASE_SERVICE_ROLE_KEY: 'old' }).serviceKey).toBe('sb_secret_new');
   });
 });
 

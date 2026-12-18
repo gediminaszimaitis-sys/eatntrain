@@ -101,18 +101,20 @@ export type ResolvedItem = {
   food_id: string | null;
   suggested_food_id: string | null;
   candidates: Candidate[];
-  /** 'state_mismatch': the dish is cooked and the food is raw / dry (or the other way round). */
-  warning: 'state_mismatch' | null;
+  /** 'state_mismatch': the dish is cooked and the food is raw / dry (or the other way round). 'state_unclear': the food is raw / dry and the AI cannot say how the dish was prepared. */
+  warning: 'state_mismatch' | 'state_unclear' | null;
   /** Estimated values per 100 g: only for an item with NO match; they always mean "Neaišku". */
   estimate: { kcal: number; protein_g: number; fat_g: number; carbs_g: number } | null;
 };
 
 const incompatible = (prepared: Prepared, state: FoodState): boolean => {
-  if (state === 'unknown') return false;
+  if (state === 'unknown' || state === 'asis') return false;
   const wantCooked = prepared === 'cooked';
   const wantRaw = prepared === 'raw' || prepared === 'dry';
   return (wantCooked && state === 'raw') || (wantRaw && state === 'cooked');
 };
+/** The AI does not know how it was prepared, and the food is raw / dry: the values differ a lot (rice), so ask. */
+const unclear = (prepared: Prepared, state: FoodState): boolean => state === 'raw' && (prepared === 'unknown' || prepared === 'processed');
 
 export function resolveItems(items: RawItem[], catalog: Catalog): ResolvedItem[] {
   return items.map((it, i) => {
@@ -122,7 +124,7 @@ export function resolveItems(items: RawItem[], catalog: Catalog): ResolvedItem[]
       .filter((f): f is NonNullable<typeof f> => f !== null && f.id !== main?.id)
       .filter((f, k, a) => a.findIndex((x) => x.id === f.id) === k)
       .slice(0, 2);
-    const cand = (f: { id: string; name: string; nameEn: string | null }): Candidate => ({ food_id: f.id, name: f.name, state: stateLabel(foodState(f)) });
+    const cand = (f: { id: string; name: string; sourceId?: string | null }): Candidate => ({ food_id: f.id, name: f.name, state: stateLabel(foodState(f)) });
     const base = { key: `i${i + 1}`, name: it.name, grams: it.grams, kind: it.kind, include_by_default: it.kind !== 'hidden_fat', prepared: it.prepared };
 
     if (!main && altFoods.length === 0) {
@@ -135,6 +137,10 @@ export function resolveItems(items: RawItem[], catalog: Catalog): ResolvedItem[]
       // Never pick it quietly: show the warning and let the person choose (a compatible alternative is only suggested).
       const better = altFoods.find((f) => !incompatible(it.prepared, foodState(f))) ?? null;
       return { ...base, match: 'choose', food_id: null, suggested_food_id: better?.id ?? null, candidates: all.map(cand), warning: 'state_mismatch', estimate: null };
+    }
+    if (main && unclear(it.prepared, foodState(main))) {
+      // raw / dry food but the AI cannot say how the dish was prepared: nothing is chosen quietly
+      return { ...base, match: 'choose', food_id: null, suggested_food_id: main.id, candidates: all.map(cand), warning: 'state_unclear', estimate: null };
     }
     if (!main || altFoods.length > 0) {
       const sugg = main ?? altFoods[0];
