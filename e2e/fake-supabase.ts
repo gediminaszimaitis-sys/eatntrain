@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
+import { diaryBehaviour, handleDiary, type DiaryBehaviour } from './fake-diary-server';
 import { FAKE_FOODS, fakeSearch } from './fake-foods';
 
 /** The made-up address the "published" test build was built with (see scripts/e2e-server.mjs). */
@@ -31,7 +32,7 @@ export type FoodsMode = 'ok' | 'offline' | 'expired' | 'error';
 /** What the product requests get: change `mode` during a test to switch the fake server's behaviour. */
 export const foodsBehaviour = (): { mode: FoodsMode; searches: string[] } => ({ mode: 'ok', searches: [] });
 
-export async function fakeSupabase(page: Page, foods = foodsBehaviour()) {
+export async function fakeSupabase(page: Page, foods = foodsBehaviour(), diary: DiaryBehaviour = diaryBehaviour()) {
   const calls: string[] = [];
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   const json = (route: Route, status: number, body: unknown) =>
@@ -55,6 +56,7 @@ export async function fakeSupabase(page: Page, foods = foodsBehaviour()) {
       if (foods.mode === 'offline') return route.abort('internetdisconnected');
       if (foods.mode === 'expired') return json(route, 401, { code: 'PGRST301', message: 'JWT expired', details: null, hint: null });
       if (foods.mode === 'error') return json(route, 500, { code: 'XX000', message: 'boom', details: null, hint: null });
+      if (await handleDiary(route, req, url, diary, json)) return;
       if (url.pathname === '/rest/v1/rpc/search_reference_foods') {
         const { q } = req.postDataJSON() as { q: string };
         foods.searches.push(q);

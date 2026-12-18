@@ -77,15 +77,17 @@ test.describe('published build: login', () => {
     await fakeSupabase(page);
     await page.goto('/');
     await signIn(page);
-    for (const tab of [lt.tabs.day, lt.tabs.log, lt.tabs.trends, lt.tabs.profile]) {
+    for (const tab of [lt.tabs.trends, lt.tabs.profile]) {
       await page.getByRole('tab', { name: tab }).click();
       await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: tab }).toBe(1);
       await expect(page.getByText(lt.env.sampleData).last()).toBeVisible();
     }
-    // Produktai shows real products now, so it has no sample-data banner.
-    await page.getByRole('tab', { name: lt.tabs.foods }).click();
-    await expect(page.getByText(s.startTitle)).toBeVisible();
-    await expect.poll(() => shownOnTop(page, 'sample-data-banner')).toBe(0);
+    // Diena, Įrašyti and Produktai show real data now, so they have no sample-data banner.
+    for (const tab of [lt.tabs.day, lt.tabs.log, lt.tabs.foods]) {
+      await page.getByRole('tab', { name: tab }).click();
+      await expect(page.getByRole('tab', { name: tab, selected: true })).toBeVisible();
+      await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: tab }).toBe(0);
+    }
     await page.goto('/produktas/obuolys');
     await expect.poll(() => shownOnTop(page, 'sample-data-banner')).toBe(1);
   });
@@ -97,7 +99,7 @@ test.describe('published build: login', () => {
     await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
     await expect(page.getByText(/Kažkas nepavyko/)).toHaveCount(0);
     await expect(page.getByText(/^Viršyta/)).toHaveCount(0);
-    await expect(page.getByText(/^Liko .*\skcal$/)).toBeVisible();
+    await expect(page.getByText(lt.live.emptyDayTitle)).toBeVisible();
   });
 });
 

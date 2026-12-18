@@ -50,8 +50,11 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectFits(page);
       await expectTabLabelsNotClipped(page);
       await shot(page, 'produktai-live-pradzia', scheme);
-      // The Day screen is still fictional and still says so.
+      // Diena and Įrašyti use real data now (no banner); Pokytis and Profilis are still fictional and say so.
       await page.getByRole('tab', { name: lt.tabs.day }).click();
+      await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
+      await expect(page.getByText(lt.env.sampleData)).toHaveCount(0);
+      await page.getByRole('tab', { name: lt.tabs.trends }).click();
       await expect(page.getByText(lt.env.sampleData)).toBeVisible();
     });
 
@@ -149,7 +152,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await openFoods(page);
       await page.goto(`/produktas/${FAKE_FOOD_ID(5)}`);
       await expect(page.getByRole('heading', { name: /Duona, viso grūdo/, level: 1 })).toBeVisible();
-      await expect(page.getByText(`⚠ ${lt.product.live.doubtful}`)).toBeVisible();
+      await expect(page.getByText('Tikslesnės vertės – jūsų produkto etiketėje.')).toBeVisible();
+      // the note already says it: the general line is not repeated
+      await expect(page.getByText(`⚠ ${lt.product.live.doubtful}`)).toHaveCount(0);
       await expect(page.getByText('252 kcal', { exact: true })).toBeVisible();
       await expectFits(page);
       await shot(page, 'produktas-live-abejotinas', scheme);

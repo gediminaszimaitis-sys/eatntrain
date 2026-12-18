@@ -44,6 +44,7 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - **Skaidymas:** 1a migracija, importas ir testai (be ekrano); 1b Produktų ekranas; 2 – likę produktai; 3 – įrašymas ir Diena (su dažnomis porcijomis: kiaušinis, bananas, obuolys, duonos riekė, šaukštas aliejaus; USDA porcijų svoriai ir valgomos dalies svoris); 4 – eilė neprisijungus; 5 – savi produktai; 6 – receptai; 7 – kopijavimas, tikslas, juostų sutvarkymas. PR su migracija: pirma migracija sujungiama ir pritaikoma, tik tada ekranas.
 - **Būsena:** 1a atlikta (sujungta, migracija pritaikyta tikrai bazei). 1b – Produktų ekranas su tikra paieška – atliktas PR (laukia savininko patvirtinimo); įrašymo mygtuko jame dar nėra, jis ateis su PR 3.
 - **PR 3a (migracija, be ekrano):** `log_meal` (keli produktai vienu kartu, visi arba nė vieno, pakartojimas pagal `client_id`), `batch_id`, metodas `photo`, AI stulpeliai, bendros USDA porcijos su unikalumu, `recent_foods`/`frequent_foods`, atkūrimo pataisymas ir testai. **PR 3b (ekranas)** jungiamas tik kai migracija pritaikyta (patikrinti GitHub Actions žurnale).
+- **PR 3b (ekranai, be migracijos):** Produktai, Įrašyti ir Diena rodo tik tikrus duomenis; produkto kortelėje – įrašymo forma; Įrašyti – „+“ iš paskutinių ir dažnų; Diena – sumos, įrašų taisymas, trynimas ir „Atšaukti“. Laukia savininko patvirtinimo (be jo nejungiama).
 - **Baigta, kai:** dažnas produktas įrašomas 2 paspaudimais, o visa diena suregistruojama be AI.
 
 ### [-] 1.3 Brūkšninis kodas (R3) – atidėta

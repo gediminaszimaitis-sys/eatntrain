@@ -1,0 +1,197 @@
+// Reading and writing the diary through Supabase. The app logs only through the database function log_meal;
+// it changes an entry only with the allowed columns (grams, portion, meal, deleted_at).
+// (Plain TypeScript without enums or constructor shortcuts, so the database test can run this file as it is.)
+import {
+  DIARY_ENTRY_COLUMNS,
+  toDayTotals,
+  toDiaryEntry,
+  toPortion,
+  toRecentFood,
+  type Amount,
+  type DayTotals,
+  type DayTotalsRow,
+  type DiaryEntry,
+  type DiaryEntryRow,
+  type Meal,
+  type Portion,
+  type PortionRow,
+  type RecentFood,
+  type RecentFoodRow,
+} from '../domain/diary.ts';
+
+/** Why a request failed. The screen shows a different message for each. */
+export type DiaryErrorKind = 'offline' | 'auth' | 'failed' | 'conflict';
+
+export class DiaryError extends Error {
+  kind: DiaryErrorKind;
+  /** The entry that already exists, for 'conflict' (the same client_id was used for something else). */
+  existing: DiaryEntry | null;
+  constructor(kind: DiaryErrorKind, existing: DiaryEntry | null = null) {
+    super(kind);
+    this.name = 'DiaryError';
+    this.kind = kind;
+    this.existing = existing;
+  }
+}
+
+export type LogItem = { clientId: string; referenceFoodId: string; amount: Amount };
+export type LogRequest = { batchId: string; localDate: string; meal: Meal; items: LogItem[] };
+
+export type DiaryApi = {
+  /** Logs foods, all or none. Sending the same client ids again never makes a second entry. Throws DiaryError. */
+  logMeal(request: LogRequest): Promise<DiaryEntry[]>;
+  /** The not deleted entries of one day (oldest first) and the day's sums. Throws DiaryError. */
+  day(localDate: string): Promise<{ entries: DiaryEntry[]; totals: DayTotals }>;
+  /** One entry (also a deleted one), or null. */
+  entry(id: string): Promise<DiaryEntry | null>;
+  /** A person's own correction: grams by hand (the portion is cleared) or a portion and count, and/or the meal. */
+  updateEntry(id: string, change: { amount?: Amount; meal?: Meal }): Promise<DiaryEntry>;
+  /** Deletes (true) or brings back (false) an entry; nothing is ever removed for good. */
+  setDeleted(id: string, deleted: boolean): Promise<DiaryEntry>;
+  recent(limit?: number): Promise<RecentFood[]>;
+  frequent(limit?: number): Promise<RecentFood[]>;
+  /** The shared portions of a product. */
+  portions(referenceFoodId: string): Promise<Portion[]>;
+};
+
+type Reply<T> = { data: T | null; error: { message?: string; code?: string; details?: string } | null; status?: number };
+type Thenable<T> = PromiseLike<Reply<T>>;
+
+type Filterable = {
+  eq(column: string, value: string | boolean): Filterable;
+  is(column: string, value: null): Filterable;
+  order(column: string, options?: { ascending: boolean }): Filterable;
+  retry(enabled: boolean): Filterable;
+  select(columns?: string): Filterable;
+  maybeSingle(): Thenable<unknown>;
+  single(): Thenable<unknown>;
+  then: Thenable<unknown>['then'];
+};
+
+/** The small part of the Supabase client used here; tests give a fake one. */
+export type DiaryClient = {
+  rpc(name: string, args?: Record<string, unknown>): Thenable<unknown>;
+  from(table: string): {
+    select(columns: string): Filterable;
+    update(values: Record<string, unknown>): Filterable;
+  };
+};
+
+export function classifyFailure(error: { message?: string; code?: string }, status?: number): DiaryErrorKind {
+  if (status === 401 || status === 403) return 'auth';
+  const code = error.code ?? '';
+  if (code === 'PGRST301' || code === 'PGRST302' || code === 'PGRST303' || code === '42501' || code === 'PT401') return 'auth';
+  if (/\bjwt\b/i.test(error.message ?? '')) return 'auth';
+  if (status === 0 || /failed to fetch|network|load failed|fetch/i.test(error.message ?? '')) return 'offline';
+  return 'failed';
+}
+
+function fromThrown(e: unknown): DiaryError {
+  if (e instanceof DiaryError) return e;
+  const offline = (typeof navigator !== 'undefined' && navigator.onLine === false) || e instanceof TypeError;
+  return new DiaryError(offline ? 'offline' : 'failed');
+}
+
+function parseExisting(details: string | undefined): DiaryEntry | null {
+  if (!details) return null;
+  try {
+    return toDiaryEntry(JSON.parse(details) as DiaryEntryRow);
+  } catch {
+    return null;
+  }
+}
+
+function itemJson(item: LogItem) {
+  const base = { client_id: item.clientId, reference_food_id: item.referenceFoodId, confidence: 'verified' };
+  return item.amount.kind === 'grams'
+    ? { ...base, grams: item.amount.grams }
+    : { ...base, portion_id: item.amount.portion.id, portion_count: item.amount.count };
+}
+
+export function createDiaryApi(client: DiaryClient): DiaryApi {
+  async function call<T>(run: () => Thenable<unknown>, pick: (data: unknown) => T): Promise<T> {
+    try {
+      const { data, error, status } = await run();
+      if (error) {
+        if (error.code === 'PT409' || /client_id_conflict/.test(error.message ?? '')) throw new DiaryError('conflict', parseExisting(error.details));
+        throw new DiaryError(classifyFailure(error, status));
+      }
+      return pick(data);
+    } catch (e) {
+      throw fromThrown(e);
+    }
+  }
+  const rows = (data: unknown) => (Array.isArray(data) ? data : []);
+  const amountColumns = (amount: Amount) =>
+    amount.kind === 'grams'
+      ? { grams: amount.grams, portion_label: null, portion_count: null }
+      : { grams: Math.round(amount.portion.grams * amount.count * 10) / 10, portion_label: amount.portion.label, portion_count: amount.count };
+
+  return {
+    logMeal(request) {
+      return call(
+        () =>
+          client.rpc('log_meal', {
+            p_batch_id: request.batchId,
+            p_local_date: request.localDate,
+            p_meal: request.meal,
+            p_method: 'manual',
+            p_items: request.items.map(itemJson),
+          }),
+        (data) => rows(data).map((r) => toDiaryEntry(r as DiaryEntryRow)),
+      );
+    },
+    async day(localDate) {
+      const [list, totals] = await Promise.all([
+        call(
+          () => client.from('log_entries').select(DIARY_ENTRY_COLUMNS).eq('local_date', localDate).is('deleted_at', null).order('created_at', { ascending: true }).retry(false),
+          (data) => rows(data).map((r) => toDiaryEntry(r as DiaryEntryRow)),
+        ),
+        call(
+          () => client.rpc('day_totals', { p_date: localDate }),
+          (data) => toDayTotals(rows(data)[0] as DayTotalsRow | undefined),
+        ),
+      ]);
+      return { entries: list, totals };
+    },
+    entry(id) {
+      return call(
+        () => client.from('log_entries').select(DIARY_ENTRY_COLUMNS).eq('id', id).retry(false).maybeSingle(),
+        (data) => (data ? toDiaryEntry(data as DiaryEntryRow) : null),
+      );
+    },
+    updateEntry(id, change) {
+      const values: Record<string, unknown> = {};
+      if (change.amount) Object.assign(values, amountColumns(change.amount));
+      if (change.meal) values.meal = change.meal;
+      return call(
+        () => client.from('log_entries').update(values).eq('id', id).select(DIARY_ENTRY_COLUMNS).single(),
+        (data) => toDiaryEntry(data as DiaryEntryRow),
+      );
+    },
+    setDeleted(id, deleted) {
+      return call(
+        () => client.from('log_entries').update({ deleted_at: deleted ? new Date().toISOString() : null }).eq('id', id).select(DIARY_ENTRY_COLUMNS).single(),
+        (data) => toDiaryEntry(data as DiaryEntryRow),
+      );
+    },
+    recent(limit = 20) {
+      return call(
+        () => client.rpc('recent_foods', { p_limit: limit }),
+        (data) => rows(data).map((r) => toRecentFood(r as RecentFoodRow)).filter((f) => f.kind === 'reference'),
+      );
+    },
+    frequent(limit = 20) {
+      return call(
+        () => client.rpc('frequent_foods', { p_days: 60, p_limit: limit }),
+        (data) => rows(data).map((r) => toRecentFood(r as RecentFoodRow)).filter((f) => f.kind === 'reference'),
+      );
+    },
+    portions(referenceFoodId) {
+      return call(
+        () => client.from('portions').select('id,label,grams').eq('reference_food_id', referenceFoodId).is('user_id', null).is('deleted_at', null).order('grams', { ascending: true }).retry(false),
+        (data) => rows(data).map((r) => toPortion(r as PortionRow)),
+      );
+    },
+  };
+}

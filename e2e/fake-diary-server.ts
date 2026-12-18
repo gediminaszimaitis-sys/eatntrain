@@ -1,0 +1,140 @@
+import type { Route, Request } from '@playwright/test';
+
+import { FAKE_FOODS } from './fake-foods';
+
+/**
+ * A made-up diary behind the made-up Supabase address: it answers log_meal (same client_id = same row, other content =
+ * 409), the day list and sums, corrections, deleting, and the recent / frequent foods. `rows` shows what is "in the database".
+ */
+type Row = Record<string, unknown> & { id: string; client_id: string; local_date: string; meal: string; grams: number; reference_food_id: string; deleted_at: string | null };
+type Item = { client_id: string; reference_food_id: string; confidence: string; grams?: number; portion_id?: string; portion_count?: number };
+
+export const FAKE_PORTIONS = [
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000a0', reference_food_id: FAKE_FOODS[0].id as string, label: 'kiaušinis, S dydis', grams: '44.0' },
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000a1', reference_food_id: FAKE_FOODS[0].id as string, label: 'kiaušinis, M dydis', grams: '50.0' },
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000a2', reference_food_id: FAKE_FOODS[0].id as string, label: 'kiaušinis, L dydis', grams: '56.0' },
+  // shrimps: several portions and none of them is "the usual one": nothing is chosen beforehand
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000b1', reference_food_id: FAKE_FOODS[3].id as string, label: 'puodelis', grams: '145.0' },
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000b2', reference_food_id: FAKE_FOODS[3].id as string, label: 'porcija', grams: '85.0' },
+  // bread: the first one listed is not the usual one
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000c1', reference_food_id: FAKE_FOODS[4].id as string, label: 'kepaliukas', grams: '500.0' },
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000c2', reference_food_id: FAKE_FOODS[4].id as string, label: 'duonos riekė', grams: '32.0' },
+];
+
+export type DiaryBehaviour = {
+  rows: Row[];
+  /** 'down': the diary requests fail like with no internet, once. */
+  failNextLog: boolean;
+  logCalls: number;
+};
+export const diaryBehaviour = (): DiaryBehaviour => ({ rows: [], failNextLog: false, logCalls: 0 });
+
+const food = (id: string) => FAKE_FOODS.find((f) => f.id === id)!;
+const per = (v: unknown, grams: number) => (v === null || v === undefined ? null : String((Number(v) * grams) / 100));
+
+export async function handleDiary(route: Route, req: Request, url: URL, state: DiaryBehaviour, json: (r: Route, s: number, b: unknown) => Promise<void>): Promise<boolean> {
+  const path = url.pathname;
+  const live = () => state.rows.filter((r) => r.deleted_at === null);
+  const body = () => (req.postDataJSON() ?? {}) as Record<string, unknown>;
+
+  if (path === '/rest/v1/rpc/log_meal' && req.method() === 'POST') {
+    state.logCalls += 1;
+    if (state.failNextLog) {
+      state.failNextLog = false;
+      await route.abort('internetdisconnected');
+      return true;
+    }
+    const b = body() as { p_batch_id: string; p_local_date: string; p_meal: string; p_items: Item[] };
+    const out: Row[] = [];
+    for (const item of b.p_items) {
+      const f = food(item.reference_food_id);
+      const portion = item.portion_id ? FAKE_PORTIONS.find((p) => p.id === item.portion_id) : undefined;
+      const grams = portion ? Math.round(Number(portion.grams) * (item.portion_count ?? 1) * 10) / 10 : (item.grams as number);
+      const old = state.rows.find((r) => r.client_id === item.client_id);
+      if (old) {
+        const same = old.local_date === b.p_local_date && old.meal === b.p_meal && old.grams === grams && old.reference_food_id === item.reference_food_id;
+        if (!same) return json(route, 409, { code: 'PT409', message: 'client_id_conflict', details: JSON.stringify(old), hint: null }).then(() => true);
+        out.push(old);
+        continue;
+      }
+      const row: Row = {
+        id: `bbbbbbbb-0000-4000-8000-${String(state.rows.length + 1).padStart(12, '0')}`, client_id: item.client_id, batch_id: b.p_batch_id, local_date: b.p_local_date,
+        meal: b.p_meal, name: f.name as string, reference_food_id: item.reference_food_id, confidence: item.confidence, note: null, grams,
+        portion_label: portion?.label ?? null, portion_count: portion ? (item.portion_count ?? 1) : null,
+        kcal: per(f.kcal_per100, grams), protein_g: per(f.protein_g_per100, grams), fat_g: per(f.fat_g_per100, grams), carbs_g: per(f.carbs_g_per100, grams),
+        fiber_g: per(f.fiber_g_per100, grams), sugar_g: per(f.sugar_g_per100, grams), sat_fat_g: per(f.sat_fat_g_per100, grams), salt_g: per(f.salt_g_per100, grams),
+        deleted_at: null,
+      };
+      state.rows.push(row);
+      out.push(row);
+    }
+    await json(route, 200, out);
+    return true;
+  }
+
+  if (path === '/rest/v1/rpc/day_totals') {
+    const { p_date } = body() as { p_date: string };
+    const rows = live().filter((r) => r.local_date === p_date);
+    const sum = (k: string) => {
+      const known = rows.filter((r) => r[k] !== null);
+      return [known.length === 0 ? null : String(known.reduce((a, r) => a + Number(r[k]), 0)), known.length] as const;
+    };
+    const [kcal, kcalK] = sum('kcal'); const [p, pK] = sum('protein_g'); const [f, fK] = sum('fat_g'); const [c, cK] = sum('carbs_g');
+    const [fi, fiK] = sum('fiber_g'); const [su, suK] = sum('sugar_g'); const [sa, saK] = sum('sat_fat_g'); const [sl, slK] = sum('salt_g');
+    await json(route, 200, [{
+      entries: rows.length, kcal, kcal_known: kcalK, protein_g: p, protein_g_known: pK, fat_g: f, fat_g_known: fK, carbs_g: c, carbs_g_known: cK,
+      fiber_g: fi, fiber_g_known: fiK, sugar_g: su, sugar_g_known: suK, sat_fat_g: sa, sat_fat_g_known: saK, salt_g: sl, salt_g_known: slK,
+    }]);
+    return true;
+  }
+
+  if (path === '/rest/v1/rpc/recent_foods' || path === '/rest/v1/rpc/frequent_foods') {
+    const seen = new Map<string, Row[]>();
+    for (const r of live()) seen.set(r.reference_food_id, [...(seen.get(r.reference_food_id) ?? []), r]);
+    const list = [...seen.entries()].map(([id, rs]) => {
+      const last = rs[rs.length - 1];
+      return {
+        kind: 'reference', product_id: id, name: last.name, last_grams: String(last.grams), last_portion_label: last.portion_label, last_portion_count: last.portion_count,
+        last_meal: last.meal, last_local_date: last.local_date, last_logged_at: '2026-12-16T10:00:00Z', times_logged: rs.length,
+      };
+    });
+    await json(route, 200, list);
+    return true;
+  }
+
+  if (path === '/rest/v1/portions') {
+    const id = (url.searchParams.get('reference_food_id') ?? '').replace('eq.', '');
+    await json(route, 200, FAKE_PORTIONS.filter((p) => p.reference_food_id === id));
+    return true;
+  }
+
+  if (path === '/rest/v1/log_entries') {
+    const wantObject = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
+    const reply = (rows: Row[]) => (wantObject ? (rows[0] ? json(route, 200, rows[0]) : json(route, 406, { code: 'PGRST116', message: 'no rows', details: null, hint: null })) : json(route, 200, rows));
+    if (req.method() === 'GET') {
+      const day = url.searchParams.get('local_date')?.replace('eq.', '');
+      const id = url.searchParams.get('id')?.replace('eq.', '');
+      const onlyLive = url.searchParams.get('deleted_at') === 'is.null';
+      const rows = state.rows.filter((r) => (!day || r.local_date === day) && (!id || r.id === id) && (!onlyLive || r.deleted_at === null));
+      await reply(rows);
+      return true;
+    }
+    if (req.method() === 'PATCH') {
+      const id = (url.searchParams.get('id') ?? '').replace('eq.', '');
+      const row = state.rows.find((r) => r.id === id);
+      if (!row) {
+        await reply([]);
+        return true;
+      }
+      const change = body();
+      Object.assign(row, change);
+      if ('grams' in change) {
+        const f = food(row.reference_food_id);
+        Object.assign(row, { kcal: per(f.kcal_per100, row.grams), protein_g: per(f.protein_g_per100, row.grams), fat_g: per(f.fat_g_per100, row.grams), carbs_g: per(f.carbs_g_per100, row.grams) });
+      }
+      await reply([row]);
+      return true;
+    }
+  }
+  return false;
+}

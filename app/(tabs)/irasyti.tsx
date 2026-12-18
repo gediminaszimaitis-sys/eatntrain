@@ -22,6 +22,9 @@ import { FoodRow } from '@/features/eat/food-row';
 import { MealPicker } from '@/features/eat/meal-picker';
 import { FOODS, FREQUENT_IDS, getFood, RECENT_IDS, type MockFood } from '@/mock/foods';
 import { store, useStore } from '@/mock/store';
+import { useDiaryApi } from '@/features/diary/diary-context';
+import { LiveLogScreen } from '@/features/diary/live-log-screen';
+import { useFoodsApi } from '@/features/foods/foods-context';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
@@ -38,7 +41,14 @@ const MODES = [
 const usualKcal = (f: MockFood) => Math.round(scalePer100g(f.per100.kcal, f.usualGrams) ?? 0);
 const byIds = (ids: string[]) => ids.map((id) => getFood(id)!);
 
+/** Real search and foods when signed in to the live app; the fictional sketch in the sketch build. */
 export default function LogScreen() {
+  const diary = useDiaryApi();
+  const foods = useFoodsApi();
+  return diary && foods ? <LiveLogScreen foods={foods} diary={diary} /> : <SketchLogScreen />;
+}
+
+function SketchLogScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const sketch = useSketch();

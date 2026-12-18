@@ -19,6 +19,7 @@ import { StatusTag } from '@/features/eat/status-tag';
 import { Tag } from '@/components/tag';
 import { getFood } from '@/mock/foods';
 import { useFoodsApi } from '@/features/foods/foods-context';
+import { useDiaryApi } from '@/features/diary/diary-context';
 import { LiveProductScreen } from '@/features/foods/live-product-screen';
 import { store, useStore } from '@/mock/store';
 import { DayBanner } from '@/features/eat/day-banner';
@@ -46,9 +47,10 @@ function ValueRow({ label, value, unit, decimals }: { label: string; value: Null
  */
 export default function ProductScreen() {
   const api = useFoodsApi();
+  const diary = useDiaryApi();
   const { id, irasas } = useLocalSearchParams<{ id: string; irasas?: string }>();
   const fictional = !!irasas || !!getFood(String(id));
-  return api && !fictional ? <LiveProductScreen api={api} /> : <SketchProductScreen />;
+  return api && !fictional ? <LiveProductScreen api={api} diary={diary} /> : <SketchProductScreen />;
 }
 
 function SketchProductScreen() {
