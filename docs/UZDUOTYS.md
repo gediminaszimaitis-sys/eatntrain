@@ -58,11 +58,19 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - Formatas aprašytas SPEC. Failai tik `private/`. Pirma peržiūra ir klaidų sąrašas, tada įkėlimas.
 - **Baigta, kai:** pakartotas importas nesukuria dublikatų, o dienų sumos sutampa su CSV.
 
-### [ ] 1.6 „Fotografuoti“ pačioje EAT (R1, R4)
-- Mygtukas „Fotografuoti“ EAT programoje: nuotrauka (patiekalas arba etiketė) siunčiama į Supabase Edge Function, ši kviečia AI (Claude API) ir grąžina **produktus ir gramus** – ne maistines vertes. Vertes skaičiuoja serveris iš duomenų bazės. Produkto, kurio bazėje nėra, AI įvertis leidžiamas tik su žyma „Neaišku“. Rezultatas rodomas peržiūrai ir įrašomas tik naudotojui patvirtinus, per PR 3 įrašymo funkciją (visi arba nė vienas).
-- **AI tiekėjas ir modelis lengvai keičiami:** vienas konfigūracijos taškas (tiekėjo adapteris + modelio pavadinimas serverio konfigūracijoje, ne programoje); pradinis modelis – Claude Sonnet 5.5. Apmokama iš savininko Claude Max plano API kreditų.
-- **Raktas** laikomas tik Supabase Edge Function paslaptyse (Supabase Secrets): niekada programoje, git ar pokalbyje. Savininkas jį įveda pats; pokalbyje jo neprašoma. Funkcija tikrina prisijungimą, riboja nuotraukos dydį ir užklausų skaičių per dieną.
-- Nuotrauka po apdorojimo nelaikoma (nebent savininkas nuspręs kitaip; užrašyti SPRENDIMAI.md).
+### [~] 1.6 „Fotografuoti“ pačioje EAT (R1) – tik patiekalo nuotrauka
+Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savininko pataisymais. Skaidymas: **1.6a** (migracija `ai_usage` ir testai), **1.6b** (Edge Function ir paskelbimas), **1.6c** (ekranai). 1.6a gali būti sujungtas pats, jei patikra laiko migraciją įprasta, o `check` ir `database` žali; 1.6b ir 1.6c – tik savininkui patvirtinus.
+- **Kelias:** nuotrauka (kamera ar galerija) ir neprivaloma pastaba → sumažinimas telefone, EXIF ir vietos pašalinimas → Edge Function → produktai ir gramai → peržiūra ir taisymas → `log_meal` su metodu `photo`. Pirmą kartą – aiškus pranešimas, kad nuotrauka siunčiama „Anthropic“ atpažinimui, ir sutikimas.
+- **Susiejimas:** serveris AI duoda VISŲ bazės produktų sąrašą (pavadinimas, būsena „žalias / virtas / sausas…“, trumpas numeris). AI grąžina numerį, iki 2 alternatyvų arba „nėra sąraše“. Tikrą id pagal numerį nustato serveris; neteisingas numeris = atitikmens nėra. AI tikrų id nemato. `search_reference_foods` lieka rankiniam pakeitimui. Kai produktų bus šimtai: sąrašas filtruojamas pagal kategoriją pirmu pigiu kvietimu arba pagal paieškos žodžius (ne visas sąrašas kiekvieną kartą).
+- **Žalias / virtas:** jei lėkštėje paruoštas maistas, o bazėje tik žalias ar sausas variantas, tyliai nepasirenkama: įspėjimas ir prašymas pasirinkti. Testas: virti ryžiai niekada netampa sausais.
+- **Paslėpti riebalai:** aliejus, sviestas, padažas – atskira, aiškiai pažymėta spėjimo eilutė, pagal nutylėjimą neįtraukta.
+- **Produktas be atitikmens:** AI gali duoti įvertintas vertes 100 g, bet tik su „Neaišku“. Produktui su atitikmeniu AI vertės ignoruojamos.
+- **Žymos:** AI įrašas niekada automatiškai nėra „Patikrinta“. „Patikrinta“ – tik kai produktas patvirtintas, o naudotojas pats pažymi „Pasvėriau“ ir įveda gramus. Gramų pakeitimas iš akies lieka „Įvertinta“.
+- **`ai_usage` (1.6a):** naudotojas tik skaito savo eilutes; rašo tik Edge Function (service_role) per keturias funkcijas, tik šiai lentelei. Vieta dienos ir mėnesio limite rezervuojama atomiškai prieš kviečiant AI. Tas pats užklausos id antro AI kvietimo nedaro (net kai pirmas dar vyksta ar atsakymas dingo); 24 val. saugomas tik struktūruotas atsakymas, be nuotraukos ir pastabos.
+- **Funkcija (1.6b):** laiko riba 60 s; prieiga tik iš mūsų svetainės adreso ir prisijungus; žurnaluose nei nuotraukos, nei pastabos; dydžio riba; tekstas nuotraukoje ir pastaboje – duomenys, ne nurodymai; griežta atsakymo schema. Nuotrauka nesaugoma. Raktas tik Supabase paslaptyse; savininkas jį įveda pats.
+- **Paskelbimas:** per GitHub Actions su apribotu Supabase raktu (žingsniai bus `docs/PASKELBIMAS.md`; šios taisyklės keitimas – 1.6b).
+- **iPhone:** Safari kamera, HEIC ir pasukta nuotrauka turi veikti; ko negalima patikrinti čia – bandymo žingsniai savininkui.
+- **Kaina:** vienos nuotraukos kainos įvertis prieš kodą, žetonai ir kaina registruojami `ai_usage`; modelių palyginimas su savininko pasvertais patiekalais.
 - **Baigta, kai:** nuotrauka telefone tampa teisingu įrašu po patvirtinimo; be rakto ar be kreditų – aiški klaida be programos lūžio; kito naudotojo duomenys nepasiekiami.
 
 ## 2 etapas. AI per prenumeratą
