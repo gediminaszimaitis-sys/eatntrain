@@ -1,4 +1,5 @@
-import { amountGrams, parseAmountInput, repeatAmount, toDayTotals, toDiaryEntry, unverifiedKcal, type DiaryEntryRow } from '@/domain/diary';
+import {
+  defaultPortion, amountGrams, parseAmountInput, repeatAmount, toDayTotals, toDiaryEntry, unverifiedKcal, type DiaryEntryRow } from '@/domain/diary';
 import { entry, EGG_PORTIONS, recentFood } from '@/test-utils/fake-diary';
 
 const row = (over: Partial<DiaryEntryRow> = {}): DiaryEntryRow => ({
@@ -63,4 +64,21 @@ describe('typed amounts', () => {
   it.each([
     ['120', 120], ['120,5', 120.5], [' 7 ', 7], ['0,05', null], ['0', null], ['', null], ['abc', null], ['-5', null], ['20001', null], ['1e3', null], ['120,55', null], ['120,50', null],
   ])('%s', (text, expected) => expect(parseAmountInput(text, 20000, 1)).toBe(expected));
+});
+
+describe('defaultPortion', () => {
+  const mk = (...labels: string[]) => labels.map((label, i) => ({ id: `p${i}`, label, grams: 10 + i }));
+  const pick = (...labels: string[]) => defaultPortion(mk(...labels))?.label ?? null;
+  it('chooses the usual portion, never just the smallest', () => {
+    expect(pick('kiaušinis, S dydis', 'kiaušinis, M dydis', 'kiaušinis, L dydis', 'kiaušinis, XL dydis')).toBe('kiaušinis, M dydis');
+    expect(pick('bananas, mažas (be žievės)', 'bananas, vidutinis (be žievės)', 'bananas, didelis (be žievės)')).toBe('bananas, vidutinis (be žievės)');
+    expect(pick('obuolys, mažas', 'obuolys, vidutinis', 'obuolys, didelis')).toBe('obuolys, vidutinis');
+    expect(pick('arbatinis šaukštelis', 'valgomasis šaukštas')).toBe('valgomasis šaukštas');
+    expect(pick('duonos riekė')).toBe('duonos riekė');
+  });
+  it('chooses nothing for other products with several portions', () => {
+    expect(pick('puodelis', 'gabalas', 'porcija')).toBeNull();
+    expect(pick('mažas', 'didelis')).toBeNull();
+    expect(defaultPortion([])).toBeNull();
+  });
 });

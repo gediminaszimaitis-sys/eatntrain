@@ -232,3 +232,16 @@ export function parseAmountInput(text: string, max: number, decimals: number): n
 
 export const GRAMS_MAX = 20000;
 export const COUNT_MAX = 1000;
+
+/**
+ * The portion that is chosen beforehand: the usual one, never just the smallest. Egg M, banana and apple "vidutinis",
+ * oil "valgomasis šaukštas", bread "riekė". Any other product: nothing is chosen, the person picks.
+ */
+const USUAL_PORTION = [/\bM dydis$/i, /\bvidutinis\b/i, /^valgomasis šaukštas$/i, /\briekė$/i];
+export function defaultPortion(portions: Portion[]): Portion | null {
+  for (const re of USUAL_PORTION) {
+    const hit = portions.find((p) => re.test(p.label));
+    if (hit) return hit;
+  }
+  return null;
+}

@@ -12,6 +12,7 @@ import { localDate, localHour } from '@/domain/dates';
 import {
   amountGrams,
   COUNT_MAX,
+  defaultPortion,
   GRAMS_MAX,
   parseAmountInput,
   type Amount,
@@ -54,7 +55,8 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
 
   // The person's own choice; until there is one, the first portion (when the product has any) or empty grams.
   const [picked, setPicked] = useState<Choice | null>(null);
-  const choice: Choice = picked ?? (portions[0] ? { kind: 'portion', portionId: portions[0].id, countText: '1' } : { kind: 'grams', text: '' });
+  const usual = defaultPortion(portions);
+  const choice: Choice = picked ?? (usual ? { kind: 'portion', portionId: usual.id, countText: '1' } : { kind: 'grams', text: '' });
 
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<DiaryErrorKind | null>(null);
@@ -79,8 +81,14 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
     setNeedAmount(false);
   };
 
-  const send = async () => {
+  // After "Įrašyta" the form gets new ids: if the person comes back to it ("Atgal") and presses again, that is a new entry.
+  // After a failure or a lost answer the ids stay, so a retry can never make a second one.
+  const send = async (fresh = false) => {
     if (busy) return;
+    if (fresh) {
+      submit.current = { clientId: newId(), batchId: newId() };
+      setDeletedEntry(null);
+    }
     if (!amount) {
       setNeedAmount(true);
       return;
@@ -101,6 +109,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
         setDeletedEntry(entry);
         return;
       }
+      submit.current = { clientId: newId(), batchId: newId() };
       store.showNotice({
         text: lt.live.logged(entry.name, amountText(entry.grams, entry.portionLabel, entry.portionCount), lt.meals[entry.meal], dayWord(entry.localDate, today)),
         onUndo: () => {
@@ -185,11 +194,14 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
       ) : null}
 
       {deletedEntry ? (
-        <Text tone="warning" role="alert">
-          {'⚠ ' + lt.live.wasDeleted(deletedEntry.name)}
-        </Text>
+        <View style={styles.block}>
+          <Text tone="warning" role="alert">
+            {'⚠ ' + lt.live.wasDeleted(deletedEntry.name)}
+          </Text>
+          <Button label={lt.live.logAgain} variant="secondary" onPress={() => void send(true)} disabled={busy} fullWidth />
+        </View>
       ) : null}
-      {failure ? <FoodsFailure reason={failure === 'conflict' ? 'failed' : failure} onRetry={() => void send()} /> : null}
+      {failure ? <FoodsFailure reason={failure === 'conflict' ? 'failed' : failure} onRetry={() => void send(false)} /> : null}
       {conflict ? (
         <ConflictCard
           existing={conflict.existing}
@@ -199,7 +211,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
         />
       ) : null}
 
-      <Button label={busy ? lt.live.formSending : lt.live.formSubmit} onPress={() => void send()} disabled={busy} fullWidth />
+      <Button label={busy ? lt.live.formSending : lt.live.formSubmit} onPress={() => void send(false)} disabled={busy} fullWidth />
     </Card>
   );
 }

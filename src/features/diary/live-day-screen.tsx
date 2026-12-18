@@ -21,7 +21,7 @@ import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
 import { MIN_TOUCH, SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
-import { entryAmountText } from './describe';
+import { entryAmountText, useToday } from './describe';
 import { EntryEditor } from './entry-editor';
 import { useLoad, useRefreshOnFocus } from './use-load';
 
@@ -77,11 +77,19 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   const { colors } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ diena?: string; taisyti?: string }>();
-  // "Today" is read when the screen opens and again only when the person presses "Šiandien".
-  const [today, setToday] = useState(() => localDate(new Date()));
-  const date = resolveDay(params.diena, today);
+  // Real today: read every 30 s and when the person comes back to the app.
+  const today = useToday();
+  const [editing, setEditingState] = useState<string | null>(typeof params.taisyti === 'string' ? params.taisyti : null);
+  // The person is looking at "today" without a chosen day: after midnight the new day is shown, unless an entry is being
+  // corrected: then the day stays where it was (so the correction goes to the entry in front of them) and "Šiandien" appears.
+  const [pinned, setPinned] = useState<string | null>(null);
+  const followed = resolveDay(params.diena, today);
+  const date = params.diena ? followed : (pinned ?? today);
   const isToday = date === today;
-  const [editing, setEditing] = useState<string | null>(typeof params.taisyti === 'string' ? params.taisyti : null);
+  const setEditing = (id: string | null) => {
+    setEditingState(id);
+    setPinned(id === null ? null : date);
+  };
 
   const load = useCallback(() => api.day(date), [api, date]);
   const { state, reload } = useLoad(load, date);
@@ -122,15 +130,11 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
           <Button
             label={lt.day.today}
             variant="secondary"
-            onPress={() => {
-              const now = localDate(new Date());
-              setToday(now);
-              goDay(now);
-            }}
+            onPress={() => goDay(localDate(new Date()))}
           />
         )}
       </View>
-      <IconButton icon="chevron-forward" label={lt.day.next} disabled={isToday} onPress={() => goDay(addDays(date, 1))} />
+      <IconButton icon="chevron-forward" label={lt.day.next} disabled={date >= today} onPress={() => goDay(addDays(date, 1))} />
     </View>
   );
 

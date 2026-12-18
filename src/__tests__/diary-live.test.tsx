@@ -50,10 +50,10 @@ describe('logging a product (product screen)', () => {
     await settle();
   };
 
-  it('starts with the first portion, shows exactly what will be logged, and logs it as "Patikrinta"', async () => {
+  it('starts with the usual portion (egg M, not the smallest), shows exactly what will be logged, and logs it as "Patikrinta"', async () => {
     const d = fakeDiary();
     await open(d, { valgis: 'pusryciai' });
-    expect(screen.getByText(`Bus įrašyta: 1 × ${EGG_PORTIONS[0].label} · 44 g → Pusryčiai, šiandien`)).toBeTruthy();
+    expect(screen.getByText(`Bus įrašyta: 1 × ${EGG_PORTIONS[1].label} · 50 g → Pusryčiai, šiandien`)).toBeTruthy();
     expect(screen.getByText(lt.status.verified)).toBeTruthy();
     await press(lt.live.formSubmit);
     const req = d.api.logMeal.mock.calls[0][0];
@@ -87,7 +87,7 @@ describe('logging a product (product screen)', () => {
     const d = fakeDiary();
     await open(d);
     await fireEvent.changeText(screen.getByLabelText(lt.live.formCount), '3');
-    expect(screen.getByText(/3 × kiaušinis, S dydis · 132 g/)).toBeTruthy();
+    expect(screen.getByText(/3 × kiaušinis, M dydis · 150 g/)).toBeTruthy();
   });
 
   it('refuses an empty or invalid amount without sending anything', async () => {
@@ -124,11 +124,37 @@ describe('logging a product (product screen)', () => {
     expect(screen.getByText(lt.foods.search.offlineTitle)).toBeTruthy();
     expect(router.navigate).not.toHaveBeenCalled();
     await press(lt.states.retry);
-    await press(lt.live.formSubmit);
-    const ids = d.api.logMeal.mock.calls.map((c) => c[0].items[0].clientId);
-    expect(new Set(ids).size).toBe(1);
-    expect(d.api.logMeal.mock.calls.map((c) => c[0].batchId).every((b) => b === d.api.logMeal.mock.calls[0][0].batchId)).toBe(true);
+    const calls = d.api.logMeal.mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[1][0].items[0].clientId).toBe(calls[0][0].items[0].clientId);
+    expect(calls[1][0].batchId).toBe(calls[0][0].batchId);
     expect(d.rows).toHaveLength(1); // the fake database makes one row for one client id
+  });
+
+  it('after "Įrašyta" the form gets new ids: coming back and pressing again makes a second entry', async () => {
+    const d = fakeDiary();
+    await open(d);
+    await press(lt.live.formSubmit);
+    await press(lt.live.formSubmit);
+    const [a, b] = d.api.logMeal.mock.calls.map((c) => c[0]);
+    expect(b.items[0].clientId).not.toBe(a.items[0].clientId);
+    expect(b.batchId).not.toBe(a.batchId);
+    expect(d.rows).toHaveLength(2);
+  });
+
+  it('a deleted answer offers "Įrašyti iš naujo": only on a press, with new ids, and no text about bringing it back in Diena', async () => {
+    const d = fakeDiary();
+    d.api.logMeal.mockResolvedValueOnce([entry({ id: 'gone', deleted: true })]);
+    await open(d);
+    await press(lt.live.formSubmit);
+    expect(screen.queryByText(/grąžinti dienoje/)).toBeNull();
+    expect(d.api.logMeal).toHaveBeenCalledTimes(1);
+    await press(lt.live.logAgain);
+    const [a, b] = d.api.logMeal.mock.calls.map((c) => c[0]);
+    expect(b.items[0].clientId).not.toBe(a.items[0].clientId);
+    expect(b.batchId).not.toBe(a.batchId);
+    expect(d.rows).toHaveLength(1);
+    expect(screen.getByText(/^✓ Įrašyta: /)).toBeTruthy();
   });
 
   it('a row the server says is already deleted is NOT announced as "Įrašyta"', async () => {

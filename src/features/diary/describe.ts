@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { daysBetween, isIsoDate, localDate } from '@/domain/dates';
 import type { DiaryEntry } from '@/domain/diary';
@@ -14,12 +15,17 @@ export function newId(): string {
   return `${hex(8)}-${hex(4)}-4${hex(3)}-a${hex(3)}-${hex(12)}`;
 }
 
-/** Today in Europe/Vilnius, read again every 30 seconds (so the screen notices midnight). */
+/** Today in Europe/Vilnius, read again every 30 seconds and when the person comes back to the app (so midnight is noticed). */
 export function useToday(): string {
   const [today, setToday] = useState(() => localDate(new Date()));
   useEffect(() => {
-    const t = setInterval(() => setToday(localDate(new Date())), 30_000);
-    return () => clearInterval(t);
+    const read = () => setToday(localDate(new Date()));
+    const t = setInterval(read, 30_000);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && read());
+    return () => {
+      clearInterval(t);
+      sub.remove();
+    };
   }, []);
   return today;
 }

@@ -10,8 +10,15 @@ type Row = Record<string, unknown> & { id: string; client_id: string; local_date
 type Item = { client_id: string; reference_food_id: string; confidence: string; grams?: number; portion_id?: string; portion_count?: number };
 
 export const FAKE_PORTIONS = [
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000a0', reference_food_id: FAKE_FOODS[0].id as string, label: 'kiaušinis, S dydis', grams: '44.0' },
   { id: 'aaaaaaaa-0000-4000-8000-0000000000a1', reference_food_id: FAKE_FOODS[0].id as string, label: 'kiaušinis, M dydis', grams: '50.0' },
   { id: 'aaaaaaaa-0000-4000-8000-0000000000a2', reference_food_id: FAKE_FOODS[0].id as string, label: 'kiaušinis, L dydis', grams: '56.0' },
+  // shrimps: several portions and none of them is "the usual one": nothing is chosen beforehand
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000b1', reference_food_id: FAKE_FOODS[3].id as string, label: 'puodelis', grams: '145.0' },
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000b2', reference_food_id: FAKE_FOODS[3].id as string, label: 'porcija', grams: '85.0' },
+  // bread: the first one listed is not the usual one
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000c1', reference_food_id: FAKE_FOODS[4].id as string, label: 'kepaliukas', grams: '500.0' },
+  { id: 'aaaaaaaa-0000-4000-8000-0000000000c2', reference_food_id: FAKE_FOODS[4].id as string, label: 'duonos riekė', grams: '32.0' },
 ];
 
 export type DiaryBehaviour = {
