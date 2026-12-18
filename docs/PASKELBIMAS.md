@@ -12,3 +12,5 @@
 - Pavojinga ar neaiški migracija automatiškai netaikoma: darbo srautas raudonas, suvestinėje parašyta kodėl, nieko nepakeista. Tada rankiniu būdu: Actions → „Migracijos į tikrą bazę“ → Run workflow (šaka `main`). Pirma be patvirtinimo – parodomas planas ir kontrolinis kodas; paskui `TAIKYTI` ir kodas. Kol ji netaikyta, vėlesnės migracijos laukia (taikomos iš eilės).
 - Jei kelios migracijos sujungtos greitai viena po kitos, GitHub gali praleisti tarpinį paleidimą; paskutinis taiko viską, kas dar neįtaikyta.
 - Peržiūrų (preview) nėra. Nemokamas Workers planas: 100 000 užklausų per dieną (statiniai failai be Worker kodo šio limito neviršija; patikrink Cloudflare skydelyje).
+
+Kaip pamatyti, kas įvyko po sujungimo: GitHub → Actions → „Automatinės migracijos į tikrą bazę“ → naujausias paleidimas → „Summary“. Žalia „Migracijos pritaikytos“ = bazė atnaujinta; žalia „Nieko taikyti nereikia“ = naujų migracijų nebuvo; raudona „STOP“ = migracija pavojinga ar neaiški, nieko nepakeista, taikyti rankiniu būdu.
