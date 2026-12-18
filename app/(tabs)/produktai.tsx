@@ -13,6 +13,8 @@ import { formatKcal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { FoodRow } from '@/features/eat/food-row';
 import { FOODS } from '@/mock/foods';
+import { useFoodsApi } from '@/features/foods/foods-context';
+import { LiveFoodsScreen } from '@/features/foods/live-foods-screen';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
 
@@ -23,7 +25,13 @@ const FILTERS = [
   { value: 'recipes', label: lt.foods.filterRecipes },
 ] as const;
 
+/** Real products when signed in to the live app; the fictional sketch in the sketch build. */
 export default function FoodsScreen() {
+  const api = useFoodsApi();
+  return api ? <LiveFoodsScreen api={api} /> : <SketchFoodsScreen />;
+}
+
+function SketchFoodsScreen() {
   const router = useRouter();
   const sketch = useSketch();
   const [filter, setFilter] = useState<Filter>('all');

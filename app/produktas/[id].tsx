@@ -18,6 +18,8 @@ import { MealPicker } from '@/features/eat/meal-picker';
 import { StatusTag } from '@/features/eat/status-tag';
 import { Tag } from '@/components/tag';
 import { getFood } from '@/mock/foods';
+import { useFoodsApi } from '@/features/foods/foods-context';
+import { LiveProductScreen } from '@/features/foods/live-product-screen';
 import { store, useStore } from '@/mock/store';
 import { DayBanner } from '@/features/eat/day-banner';
 import { SketchGate } from '@/sketch/sketch-gate';
@@ -38,7 +40,18 @@ function ValueRow({ label, value, unit, decimals }: { label: string; value: Null
   );
 }
 
+/**
+ * A real product (USDA, opened from the Produktai screen) in the live app. The fictional sketch with logging stays
+ * for the sketch build and for the screens that still show fictional data (their rows open a made-up id or a diary entry).
+ */
 export default function ProductScreen() {
+  const api = useFoodsApi();
+  const { id, irasas } = useLocalSearchParams<{ id: string; irasas?: string }>();
+  const fictional = !!irasas || !!getFood(String(id));
+  return api && !fictional ? <LiveProductScreen api={api} /> : <SketchProductScreen />;
+}
+
+function SketchProductScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const sketch = useSketch();

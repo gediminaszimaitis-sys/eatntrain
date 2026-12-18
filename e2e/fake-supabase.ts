@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
+import { FAKE_FOODS, fakeSearch } from './fake-foods';
 
 /** The made-up address the "published" test build was built with (see scripts/e2e-server.mjs). */
 export const FAKE_SUPABASE = 'http://127.0.0.1:54321';
@@ -26,7 +27,11 @@ function session(email: string) {
  * the right details sign in, wrong ones get "invalid_credentials", and "pamesta@..." makes the server fail.
  * `calls` records what the app asked for.
  */
-export async function fakeSupabase(page: Page) {
+export type FoodsMode = 'ok' | 'offline' | 'expired' | 'error';
+/** What the product requests get: change `mode` during a test to switch the fake server's behaviour. */
+export const foodsBehaviour = (): { mode: FoodsMode; searches: string[] } => ({ mode: 'ok', searches: [] });
+
+export async function fakeSupabase(page: Page, foods = foodsBehaviour()) {
   const calls: string[] = [];
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   const json = (route: Route, status: number, body: unknown) =>
@@ -45,6 +50,27 @@ export async function fakeSupabase(page: Page) {
     }
     if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token') {
       return json(route, 200, session(GOOD.email));
+    }
+    if (url.pathname.startsWith('/rest/v1/')) {
+      if (foods.mode === 'offline') return route.abort('internetdisconnected');
+      if (foods.mode === 'expired') return json(route, 401, { code: 'PGRST301', message: 'JWT expired', details: null, hint: null });
+      if (foods.mode === 'error') return json(route, 500, { code: 'XX000', message: 'boom', details: null, hint: null });
+      if (url.pathname === '/rest/v1/rpc/search_reference_foods') {
+        const { q } = req.postDataJSON() as { q: string };
+        foods.searches.push(q);
+        // "ki" is answered late, to prove that a late old answer does not replace a newer one.
+        if (q.trim() === 'ki') {
+          await new Promise((r) => setTimeout(r, 1500));
+          return json(route, 200, [FAKE_FOODS[5]]);
+        }
+        return json(route, 200, fakeSearch(q));
+      }
+      if (url.pathname === '/rest/v1/reference_foods') {
+        const id = (url.searchParams.get('id') ?? '').replace('eq.', '');
+        const found = FAKE_FOODS.find((f) => f.id === id);
+        // maybeSingle() asks for a list and picks the row itself, like the real server's reply.
+        return json(route, 200, found ? [found] : []);
+      }
     }
     if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors });
     if (url.pathname === '/auth/v1/user') return json(route, 200, session(GOOD.email).user);
