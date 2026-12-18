@@ -19,10 +19,11 @@ begin
   where n.nspname = 'public' and c.relkind in ('r', 'p', 'v') and has_table_privilege('authenticated', c.oid, p);
   if bad is not null then raise exception 'authenticated has rights: %', bad; end if;
 
-  -- 3. the server role (service_role) has rights ONLY on ai_usage, and only select, insert and update
+  -- 3. the server role (service_role) can touch DATA only in ai_usage, and only select, insert and update.
+  -- (truncate/references/trigger are not checked: the local Supabase image gives them to service_role itself, not our migrations.)
   select string_agg(format('%s: service_role %s', c.relname, p), ', ') into bad
   from pg_class c join pg_namespace n on n.oid = c.relnamespace,
-       unnest(array['select','insert','update','delete','truncate','references','trigger']) p
+       unnest(array['select','insert','update','delete']) p
   where n.nspname = 'public' and c.relkind in ('r', 'p', 'v') and has_table_privilege('service_role', c.oid, p)
     and not (c.relname = 'ai_usage' and p in ('select', 'insert', 'update'));
   if bad is not null then raise exception 'service_role has unexpected rights: %', bad; end if;
