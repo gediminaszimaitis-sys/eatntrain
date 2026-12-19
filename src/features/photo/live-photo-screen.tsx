@@ -51,6 +51,7 @@ export function problemText(p: Problem): { title: string; hint: string } {
     case 'offline': return { title: t.offlineTitle, hint: t.offlineHint };
     case 'refused': return { title: t.refusedTitle, hint: t.refusedHint };
     case 'bad_answer': return { title: t.badAnswerTitle, hint: t.badAnswerHint };
+    case 'rejected': return { title: t.rejectedTitle, hint: t.rejectedHint };
     case 'too_large': return { title: t.tooLargeTitle, hint: t.tooLargeHint };
     case 'auth': return { title: t.authTitle, hint: t.authHint };
     case 'cancelled': return { title: t.cancelled, hint: t.cancelledHint };

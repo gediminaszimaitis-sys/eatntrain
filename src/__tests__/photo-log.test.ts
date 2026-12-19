@@ -200,6 +200,29 @@ describe('what goes wrong with the AI', () => {
     expect(classifyError(new Error('boom'), new AbortController().signal).kind).toBe('failed');
     expect(classifyError(new Error('boom'), ctl.signal).kind).toBe('timeout');
   });
+  it('a rejected request (HTTP 400) is told apart from a passing failure, and only status, type and request id are kept', () => {
+    const sig = new AbortController().signal;
+    const bad = Anthropic.APIError.generate(400, { type: 'error', error: { type: 'invalid_request_error', message: 'SECRET photo text sk-ant-xyz' } }, 'SECRET photo text sk-ant-xyz', new Headers({ 'request-id': 'req_011ABC' }));
+    const c = classifyError(bad, sig);
+    expect(c.kind).toBe('rejected');
+    expect(c.detail).toEqual({ ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC' });
+    expect(JSON.stringify(c.detail)).not.toMatch(/SECRET|sk-ant/);
+    expect(classifyError(Anthropic.APIError.generate(500, { error: { type: 'api_error' } }, 'x', new Headers()), sig).kind).toBe('failed');
+    expect(classifyError(Anthropic.APIError.generate(529, undefined, 'x', new Headers()), sig).kind).toBe('busy');
+    expect(classifyError(new Error('boom'), sig).detail).toBeNull();
+  });
+  it('the log line of a rejected request has the status, type and request id - and no photo, note, key or message', async () => {
+    const lines: Record<string, unknown>[] = [];
+    const detail = { ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC' };
+    const { deps, calls } = makeDeps({ recognize: async () => { throw new AiError('rejected', null, detail); }, log: (l) => { lines.push(l as Record<string, unknown>); } });
+    const r = await call(deps);
+    expect(r.status).toBe(502);
+    expect(await r.json()).toEqual({ error: 'ai_rejected' });
+    expect(calls.fail).toEqual([{ kind: 'rejected', tokens: null }]); // not charged: the place is given back
+    const line = lines.find((l) => l.outcome === 'ai_rejected')!;
+    expect(line).toMatchObject(detail);
+    expect(JSON.stringify(lines)).not.toMatch(new RegExp(jpeg.slice(0, 40)));
+  });
   it('a time out may have been paid for: recorded with 0 tokens so it counts; an unpaid failure gives the place back', async () => {
     for (const [kind, expected] of [['timeout', { input: 0, output: 0 }], ['failed', { input: 0, output: 0 }], ['busy', null], ['bad_key', null], ['no_credit', null]] as const) {
       const { deps, calls } = makeDeps({ recognize: async () => { throw new AiError(kind); } });

@@ -552,6 +552,8 @@ export const lt = {
     refusedHint: 'Pabandykite kitą nuotrauką arba įrašykite ranka.',
     badAnswerTitle: 'Atsakymas nesuprantamas',
     badAnswerHint: 'Bandykite dar kartą arba įrašykite ranka.',
+    rejectedTitle: 'Užklausa atmesta',
+    rejectedHint: 'Tos pačios nuotraukos siųsti dar kartą nėra prasmės. Pabandykite kitą nuotrauką arba įveskite ranka.',
     tooLargeTitle: 'Nuotrauka per didelė siuntimui',
     tooLargeHint: 'Pasirinkite kitą nuotrauką.',
     failedTitle: 'Atpažinti nepavyko',
