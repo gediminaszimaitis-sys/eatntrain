@@ -205,22 +205,61 @@ describe('what goes wrong with the AI', () => {
     const bad = Anthropic.APIError.generate(400, { type: 'error', error: { type: 'invalid_request_error', message: 'SECRET photo text sk-ant-xyz' } }, 'SECRET photo text sk-ant-xyz', new Headers({ 'request-id': 'req_011ABC' }));
     const c = classifyError(bad, sig);
     expect(c.kind).toBe('rejected');
-    expect(c.detail).toEqual({ ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC' });
+    expect(c.detail).toEqual({ ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC', ai_error_code: null, ai_retry_after: null });
     expect(JSON.stringify(c.detail)).not.toMatch(/SECRET|sk-ant/);
     expect(classifyError(Anthropic.APIError.generate(500, { error: { type: 'api_error' } }, 'x', new Headers()), sig).kind).toBe('failed');
     expect(classifyError(Anthropic.APIError.generate(529, undefined, 'x', new Headers()), sig).kind).toBe('busy');
     expect(classifyError(new Error('boom'), sig).detail).toBeNull();
   });
+  it('money running out is "no_credit" also when the service answers 400 without the words credit or billing', () => {
+    const sig = new AbortController().signal;
+    const make = (status: number, type: string, message: string) => Anthropic.APIError.generate(status, { type: 'error', error: { type, message } }, message, new Headers({ 'request-id': 'req_1' }));
+    for (const e of [
+      make(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.'),
+      make(400, 'invalid_request_error', 'You have reached your specified workspace API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.'),
+      make(400, 'invalid_request_error', 'Workspace spend limit reached.'),
+      make(400, 'billing_error', 'Something else'),
+      make(402, 'billing_error', 'x'),
+    ]) {
+      const c = classifyError(e, sig);
+      expect(c.kind).toBe('no_credit');
+      expect(c.detail?.ai_request_id).toBe('req_1');
+    }
+    // an ordinary refused request, or a limit that is not about money, stays "rejected" / "busy"
+    expect(classifyError(make(400, 'invalid_request_error', 'output_config.format.schema: too many union types'), sig).kind).toBe('rejected');
+    expect(classifyError(make(400, 'invalid_request_error', 'image exceeds 5 MB maximum'), sig).kind).toBe('rejected');
+    expect(classifyError(make(429, 'rate_limit_error', 'Number of request tokens has exceeded your rate limit'), sig).kind).toBe('busy');
+  });
+  it('429 with error code enforced_spend_limit_reached is no_credit; a plain 429 is busy and the log notes whether retry-after was there', () => {
+    const sig = new AbortController().signal;
+    const make = (code: string | null, headers: Record<string, string>) =>
+      Anthropic.APIError.generate(429, { type: 'error', error: { type: 'rate_limit_error', message: 'x', ...(code ? { details: { error_code: code } } : {}) } }, 'x', new Headers({ 'request-id': 'req_9', ...headers }));
+    const money = classifyError(make('enforced_spend_limit_reached', {}), sig);
+    expect(money.kind).toBe('no_credit');
+    expect(money.detail).toMatchObject({ ai_status: 429, ai_error_code: 'enforced_spend_limit_reached', ai_request_id: 'req_9' });
+    const rush = classifyError(make(null, { 'retry-after': '5' }), sig);
+    expect(rush.kind).toBe('busy');
+    expect(rush.detail).toMatchObject({ ai_error_code: null, ai_retry_after: true });
+    // no retry-after: still busy (we do not guess money), but the log says so
+    const noRetry = classifyError(make(null, {}), sig);
+    expect(noRetry.kind).toBe('busy');
+    expect(noRetry.detail?.ai_retry_after).toBe(false);
+    // another code is not money; the words in the message do not matter for the 429 code check
+    expect(classifyError(make('something_else', { 'retry-after': '1' }), sig).kind).toBe('busy');
+    // non-429 errors do not carry a retry-after note
+    expect(classifyError(Anthropic.APIError.generate(500, undefined, 'x', new Headers()), sig).detail?.ai_retry_after).toBeNull();
+  });
   it('the log line of a rejected request has the status, type and request id - and no photo, note, key or message', async () => {
     const lines: Record<string, unknown>[] = [];
-    const detail = { ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC' };
+    const detail = { ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC', ai_error_code: null, ai_retry_after: null };
     const { deps, calls } = makeDeps({ recognize: async () => { throw new AiError('rejected', null, detail); }, log: (l) => { lines.push(l as Record<string, unknown>); } });
     const r = await call(deps);
     expect(r.status).toBe(502);
     expect(await r.json()).toEqual({ error: 'ai_rejected' });
     expect(calls.fail).toEqual([{ kind: 'rejected', tokens: null }]); // not charged: the place is given back
     const line = lines.find((l) => l.outcome === 'ai_rejected')!;
-    expect(line).toMatchObject(detail);
+    expect(line).toMatchObject({ ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC' });
+    expect(Object.keys(line)).not.toContain('ai_error_code'); // empty facts are not written
     expect(JSON.stringify(lines)).not.toMatch(new RegExp(jpeg.slice(0, 40)));
   });
   it('a time out may have been paid for: recorded with 0 tokens so it counts; an unpaid failure gives the place back', async () => {

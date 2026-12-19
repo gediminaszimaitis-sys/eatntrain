@@ -8,6 +8,12 @@ import { noteBlock, systemBlocks } from './prompt.ts';
 import type { Config } from './config.ts';
 
 /** What kind of failure an error from the AI SDK is. Our own 60 s stop arrives as APIUserAbortError, not as a time out. */
+/** `error.details.error_code` from the response body (a stable code; branch on it, never on the message). */
+function errorCodeOf(e: InstanceType<typeof Anthropic.APIError>): string | null {
+  const c = e.errorCode ?? (e.error as { error?: { details?: { error_code?: unknown } } } | undefined)?.error?.details?.error_code;
+  return typeof c === 'string' ? c.slice(0, 80) : null;
+}
+
 /** The safe facts about an API error for the log: status, error type, request id. Never the message (it may echo the request). */
 function detailOf(e: unknown): AiErrorDetail | null {
   if (!(e instanceof Anthropic.APIError)) return null;
@@ -17,15 +23,34 @@ function detailOf(e: unknown): AiErrorDetail | null {
     ai_status: typeof e.status === 'number' ? e.status : null,
     ai_error_type: typeof type === 'string' ? type.slice(0, 60) : null,
     ai_request_id: typeof e.requestID === 'string' ? e.requestID.slice(0, 80) : null,
+    ai_error_code: errorCodeOf(e),
+    // only for 429: was there a retry-after header? A 429 without one may be a monthly usage-tier limit, not a short rush.
+    ai_retry_after: e.status === 429 ? e.headers?.get?.('retry-after') != null : null,
   };
+}
+
+/**
+ * Money ran out: HTTP 402, the documented error type "billing_error", or - because the service also answers HTTP 400
+ * "invalid_request_error" when the credit balance is empty or a workspace spend limit is reached - the typical wording.
+ * The wording is only trusted on a 400 and only for these phrases, so an ordinary refused request stays "rejected".
+ */
+export function isOutOfMoney(e: InstanceType<typeof Anthropic.APIError>): boolean {
+  if (e.status === 402) return true; // (429 enforced_spend_limit_reached is handled in classifyError by its error code)
+  const type = (e.error as { error?: { type?: unknown } } | undefined)?.error?.type;
+  if (type === 'billing_error') return true;
+  const text = `${e.message} ${(e.error as { error?: { message?: unknown } } | undefined)?.error?.message ?? ''}`;
+  if (/credit|billing/i.test(text)) return true;
+  return e.status === 400 && /usage limit|spend(ing)? limit|insufficient (funds|balance)|plans? (&|and) billing/i.test(text);
 }
 
 export function classifyError(e: unknown, signal: AbortSignal): AiError {
   const d = detailOf(e);
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new AiError('bad_key', null, d);
+  // 429 with the code "enforced_spend_limit_reached" is money, not a rush (check the code, not the text; before the general 429)
+  if (e instanceof Anthropic.APIError && e.status === 429 && errorCodeOf(e) === 'enforced_spend_limit_reached') return new AiError('no_credit', null, d);
   if (e instanceof Anthropic.RateLimitError) return new AiError('busy', null, d);
   if (e instanceof Anthropic.APIUserAbortError || e instanceof Anthropic.APIConnectionTimeoutError || signal.aborted || (e instanceof Error && e.name === 'AbortError')) return new AiError('timeout', null, d);
-  if (e instanceof Anthropic.APIError && (e.status === 402 || /credit|billing/i.test(e.message))) return new AiError('no_credit', null, d);
+  if (e instanceof Anthropic.APIError && isOutOfMoney(e)) return new AiError('no_credit', null, d);
   if (e instanceof Anthropic.APIError && e.status === 529) return new AiError('busy', null, d);
   // 400 / 413 / 422: the request itself was refused. Sending the same photo again gives the same answer.
   if (e instanceof Anthropic.APIError && (e.status === 400 || e.status === 413 || e.status === 422)) return new AiError('rejected', null, d);

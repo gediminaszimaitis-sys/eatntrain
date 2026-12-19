@@ -7,7 +7,7 @@ import { validateLabel, type LabelResult } from './label.ts';
 import type { Config } from './config.ts';
 
 export type AiErrorKind = 'no_credit' | 'busy' | 'timeout' | 'bad_key' | 'refused' | 'bad_answer' | 'rejected' | 'failed';
-export type AiErrorDetail = { ai_status: number | null; ai_error_type: string | null; ai_request_id: string | null };
+export type AiErrorDetail = { ai_status: number | null; ai_error_type: string | null; ai_request_id: string | null; ai_error_code: string | null; ai_retry_after: boolean | null };
 export class AiError extends Error {
   /** detail: only the HTTP status, the error type and the request id of the AI service - never the photo, the note, a key or the message. */
   constructor(public kind: AiErrorKind, public tokens: Tokens | null = null, public detail: AiErrorDetail | null = null) {
@@ -178,7 +178,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     await failWith(kind, e instanceof AiError ? e.tokens : null);
     const status = { no_credit: 503, busy: 429, timeout: 504, bad_key: 503, refused: 422, bad_answer: 502, rejected: 502, failed: 502 }[kind];
     const code = { no_credit: 'no_credit', busy: 'ai_busy', timeout: 'timeout', bad_key: 'ai_not_configured', refused: 'refused', bad_answer: 'bad_answer', rejected: 'ai_rejected', failed: 'ai_failed' }[kind];
-    return reply(status, { error: code }, `ai_${kind}`, e instanceof AiError && e.detail ? (Object.fromEntries(Object.entries(e.detail).filter(([, v]) => v !== null)) as Record<string, string | number>) : {});
+    return reply(status, { error: code }, `ai_${kind}`, e instanceof AiError && e.detail ? (Object.fromEntries(Object.entries(e.detail).filter(([, v]) => v !== null)) as Record<string, string | number | boolean>) : {});
   };
 
   if (isLabel) {
