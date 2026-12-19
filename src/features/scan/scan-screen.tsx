@@ -7,7 +7,6 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
-import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
 import { OwnFoodsError, type OwnFoodsApi } from '@/data/own-foods';
 import { showBarcode } from '@/domain/barcode';

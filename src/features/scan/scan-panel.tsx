@@ -1,5 +1,5 @@
-import { createElement, useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -10,6 +10,7 @@ import { parseBarcode, type BarcodeParsed } from '@/domain/barcode';
 import { createScanFilter } from '@/domain/scan-filter';
 import { lt } from '@/i18n/lt';
 import { SPACING } from '@/theme/layout';
+import { pickPhoto } from '@/features/photo/prepare-image';
 import { CameraView, type CameraProps, type CameraStatus } from './camera-view';
 import type { Decoder } from './decoder';
 
@@ -35,7 +36,6 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
   const [typedError, setTypedError] = useState<string | null>(null);
   const [photo, setPhoto] = useState<{ kind: 'reading' } | { kind: 'none' } | { kind: 'failed' } | null>(null);
   const filter = useRef(createScanFilter());
-  const file = useRef<HTMLInputElement | null>(null);
   const done = useRef(false);
 
   const give = (p: BarcodeParsed): boolean => {
@@ -61,7 +61,7 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
   }, [status, attempt]);
 
   const onText = (text: string) => {
-    const stable = filter.current.feed(text, Date.now());
+    const stable = filter.current.feed(text);
     if (stable) give(parseBarcode(stable));
   };
 
@@ -91,6 +91,11 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
       setPhoto(parsed.some((p) => p.ok) ? null : { kind: 'none' });
       if (parsed.some((p) => p.ok && p.kind === 'internal')) setInternal(true);
     }
+  };
+
+  const takePhoto = async () => {
+    const f = await pickPhoto('camera');
+    if (f) await readPhoto(f);
   };
 
   const submitTyped = () => {
@@ -144,23 +149,7 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
         </Card>
       ) : null}
 
-      <Button label={s.photoButton} icon="camera-outline" variant="secondary" onPress={() => file.current?.click()} fullWidth />
-      {Platform.OS === 'web'
-        ? createElement('input', {
-            ref: file,
-            type: 'file',
-            accept: 'image/*',
-            capture: 'environment',
-            'aria-label': s.photoButton,
-            'data-testid': 'barcode-photo',
-            style: { display: 'none' },
-            onChange: (e: { target: HTMLInputElement }) => {
-              const f = e.target.files?.[0];
-              e.target.value = ''; // the same photo may be chosen again
-              if (f) void readPhoto(f);
-            },
-          })
-        : null}
+      <Button label={s.photoButton} icon="camera-outline" variant="secondary" onPress={() => void takePhoto()} fullWidth />
       {photo?.kind === 'reading' ? <Text tone="textMuted" role="status">{s.photoReading}</Text> : null}
       {photo?.kind === 'none' ? <Text role="alert">{'⚠ ' + s.photoNone}</Text> : null}
       {photo?.kind === 'failed' ? <Text role="alert">{'⚠ ' + s.photoFailed}</Text> : null}

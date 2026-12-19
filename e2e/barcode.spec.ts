@@ -64,7 +64,8 @@ async function expectFits(page: Page) {
 
 /** A photo of a code through the "Nufotografuoti kodą" button. */
 async function photoOf(page: Page, png: Buffer) {
-  await page.getByTestId('barcode-photo').setInputFiles({ name: 'kodas.png', mimeType: 'image/png', buffer: png });
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: lt.scan.photoButton }).click()]);
+  await chooser.setFiles({ name: 'kodas.png', mimeType: 'image/png', buffer: png });
 }
 
 for (const scheme of ['light', 'dark'] as const) {

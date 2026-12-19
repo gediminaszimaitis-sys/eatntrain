@@ -3,14 +3,14 @@
 
 export type ScanFilter = {
   /** Gives the text back once it has been seen twice in a row within `windowMs`; otherwise null. */
-  feed(text: string, nowMs: number): string | null;
+  feed(text: string, nowMs?: number): string | null;
   reset(): void;
 };
 
-export function createScanFilter(windowMs = 1500): ScanFilter {
+export function createScanFilter(windowMs = 1500, clock: () => number = Date.now): ScanFilter {
   let last: { text: string; at: number } | null = null;
   return {
-    feed(text, nowMs) {
+    feed(text, nowMs = clock()) {
       const seen = last;
       last = { text, at: nowMs };
       return seen && seen.text === text && nowMs - seen.at <= windowMs ? text : null;
