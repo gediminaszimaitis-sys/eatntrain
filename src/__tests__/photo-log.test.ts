@@ -211,6 +211,25 @@ describe('what goes wrong with the AI', () => {
     expect(classifyError(Anthropic.APIError.generate(529, undefined, 'x', new Headers()), sig).kind).toBe('busy');
     expect(classifyError(new Error('boom'), sig).detail).toBeNull();
   });
+  it('money running out is "no_credit" also when the service answers 400 without the words credit or billing', () => {
+    const sig = new AbortController().signal;
+    const make = (status: number, type: string, message: string) => Anthropic.APIError.generate(status, { type: 'error', error: { type, message } }, message, new Headers({ 'request-id': 'req_1' }));
+    for (const e of [
+      make(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.'),
+      make(400, 'invalid_request_error', 'You have reached your specified workspace API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.'),
+      make(400, 'invalid_request_error', 'Workspace spend limit reached.'),
+      make(400, 'billing_error', 'Something else'),
+      make(402, 'billing_error', 'x'),
+    ]) {
+      const c = classifyError(e, sig);
+      expect(c.kind).toBe('no_credit');
+      expect(c.detail?.ai_request_id).toBe('req_1');
+    }
+    // an ordinary refused request, or a limit that is not about money, stays "rejected" / "busy"
+    expect(classifyError(make(400, 'invalid_request_error', 'output_config.format.schema: too many union types'), sig).kind).toBe('rejected');
+    expect(classifyError(make(400, 'invalid_request_error', 'image exceeds 5 MB maximum'), sig).kind).toBe('rejected');
+    expect(classifyError(make(429, 'rate_limit_error', 'Number of request tokens has exceeded your rate limit'), sig).kind).toBe('busy');
+  });
   it('the log line of a rejected request has the status, type and request id - and no photo, note, key or message', async () => {
     const lines: Record<string, unknown>[] = [];
     const detail = { ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC' };

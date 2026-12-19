@@ -20,12 +20,26 @@ function detailOf(e: unknown): AiErrorDetail | null {
   };
 }
 
+/**
+ * Money ran out: HTTP 402, the documented error type "billing_error", or - because the service also answers HTTP 400
+ * "invalid_request_error" when the credit balance is empty or a workspace spend limit is reached - the typical wording.
+ * The wording is only trusted on a 400 and only for these phrases, so an ordinary refused request stays "rejected".
+ */
+export function isOutOfMoney(e: InstanceType<typeof Anthropic.APIError>): boolean {
+  if (e.status === 402) return true;
+  const type = (e.error as { error?: { type?: unknown } } | undefined)?.error?.type;
+  if (type === 'billing_error') return true;
+  const text = `${e.message} ${(e.error as { error?: { message?: unknown } } | undefined)?.error?.message ?? ''}`;
+  if (/credit|billing/i.test(text)) return true;
+  return e.status === 400 && /usage limit|spend(ing)? limit|insufficient (funds|balance)|plans? (&|and) billing/i.test(text);
+}
+
 export function classifyError(e: unknown, signal: AbortSignal): AiError {
   const d = detailOf(e);
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new AiError('bad_key', null, d);
   if (e instanceof Anthropic.RateLimitError) return new AiError('busy', null, d);
   if (e instanceof Anthropic.APIUserAbortError || e instanceof Anthropic.APIConnectionTimeoutError || signal.aborted || (e instanceof Error && e.name === 'AbortError')) return new AiError('timeout', null, d);
-  if (e instanceof Anthropic.APIError && (e.status === 402 || /credit|billing/i.test(e.message))) return new AiError('no_credit', null, d);
+  if (e instanceof Anthropic.APIError && isOutOfMoney(e)) return new AiError('no_credit', null, d);
   if (e instanceof Anthropic.APIError && e.status === 529) return new AiError('busy', null, d);
   // 400 / 413 / 422: the request itself was refused. Sending the same photo again gives the same answer.
   if (e instanceof Anthropic.APIError && (e.status === 400 || e.status === 413 || e.status === 422)) return new AiError('rejected', null, d);
