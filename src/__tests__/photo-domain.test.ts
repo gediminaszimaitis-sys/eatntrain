@@ -142,3 +142,11 @@ describe('review lines', () => {
 });
 
 export type { PhotoResponse };
+
+describe('states of the candidates', () => {
+  it('the two state words are the ones the server writes', () => {
+    const catalog = require('fs').readFileSync('supabase/functions/photo-log/catalog.ts', 'utf8') as string;
+    expect(catalog).toContain(`'${require('../domain/photo').STATE_RAW}'`);
+    expect(catalog).toContain(`'${require('../domain/photo').STATE_COOKED}'`);
+  });
+});

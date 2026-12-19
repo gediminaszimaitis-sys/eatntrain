@@ -21,7 +21,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { newId, useOpenDay, useToday } from '@/features/diary/describe';
 import { SPACING } from '@/theme/layout';
 import { giveConsent, hasConsent } from './consent';
-import { PhotoReview } from './photo-review';
+import { newSession, PhotoReview, type ReviewSession } from './photo-review';
 import { pickPhoto, prepareImage, PrepareError, type PreparedImage, type PrepareErrorKind } from './prepare-image';
 
 type Problem = { kind: PhotoErrorKind } | { kind: 'prepare'; why: PrepareErrorKind };
@@ -85,6 +85,21 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
   const [seconds, setSeconds] = useState(0);
   const abort = useRef<AbortController | null>(null);
   const sending = useRef(false);
+  // The review of THIS photo (its lines with every correction, and the meal's batch id) and the note that went with the last request.
+  // (state for what is drawn, a ref beside it for what the async handlers must read fresh)
+  const sessionRef = useRef<ReviewSession | null>(null);
+  const [session, setSessionState] = useState<ReviewSession | null>(null);
+  const sentNoteRef = useRef<string | null>(null);
+  const [sentNote, setSentNoteState] = useState<string | null>(null);
+  const setSession = (s: ReviewSession | null) => {
+    sessionRef.current = s;
+    setSessionState(s);
+  };
+  const setSentNote = (n: string | null) => {
+    sentNoteRef.current = n;
+    setSentNoteState(n);
+  };
+  const [warnNote, setWarnNote] = useState(false);
 
   useEffect(() => {
     if (stage !== 'sending') return;
@@ -107,6 +122,10 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
       const prepared = await prepareImage(file);
       setImage(prepared);
       setRequestId(newId()); // a new photo is a new request
+      setSession(null);
+      setSentNote(null);
+      setResponse(null);
+      setWarnNote(false);
       setStage('ready');
     } catch (e) {
       setImage(null);
@@ -115,11 +134,32 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
     }
   };
 
-  const send = async (fresh = false) => {
+  const noteChanged = sentNote !== null && note.trim() !== sentNote;
+  const hasReview = session !== null && session.requestId === requestId && response !== null;
+
+  const send = async (fresh = false, discard = false) => {
     if (!image || sending.current) return; // a second tap while waiting sends nothing
+    // the photo was already recognised and the note is the same: the kept review is the answer, nothing is asked again
+    if (!fresh && sentNoteRef.current !== null && note.trim() === sentNoteRef.current && sessionRef.current?.requestId === requestId && response !== null) {
+      setProblem(null);
+      setStage('review');
+      return;
+    }
+    // another note = another question: a new request id (the old one would hand back the old answer)
+    const newQuestion = fresh || (sentNoteRef.current !== null && note.trim() !== sentNoteRef.current);
+    if (newQuestion && !discard && sessionRef.current?.touched) {
+      setWarnNote(true); // the corrections would go: say so first
+      return;
+    }
     sending.current = true;
-    const id = fresh ? newId() : requestId;
-    if (fresh) setRequestId(id);
+    setWarnNote(false);
+    const id = newQuestion ? newId() : requestId;
+    if (newQuestion) {
+      setRequestId(id);
+      setSession(null);
+      setResponse(null);
+    }
+    setSentNote(note.trim());
     const ctl = new AbortController();
     abort.current = ctl;
     setProblem(null);
@@ -130,6 +170,8 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
       if (answer.items.length === 0) {
         setStage('empty');
       } else {
+        // the same request id always gives the same answer: keep the review (lines, batch id) that already exists for it
+        if (sessionRef.current?.requestId !== id) setSession(newSession(id, answer));
         setResponse(answer);
         setStage('review');
       }
@@ -147,13 +189,18 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
     setProblem(null);
     setResponse(null);
     setRequestId(newId());
+    setSession(null);
+    setSentNote(null);
+    setWarnNote(false);
     setStage('start');
   };
 
-  if (stage === 'review' && response) {
+  if (stage === 'review' && response && session) {
     return (
       <PhotoReview
         response={response}
+        session={session}
+        onSession={setSession}
         foods={foods}
         diary={diary}
         day={day}
@@ -232,10 +279,30 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
       {stage === 'ready' && image ? (
         <>
           {problem ? <ProblemCard problem={problem} /> : null}
-          {problem?.kind === 'auth' ? (
+          {warnNote ? (
+            <Card>
+              <Text variant="h2" role="alert">
+                {lt.photo.noteChangedTitle}
+              </Text>
+              <Text>{lt.photo.noteChangedHint}</Text>
+              <Button label={lt.photo.noteChangedSend} onPress={() => void send(false, true)} fullWidth />
+              <Button
+                label={lt.photo.noteChangedKeep}
+                variant="secondary"
+                onPress={() => {
+                  setNote(sentNote ?? '');
+                  setWarnNote(false);
+                }}
+                fullWidth
+              />
+            </Card>
+          ) : null}
+          {hasReview && !noteChanged && !problem ? <Button label={lt.photo.backToReview} onPress={() => setStage('review')} fullWidth /> : null}
+          {warnNote ? null : problem?.kind === 'auth' ? (
             <Button label={lt.photo.authAction} onPress={() => void auth?.signOut()} fullWidth />
           ) : !problem || RETRY.has(problem.kind as PhotoErrorKind) ? (
             <Button
+              variant={hasReview && !noteChanged ? 'secondary' : 'primary'}
               label={problem ? (problem.kind === 'cancelled' ? lt.photo.send : lt.photo.sendAgain) : lt.photo.send}
               onPress={() => void send(problem?.kind === 'expired')}
               fullWidth

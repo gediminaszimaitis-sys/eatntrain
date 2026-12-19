@@ -299,6 +299,99 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(log).toBeEnabled();
     });
 
+    test('the answer to log_meal is lost: "Atgal" and sending again keeps the same ids, so the meal is logged once', async ({ page }) => {
+      const { diary, photo } = await start(page);
+      await toReview(page);
+      await page.getByRole('button', { name: lt.photo.removeAria('virti ryžiai') }).click();
+      diary.loseNextReply = true;
+      await page.getByRole('button', { name: lt.photo.log }).click();
+      await expect(page.getByText(lt.photo.offlineTitle)).toBeVisible();
+      expect(diary.rows).toHaveLength(2); // it was written, only the answer was lost
+      await page.getByRole('button', { name: lt.photo.back }).click();
+      await page.getByRole('button', { name: lt.photo.send }).click();
+      await expect(page.getByRole('heading', { name: lt.photo.reviewTitle })).toBeVisible();
+      await expect(page.getByText(lt.photo.chooseQuestion('virti ryžiai'))).toHaveCount(0); // the removed line is still removed
+      await page.getByRole('button', { name: lt.photo.log }).click();
+      await expect(page).not.toHaveURL(/\/foto/);
+      expect(diary.logCalls).toBe(2);
+      const [a, b] = diary.logBodies as { p_batch_id: string; p_items: { client_id: string }[] }[];
+      expect(b.p_batch_id).toBe(a.p_batch_id);
+      expect(b.p_items.map((i) => i.client_id)).toEqual(a.p_items.map((i) => i.client_id));
+      expect(diary.rows).toHaveLength(2); // one meal, not two
+      expect(photo.requests).toHaveLength(1); // the photo was not asked about again
+    });
+
+    test('corrections survive "Atgal"; "Grįžti į peržiūrą" does not ask the AI again', async ({ page }) => {
+      const { photo } = await start(page);
+      await toReview(page);
+      await page.getByLabel(`${lt.photo.lineGrams}: kiaušinis`).fill('150');
+      await page.getByRole('button', { name: lt.photo.back }).click();
+      await shot(page, 'foto-grizti-i-perziura', scheme);
+      await page.getByRole('button', { name: lt.photo.backToReview }).click();
+      await expect(page.getByLabel(`${lt.photo.lineGrams}: kiaušinis`)).toHaveValue('150');
+      expect(photo.requests).toHaveLength(1);
+    });
+
+    test('a changed note is a new request id (after a warning that corrections go); an unchanged note after a connection error keeps the id', async ({ page }) => {
+      const { photo } = await start(page);
+      await page.getByLabel(lt.photo.noteLabel).fill('pirma');
+      await pick(page, 'gallery', jpegFile(await makeJpeg(page, 640, 480)));
+      // connection error, same note: same id
+      photo.reply = 'offline';
+      await page.getByRole('button', { name: lt.photo.send }).click();
+      await expect(page.getByText(lt.photo.offlineTitle)).toBeVisible();
+      photo.reply = { status: 200, body: ANSWER };
+      await page.getByRole('button', { name: lt.photo.sendAgain }).click();
+      await expect(page.getByRole('heading', { name: lt.photo.reviewTitle })).toBeVisible();
+      expect(photo.requests[1].body.request_id).toBe(photo.requests[0].body.request_id);
+      // a correction, back, another note: first a warning, nothing is sent yet
+      await page.getByLabel(`${lt.photo.lineGrams}: kiaušinis`).fill('150');
+      await page.getByRole('button', { name: lt.photo.back }).click();
+      await page.getByLabel(lt.photo.noteLabel).fill('antra');
+      await page.getByRole('button', { name: lt.photo.send }).click();
+      await expect(page.getByText(lt.photo.noteChangedTitle)).toBeVisible();
+      await shot(page, 'foto-pastaba-pakeista', scheme);
+      expect(photo.requests).toHaveLength(2);
+      // keeping the old note brings it back and the review is still there
+      await page.getByRole('button', { name: lt.photo.noteChangedKeep }).click();
+      await expect(page.getByLabel(lt.photo.noteLabel)).toHaveValue('pirma');
+      await page.getByRole('button', { name: lt.photo.backToReview }).click();
+      await expect(page.getByLabel(`${lt.photo.lineGrams}: kiaušinis`)).toHaveValue('150');
+      // sending with the new note: a NEW id, the corrections are gone
+      await page.getByRole('button', { name: lt.photo.back }).click();
+      await page.getByLabel(lt.photo.noteLabel).fill('antra');
+      await page.getByRole('button', { name: lt.photo.send }).click();
+      await page.getByRole('button', { name: lt.photo.noteChangedSend }).click();
+      await expect(page.getByRole('heading', { name: lt.photo.reviewTitle })).toBeVisible();
+      expect(photo.requests).toHaveLength(3);
+      expect(photo.requests[2].body.request_id).not.toBe(photo.requests[0].body.request_id);
+      expect(photo.requests[2].body.note).toBe('antra');
+      await expect(page.getByLabel(`${lt.photo.lineGrams}: kiaušinis`)).toHaveValue('100');
+    });
+
+    test('a changed note without corrections needs no warning: just a new request id', async ({ page }) => {
+      const { photo } = await start(page);
+      await toReview(page);
+      await page.getByRole('button', { name: lt.photo.back }).click();
+      await page.getByLabel(lt.photo.noteLabel).fill('nauja pastaba');
+      await page.getByRole('button', { name: lt.photo.send }).click();
+      await expect(page.getByRole('heading', { name: lt.photo.reviewTitle })).toBeVisible();
+      expect(photo.requests).toHaveLength(2);
+      expect(photo.requests[1].body.request_id).not.toBe(photo.requests[0].body.request_id);
+    });
+
+    test('both a raw and a cooked variant: the instruction is shown, the suggested one is first with "Siūloma", none is chosen', async ({ page }) => {
+      const { photo } = await start(page);
+      photo.reply = { status: 200, body: { ...ANSWER, items: ANSWER.items.map((i) => (i.key === 'i2' ? { ...i, suggested_food_id: RICE_COOKED } : i)) } };
+      await toReview(page);
+      await expect(page.getByText('Patikrinkite: pasirinkite virtą ar sausą variantą')).toBeVisible();
+      const group = page.getByRole('radiogroup', { name: lt.photo.chooseQuestion('virti ryžiai') });
+      await expect(group.getByRole('radio').first()).toHaveAccessibleName(/Ryžiai, virti.*Siūloma/);
+      await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: lt.photo.log })).toBeDisabled();
+      await shot(page, 'foto-siuloma', scheme);
+    });
+
     test('logs the whole meal with ONE log_meal and one batch id; AI grams are kept; double click = one entry; "Atšaukti" takes back all', async ({ page }) => {
       const { diary } = await start(page);
       await toReview(page);
@@ -328,6 +421,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: lt.common.cancel }).click();
       await expect(page.getByText(lt.photo.undone)).toBeVisible();
       await expect.poll(() => diary.rows.filter((r) => r.deleted_at === null).length).toBe(0);
+      // the whole meal in ONE update by batch id, not one request per row
+      expect(diary.patches).toHaveLength(1);
+      expect(diary.patches[0]).toContain('batch_id=eq.');
     });
 
     test('a failed log keeps the corrections; the retry is the same batch and the same entries', async ({ page }) => {

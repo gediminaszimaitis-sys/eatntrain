@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -14,7 +14,7 @@ import { TextField } from '@/components/text-field';
 import { DiaryError, type DiaryApi, type DiaryErrorKind, type LogItem } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
 import {
-  activeLines, blockers, canLog, chooseFood, hiddenFatLines, lineStatus, lineValues, linesFromResponse, logItems, manualLine, mealSums, parseGrams, readiness,
+  activeLines, blockers, canLog, chooseFood, hasBothStates, hiddenFatLines, lineStatus, lineValues, linesFromResponse, logItems, manualLine, mealSums, orderedCandidates, parseGrams, readiness,
   type Line, type PhotoResponse,
 } from '@/domain/photo';
 import type { MealId } from '@/domain/meals';
@@ -34,8 +34,15 @@ import { useFoodValues } from './use-food-values';
 
 const sumText = (s: KnownSum, unit: string, decimals: number) => (s.sum === null ? lt.common.unknown : `${formatNumber(s.sum, decimals)} ${unit}`);
 
+/** What the review keeps while the person goes "Atgal" and back: the lines (with all corrections) and the meal's batch id. */
+export type ReviewSession = { requestId: string; lines: Line[]; batchId: string; touched: boolean };
+export const newSession = (requestId: string, response: PhotoResponse): ReviewSession => ({ requestId, lines: linesFromResponse(response, newId), batchId: newId(), touched: false });
+
 type Props = {
   response: PhotoResponse;
+  /** The kept state of this very photo (same request); changes are handed back through `onSession`. */
+  session: ReviewSession;
+  onSession: (s: ReviewSession) => void;
   foods: FoodsApi;
   diary: DiaryApi;
   day: string;
@@ -50,15 +57,24 @@ type Props = {
  * The review of what the photo showed: every line has grams, kcal and a tag; the sums, meal and day are at the bottom;
  * one button logs the whole meal in a single log_meal call with a single batch id.
  */
-export function PhotoReview({ response, foods, diary, day, today, meal, onMealChange, onBack }: Props) {
+export function PhotoReview({ response, session, onSession, foods, diary, day, today, meal, onMealChange, onBack }: Props) {
   const router = useRouter();
   const { colors } = useTheme();
-  const [lines, setLines] = useState<Line[]>(() => linesFromResponse(response, newId));
+  const [lines, setLines] = useState<Line[]>(session.lines);
   const [searching, setSearching] = useState<string | null>(null); // a line key, or 'add'
   const [checking, setChecking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<DiaryErrorKind | null>(null);
-  const batchId = useRef(newId());
+  const batchId = useRef(session.batchId);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    onSession({ requestId: session.requestId, lines, batchId: batchId.current, touched: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines]);
   const sending = useRef(false);
   const done = useRef(false); // once logged, the screen is on its way out: no second entry
 
@@ -87,7 +103,7 @@ export function PhotoReview({ response, foods, diary, day, today, meal, onMealCh
         text: lt.photo.logged(entries.length, lt.meals[meal], dayWord(day, today)),
         // one tap takes back the whole meal
         onUndo: () => {
-          Promise.all(entries.map((e) => diary.setDeleted(e.id, true))).then(
+          diary.deleteBatch(batchId.current).then(
             () => store.showNotice({ text: lt.photo.undone }),
             () => store.showNotice({ text: lt.photo.undoFailed }),
           );
@@ -257,16 +273,22 @@ function LineCard({ line, food, foods, searching, checking, onSearch, onCheck, o
       {choosing ? (
         <View style={styles.gap} accessibilityRole="radiogroup" accessibilityLabel={lt.photo.chooseQuestion(line.name)}>
           <Text variant="strong">{lt.photo.chooseQuestion(line.name)}</Text>
-          {line.candidates.map((c) => (
+          {hasBothStates(line.candidates) ? (
+            <Text variant="strong" tone="warning" role="alert">
+              {lt.photo.checkStates}
+            </Text>
+          ) : null}
+          {orderedCandidates(line).map((c) => (
             <Pressable
               key={c.food_id}
               accessibilityRole="radio"
               accessibilityState={{ checked: false }}
-              accessibilityLabel={lt.photo.candidateLabel(c.name, c.state)}
+              accessibilityLabel={lt.photo.candidateLabel(c.name, c.state) + (c.food_id === line.suggestedFoodId ? `, ${lt.photo.suggested}` : '')}
               onPress={() => onChange((l) => chooseFood(l, { id: c.food_id, name: c.name }))}
               style={[styles.option, { borderColor: colors.border, backgroundColor: colors.surface }]}
             >
               <Text style={styles.flex}>{lt.photo.candidateLabel(c.name, c.state)}</Text>
+              {c.food_id === line.suggestedFoodId ? <Tag label={lt.photo.suggested} icon="sparkles-outline" /> : null}
             </Pressable>
           ))}
           <Text variant="caption" tone="textMuted">

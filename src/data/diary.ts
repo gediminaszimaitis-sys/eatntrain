@@ -55,6 +55,8 @@ export type DiaryApi = {
   updateEntry(id: string, change: { amount?: Amount; meal?: Meal }): Promise<DiaryEntry>;
   /** Deletes (true) or brings back (false) an entry; nothing is ever removed for good. */
   setDeleted(id: string, deleted: boolean): Promise<DiaryEntry>;
+  /** Deletes every not yet deleted entry of one meal (one batch) with ONE update. Returns how many it deleted. */
+  deleteBatch(batchId: string): Promise<number>;
   recent(limit?: number): Promise<RecentFood[]>;
   frequent(limit?: number): Promise<RecentFood[]>;
   /** The shared portions of a product. */
@@ -189,6 +191,12 @@ export function createDiaryApi(client: DiaryClient): DiaryApi {
       return call(
         () => client.from('log_entries').update({ deleted_at: deleted ? new Date().toISOString() : null }).eq('id', id).select(DIARY_ENTRY_COLUMNS).single(),
         (data) => toDiaryEntry(data as DiaryEntryRow),
+      );
+    },
+    deleteBatch(batchId) {
+      return call(
+        () => client.from('log_entries').update({ deleted_at: new Date().toISOString() }).eq('batch_id', batchId).is('deleted_at', null).select('id'),
+        (data) => rows(data).length,
       );
     },
     recent(limit = 20) {

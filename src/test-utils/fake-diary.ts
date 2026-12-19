@@ -75,6 +75,11 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
       e.deleted = deleted;
       return { ...e };
     }),
+    deleteBatch: jest.fn(async (batchId: string) => {
+      const mine = rows.filter((e) => e.batchId === batchId && !e.deleted);
+      mine.forEach((e) => { e.deleted = true; });
+      return mine.length;
+    }),
     recent: jest.fn(async () => extra.recent ?? []),
     frequent: jest.fn(async () => extra.frequent ?? []),
     portions: jest.fn(async (_id: string) => extra.portions ?? EGG_PORTIONS),

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { FoodsApi } from '@/data/foods';
 import type { PhotoResponse } from '@/domain/photo';
 import { toReferenceFood } from '@/domain/reference-food';
-import { PhotoReview } from '@/features/photo/photo-review';
+import { newSession, PhotoReview } from '@/features/photo/photo-review';
 import { lt } from '@/i18n/lt';
 import { Confirmation, resetTestWorld, router } from '@/test-utils/helpers';
 import { fakeDiary } from '@/test-utils/fake-diary';
@@ -37,7 +37,7 @@ async function open() {
   const foods = foodsApi();
   await render(
     <>
-      <PhotoReview response={RESPONSE} foods={foods} diary={diary.api} day="2026-12-16" today="2026-12-16" meal="pietus" onMealChange={jest.fn()} onBack={jest.fn()} />
+      <PhotoReview response={RESPONSE} session={newSession('req', RESPONSE)} onSession={jest.fn()} foods={foods} diary={diary.api} day="2026-12-16" today="2026-12-16" meal="pietus" onMealChange={jest.fn()} onBack={jest.fn()} />
       <Confirmation />
     </>,
   );
@@ -107,7 +107,10 @@ describe('the review of a photo', () => {
     await press(lt.photo.removeAria('virti ryžiai'));
     await press(lt.photo.log);
     await press(lt.common.cancel);
-    expect(diary.api.setDeleted).toHaveBeenCalledTimes(2); // the egg and the sauce; the rice was removed and the oil never added
+    expect(diary.api.deleteBatch).toHaveBeenCalledTimes(1); // one update for the whole meal, not one call per row
+    expect(diary.api.setDeleted).not.toHaveBeenCalled();
+    expect(diary.api.deleteBatch).toHaveBeenCalledWith(diary.api.logMeal.mock.calls[0][0].batchId);
+    expect(diary.rows.filter((r) => r.batchId === diary.api.logMeal.mock.calls[0][0].batchId && !r.deleted)).toHaveLength(0);
     expect(screen.getByText(new RegExp(lt.photo.undone))).toBeTruthy();
   });
 
@@ -137,5 +140,34 @@ describe('the review of a photo', () => {
     const [a, b] = diary.api.logMeal.mock.calls.map((c) => c[0]);
     expect(b.batchId).toBe(a.batchId);
     expect(b.items.map((i) => i.clientId)).toEqual(a.items.map((i) => i.clientId));
+  });
+
+  it('both a raw and a cooked variant: a plain instruction, the suggested one first and tagged, nothing chosen', async () => {
+    const withSuggestion: PhotoResponse = { ...RESPONSE, items: RESPONSE.items.map((i) => (i.key === 'i2' ? { ...i, suggested_food_id: RICE_COOKED } : i)) };
+    await render(
+      <PhotoReview response={withSuggestion} session={newSession('req2', withSuggestion)} onSession={jest.fn()} foods={foodsApi()} diary={fakeDiary().api} day="2026-12-16" today="2026-12-16" meal="pietus" onMealChange={jest.fn()} onBack={jest.fn()} />,
+    );
+    await settle();
+    expect(screen.getByText('Patikrinkite: pasirinkite virtą ar sausą variantą')).toBeTruthy();
+    const radios = screen.getAllByRole('radio').filter((r) => /Ryžiai/.test(r.props.accessibilityLabel));
+    expect(radios[0].props.accessibilityLabel).toBe('Ryžiai, virti (paruoštas / virtas), Siūloma'); // first, tagged
+    expect(radios.every((r) => r.props.accessibilityState.checked === false)).toBe(true); // but not chosen
+    expect(screen.getByRole('button', { name: lt.photo.log }).props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('hands every correction back, so "Atgal" and returning keeps them', async () => {
+    const onSession = jest.fn();
+    await render(<PhotoReview response={RESPONSE} session={newSession('req3', RESPONSE)} onSession={onSession} foods={foodsApi()} diary={fakeDiary().api} day="2026-12-16" today="2026-12-16" meal="pietus" onMealChange={jest.fn()} onBack={jest.fn()} />);
+    await settle();
+    expect(onSession).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`), '150');
+    await settle();
+    const kept = onSession.mock.calls.at(-1)[0];
+    expect(kept.touched).toBe(true);
+    expect(kept.lines.find((l: { key: string }) => l.key === 'i1').grams).toBe('150');
+    // opening the review again with the kept state shows 150 g, and the same batch id
+    await render(<PhotoReview response={RESPONSE} session={kept} onSession={jest.fn()} foods={foodsApi()} diary={fakeDiary().api} day="2026-12-16" today="2026-12-16" meal="pietus" onMealChange={jest.fn()} onBack={jest.fn()} />);
+    await settle();
+    expect(screen.getAllByLabelText(`${lt.photo.lineGrams}: kiaušinis`).at(-1)?.props.value).toBe('150');
   });
 });

@@ -88,6 +88,8 @@ export type Line = {
   match: Match;
   warning: Warning | null;
   candidates: Candidate[];
+  /** The product the AI suggests among the candidates (shown first, tagged "Siūloma", never chosen for the person). */
+  suggestedFoodId: string | null;
   /** The chosen product. null while a "choose" line is not chosen yet, and for a line with no product. */
   foodId: string | null;
   foodName: string | null;
@@ -120,6 +122,7 @@ export function linesFromResponse(resp: PhotoResponse, newId: Ids): Line[] {
     match: it.match,
     warning: it.warning,
     candidates: it.candidates,
+    suggestedFoodId: it.match === 'choose' && it.candidates.some((c) => c.food_id === it.suggested_food_id) ? it.suggested_food_id : null,
     foodId: it.match === 'matched' ? it.food_id : null,
     foodName: it.match === 'matched' ? (it.candidates.find((c) => c.food_id === it.food_id)?.name ?? null) : null,
     estimate: it.match === 'none' ? it.estimate : null,
@@ -135,7 +138,7 @@ export function linesFromResponse(resp: PhotoResponse, newId: Ids): Line[] {
 export function manualLine(food: { id: string; name: string }, key: string, clientId: string): Line {
   return {
     key, clientId, origin: 'manual', name: food.name, kind: 'food', included: true, removed: false, prepared: 'unknown', match: 'matched', warning: null,
-    candidates: [], foodId: food.id, foodName: food.name, estimate: null, aiGrams: null, grams: '', confirmed: true, weighed: false, weighedGrams: '',
+    candidates: [], suggestedFoodId: null, foodId: food.id, foodName: food.name, estimate: null, aiGrams: null, grams: '', confirmed: true, weighed: false, weighedGrams: '',
   };
 }
 
@@ -226,4 +229,17 @@ export function logItems(lines: Line[]): PhotoLogItem[] {
     if (l.foodId) return { clientId: l.clientId, referenceFoodId: l.foodId, grams, confidence: status === 'verified' ? 'verified' : 'estimated', aiGramsEstimate };
     return { clientId: l.clientId, referenceFoodId: null, name: l.name, grams, confidence: 'unclear', aiGramsEstimate, estimate: l.estimate };
   });
+}
+
+/** The two state words the server puts on candidates (supabase/functions/photo-log/catalog.ts; a test keeps them in step). */
+export const STATE_RAW = 'žalias / sausas';
+export const STATE_COOKED = 'paruoštas / virtas';
+
+/** The candidates hold both a raw/dry and a cooked variant: the person must say which one is on the plate. */
+export const hasBothStates = (candidates: Candidate[]): boolean => candidates.some((c) => c.state === STATE_RAW) && candidates.some((c) => c.state === STATE_COOKED);
+
+/** Candidates with the AI's suggestion first; the order of the rest is kept. */
+export function orderedCandidates(line: Pick<Line, 'candidates' | 'suggestedFoodId'>): Candidate[] {
+  const first = line.candidates.filter((c) => c.food_id === line.suggestedFoodId);
+  return [...first, ...line.candidates.filter((c) => c.food_id !== line.suggestedFoodId)];
 }

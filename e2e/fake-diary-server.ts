@@ -25,11 +25,15 @@ export type DiaryBehaviour = {
   rows: Row[];
   /** 'down': the diary requests fail like with no internet, once. */
   failNextLog: boolean;
+  /** log_meal is written, but the answer never arrives (the connection drops on the way back), once. */
+  loseNextReply: boolean;
+  /** Every PATCH of log_entries: its query string, to show how many requests an undo made. */
+  patches: string[];
   logCalls: number;
   /** What every log_meal call received (the whole body), for the tests. */
   logBodies: Record<string, unknown>[];
 };
-export const diaryBehaviour = (): DiaryBehaviour => ({ rows: [], failNextLog: false, logCalls: 0, logBodies: [] });
+export const diaryBehaviour = (): DiaryBehaviour => ({ rows: [], failNextLog: false, loseNextReply: false, patches: [], logCalls: 0, logBodies: [] });
 
 const food = (id: string) => FAKE_FOODS.find((f) => f.id === id)!;
 const per = (v: unknown, grams: number) => (v === null || v === undefined ? null : String((Number(v) * grams) / 100));
@@ -72,6 +76,11 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
       };
       state.rows.push(row);
       out.push(row);
+    }
+    if (state.loseNextReply) {
+      state.loseNextReply = false;
+      await route.abort('internetdisconnected');
+      return true;
     }
     await json(route, 200, out);
     return true;
@@ -124,7 +133,16 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
       await reply(rows);
       return true;
     }
+    if (req.method() === 'PATCH' && url.searchParams.has('batch_id')) {
+      state.patches.push(url.search);
+      const batch = (url.searchParams.get('batch_id') ?? '').replace('eq.', '');
+      const hit = state.rows.filter((r) => r.batch_id === batch && (url.searchParams.get('deleted_at') !== 'is.null' || r.deleted_at === null));
+      for (const r of hit) Object.assign(r, body());
+      await json(route, 200, hit.map((r) => ({ id: r.id })));
+      return true;
+    }
     if (req.method() === 'PATCH') {
+      state.patches.push(url.search);
       const id = (url.searchParams.get('id') ?? '').replace('eq.', '');
       const row = state.rows.find((r) => r.id === id);
       if (!row) {
