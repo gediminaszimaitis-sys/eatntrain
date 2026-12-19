@@ -107,7 +107,9 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
     setProblem(null);
     try {
       const items: LogItem[] = logItems(lines, fraction).map((i) =>
-        i.referenceFoodId === null
+        'foodId' in i
+          ? { clientId: i.clientId, foodId: i.foodId, grams: i.grams, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction }
+          : i.referenceFoodId === null
           ? { clientId: i.clientId, referenceFoodId: null, name: i.name, grams: i.grams, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction, guess: i.estimate }
           : { clientId: i.clientId, referenceFoodId: i.referenceFoodId, amount: { kind: 'grams', grams: i.grams }, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction },
       );

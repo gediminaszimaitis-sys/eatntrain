@@ -16,6 +16,7 @@ export type DiaryEntryRow = {
   meal: string;
   name: string;
   reference_food_id: string | null;
+  food_id?: string | null;
   confidence: string;
   method?: string;
   note: string | null;
@@ -35,7 +36,7 @@ export type DiaryEntryRow = {
 
 /** The columns the app asks for. */
 export const DIARY_ENTRY_COLUMNS =
-  'id,client_id,batch_id,local_date,meal,name,reference_food_id,confidence,note,grams,portion_label,portion_count,kcal,protein_g,fat_g,carbs_g,fiber_g,sugar_g,sat_fat_g,salt_g,deleted_at';
+  'id,client_id,batch_id,local_date,meal,name,reference_food_id,food_id,confidence,note,grams,portion_label,portion_count,kcal,protein_g,fat_g,carbs_g,fiber_g,sugar_g,sat_fat_g,salt_g,deleted_at';
 
 export type DiaryEntry = {
   id: string;
@@ -45,6 +46,8 @@ export type DiaryEntry = {
   meal: Meal;
   name: string;
   referenceFoodId: string | null;
+  /** One of the person's own products (foods.id), or null. */
+  foodId: string | null;
   confidence: Confidence;
   note: string | null;
   grams: number | null;
@@ -81,6 +84,7 @@ export function toDiaryEntry(r: DiaryEntryRow): DiaryEntry {
     meal: isMeal(r.meal) ? r.meal : 'uzkandziai',
     name: r.name,
     referenceFoodId: r.reference_food_id,
+    foodId: r.food_id ?? null,
     confidence: toConfidence(r.confidence),
     note: r.note,
     grams: num(r.grams),

@@ -9,7 +9,9 @@ export type Prepared = 'raw' | 'cooked' | 'dry' | 'processed' | 'unknown';
 export type Match = 'matched' | 'choose' | 'none';
 export type Warning = 'state_mismatch' | 'state_unclear';
 export type Estimate = { kcal: number; protein_g: number; fat_g: number; carbs_g: number };
-export type Candidate = { food_id: string; name: string; state: string };
+/** 'own' = the person's own product (log_meal food_id); 'reference' = the product table (reference_food_id). */
+export type FoodSource = 'reference' | 'own';
+export type Candidate = { food_id: string; name: string; state: string; source: FoodSource };
 
 export type PhotoItem = {
   key: string;
@@ -20,6 +22,7 @@ export type PhotoItem = {
   prepared: Prepared;
   match: Match;
   food_id: string | null;
+  food_source: FoodSource | null;
   suggested_food_id: string | null;
   candidates: Candidate[];
   warning: Warning | null;
@@ -48,7 +51,7 @@ export function parsePhotoResponse(raw: unknown): PhotoResponse | null {
     const kind = it.kind === 'hidden_fat' ? 'hidden_fat' : 'food';
     const prepared = PREPARED.includes(it.prepared as string) ? (it.prepared as Prepared) : 'unknown';
     const candidates: Candidate[] = Array.isArray(it.candidates)
-      ? it.candidates.flatMap((c) => (isObj(c) && str(c.food_id) && str(c.name) ? [{ food_id: c.food_id as string, name: c.name as string, state: typeof c.state === 'string' ? c.state : '' }] : []))
+      ? it.candidates.flatMap((c) => (isObj(c) && str(c.food_id) && str(c.name) ? [{ food_id: c.food_id as string, name: c.name as string, state: typeof c.state === 'string' ? c.state : '', source: (c.source === 'own' ? 'own' : 'reference') as FoodSource }] : []))
       : [];
     let match: Match = it.match === 'matched' || it.match === 'choose' ? it.match : 'none';
     const foodId = str(it.food_id);
@@ -63,7 +66,7 @@ export function parsePhotoResponse(raw: unknown): PhotoResponse | null {
     }
     items.push({
       key, name, grams, kind, include_by_default: kind === 'hidden_fat' ? false : it.include_by_default !== false, prepared, match,
-      food_id: match === 'matched' ? foodId : null, suggested_food_id: match === 'none' ? null : str(it.suggested_food_id), candidates: match === 'none' ? [] : candidates,
+      food_id: match === 'matched' ? foodId : null, food_source: match === 'matched' ? (candidates.find((c) => c.food_id === foodId)?.source ?? 'reference') : null, suggested_food_id: match === 'none' ? null : str(it.suggested_food_id), candidates: match === 'none' ? [] : candidates,
       warning: match === 'choose' && (it.warning === 'state_mismatch' || it.warning === 'state_unclear') ? it.warning : null, estimate,
     });
   }
@@ -92,6 +95,8 @@ export type Line = {
   suggestedFoodId: string | null;
   /** The chosen product. null while a "choose" line is not chosen yet, and for a line with no product. */
   foodId: string | null;
+  /** Where foodId lives: the product table or the person's own products. */
+  foodSource: FoodSource;
   foodName: string | null;
   /** The AI's per 100 g guess: only for a line with no product; gone as soon as a product is chosen. */
   estimate: Estimate | null;
@@ -150,6 +155,7 @@ export function linesFromResponse(resp: PhotoResponse, newId: Ids): Line[] {
     candidates: it.candidates,
     suggestedFoodId: it.match === 'choose' && it.candidates.some((c) => c.food_id === it.suggested_food_id) ? it.suggested_food_id : null,
     foodId: it.match === 'matched' ? it.food_id : null,
+    foodSource: it.food_source ?? 'reference',
     foodName: it.match === 'matched' ? (it.candidates.find((c) => c.food_id === it.food_id)?.name ?? null) : null,
     estimate: it.match === 'none' ? it.estimate : null,
     aiGrams: it.grams,
@@ -162,18 +168,18 @@ export function linesFromResponse(resp: PhotoResponse, newId: Ids): Line[] {
 }
 
 /** A product added by hand: no AI guess, grams still to be typed. */
-export function manualLine(food: { id: string; name: string }, key: string, clientId: string): Line {
+export function manualLine(food: { id: string; name: string; source?: 'usda' | 'own' }, key: string, clientId: string): Line {
   return {
     key, clientId, origin: 'manual', name: food.name, kind: 'food', included: true, removed: false, prepared: 'unknown', match: 'matched', warning: null,
-    candidates: [], suggestedFoodId: null, foodId: food.id, foodName: food.name, estimate: null, aiGrams: null, portion: null, grams: '', confirmed: true, weighed: false, weighedGrams: '',
+    candidates: [], suggestedFoodId: null, foodId: food.id, foodSource: food.source === 'own' ? 'own' : 'reference', foodName: food.name, estimate: null, aiGrams: null, portion: null, grams: '', confirmed: true, weighed: false, weighedGrams: '',
   };
 }
 
 /** The person picked a product (from the candidates or from the search). The old AI values and the warning are gone. */
-export function chooseFood(line: Line, food: { id: string; name: string }): Line {
+export function chooseFood(line: Line, food: { id: string; name: string; source?: 'usda' | 'own' | FoodSource }): Line {
   const changed = line.foodId !== food.id;
   return {
-    ...line, foodId: food.id, foodName: food.name, confirmed: true, warning: null, estimate: null, match: 'matched',
+    ...line, foodId: food.id, foodSource: food.source === 'own' ? 'own' : 'reference', foodName: food.name, confirmed: true, warning: null, estimate: null, match: 'matched',
     // another product: a weighing made for the old one is not carried over
     weighed: changed ? false : line.weighed, weighedGrams: changed ? '' : line.weighedGrams,
   };
@@ -244,6 +250,7 @@ export function mealSums(lines: Line[], foods: Record<string, ReferenceFood | un
 
 /** What log_meal gets for one line. With a product only the product, grams and confidence go; the values come from the table. */
 export type PhotoLogItem =
+  | { clientId: string; foodId: string; grams: number; confidence: 'verified' | 'estimated'; aiGramsEstimate: number | null; eatenFraction: number | null }
   | { clientId: string; referenceFoodId: string; grams: number; confidence: 'verified' | 'estimated'; aiGramsEstimate: number | null; eatenFraction: number | null }
   | { clientId: string; referenceFoodId: null; name: string; grams: number; confidence: 'unclear'; aiGramsEstimate: number | null; eatenFraction: number | null; estimate: Estimate | null };
 
@@ -255,6 +262,8 @@ export function logItems(lines: Line[], fraction: number = 1): PhotoLogItem[] {
     // the share is kept next to the AI's whole-portion estimate (also "Viskas" = 1), so the AI can be judged fairly later
     const eatenFraction = aiGramsEstimate !== null && l.origin === 'ai' ? fraction : null;
     const status = lineStatus(l);
+    // the person's own product goes by food_id, never by reference_food_id (the server checks that it is theirs)
+    if (l.foodId && l.foodSource === 'own') return { clientId: l.clientId, foodId: l.foodId, grams, confidence: status === 'verified' ? 'verified' : 'estimated', aiGramsEstimate, eatenFraction };
     if (l.foodId) return { clientId: l.clientId, referenceFoodId: l.foodId, grams, confidence: status === 'verified' ? 'verified' : 'estimated', aiGramsEstimate, eatenFraction };
     return { clientId: l.clientId, referenceFoodId: null, name: l.name, grams, confidence: 'unclear', aiGramsEstimate, eatenFraction, estimate: l.estimate };
   });

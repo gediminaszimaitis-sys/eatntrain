@@ -1,3 +1,4 @@
+import type { OwnFoodsApi } from './own-foods';
 import { REFERENCE_FOOD_COLUMNS, toReferenceFood, type ReferenceFood, type ReferenceFoodRow } from '@/domain/reference-food';
 
 /** Why a request failed. The screen shows a different message for each. */
@@ -15,6 +16,8 @@ export type FoodsApi = {
   search(query: string, signal?: AbortSignal): Promise<ReferenceFood[]>;
   /** One reference food, or null when there is none with this id. Throws FoodsError. */
   get(id: string): Promise<ReferenceFood | null>;
+  /** The person's own products, when the app has them (a live, signed-in app). Search and get above then include them. */
+  own?: OwnFoodsApi;
 };
 
 type Reply<T> = { data: T | null; error: { message?: string; code?: string } | null; status?: number };

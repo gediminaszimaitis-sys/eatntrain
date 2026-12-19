@@ -8,7 +8,7 @@ export const EGG_PORTIONS: Portion[] = [
 ];
 
 export const entry = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
-  id: 'e1', clientId: 'c1', batchId: null, localDate: '2026-12-16', meal: 'pusryciai', name: 'Kiaušinis (visas), žalias', referenceFoodId: EGG_ID,
+  id: 'e1', clientId: 'c1', batchId: null, localDate: '2026-12-16', meal: 'pusryciai', name: 'Kiaušinis (visas), žalias', referenceFoodId: EGG_ID, foodId: null,
   confidence: 'verified', note: null, grams: 100, portionLabel: null, portionCount: null, kcal: 143, protein: 12.6, fat: 9.5, carbs: 0.7,
   fiber: null, sugar: 0.4, satFat: 3.1, salt: 0.3, deleted: false, ...over,
 });
@@ -21,19 +21,23 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
     logMeal: jest.fn(async (r: LogRequest) => {
       const out: DiaryEntry[] = [];
       for (const item of r.items) {
-        const named = item.referenceFoodId === null;
-        const grams = named ? item.grams : amountGrams(item.amount);
+        const own = 'foodId' in item;
+        const named = !own && item.referenceFoodId === null;
+        const amt = 'amount' in item ? item.amount : null;
+        const conf = 'confidence' in item ? item.confidence : undefined;
+        const grams = amt ? amountGrams(amt) : (item as { grams: number }).grams;
         const old = rows.find((e) => e.clientId === item.clientId);
         if (old) {
-          const same = old.localDate === r.localDate && old.meal === r.meal && old.grams === grams && old.referenceFoodId === item.referenceFoodId;
+          const same = old.localDate === r.localDate && old.meal === r.meal && old.grams === grams && ('foodId' in item ? old.foodId === item.foodId : old.referenceFoodId === (item as { referenceFoodId: string | null }).referenceFoodId);
           if (!same) throw new DiaryError('conflict', old);
           out.push(old);
           continue;
         }
         const e = entry({
           id: `e${++n}`, clientId: item.clientId, batchId: r.batchId, localDate: r.localDate, meal: r.meal as Meal, grams,
-          ...(named ? { name: item.name } : {}), referenceFoodId: named ? null : item.referenceFoodId, confidence: named ? 'unclear' : (item.confidence ?? 'verified'),
-          portionLabel: !named && item.amount.kind === 'portion' ? item.amount.portion.label : null, portionCount: !named && item.amount.kind === 'portion' ? item.amount.count : null,
+          ...(named ? { name: (item as { name: string }).name } : {}), referenceFoodId: own || named ? null : (item as { referenceFoodId: string }).referenceFoodId, foodId: 'foodId' in item ? item.foodId : null,
+          confidence: named ? 'unclear' : (conf ?? 'verified'),
+          portionLabel: amt?.kind === 'portion' ? amt.portion.label : null, portionCount: amt?.kind === 'portion' ? amt.count : null,
           kcal: Math.round(grams * 1.43 * 10) / 10,
         });
         rows.push(e);
