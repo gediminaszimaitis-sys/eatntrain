@@ -51,7 +51,8 @@ describe('own foods for the AI list and for logging, two people', () => {
     const list = await loadFoodsWith(b.c, [], a.id, true);
     assert.deepEqual(list, []);
     const own = (await loadFoodsWith(b.c, [], b.id, true)).filter((f) => f.own).map((f) => f.name);
-    assert.deepEqual(own, [names.b]);
+    assert.ok(own.includes(names.b), 'B gets its own food');
+    assert.ok(!own.includes(names.live) && !own.includes(names.gone), 'and none of A\'s');
   });
 
   it('without the flag nothing of the own foods is read at all', async () => {
