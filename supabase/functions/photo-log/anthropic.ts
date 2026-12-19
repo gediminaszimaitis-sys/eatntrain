@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 
 import { ANSWER_SCHEMA } from './answer.ts';
 import { AiError } from './handler.ts';
+import { LABEL_RULES, LABEL_SCHEMA } from './label.ts';
 import { noteBlock, systemBlocks } from './prompt.ts';
 import type { Config } from './config.ts';
 
@@ -16,9 +17,10 @@ export function classifyError(e: unknown, signal: AbortSignal): AiError {
   return new AiError('failed');
 }
 
-export function makeRecognize(cfg: Config, apiKey: string) {
+/** One AI call with a picture; the answer is JSON in the given schema. Shared by the meal photo and the label photo. */
+function makeCall(cfg: Config, apiKey: string) {
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: cfg.aiTimeoutMs });
-  return async (input: { imageBase64: string; mediaType: string; note: string | null; catalogText: string; signal: AbortSignal }) => {
+  return async (input: { system: ReturnType<typeof systemBlocks>; schema: Record<string, unknown>; imageBase64: string; mediaType: string; text: string; signal: AbortSignal }) => {
     let res;
     try {
       res = await client.messages.create(
@@ -27,14 +29,14 @@ export function makeRecognize(cfg: Config, apiKey: string) {
           // thinking tokens count toward max_tokens; 16000 is the largest value that still works without streaming
           // (the SDK refuses a larger one) and leaves room for thinking plus a long answer (12 items are about 1500 tokens)
           max_tokens: 16000,
-          system: systemBlocks(input.catalogText),
-          output_config: { effort: cfg.effort, format: { type: 'json_schema', schema: ANSWER_SCHEMA as unknown as Record<string, unknown> } },
+          system: input.system,
+          output_config: { effort: cfg.effort, format: { type: 'json_schema', schema: input.schema } },
           messages: [
             {
               role: 'user',
               content: [
                 { type: 'image', source: { type: 'base64', media_type: input.mediaType as 'image/jpeg' | 'image/png' | 'image/webp', data: input.imageBase64 } },
-                { type: 'text', text: noteBlock(input.note) },
+                { type: 'text', text: input.text },
               ],
             },
           ],
@@ -59,4 +61,16 @@ export function makeRecognize(cfg: Config, apiKey: string) {
       throw new AiError('bad_answer', tokens);
     }
   };
+}
+
+export function makeRecognize(cfg: Config, apiKey: string) {
+  const call = makeCall(cfg, apiKey);
+  return (input: { imageBase64: string; mediaType: string; note: string | null; catalogText: string; signal: AbortSignal }) =>
+    call({ system: systemBlocks(input.catalogText), schema: ANSWER_SCHEMA as unknown as Record<string, unknown>, imageBase64: input.imageBase64, mediaType: input.mediaType, text: noteBlock(input.note), signal: input.signal });
+}
+
+export function makeReadLabel(cfg: Config, apiKey: string) {
+  const call = makeCall(cfg, apiKey);
+  return (input: { imageBase64: string; mediaType: string; signal: AbortSignal }) =>
+    call({ system: [{ type: 'text', text: LABEL_RULES }], schema: LABEL_SCHEMA as unknown as Record<string, unknown>, imageBase64: input.imageBase64, mediaType: input.mediaType, text: 'Return the label values for the photo.', signal: input.signal });
 }

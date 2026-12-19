@@ -10,7 +10,7 @@ import { minFontSize, shot } from './helpers';
 // "Fotografuoti": the published build with a made-up server (also for the photo function) and a made-up diary.
 test.use({ baseURL: 'http://localhost:8082' });
 
-const CONSENT_KEY = 'eat.photo-consent.v1';
+const CONSENT_KEY = 'eat.photo-consent.v2';
 const EGG = FAKE_FOOD_ID(1);
 const RICE_DRY = FAKE_FOOD_ID(7);
 const RICE_COOKED = FAKE_FOOD_ID(8);

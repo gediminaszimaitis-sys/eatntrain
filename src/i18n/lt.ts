@@ -364,7 +364,7 @@ export const lt = {
     back: 'Atgal',
     consentTitle: 'Nuotrauka bus išsiųsta „Anthropic“',
     consentBody:
-      'Kad atpažintume maistą, jūsų nuotrauka ir pastaba išsiunčiama įmonei „Anthropic“ (Claude dirbtinis intelektas). Prieš siunčiant nuotrauka sumažinama, o vieta ir kiti nuotraukos duomenys pašalinami. Mes nuotraukos nesaugome.',
+      'Kad atpažintume maistą, jūsų nuotrauka ir pastaba išsiunčiama įmonei „Anthropic“ (Claude dirbtinis intelektas). Kartu išsiunčiami jūsų savų produktų pavadinimai (be maistinių verčių), kad atpažintume ir juos. Tas pats galioja produkto etiketės nuotraukai. Prieš siunčiant nuotrauka sumažinama, o vieta ir kiti nuotraukos duomenys pašalinami. Mes nuotraukų nesaugome.',
     consentNote: 'Be jūsų sutikimo niekas nesiunčiama. Įrašyti maistą ranka galima ir be to.',
     consentYes: 'Sutinku',
     consentNo: 'Ne, grįžti',
