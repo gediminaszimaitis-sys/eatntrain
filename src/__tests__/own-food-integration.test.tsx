@@ -1,0 +1,180 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import LogScreen from '../../app/(tabs)/irasyti';
+import FoodsScreen from '../../app/(tabs)/produktai';
+import ProductScreen from '../../app/produktas/[id]';
+import type { DiaryApi } from '@/data/diary';
+import type { FoodsApi } from '@/data/foods';
+import type { OwnFoodsApi } from '@/data/own-foods';
+import { toOwnFood, type OwnFoodRow } from '@/domain/own-food';
+import { DiaryProvider } from '@/features/diary/diary-context';
+import { FoodsProvider } from '@/features/foods/foods-context';
+import { lt } from '@/i18n/lt';
+import { Confirmation, resetTestWorld, router, setParams } from '@/test-utils/helpers';
+import { fakeDiary, recentFood } from '@/test-utils/fake-diary';
+
+const OWN_ID = '22222222-2222-4222-8222-222222222222';
+const row = (over: Partial<OwnFoodRow> = {}): OwnFoodRow => ({
+  id: OWN_ID, name: 'Mano jogurtas', brand: 'Pienas', verification: 'unverified', value_origin: 'label', form: null, label_checked_at: null,
+  kcal_per100: 60, protein_g_per100: 4, fat_g_per100: 3, carbs_g_per100: 5, fiber_g_per100: null, sugar_g_per100: 4, sat_fat_g_per100: 2, salt_g_per100: 0.1, extra_nutrients: {}, deleted_at: null, ...over,
+});
+
+function setup(over: Partial<OwnFoodRow> = {}) {
+  const food = toOwnFood(row(over));
+  const own: jest.Mocked<OwnFoodsApi> = {
+    list: jest.fn(async () => [food]),
+    search: jest.fn(async (_q: string) => [food]),
+    get: jest.fn(async (id: string) => (id === food.id ? food : null)),
+    create: jest.fn(),
+    update: jest.fn(),
+    setDeleted: jest.fn(async (_id: string, deleted: boolean) => toOwnFood(row({ ...over, deleted_at: deleted ? '2026-12-16T10:00:00Z' : null }))),
+  };
+  const foods: FoodsApi = { search: jest.fn(async () => [food]), get: jest.fn(async (id: string) => (id === food.id ? food : null)), own };
+  return { food, own, foods };
+}
+const ui = (foods: FoodsApi, diary: DiaryApi, el: React.ReactElement) => (
+  <FoodsProvider api={foods}>
+    <DiaryProvider api={diary}>
+      {el}
+      <Confirmation />
+    </DiaryProvider>
+  </FoodsProvider>
+);
+const settle = () => act(async () => { await jest.advanceTimersByTimeAsync(0); });
+const button = (name: string) => screen.queryByRole('button', { name }) ?? screen.getByRole('button', { name: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
+const press = async (name: string) => { await fireEvent.press(button(name)); await settle(); };
+
+beforeEach(() => {
+  resetTestWorld();
+  jest.useFakeTimers({ now: new Date('2026-12-16T10:00:00Z') });
+});
+afterEach(() => jest.useRealTimers());
+
+describe('an own product on the product screen', () => {
+  it('shows the "Mano" tag, where the values come from, and "not checked yet" instead of "Patikrinta"', async () => {
+    const { foods } = setup();
+    setParams({ id: OWN_ID });
+    await render(ui(foods, fakeDiary().api, <ProductScreen />));
+    await settle();
+    expect(screen.getAllByText(lt.own.tag).length).toBeGreaterThan(0);
+    expect(screen.getByText(lt.own.statusLabel)).toBeTruthy();
+    expect(screen.getByText(lt.status.estimated)).toBeTruthy(); // the entry would be "Įvertinta"
+    expect(screen.queryByText(lt.status.verified)).toBeNull();
+  });
+
+  it('after the tick it is "Patikrinta"', async () => {
+    const { foods } = setup({ verification: 'verified' });
+    setParams({ id: OWN_ID });
+    await render(ui(foods, fakeDiary().api, <ProductScreen />));
+    await settle();
+    expect(screen.getByText(lt.own.statusVerified)).toBeTruthy();
+    expect(screen.getAllByText(lt.status.verified).length).toBeGreaterThan(0);
+  });
+
+  it('logs by food_id with grams only (no portions), never as reference_food_id', async () => {
+    const { foods } = setup();
+    const d = fakeDiary();
+    setParams({ id: OWN_ID, valgis: 'pusryciai' });
+    await render(ui(foods, d.api, <ProductScreen />));
+    await settle();
+    expect(d.api.portions).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText(lt.live.formGramsLabel), '150');
+    await press(lt.live.formSubmit);
+    const item = d.api.logMeal.mock.calls[0][0].items[0];
+    expect(item).toMatchObject({ foodId: OWN_ID, grams: 150, confidence: 'estimated' });
+    expect(item).not.toHaveProperty('referenceFoodId');
+  });
+
+  it('"Keisti" opens the form of this product', async () => {
+    const { foods } = setup();
+    setParams({ id: OWN_ID });
+    await render(ui(foods, fakeDiary().api, <ProductScreen />));
+    await settle();
+    await press(lt.own.editButton);
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/mano-produktas', params: { id: OWN_ID } });
+  });
+
+  it('delete only marks it deleted, tells the old entries stay, and "Atšaukti" brings it back', async () => {
+    const { foods, own } = setup();
+    setParams({ id: OWN_ID });
+    await render(ui(foods, fakeDiary().api, <ProductScreen />));
+    await settle();
+    expect(screen.getByText(lt.own.deleteNote)).toBeTruthy();
+    await press(lt.own.deleteButton);
+    expect(own.setDeleted).toHaveBeenCalledWith(OWN_ID, true);
+    expect(screen.getByText(new RegExp(lt.own.deleted('Mano jogurtas')))).toBeTruthy();
+    await press(lt.common.cancel);
+    expect(own.setDeleted).toHaveBeenLastCalledWith(OWN_ID, false);
+    expect(screen.getByText(new RegExp(lt.own.restored))).toBeTruthy();
+  });
+
+  it('an own product that was deleted shows a plain "deleted" screen', async () => {
+    const { foods } = setup({ deleted_at: '2026-12-01T00:00:00Z' });
+    setParams({ id: OWN_ID });
+    await render(ui(foods, fakeDiary().api, <ProductScreen />));
+    await settle();
+    expect(screen.getByText(lt.own.deletedTitle)).toBeTruthy();
+  });
+});
+
+describe('Įrašyti with own products', () => {
+  it('own products among the frequent ones carry "Mano", and "+" logs them by food_id with the last grams', async () => {
+    const { foods } = setup();
+    const d = fakeDiary([], { frequent: [recentFood({ kind: 'own', productId: OWN_ID, name: 'Mano jogurtas', lastGrams: 150 })] });
+    await render(ui(foods, d.api, <LogScreen />));
+    await settle();
+    expect(screen.getByText(lt.own.tag)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^Įrašyti: Mano jogurtas, 150 g/ }));
+    await settle();
+    const item = d.api.logMeal.mock.calls[0][0].items[0];
+    expect(item).toMatchObject({ foodId: OWN_ID, grams: 150 });
+    expect(item).not.toHaveProperty('referenceFoodId');
+  });
+
+  it('a deleted own product is not offered again', async () => {
+    const { foods, own } = setup();
+    own.list.mockResolvedValue([]); // not in the live list any more
+    const d = fakeDiary([], { frequent: [recentFood({ kind: 'own', productId: OWN_ID, name: 'Mano jogurtas' })] });
+    await render(ui(foods, d.api, <LogScreen />));
+    await settle();
+    expect(screen.queryByText('Mano jogurtas')).toBeNull();
+  });
+
+  it('search shows own products with "Mano"', async () => {
+    const { foods } = setup();
+    await render(ui(foods, fakeDiary().api, <LogScreen />));
+    await fireEvent.changeText(screen.getByLabelText(lt.common.search), 'jogurt');
+    await act(async () => { await jest.advanceTimersByTimeAsync(400); });
+    expect(screen.getByText('Mano jogurtas')).toBeTruthy();
+    expect(screen.getByText(lt.own.tag)).toBeTruthy();
+  });
+});
+
+describe('Produktai with own products', () => {
+  it('has a clear "Pridėti savo produktą" button and lists the own products', async () => {
+    const { foods } = setup();
+    await render(ui(foods, fakeDiary().api, <FoodsScreen />));
+    await settle();
+    expect(screen.getByText(lt.own.listTitle)).toBeTruthy();
+    expect(screen.getByText('Mano jogurtas')).toBeTruthy();
+    expect(screen.getByText(lt.own.tag)).toBeTruthy();
+    await press(lt.own.add);
+    expect(router.push).toHaveBeenCalledWith('/mano-produktas');
+  });
+
+  it('no own products yet: says so and shows how to add the first', async () => {
+    const { foods, own } = setup();
+    own.list.mockResolvedValue([]);
+    await render(ui(foods, fakeDiary().api, <FoodsScreen />));
+    await settle();
+    expect(screen.getByText(lt.own.listEmpty)).toBeTruthy();
+  });
+
+  it('own list fails: its own error with a retry, not a blank', async () => {
+    const { foods, own } = setup();
+    own.list.mockRejectedValueOnce(new Error('x'));
+    await render(ui(foods, fakeDiary().api, <FoodsScreen />));
+    await settle();
+    expect(screen.getByText(lt.own.listFailed)).toBeTruthy();
+  });
+});
