@@ -7,7 +7,7 @@ import { FAKE_FOODS } from './fake-foods';
  * 409), the day list and sums, corrections, deleting, and the recent / frequent foods. `rows` shows what is "in the database".
  */
 type Row = Record<string, unknown> & { id: string; client_id: string; local_date: string; meal: string; grams: number; reference_food_id: string | null; deleted_at: string | null };
-type Item = { client_id: string; reference_food_id?: string; name?: string; kcal_per100?: number | null; protein_g_per100?: number | null; fat_g_per100?: number | null; carbs_g_per100?: number | null; ai_grams_estimate?: number; confidence?: string; grams?: number; portion_id?: string; portion_count?: number };
+type Item = { client_id: string; reference_food_id?: string; name?: string; kcal_per100?: number | null; protein_g_per100?: number | null; fat_g_per100?: number | null; carbs_g_per100?: number | null; ai_grams_estimate?: number; eaten_fraction?: number; confidence?: string; grams?: number; portion_id?: string; portion_count?: number };
 
 export const FAKE_PORTIONS = [
   { id: 'aaaaaaaa-0000-4000-8000-0000000000a0', reference_food_id: FAKE_FOODS[0].id as string, label: 'kiaušinis, S dydis', grams: '44.0' },
@@ -68,7 +68,7 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
       const row: Row = {
         id: `bbbbbbbb-0000-4000-8000-${String(state.rows.length + 1).padStart(12, '0')}`, client_id: item.client_id, batch_id: b.p_batch_id, local_date: b.p_local_date,
         meal: b.p_meal, name: f.name as string, reference_food_id: item.reference_food_id ?? null, confidence: named ? 'unclear' : (item.confidence ?? 'estimated'), note: null, grams,
-        method: b.p_method ?? 'manual', ai_model: b.p_ai_model ?? null, ai_grams_estimate: item.ai_grams_estimate ?? null,
+        method: b.p_method ?? 'manual', ai_model: b.p_ai_model ?? null, ai_grams_estimate: item.ai_grams_estimate ?? null, ai_eaten_fraction: item.eaten_fraction ?? null,
         portion_label: portion?.label ?? null, portion_count: portion ? (item.portion_count ?? 1) : null,
         kcal: per(f.kcal_per100, grams), protein_g: per(f.protein_g_per100, grams), fat_g: per(f.fat_g_per100, grams), carbs_g: per(f.carbs_g_per100, grams),
         fiber_g: per(f.fiber_g_per100, grams), sugar_g: per(f.sugar_g_per100, grams), sat_fat_g: per(f.sat_fat_g_per100, grams), salt_g: per(f.salt_g_per100, grams),

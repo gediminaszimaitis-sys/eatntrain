@@ -17,10 +17,12 @@ type Props = {
   reached?: boolean;
   /** Shows an info mark (over the target). */
   over?: boolean;
+  /** Extra lines under the detail (e.g. "the number is incomplete"); empty ones are skipped. */
+  notes?: (string | null)[];
 };
 
 /** Big "remaining" card: the statement is text, the bar only repeats it. */
-export function GoalCard({ title, statement, detail, value, max, reached, over }: Props) {
+export function GoalCard({ title, statement, detail, value, max, reached, over, notes }: Props) {
   const { colors } = useTheme();
   return (
     <Card>
@@ -38,6 +40,14 @@ export function GoalCard({ title, statement, detail, value, max, reached, over }
       <Text variant="caption" tone="textMuted">
         {detail}
       </Text>
+      {(notes ?? []).filter((n): n is string => !!n).map((n) => (
+        <View key={n} style={styles.row}>
+          <Ionicons name="alert-circle-outline" size={18} color={colors.warning} />
+          <Text variant="caption" tone="warning" style={styles.statement}>
+            {n}
+          </Text>
+        </View>
+      ))}
     </Card>
   );
 }

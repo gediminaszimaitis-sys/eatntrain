@@ -430,7 +430,7 @@ describe('Diena with real data', () => {
   });
 });
 
-describe('only real data on Produktai, Įrašyti and Diena; the sample note stays on Pokytis and Profilis', () => {
+describe('only real data on Produktai, Įrašyti, Diena and (signed in) Profilis; the sample note stays on Pokytis', () => {
   it.each([
     ['Diena', () => <DayScreen />],
     ['Įrašyti', () => <LogScreen />],
@@ -443,10 +443,7 @@ describe('only real data on Produktai, Įrašyti and Diena; the sample note stay
     expect(screen.queryByTestId('sample-data-banner')).toBeNull();
   });
 
-  it.each([
-    ['Pokytis', () => <TrendsScreen />],
-    ['Profilis', () => <ProfileScreen />],
-  ])('%s still has it', async (_n, el) => {
+  it.each([['Pokytis', () => <TrendsScreen />]])('%s still has it', async (_n, el) => {
     const d = fakeDiary();
     setParams({});
     await render(ui(d.api, el()));

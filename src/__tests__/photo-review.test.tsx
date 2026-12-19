@@ -170,4 +170,38 @@ describe('the review of a photo', () => {
     await settle();
     expect(screen.getAllByLabelText(`${lt.photo.lineGrams}: kiaušinis`).at(-1)?.props.value).toBe('150');
   });
+
+  it('"Kiek suvalgiau": a share scales the AI lines, repeating it changes nothing, typed grams rule, weighed lines stay, one log with the share', async () => {
+    const { diary } = await open();
+    await press(lt.photo.removeAria('virti ryžiai'));
+    await fireEvent.press(screen.getByRole('radio', { name: '½' }));
+    await settle();
+    await fireEvent.press(screen.getByRole('radio', { name: '½' }));
+    await settle();
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`).props.value).toBe('50');
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: padažas`).props.value).toBe('20');
+    // typed grams are what was eaten: 60 g at 1/2 is a 120 g portion
+    await fireEvent.changeText(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`), '60');
+    await settle();
+    await fireEvent.press(screen.getByRole('radio', { name: lt.photo.fractionLabel[1] }));
+    await settle();
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`).props.value).toBe('120');
+    await fireEvent.press(screen.getByRole('radio', { name: '¼' }));
+    await settle();
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`).props.value).toBe('30');
+    // a weighed line keeps its grams and says so
+    await fireEvent.press(screen.getAllByRole('button', { name: lt.photo.check })[0]);
+    await settle();
+    await fireEvent.press(screen.getByRole('checkbox', { name: lt.photo.checkWeighed }));
+    await settle();
+    await fireEvent.changeText(screen.getByLabelText(`${lt.photo.checkGrams}: kiaušinis`), '95');
+    await settle();
+    await fireEvent.press(screen.getByRole('radio', { name: '½' }));
+    await settle();
+    expect(screen.getByText(lt.photo.fractionWeighed)).toBeTruthy();
+    await press(lt.photo.log);
+    const items = diary.api.logMeal.mock.calls[0][0].items;
+    expect(items[0]).toMatchObject({ aiGramsEstimate: 100, eatenFraction: 0.5, amount: { kind: 'grams', grams: 95 } });
+    expect(items[1]).toMatchObject({ aiGramsEstimate: 40, eatenFraction: 0.5, grams: 20 });
+  });
 });

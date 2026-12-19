@@ -97,7 +97,12 @@ export type Line = {
   estimate: Estimate | null;
   /** The AI's first gram estimate. Never changes (it is saved with the entry to measure the AI). */
   aiGrams: number | null;
-  /** The grams field as typed. */
+  /**
+   * The whole visible portion in grams (what the plate showed): the AI's estimate at first. The grams field is what was EATEN =
+   * portion x the chosen share. null for a product added by hand (the share does not apply to it).
+   */
+  portion: number | null;
+  /** The grams field as typed: what was eaten. */
   grams: string;
   /** The person confirmed the product: picked it himself or ticked "Produktas teisingas". */
   confirmed: boolean;
@@ -106,6 +111,27 @@ export type Line = {
 };
 
 export type Ids = () => string;
+
+/** "Kiek suvalgiau": the share of the photographed meal that was eaten. */
+export const FRACTIONS = [1, 0.75, 0.5, 0.25] as const;
+export type Fraction = (typeof FRACTIONS)[number];
+
+/** Share applies to a line the AI made (also a hidden fat added later) that was not weighed. Not to a product added by hand. */
+const takesFraction = (l: Line): boolean => l.origin === 'ai' && l.portion !== null && !l.weighed;
+
+/** The line's eaten grams for a share, from the whole portion (never from the current grams, so repeating a share changes nothing). */
+export const withFraction = (l: Line, f: number): Line => (takesFraction(l) ? { ...l, grams: gramsText(l.portion! * f) } : l);
+export const applyFraction = (lines: Line[], f: number): Line[] => lines.map((l) => withFraction(l, f));
+
+/**
+ * The person types the grams: that IS what was eaten. With a share chosen, the whole portion follows (120 g at 1/2 = a 240 g
+ * portion), so "Viskas" gives 240 and 1/4 gives 60. An unreadable text changes only the text.
+ */
+export function typeGrams(l: Line, text: string, f: number): Line {
+  const g = parseGrams(text);
+  if (!takesFraction(l) || g === null) return { ...l, grams: text };
+  return { ...l, grams: text, portion: g / f };
+}
 
 const gramsText = (g: number): string => String(Math.round(g * 10) / 10).replace('.', ',');
 
@@ -127,6 +153,7 @@ export function linesFromResponse(resp: PhotoResponse, newId: Ids): Line[] {
     foodName: it.match === 'matched' ? (it.candidates.find((c) => c.food_id === it.food_id)?.name ?? null) : null,
     estimate: it.match === 'none' ? it.estimate : null,
     aiGrams: it.grams,
+    portion: it.grams,
     grams: gramsText(it.grams),
     confirmed: false,
     weighed: false,
@@ -138,7 +165,7 @@ export function linesFromResponse(resp: PhotoResponse, newId: Ids): Line[] {
 export function manualLine(food: { id: string; name: string }, key: string, clientId: string): Line {
   return {
     key, clientId, origin: 'manual', name: food.name, kind: 'food', included: true, removed: false, prepared: 'unknown', match: 'matched', warning: null,
-    candidates: [], suggestedFoodId: null, foodId: food.id, foodName: food.name, estimate: null, aiGrams: null, grams: '', confirmed: true, weighed: false, weighedGrams: '',
+    candidates: [], suggestedFoodId: null, foodId: food.id, foodName: food.name, estimate: null, aiGrams: null, portion: null, grams: '', confirmed: true, weighed: false, weighedGrams: '',
   };
 }
 
@@ -217,17 +244,19 @@ export function mealSums(lines: Line[], foods: Record<string, ReferenceFood | un
 
 /** What log_meal gets for one line. With a product only the product, grams and confidence go; the values come from the table. */
 export type PhotoLogItem =
-  | { clientId: string; referenceFoodId: string; grams: number; confidence: 'verified' | 'estimated'; aiGramsEstimate: number | null }
-  | { clientId: string; referenceFoodId: null; name: string; grams: number; confidence: 'unclear'; aiGramsEstimate: number | null; estimate: Estimate | null };
+  | { clientId: string; referenceFoodId: string; grams: number; confidence: 'verified' | 'estimated'; aiGramsEstimate: number | null; eatenFraction: number | null }
+  | { clientId: string; referenceFoodId: null; name: string; grams: number; confidence: 'unclear'; aiGramsEstimate: number | null; eatenFraction: number | null; estimate: Estimate | null };
 
-export function logItems(lines: Line[]): PhotoLogItem[] {
+export function logItems(lines: Line[], fraction: number = 1): PhotoLogItem[] {
   return activeLines(lines).map((l) => {
     const grams = lineGrams(l);
     if (grams === null || readiness(l) !== 'ok') throw new Error('line_not_ready');
     const aiGramsEstimate = l.aiGrams;
+    // the share is kept next to the AI's whole-portion estimate (also "Viskas" = 1), so the AI can be judged fairly later
+    const eatenFraction = aiGramsEstimate !== null && l.origin === 'ai' ? fraction : null;
     const status = lineStatus(l);
-    if (l.foodId) return { clientId: l.clientId, referenceFoodId: l.foodId, grams, confidence: status === 'verified' ? 'verified' : 'estimated', aiGramsEstimate };
-    return { clientId: l.clientId, referenceFoodId: null, name: l.name, grams, confidence: 'unclear', aiGramsEstimate, estimate: l.estimate };
+    if (l.foodId) return { clientId: l.clientId, referenceFoodId: l.foodId, grams, confidence: status === 'verified' ? 'verified' : 'estimated', aiGramsEstimate, eatenFraction };
+    return { clientId: l.clientId, referenceFoodId: null, name: l.name, grams, confidence: 'unclear', aiGramsEstimate, eatenFraction, estimate: l.estimate };
   });
 }
 

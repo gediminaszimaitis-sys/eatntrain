@@ -1,5 +1,5 @@
 import {
-  activeLines, blockers, canLog, chooseFood, hiddenFatLines, lineGrams, lineStatus, lineValues, linesFromResponse, logItems, manualLine, mealSums, parseGrams, parsePhotoResponse,
+  applyFraction, typeGrams, withFraction, activeLines, blockers, canLog, chooseFood, hiddenFatLines, lineGrams, lineStatus, lineValues, linesFromResponse, logItems, manualLine, mealSums, parseGrams, parsePhotoResponse,
   readiness, type Line, type PhotoItem, type PhotoResponse,
 } from '@/domain/photo';
 import { toReferenceFood } from '@/domain/reference-food';
@@ -148,5 +148,63 @@ describe('states of the candidates', () => {
     const catalog = require('fs').readFileSync('supabase/functions/photo-log/catalog.ts', 'utf8') as string;
     expect(catalog).toContain(`'${require('../domain/photo').STATE_RAW}'`);
     expect(catalog).toContain(`'${require('../domain/photo').STATE_COOKED}'`);
+  });
+});
+
+describe('"Kiek suvalgiau" (share of the photographed meal)', () => {
+  const grams = (ls: Line[]) => ls.map((l) => l.grams);
+  const mixed = () => [
+    ...lines(item({ key: 'a', grams: 240 }), item({ key: 'b', grams: 130, name: 'mėsa' })),
+    ...lines(item({ key: 'oil', grams: 10, kind: 'hidden_fat', include_by_default: false, name: 'aliejus' })),
+    manualLine({ id: OIL, name: 'Aliejus' }, 'm1', 'cid-m1'),
+  ];
+
+  it('works from the whole portion, so pressing the same share again changes nothing', () => {
+    let ls = mixed();
+    ls = applyFraction(ls, 0.5);
+    expect(grams(ls)).toEqual(['120', '65', '5', '']);
+    const again = applyFraction(ls, 0.5);
+    expect(grams(again)).toEqual(grams(ls));
+    expect(grams(applyFraction(applyFraction(ls, 0.75), 1))).toEqual(['240', '130', '10', '']); // back to "Viskas" is exact
+  });
+
+  it('typed grams are what was eaten: 120 g at 1/2 means a 240 g portion; "Viskas" gives 240 and 1/4 gives 60', () => {
+    let [l] = lines(item({ grams: 300 }));
+    l = withFraction(l, 0.5);
+    l = typeGrams(l, '120', 0.5);
+    expect(l.grams).toBe('120');
+    expect(l.portion).toBe(240);
+    expect(withFraction(l, 1).grams).toBe('240');
+    expect(withFraction(l, 0.25).grams).toBe('60');
+    expect(withFraction(withFraction(l, 0.5), 0.5).grams).toBe('120'); // repeating 1/2 keeps it
+    expect(l.aiGrams).toBe(300); // the AI's first estimate never moves
+  });
+
+  it('weighed lines and products added by hand are not changed (hidden fats are, also before "Pridėti")', () => {
+    let ls = mixed();
+    ls[1] = { ...ls[1], weighed: true, weighedGrams: '118' };
+    ls = applyFraction(ls, 0.25);
+    expect(grams(ls)).toEqual(['60', '130', '2,5', '']);
+    expect(lineGrams(ls[1])).toBe(118); // the weighed grams stay what they were
+    expect(ls[3].portion).toBeNull();
+  });
+
+  it('an unreadable text changes only the text; a weighed or manual line keeps its portion', () => {
+    const [l] = lines(item({ grams: 200 }));
+    const t = typeGrams(l, '1x', 0.5);
+    expect(t.grams).toBe('1x');
+    expect(t.portion).toBe(200);
+    const m = manualLine({ id: OIL, name: 'Aliejus' }, 'm1', 'c');
+    expect(typeGrams(m, '30', 0.5).portion).toBeNull();
+  });
+
+  it('log items carry the share next to the AI estimate (also "Viskas" = 1), but not for a product added by hand', () => {
+    let ls = [...lines(item({ grams: 240 })), manualLine({ id: OIL, name: 'Aliejus' }, 'm1', 'c')];
+    ls = applyFraction(ls, 0.5);
+    ls[1] = { ...ls[1], grams: '5' };
+    const half = logItems(ls, 0.5);
+    expect(half[0]).toMatchObject({ grams: 120, aiGramsEstimate: 240, eatenFraction: 0.5 });
+    expect(half[1]).toMatchObject({ grams: 5, aiGramsEstimate: null, eatenFraction: null });
+    expect(logItems(applyFraction(ls, 1), 1)[0]).toMatchObject({ aiGramsEstimate: 240, eatenFraction: 1 });
   });
 });

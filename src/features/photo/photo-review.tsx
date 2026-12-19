@@ -14,7 +14,7 @@ import { TextField } from '@/components/text-field';
 import { DiaryError, type DiaryApi, type DiaryErrorKind, type LogItem } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
 import {
-  activeLines, blockers, canLog, chooseFood, hasBothStates, hiddenFatLines, lineStatus, lineValues, linesFromResponse, logItems, manualLine, mealSums, orderedCandidates, parseGrams, readiness,
+  FRACTIONS, activeLines, applyFraction, blockers, canLog, chooseFood, hasBothStates, hiddenFatLines, lineStatus, lineValues, linesFromResponse, logItems, manualLine, mealSums, orderedCandidates, parseGrams, readiness, typeGrams, withFraction,
   type Line, type PhotoResponse,
 } from '@/domain/photo';
 import type { MealId } from '@/domain/meals';
@@ -35,8 +35,8 @@ import { useFoodValues } from './use-food-values';
 const sumText = (s: KnownSum, unit: string, decimals: number) => (s.sum === null ? lt.common.unknown : `${formatNumber(s.sum, decimals)} ${unit}`);
 
 /** What the review keeps while the person goes "Atgal" and back: the lines (with all corrections) and the meal's batch id. */
-export type ReviewSession = { requestId: string; lines: Line[]; batchId: string; touched: boolean };
-export const newSession = (requestId: string, response: PhotoResponse): ReviewSession => ({ requestId, lines: linesFromResponse(response, newId), batchId: newId(), touched: false });
+export type ReviewSession = { requestId: string; lines: Line[]; batchId: string; touched: boolean; fraction: number };
+export const newSession = (requestId: string, response: PhotoResponse): ReviewSession => ({ requestId, lines: linesFromResponse(response, newId), batchId: newId(), touched: false, fraction: 1 });
 
 type Props = {
   response: PhotoResponse;
@@ -61,6 +61,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
   const router = useRouter();
   const { colors } = useTheme();
   const [lines, setLines] = useState<Line[]>(session.lines);
+  const [fraction, setFraction] = useState<number>(session.fraction);
   const [searching, setSearching] = useState<string | null>(null); // a line key, or 'add'
   const [checking, setChecking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -72,15 +73,27 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
       first.current = false;
       return;
     }
-    onSession({ requestId: session.requestId, lines, batchId: batchId.current, touched: true });
+    onSession({ requestId: session.requestId, lines, batchId: batchId.current, touched: true, fraction });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lines]);
+  }, [lines, fraction]);
   const sending = useRef(false);
   const done = useRef(false); // once logged, the screen is on its way out: no second entry
 
   const ids = lines.flatMap((l) => (l.foodId ? [l.foodId] : []));
   const values = useFoodValues(foods, ids);
-  const update = (key: string, change: (l: Line) => Line) => setLines((all) => all.map((l) => (l.key === key ? change(l) : l)));
+  // a line that stops being "weighed" follows the chosen share again
+  const update = (key: string, change: (l: Line) => Line) =>
+    setLines((all) =>
+      all.map((l) => {
+        if (l.key !== key) return l;
+        const next = change(l);
+        return l.weighed && !next.weighed ? withFraction(next, fraction) : next;
+      }),
+    );
+  const chooseFraction = (f: number) => {
+    setFraction(f);
+    setLines((all) => applyFraction(all, f));
+  };
   const active = activeLines(lines);
   const hidden = hiddenFatLines(lines);
   const sums = mealSums(lines, values.foods);
@@ -93,10 +106,10 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
     setBusy(true);
     setProblem(null);
     try {
-      const items: LogItem[] = logItems(lines).map((i) =>
+      const items: LogItem[] = logItems(lines, fraction).map((i) =>
         i.referenceFoodId === null
-          ? { clientId: i.clientId, referenceFoodId: null, name: i.name, grams: i.grams, aiGramsEstimate: i.aiGramsEstimate, guess: i.estimate }
-          : { clientId: i.clientId, referenceFoodId: i.referenceFoodId, amount: { kind: 'grams', grams: i.grams }, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate },
+          ? { clientId: i.clientId, referenceFoodId: null, name: i.name, grams: i.grams, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction, guess: i.estimate }
+          : { clientId: i.clientId, referenceFoodId: i.referenceFoodId, amount: { kind: 'grams', grams: i.grams }, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction },
       );
       const entries = await diary.logMeal({ batchId: batchId.current, localDate: day, meal, method: 'photo', aiModel: response.model || null, items });
       store.showNotice({
@@ -145,6 +158,34 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
         />
       ) : null}
 
+      <Card>
+        <View accessibilityRole="radiogroup" accessibilityLabel={lt.photo.fractionTitle} style={styles.gap}>
+          <Text variant="h2" role="heading" aria-level={2}>
+            {lt.photo.fractionTitle}
+          </Text>
+          <View style={styles.fractionRow}>
+            {FRACTIONS.map((f) => (
+              <Pressable
+                key={f}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: fraction === f }}
+                aria-checked={fraction === f}
+                accessibilityLabel={lt.photo.fractionLabel[f]}
+                onPress={() => chooseFraction(f)}
+                style={[styles.fraction, { borderColor: fraction === f ? colors.primary : colors.border, backgroundColor: fraction === f ? colors.primarySoft : colors.surface }]}
+              >
+                <Text variant="strong" tone={fraction === f ? 'primary' : 'text'}>
+                  {(fraction === f ? '✓ ' : '') + lt.photo.fractionLabel[f]}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text variant="caption" tone="textMuted">
+            {lt.photo.fractionHint}
+          </Text>
+        </View>
+      </Card>
+
       {active.length === 0 ? (
         <Card>
           <Text tone="textMuted">{lt.photo.totalEmpty}</Text>
@@ -160,6 +201,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
           checking={checking === line.key}
           onSearch={(open) => setSearching(open ? line.key : null)}
           onCheck={(open) => setChecking(open ? line.key : null)}
+          fraction={fraction}
           onChange={(change) => update(line.key, change)}
           onRemove={() => setLines((all) => all.map((l) => (l.key === line.key ? { ...l, removed: true } : l)))}
         />
@@ -239,11 +281,12 @@ type LineProps = {
   checking: boolean;
   onSearch: (open: boolean) => void;
   onCheck: (open: boolean) => void;
+  fraction: number;
   onChange: (change: (l: Line) => Line) => void;
   onRemove: () => void;
 };
 
-function LineCard({ line, food, foods, searching, checking, onSearch, onCheck, onChange, onRemove }: LineProps) {
+function LineCard({ line, food, foods, searching, checking, fraction, onSearch, onCheck, onChange, onRemove }: LineProps) {
   const { colors } = useTheme();
   const status = lineStatus(line);
   const need = readiness(line);
@@ -310,7 +353,7 @@ function LineCard({ line, food, foods, searching, checking, onSearch, onCheck, o
           <TextField
             label={`${lt.photo.lineGrams}: ${line.name}`}
             value={line.grams}
-            onChangeText={(t) => onChange((l) => ({ ...l, grams: t }))}
+            onChangeText={(t) => onChange((l) => typeGrams(l, t, fraction))}
             inputMode="decimal"
             maxLength={8}
             error={gramsBad ? lt.photo.lineGramsError : undefined}
@@ -319,6 +362,11 @@ function LineCard({ line, food, foods, searching, checking, onSearch, onCheck, o
             <Text variant="strong">{kcalText}</Text>
             {line.aiGrams !== null ? <Text variant="caption" tone="textMuted">{lt.photo.aiGrams(formatGrams(line.aiGrams, 1))}</Text> : null}
           </View>
+          {line.weighed && line.origin === 'ai' && fraction < 1 ? (
+            <Text variant="caption" tone="textMuted">
+              {lt.photo.fractionWeighed}
+            </Text>
+          ) : null}
         </>
       ) : null}
 
@@ -372,6 +420,8 @@ const styles = StyleSheet.create({
   valueRow: { gap: 2 },
   hiddenRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.xs, borderBottomWidth: StyleSheet.hairlineWidth },
   warn: { borderWidth: 2, borderRadius: RADIUS, padding: SPACING.sm },
+  fractionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  fraction: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, borderWidth: 1, borderRadius: RADIUS, paddingHorizontal: SPACING.md, justifyContent: 'center', alignItems: 'center' },
   option: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: RADIUS, paddingHorizontal: SPACING.md, justifyContent: 'center', flexDirection: 'row', alignItems: 'center' },
   check: { gap: SPACING.xs, borderWidth: 1, borderRadius: RADIUS, padding: SPACING.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
