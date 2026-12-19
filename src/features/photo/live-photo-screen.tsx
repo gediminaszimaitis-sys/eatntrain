@@ -24,13 +24,13 @@ import { giveConsent, hasConsent } from './consent';
 import { newSession, PhotoReview, type ReviewSession } from './photo-review';
 import { pickPhoto, prepareImage, PrepareError, type PreparedImage, type PrepareErrorKind } from './prepare-image';
 
-type Problem = { kind: PhotoErrorKind } | { kind: 'prepare'; why: PrepareErrorKind };
+export type Problem = { kind: PhotoErrorKind } | { kind: 'prepare'; why: PrepareErrorKind };
 type Stage = 'consent' | 'start' | 'preparing' | 'ready' | 'sending' | 'review' | 'empty';
 
 const NOTE_MAX = 300;
 
 /** The title and hint for each way the recognition can end without a result. */
-function problemText(p: Problem): { title: string; hint: string } {
+export function problemText(p: Problem): { title: string; hint: string } {
   const t = lt.photo;
   if (p.kind === 'prepare') {
     return p.why === 'too_big'
@@ -59,7 +59,7 @@ function problemText(p: Problem): { title: string; hint: string } {
 }
 
 /** Kinds where the same photo may be sent again (same request id). The rest need another photo, or the hand. */
-const RETRY: ReadonlySet<PhotoErrorKind> = new Set(['offline', 'timeout', 'busy', 'running', 'failed', 'bad_answer', 'cancelled', 'expired']);
+export const RETRY: ReadonlySet<PhotoErrorKind> = new Set(['offline', 'timeout', 'busy', 'running', 'failed', 'bad_answer', 'cancelled', 'expired']);
 
 /**
  * "Fotografuoti": consent (once) → camera or gallery + optional note → sent for recognition (with progress and "Atšaukti")
@@ -323,7 +323,7 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
   );
 }
 
-function ProblemCard({ problem }: { problem: Problem }) {
+export function ProblemCard({ problem }: { problem: Problem }) {
   const text = problemText(problem);
   return (
     <Card>

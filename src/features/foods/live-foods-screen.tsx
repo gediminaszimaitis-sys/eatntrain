@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Button, IconButton } from '@/components/button';
 import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
-import { IconButton } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { TextField } from '@/components/text-field';
@@ -16,6 +16,7 @@ import { FoodsFailure } from './foods-failure';
 import { ReferenceFoodRow } from './reference-food-row';
 import { SEARCH_LIMIT } from '@/data/foods';
 import { useFoodSearch } from './use-food-search';
+import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 
 /** Produktai with real data: USDA reference foods, searched in the database. No sample-data banner here. */
 export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
@@ -23,6 +24,12 @@ export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
   const [query, setQuery] = useState('');
   const { state, retry } = useFoodSearch(api, query);
   const s = lt.foods.search;
+  // the person's own products: shown under the search when nothing is typed, and the way to add one
+  const own = api.own;
+  const loadOwn = useCallback(() => (own ? own.list() : Promise.resolve([])), [own]);
+  const mine = useLoad(loadOwn, 'own');
+  useRefreshOnFocus(mine.reload);
+  const o = lt.own;
 
   return (
     <Screen title={lt.foods.title}>
@@ -45,6 +52,7 @@ export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
       <Text variant="caption" tone="textMuted">
         {s.hint}
       </Text>
+      {own ? <Button label={o.add} icon="add" variant="secondary" onPress={() => router.push('/mano-produktas')} fullWidth /> : null}
 
       {state.kind === 'idle' ? (
         <Card>
@@ -58,6 +66,18 @@ export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
               <Chip key={word} label={word} selected={false} onPress={() => setQuery(word)} />
             ))}
           </View>
+        </Card>
+      ) : null}
+
+      {own && state.kind === 'idle' ? (
+        <Card>
+          <Text variant="h2" role="heading" aria-level={2}>
+            {o.listTitle}
+          </Text>
+          {mine.state.kind === 'loading' ? <ScreenState kind="loading" /> : null}
+          {mine.state.kind === 'error' ? <FoodsFailure reason={mine.state.reason === 'conflict' ? 'failed' : mine.state.reason} onRetry={mine.reload} titles={{ offline: s.offlineTitle, auth: s.authTitle, failed: o.listFailed }} /> : null}
+          {mine.state.kind === 'ready' && mine.state.data.length === 0 ? <ScreenState kind="empty" title={o.listEmpty} hint={o.listEmptyHint} /> : null}
+          {mine.state.kind === 'ready' ? mine.state.data.map((f) => <ReferenceFoodRow key={f.id} food={f} onOpen={() => router.push(`/produktas/${f.id}`)} />) : null}
         </Card>
       ) : null}
 

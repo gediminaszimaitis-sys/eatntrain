@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -25,6 +26,7 @@ type Props = {
  * While a request is on its way the buttons are locked, so a double tap sends nothing twice.
  */
 export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props) {
+  const router = useRouter();
   const startText = entry.grams === null ? '' : formatNumber(entry.grams, 1);
   const [gramsText, setGramsText] = useState(startText);
   const [meal, setMeal] = useState<MealId>(entry.meal);
@@ -100,6 +102,9 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
       <View style={styles.actions}>
         <Button label={busy ? lt.live.saving : lt.live.save} onPress={() => void save()} disabled={busy} />
         <Button label={lt.live.remove} variant="secondary" icon="trash-outline" onPress={() => void remove()} disabled={busy} />
+        {entry.foodId === null && entry.referenceFoodId === null ? (
+          <Button label={lt.own.entryFromGuess} variant="secondary" icon="person-add-outline" onPress={() => router.push({ pathname: '/mano-produktas', params: { irasas: entry.id } })} disabled={busy} />
+        ) : null}
         <Button label={lt.live.closeEditor} variant="secondary" onPress={onClose} disabled={busy} />
       </View>
     </View>

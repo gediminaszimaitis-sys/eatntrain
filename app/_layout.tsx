@@ -15,7 +15,7 @@ import { PINNED_FOOTER_HEIGHT, SPACING, TAB_BAR_HEIGHT } from '@/theme/layout';
 function Confirmation() {
   const insets = useSafeAreaInsets();
   const first = useSegments()[0];
-  const onProduct = first === 'produktas' || first === 'foto';
+  const onProduct = first === 'produktas' || first === 'foto' || first === 'mano-produktas';
   const base = (onProduct ? PINNED_FOOTER_HEIGHT : TAB_BAR_HEIGHT) + insets.bottom;
   return <StoreSnackbar bottom={base + SPACING.sm} />;
 }
@@ -57,6 +57,8 @@ export default function RootLayout() {
               <Stack.Screen name="produktas/[id]" />
               {/* "Fotografuoti" sits above the tabs too: no bottom bar, its own pinned button. */}
               <Stack.Screen name="foto" />
+              {/* Own product form: no bottom bar either. */}
+              <Stack.Screen name="mano-produktas" />
             </Stack>
             <Confirmation />
           </RootGate>

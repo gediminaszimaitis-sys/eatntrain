@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, IconButton } from '@/components/button';
+import { Tag } from '@/components/tag';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
@@ -56,7 +57,13 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
   const search = useFoodSearch(foods, query);
   const searching = query.trim() !== '';
 
-  const loadList = useCallback(() => (mode === 'frequent' ? diary.frequent() : diary.recent()), [diary, mode]);
+  // Own products that were deleted are not offered again (the old entries stay in the diary).
+  const loadList = useCallback(async () => {
+    const rows = await (mode === 'frequent' ? diary.frequent() : diary.recent());
+    if (!foods.own || !rows.some((r) => r.kind === 'own')) return rows;
+    const alive = new Set((await foods.own.list()).map((f) => f.id));
+    return rows.filter((r) => r.kind !== 'own' || alive.has(r.productId));
+  }, [diary, foods, mode]);
   const list = useLoad(loadList, mode);
   useRefreshOnFocus(list.reload);
 
@@ -82,13 +89,19 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
     const ids = pending.current.get(key) ?? { clientId: newId(), batchId: newId() };
     pending.current.set(key, ids);
     try {
-      const portions = food.lastPortionLabel ? await diary.portions(food.productId) : [];
-      const amount = repeatAmount(food, portions);
+      const own = food.kind === 'own';
+      const portions = food.lastPortionLabel && !own ? await diary.portions(food.productId) : [];
+      const amount = own && food.lastGrams !== null ? ({ kind: 'grams', grams: food.lastGrams } as const) : repeatAmount(food, portions);
       if (!amount) {
         open(food);
         return;
       }
-      const [entry] = await diary.logMeal({ batchId: ids.batchId, localDate: day, meal, items: [{ clientId: ids.clientId, referenceFoodId: food.productId, amount }] });
+      // an own product goes by food_id (grams), never as a reference product
+      const item =
+        own && amount.kind === 'grams'
+          ? { clientId: ids.clientId, foodId: food.productId, grams: amount.grams }
+          : { clientId: ids.clientId, referenceFoodId: food.productId, amount };
+      const [entry] = await diary.logMeal({ batchId: ids.batchId, localDate: day, meal, items: [item] });
       pending.current.delete(key);
       if (!entry) throw new DiaryError('failed');
       if (entry.deleted) {
@@ -213,6 +226,7 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
                     <View key={f.productId} style={[styles.row, { borderBottomColor: colors.border }]}>
                       <Pressable accessibilityRole="link" accessibilityLabel={lt.live.rowOpen(f.name)} onPress={() => open(f)} style={styles.main}>
                         <Text variant="strong">{f.name}</Text>
+                        {f.kind === 'own' ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
                         <Text variant="caption" tone="textMuted">
                           {sending ? lt.live.rowSending : line}
                         </Text>

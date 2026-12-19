@@ -20,6 +20,7 @@ import {
   type Portion,
 } from '@/domain/diary';
 import { defaultMealForHour, isMealId, type MealId } from '@/domain/meals';
+import { trustCap } from '@/domain/own-food';
 import type { ReferenceFood } from '@/domain/reference-food';
 import { formatGrams, formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
@@ -49,7 +50,9 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
   const [meal, setMeal] = useState<MealId>(() => (isMealId(params.valgis) ? params.valgis : defaultMealForHour(localHour(new Date()))));
   const submit = useRef({ clientId: newId(), batchId: newId() });
 
-  const loadPortions = useCallback(() => api.portions(food.id), [api, food.id]);
+  const isOwn = food.source === 'own';
+  // an own product has no shared portions: grams only
+  const loadPortions = useCallback(() => (isOwn ? Promise.resolve([] as Portion[]) : api.portions(food.id)), [api, food.id, isOwn]);
   const portionsLoad = useLoad(loadPortions, food.id);
   const portions: Portion[] = portionsLoad.state.kind === 'ready' ? portionsLoad.state.data : [];
 
@@ -101,7 +104,12 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
         batchId: submit.current.batchId,
         localDate: day,
         meal,
-        items: [{ clientId: submit.current.clientId, referenceFoodId: food.id, amount }],
+        // an own product goes by food_id (grams only), never as a reference product
+        items: [
+          isOwn && amount.kind === 'grams'
+            ? { clientId: submit.current.clientId, foodId: food.id, grams: amount.grams, confidence: trustCap(food) }
+            : { clientId: submit.current.clientId, referenceFoodId: food.id, amount },
+        ],
       });
       if (!entry) throw new DiaryError('failed');
       if (entry.deleted) {
@@ -183,7 +191,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
           {lt.live.formConfidence}
         </Text>
         <View style={styles.chips}>
-          <StatusTag status="verified" />
+          <StatusTag status={trustCap(food)} />
         </View>
       </View>
 

@@ -131,7 +131,15 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
       const one = rows(r)[0];
       if (!one) throw new OwnFoodsError('failed');
       const food = toOwnFood(one);
-      return input.tick && input.origin === 'label' && !food.own.verified ? tick(id) : food;
+      if (input.tick && input.origin === 'label' && !food.own.verified) return tick(id);
+      // the person took the tick away and the values stayed the same: the database kept "verified", so it is taken back here
+      if (!input.tick && food.own.verified) {
+        const back = await run(() => client.from('foods').update({ verification: 'unverified' }).eq('id', id).select(OWN_FOOD_COLUMNS));
+        if (back.error) return fail(back);
+        const row = rows(back)[0];
+        return row ? toOwnFood(row) : food;
+      }
+      return food;
     },
     async setDeleted(id, deleted) {
       const r = await run(() => client.from('foods').update({ deleted_at: deleted ? new Date().toISOString() : null }).eq('id', id).select(OWN_FOOD_COLUMNS));
