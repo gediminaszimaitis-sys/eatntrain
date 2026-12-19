@@ -2,10 +2,11 @@
 // Rights: the person's own sign-in reads the food list; the service key is used ONLY for the four ai_* functions.
 import { createClient } from '@supabase/supabase-js';
 
-import { makeRecognize } from './anthropic.ts';
+import { makeReadLabel, makeRecognize } from './anthropic.ts';
 import { readConfig } from './config.ts';
 import { readKeys } from './keys.ts';
 import { handle, type Deps } from './handler.ts';
+import { loadFoodsWith, type FoodsClient } from './load-foods.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve(handler: (req: Request) => Promise<Response> | Response): void };
 
@@ -37,6 +38,9 @@ const deps: Deps = {
         p_cost_usd: p.costUsd, p_response: p.response, p_keep_hours: p.keepHours,
       });
     },
+    setKind: async (userId, requestId, kind) => {
+      await rpc('ai_set_kind', { p_user: userId, p_request_id: requestId, p_kind: kind });
+    },
     fail: async (userId, requestId, p) => {
       await rpc('ai_fail', {
         p_user: userId, p_request_id: requestId, p_error_kind: p.kind, p_input_tokens: p.tokens ? p.tokens.input : null,
@@ -44,13 +48,14 @@ const deps: Deps = {
       });
     },
   },
-  loadFoods: async (token) => {
+  loadFoods: async (token, userId, includeOwn) => {
     // with the person's own sign-in: row level security decides what may be read
     const c = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data, error } = await c.from('reference_foods').select('id, name, name_en, source_id').order('name').limit(2000);
     if (error) throw new Error('foods');
-    return (data ?? []).map((r) => ({ id: r.id as string, name: r.name as string, nameEn: (r.name_en as string | null) ?? null, sourceId: (r.source_id as string | null) ?? null }));
+    return loadFoodsWith(c as unknown as FoodsClient, data ?? [], userId, includeOwn);
   },
+  readLabel: config.hasKey ? makeReadLabel(config, env('ANTHROPIC_API_KEY')!) : undefined,
   recognize: config.hasKey ? makeRecognize(config, env('ANTHROPIC_API_KEY')!) : async () => { throw new Error('no key'); },
   log: (e) => console.log(JSON.stringify({ fn: 'photo-log', ...e })),
 };

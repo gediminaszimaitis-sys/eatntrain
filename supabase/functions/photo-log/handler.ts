@@ -3,6 +3,7 @@
 import { buildCatalog, type CatalogFood } from './catalog.ts';
 import { resolveItems, validateAnswer, type ResolvedItem } from './answer.ts';
 import { costUsd, type Tokens } from './cost.ts';
+import { validateLabel, type LabelResult } from './label.ts';
 import type { Config } from './config.ts';
 
 export type AiErrorKind = 'no_credit' | 'busy' | 'timeout' | 'bad_key' | 'refused' | 'bad_answer' | 'failed';
@@ -20,8 +21,12 @@ export type Deps = {
     reserve: (userId: string, requestId: string, p: { dayLimit: number; monthLimit: number; model: string }) => Promise<Reserve>;
     finish: (userId: string, requestId: string, p: { tokens: Tokens; costUsd: number | null; response: unknown; keepHours: number }) => Promise<void>;
     fail: (userId: string, requestId: string, p: { kind: string; tokens: Tokens | null; costUsd: number | null }) => Promise<void>;
+    /** Marks the reserved call as a label reading (ai_usage.kind). */
+    setKind?: (userId: string, requestId: string, kind: 'photo' | 'label') => Promise<void>;
   };
-  loadFoods: (token: string) => Promise<CatalogFood[]>;
+  /** Reference (USDA) foods, and with includeOwn also the person's own, not deleted foods. */
+  loadFoods: (token: string, userId: string, includeOwn: boolean) => Promise<CatalogFood[]>;
+  readLabel?: (input: { imageBase64: string; mediaType: string; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
   recognize: (input: { imageBase64: string; mediaType: string; note: string | null; catalogText: string; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
   /** Pause between two tries to save the result (tests pass a no-op). */
   sleep?: (ms: number) => Promise<void>;
@@ -30,6 +35,7 @@ export type Deps = {
 };
 
 export type PhotoResponse = { request_id: string; model: string; items: ResolvedItem[]; dropped: number };
+export type LabelResponse = { request_id: string; model: string; mode: 'label'; label: LabelResult; dropped: number };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MEDIA = ['image/jpeg', 'image/png', 'image/webp'];
@@ -101,6 +107,11 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const mediaType = typeof body.media_type === 'string' ? body.media_type : '';
   if (!MEDIA.includes(mediaType) || image.length < 100 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) return reply(400, { error: 'bad_request', field: 'image' }, 'bad_request');
   if (sniffImage(image) !== mediaType) return reply(400, { error: 'bad_request', field: 'image_type' }, 'bad_request');
+  const mode = body.mode === undefined ? 'photo' : body.mode;
+  if (mode !== 'photo' && mode !== 'label') return reply(400, { error: 'bad_request', field: 'mode' }, 'bad_request');
+  const isLabel = mode === 'label';
+  if (body.own_foods !== undefined && typeof body.own_foods !== 'boolean') return reply(400, { error: 'bad_request', field: 'own_foods' }, 'bad_request');
+  const includeOwn = body.own_foods === true;
   let note: string | null = null;
   if (body.note !== undefined && body.note !== null) {
     if (typeof body.note !== 'string' || body.note.length > NOTE_MAX) return reply(400, { error: 'bad_request', field: 'note' }, 'bad_request');
@@ -135,9 +146,71 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       deps.log({ outcome: 'fail_record_error' });
     }
   };
+  // The same place in the limits, the same saved answer and the same recording of failures serve a label photo too.
+  const saveAndReply = async (response: Record<string, unknown>, tokens: Tokens, extra: Record<string, string | number | boolean>) => {
+    const cost = costUsd(cfg.model, tokens);
+    // Saving the result must not be lost: try three times. If it still fails, say so in the log and record the call as
+    // paid (failed with its tokens), so a repeat of the same id uses up a new place instead of being a free second call.
+    const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    let saved = false;
+    for (let attempt = 1; attempt <= 3 && !saved; attempt++) {
+      try {
+        await deps.usage.finish(user!.id, requestId, { tokens, costUsd: cost, response, keepHours: cfg.keepHours });
+        saved = true;
+      } catch {
+        deps.log({ outcome: 'finish_record_error', attempt });
+        if (attempt < 3) await sleep(attempt * 400);
+      }
+    }
+    if (!saved) {
+      try {
+        await deps.usage.fail(user!.id, requestId, { kind: 'finish_lost', tokens, costUsd: cost });
+      } catch {
+        deps.log({ outcome: 'finish_lost_unrecorded' });
+      }
+    }
+    return reply(200, response, 'ok', { input_tokens: tokens.input, output_tokens: tokens.output, ...extra });
+  };
+  const aiFailed = async (e: unknown, ctl: AbortController) => {
+    const kind: AiErrorKind = e instanceof AiError ? e.kind : ctl.signal.aborted ? 'timeout' : 'failed';
+    await failWith(kind, e instanceof AiError ? e.tokens : null);
+    const status = { no_credit: 503, busy: 429, timeout: 504, bad_key: 503, refused: 422, bad_answer: 502, failed: 502 }[kind];
+    const code = { no_credit: 'no_credit', busy: 'ai_busy', timeout: 'timeout', bad_key: 'ai_not_configured', refused: 'refused', bad_answer: 'bad_answer', failed: 'ai_failed' }[kind];
+    return reply(status, { error: code }, `ai_${kind}`);
+  };
+
+  if (isLabel) {
+    if (!deps.readLabel) {
+      await failWith('label_unavailable', null);
+      return reply(503, { error: 'ai_not_configured' }, 'no_label_reader');
+    }
+    try {
+      await deps.usage.setKind?.(user.id, requestId, 'label');
+    } catch {
+      deps.log({ outcome: 'set_kind_error' }); // only the kind of the row; the reading goes on
+    }
+    const lctl = new AbortController();
+    const ltimer = setTimeout(() => lctl.abort(), cfg.aiTimeoutMs);
+    let lres;
+    try {
+      lres = await deps.readLabel({ imageBase64: image, mediaType, signal: lctl.signal });
+    } catch (e) {
+      return aiFailed(e, lctl);
+    } finally {
+      clearTimeout(ltimer);
+    }
+    const lchecked = validateLabel(lres.raw);
+    if (!lchecked) {
+      await failWith('bad_answer', lres.tokens);
+      return reply(502, { error: 'bad_answer' }, 'ai_bad_answer');
+    }
+    const lresponse: LabelResponse = { request_id: requestId, model: cfg.model, mode: 'label', label: lchecked.label, dropped: lchecked.dropped };
+    return saveAndReply(lresponse as unknown as Record<string, unknown>, lres.tokens, { variants: lchecked.label.variants.length });
+  }
+
   let foods: CatalogFood[];
   try {
-    foods = await deps.loadFoods(token);
+    foods = await deps.loadFoods(token, user.id, includeOwn);
   } catch {
     await failWith('foods_unavailable', null);
     return reply(503, { error: 'foods_unavailable' }, 'foods_unavailable');
@@ -153,11 +226,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   try {
     result = await deps.recognize({ imageBase64: image, mediaType, note, catalogText: catalog.text, signal: ctl.signal });
   } catch (e) {
-    const kind: AiErrorKind = e instanceof AiError ? e.kind : ctl.signal.aborted ? 'timeout' : 'failed';
-    await failWith(kind, e instanceof AiError ? e.tokens : null);
-    const status = { no_credit: 503, busy: 429, timeout: 504, bad_key: 503, refused: 422, bad_answer: 502, failed: 502 }[kind];
-    const code = { no_credit: 'no_credit', busy: 'ai_busy', timeout: 'timeout', bad_key: 'ai_not_configured', refused: 'refused', bad_answer: 'bad_answer', failed: 'ai_failed' }[kind];
-    return reply(status, { error: code }, `ai_${kind}`);
+    return aiFailed(e, ctl);
   } finally {
     clearTimeout(timer);
   }
@@ -169,26 +238,5 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     return reply(502, { error: 'bad_answer' }, 'ai_bad_answer');
   }
   const response: PhotoResponse = { request_id: requestId, model: cfg.model, items: resolveItems(checked.items, catalog), dropped: checked.dropped };
-  const cost = costUsd(cfg.model, result.tokens);
-  // Saving the result must not be lost: try three times. If it still fails, say so in the log and record the call as
-  // paid (failed with its tokens), so a repeat of the same id uses up a new place instead of being a free second call.
-  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-  let saved = false;
-  for (let attempt = 1; attempt <= 3 && !saved; attempt++) {
-    try {
-      await deps.usage.finish(user.id, requestId, { tokens: result.tokens, costUsd: cost, response, keepHours: cfg.keepHours });
-      saved = true;
-    } catch {
-      deps.log({ outcome: 'finish_record_error', attempt });
-      if (attempt < 3) await sleep(attempt * 400);
-    }
-  }
-  if (!saved) {
-    try {
-      await deps.usage.fail(user.id, requestId, { kind: 'finish_lost', tokens: result.tokens, costUsd: cost });
-    } catch {
-      deps.log({ outcome: 'finish_lost_unrecorded' });
-    }
-  }
-  return reply(200, response as unknown as Record<string, unknown>, 'ok', { items: response.items.length, input_tokens: result.tokens.input, output_tokens: result.tokens.output });
+  return saveAndReply(response as unknown as Record<string, unknown>, result.tokens, { items: response.items.length });
 }

@@ -4,11 +4,20 @@
 import { FOOD_STATES, type FoodState } from './food-states.ts';
 
 export type { FoodState };
-export type CatalogFood = { id: string; name: string; nameEn: string | null; sourceId?: string | null };
+export type CatalogFood = {
+  id: string;
+  name: string;
+  nameEn: string | null;
+  sourceId?: string | null;
+  /** One of the caller's OWN foods (not a USDA food). Its id is a foods.id, not a reference_foods.id. */
+  own?: boolean;
+  /** Own foods have no USDA number: their state comes from the person's own "dry / prepared" choice. */
+  state?: FoodState;
+};
 
 /** The state of a food: from the written list (by USDA number), never guessed from the words of its name. */
-export function foodState(food: Pick<CatalogFood, 'sourceId'>): FoodState {
-  return (food.sourceId && FOOD_STATES[food.sourceId]) || 'unknown';
+export function foodState(food: Pick<CatalogFood, 'sourceId' | 'state'>): FoodState {
+  return food.state ?? ((food.sourceId && FOOD_STATES[food.sourceId]) || 'unknown');
 }
 
 export const stateLabel = (s: FoodState): string =>
@@ -24,7 +33,7 @@ export type Catalog = {
 /** Numbers 1..N in a fixed order (by name, then id), so the same list gives the same numbers every time. */
 export function buildCatalog(foods: CatalogFood[]): Catalog {
   const sorted = [...foods].sort((a, b) => a.name.localeCompare(b.name, 'lt') || a.id.localeCompare(b.id));
-  const lines = sorted.map((f, i) => `${i + 1} | ${f.name} | ${stateLabel(foodState(f))}`);
+  const lines = sorted.map((f, i) => `${i + 1} | ${f.name} | ${stateLabel(foodState(f))}${f.own ? ' | mano' : ''}`);
   return {
     text: lines.join('\n'),
     size: sorted.length,

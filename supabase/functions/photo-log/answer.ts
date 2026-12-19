@@ -1,7 +1,7 @@
 // What the AI says, checked strictly, and turned into what the app shows. Nothing the AI writes is trusted:
 // numbers must be in range, a food number that does not exist means "no match", values per 100 g are used only for
 // a food that has no match, and a cooked dish is never silently matched to a raw / dry food.
-import { foodState, stateLabel, type Catalog, type FoodState } from './catalog.ts';
+import { foodState, stateLabel, type Catalog, type CatalogFood, type FoodState } from './catalog.ts';
 
 export type Prepared = 'raw' | 'cooked' | 'dry' | 'processed' | 'unknown';
 export const MAX_ITEMS = 12;
@@ -86,7 +86,9 @@ export function validateAnswer(raw: unknown): { items: RawItem[]; dropped: numbe
   return { items, dropped };
 }
 
-export type Candidate = { food_id: string; name: string; state: string };
+/** 'reference' = a USDA food (log_meal reference_food_id), 'own' = the person's own food (log_meal food_id). */
+export type FoodSource = 'reference' | 'own';
+export type Candidate = { food_id: string; name: string; state: string; source: FoodSource };
 export type Match = 'matched' | 'choose' | 'none';
 export type ResolvedItem = {
   key: string;
@@ -99,7 +101,10 @@ export type ResolvedItem = {
   match: Match;
   /** matched: the food. choose: nothing is chosen until the person picks (suggested_food_id is only highlighted). */
   food_id: string | null;
+  /** Where food_id comes from (null when nothing is chosen). */
+  food_source: FoodSource | null;
   suggested_food_id: string | null;
+  suggested_source: FoodSource | null;
   candidates: Candidate[];
   /** 'state_mismatch': the dish is cooked and the food is raw / dry (or the other way round). 'state_unclear': the food is raw / dry and the AI cannot say how the dish was prepared. */
   warning: 'state_mismatch' | 'state_unclear' | null;
@@ -124,11 +129,12 @@ export function resolveItems(items: RawItem[], catalog: Catalog): ResolvedItem[]
       .filter((f): f is NonNullable<typeof f> => f !== null && f.id !== main?.id)
       .filter((f, k, a) => a.findIndex((x) => x.id === f.id) === k)
       .slice(0, 2);
-    const cand = (f: { id: string; name: string; sourceId?: string | null }): Candidate => ({ food_id: f.id, name: f.name, state: stateLabel(foodState(f)) });
+    const src = (f: { own?: boolean }): FoodSource => (f.own ? 'own' : 'reference');
+    const cand = (f: CatalogFood): Candidate => ({ food_id: f.id, name: f.name, state: stateLabel(foodState(f)), source: src(f) });
     const base = { key: `i${i + 1}`, name: it.name, grams: it.grams, kind: it.kind, include_by_default: it.kind !== 'hidden_fat', prepared: it.prepared };
 
     if (!main && altFoods.length === 0) {
-      return { ...base, match: 'none', food_id: null, suggested_food_id: null, candidates: [], warning: null,
+      return { ...base, match: 'none', food_id: null, food_source: null, suggested_food_id: null, suggested_source: null, candidates: [], warning: null,
         estimate: it.estimate ? { kcal: it.estimate.kcal, protein_g: it.estimate.protein, fat_g: it.estimate.fat, carbs_g: it.estimate.carbs } : null };
     }
     const all = [...(main ? [main] : []), ...altFoods];
@@ -136,16 +142,16 @@ export function resolveItems(items: RawItem[], catalog: Catalog): ResolvedItem[]
     if (mismatch) {
       // Never pick it quietly: show the warning and let the person choose (a compatible alternative is only suggested).
       const better = altFoods.find((f) => !incompatible(it.prepared, foodState(f))) ?? null;
-      return { ...base, match: 'choose', food_id: null, suggested_food_id: better?.id ?? null, candidates: all.map(cand), warning: 'state_mismatch', estimate: null };
+      return { ...base, match: 'choose', food_id: null, food_source: null, suggested_food_id: better?.id ?? null, suggested_source: better ? src(better) : null, candidates: all.map(cand), warning: 'state_mismatch', estimate: null };
     }
     if (main && unclear(it.prepared, foodState(main))) {
       // raw / dry food but the AI cannot say how the dish was prepared: nothing is chosen quietly
-      return { ...base, match: 'choose', food_id: null, suggested_food_id: main.id, candidates: all.map(cand), warning: 'state_unclear', estimate: null };
+      return { ...base, match: 'choose', food_id: null, food_source: null, suggested_food_id: main.id, suggested_source: src(main), candidates: all.map(cand), warning: 'state_unclear', estimate: null };
     }
     if (!main || altFoods.length > 0) {
       const sugg = main ?? altFoods[0];
-      return { ...base, match: 'choose', food_id: null, suggested_food_id: sugg?.id ?? null, candidates: all.map(cand), warning: null, estimate: null };
+      return { ...base, match: 'choose', food_id: null, food_source: null, suggested_food_id: sugg?.id ?? null, suggested_source: sugg ? src(sugg) : null, candidates: all.map(cand), warning: null, estimate: null };
     }
-    return { ...base, match: 'matched', food_id: main.id, suggested_food_id: main.id, candidates: [cand(main)], warning: null, estimate: null };
+    return { ...base, match: 'matched', food_id: main.id, food_source: src(main), suggested_food_id: main.id, suggested_source: src(main), candidates: [cand(main)], warning: null, estimate: null };
   });
 }
