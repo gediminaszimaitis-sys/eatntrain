@@ -5,7 +5,7 @@
 // even if --target=production is given.
 import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const require = createRequire(import.meta.url);
@@ -31,6 +31,10 @@ execSync(`npx expo export --platform web --output-dir ${out}`, {
   stdio: 'inherit',
   env: { ...process.env, ...plan.overrides },
 });
+
+// The barcode reader's WASM file is served from our own site (/zxing/...), never from a CDN: it is copied from the installed package.
+mkdirSync(join(out, 'zxing'), { recursive: true });
+copyFileSync('node_modules/zxing-wasm/dist/reader/zxing_reader.wasm', join(out, 'zxing', 'zxing_reader.wasm'));
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((n) => {

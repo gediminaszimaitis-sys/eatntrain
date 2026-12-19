@@ -11,6 +11,8 @@ import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import type { DiaryApi } from '@/data/diary';
 import { FoodsError, type FoodsApi, type FoodsErrorKind } from '@/data/foods';
+import { OwnFoodsError } from '@/data/own-foods';
+import { showBarcode } from '@/domain/barcode';
 import { LogForm } from '@/features/diary/log-form';
 import { store } from '@/mock/store';
 import { originText } from '@/features/own-foods/own-food-form';
@@ -18,6 +20,7 @@ import type { ReferenceFood } from '@/domain/reference-food';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { SPACING } from '@/theme/layout';
+import { useRefreshOnFocus } from '@/features/diary/use-load';
 import { FoodsFailure } from './foods-failure';
 
 type State =
@@ -51,6 +54,8 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
   const [answer, setAnswer] = useState<{ key: string; state: State } | null>(null);
   const state: State = answer?.key === key ? answer.state : { kind: 'loading' };
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  // the screen below another one stays mounted: when it comes back into view (after the scanner put a code on this product) it is read again
+  useRefreshOnFocus(retry);
 
   useEffect(() => {
     let alive = true;
@@ -101,11 +106,37 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
       onUndo: () => {
         api2.setDeleted(foodId, false).then(
           () => store.showNotice({ text: lt.own.restored }),
-          () => store.showNotice({ text: lt.own.restoreFailed }),
+          (e: unknown) => {
+            if (e instanceof OwnFoodsError && e.kind === 'barcode-taken') {
+              // the code was given to another product while this one was deleted: say so, and offer to bring it back without the code
+              store.showNotice({
+                warning: true,
+                text: e.holder ? lt.own.restoreClash(e.holder.name) : lt.own.restoreClashUnknown,
+                actionLabel: lt.own.restoreWithoutCode,
+                onUndo: () => {
+                  api2.setDeleted(foodId, false, { clearBarcode: true }).then(
+                    () => store.showNotice({ text: lt.own.restored }),
+                    () => store.showNotice({ text: lt.own.restoreFailed }),
+                  );
+                },
+              });
+              return;
+            }
+            store.showNotice({ text: lt.own.restoreFailed });
+          },
         );
       },
     });
     goBack();
+  };
+  const removeCode = async (api2: NonNullable<FoodsApi['own']>, foodId: string) => {
+    try {
+      const updated = await api2.setBarcode(foodId, null);
+      setAnswer({ key, state: { kind: 'found', food: updated } });
+      store.showNotice({ text: lt.own.barcodeRemoved });
+    } catch {
+      store.showNotice({ warning: true, text: lt.own.barcodeRemoveFailed });
+    }
   };
   const { food } = state;
   const own = food.source === 'own' ? api.own : undefined;
@@ -143,8 +174,19 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
           <Text variant="strong">{originText(food.own.origin, food.own.verified)}</Text>
           {food.own.brand ? <Text tone="textMuted">{food.own.brand}</Text> : null}
           {food.own.form ? <Text tone="textMuted">{lt.own.form[food.own.form]}</Text> : null}
+          {food.own.barcode ? (
+            <Text accessibilityLabel={lt.scan.codeLine(food.own.barcode)}>{lt.own.barcodeLine(showBarcode(food.own.barcode))}</Text>
+          ) : null}
           {own ? (
             <>
+              <Button
+                label={food.own.barcode ? lt.own.barcodeChange : lt.own.barcodeAdd}
+                icon="barcode-outline"
+                variant="secondary"
+                onPress={() => router.push({ pathname: '/skenuoti', params: { produktui: food.id } })}
+                fullWidth
+              />
+              {food.own.barcode ? <Button label={lt.own.barcodeRemove} icon="close-circle-outline" variant="secondary" onPress={() => void removeCode(own, food.id)} fullWidth /> : null}
               <Button label={lt.own.editButton} icon="create-outline" variant="secondary" onPress={() => router.push({ pathname: '/mano-produktas', params: { id: food.id } })} fullWidth />
               <Button label={lt.own.deleteButton} icon="trash-outline" variant="secondary" onPress={() => void removeOwn(own, food.id, food.name)} fullWidth />
               <Text variant="caption" tone="textMuted">

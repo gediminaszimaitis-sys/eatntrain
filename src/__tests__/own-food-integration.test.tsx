@@ -5,7 +5,7 @@ import FoodsScreen from '../../app/(tabs)/produktai';
 import ProductScreen from '../../app/produktas/[id]';
 import type { DiaryApi } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
-import type { OwnFoodsApi } from '@/data/own-foods';
+import { OwnFoodsError, type OwnFoodsApi } from '@/data/own-foods';
 import { toOwnFood, type OwnFoodRow } from '@/domain/own-food';
 import { newSession, PhotoReview } from '@/features/photo/photo-review';
 import { DiaryProvider } from '@/features/diary/diary-context';
@@ -26,6 +26,8 @@ function setup(over: Partial<OwnFoodRow> = {}) {
     list: jest.fn(async () => [food]),
     search: jest.fn(async (_q: string) => [food]),
     get: jest.fn(async (id: string) => (id === food.id ? food : null)),
+    findByBarcode: jest.fn(async (_c: string) => null),
+    setBarcode: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
     setDeleted: jest.fn(async (_id: string, deleted: boolean) => toOwnFood(row({ ...over, deleted_at: deleted ? '2026-12-16T10:00:00Z' : null }))),
@@ -106,6 +108,66 @@ describe('an own product on the product screen', () => {
     expect(screen.getByText(new RegExp(lt.own.deleted('Mano jogurtas')))).toBeTruthy();
     await press(lt.common.cancel);
     expect(own.setDeleted).toHaveBeenLastCalledWith(OWN_ID, false);
+    expect(screen.getByText(new RegExp(lt.own.restored))).toBeTruthy();
+  });
+
+  it('found by scanning (budas=kodas): the entry is logged as method "barcode"; otherwise "manual"', async () => {
+    const { foods } = setup();
+    const d = fakeDiary();
+    setParams({ id: OWN_ID, budas: 'kodas' });
+    await render(ui(foods, d.api, <ProductScreen />));
+    await settle();
+    await fireEvent.changeText(screen.getByLabelText(lt.live.formGramsLabel), '150');
+    await press(lt.live.formSubmit);
+    expect(d.api.logMeal.mock.calls[0][0].method).toBe('barcode');
+    const d2 = fakeDiary();
+    setParams({ id: OWN_ID });
+    await render(ui(foods, d2.api, <ProductScreen />));
+    await settle();
+    await fireEvent.changeText(screen.getAllByLabelText(lt.live.formGramsLabel).at(-1)!, '150');
+    await press(lt.live.formSubmit);
+    expect(d2.api.logMeal.mock.calls[0][0].method).toBe('manual');
+  });
+
+  it('shows the code (or the way to add one), and the code can be removed', async () => {
+    const none = setup();
+    setParams({ id: OWN_ID });
+    await render(ui(none.foods, fakeDiary().api, <ProductScreen />));
+    await settle();
+    expect(button(lt.own.barcodeAdd)).toBeTruthy();
+    expect(screen.queryByText(lt.own.barcodeRemove)).toBeNull();
+    await press(lt.own.barcodeAdd);
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/skenuoti', params: { produktui: OWN_ID } });
+  });
+  it('with a code: shown grouped; "Pašalinti" removes only the code', async () => {
+    const { foods, own } = setup({ barcode: '5901234123457' });
+    own.setBarcode.mockResolvedValue(toOwnFood(row({ barcode: null })));
+    setParams({ id: OWN_ID });
+    await render(ui(foods, fakeDiary().api, <ProductScreen />));
+    await settle();
+    expect(screen.getByText(lt.own.barcodeLine('5 901234 123457'))).toBeTruthy();
+    expect(button(lt.own.barcodeChange)).toBeTruthy();
+    await press(lt.own.barcodeRemove);
+    expect(own.setBarcode).toHaveBeenCalledWith(OWN_ID, null);
+    expect(screen.getByText(new RegExp(lt.own.barcodeRemoved))).toBeTruthy();
+    expect(button(lt.own.barcodeAdd)).toBeTruthy();
+  });
+  it('"Atšaukti" after a delete when the code now belongs to another product: a warning that says so, and "Atkurti be kodo" brings it back without the code', async () => {
+    const { foods, own } = setup({ barcode: '5901234123457' });
+    const holder = toOwnFood(row({ id: '33333333-3333-4333-8333-333333333333', name: 'Naujas jogurtas', barcode: '5901234123457' }));
+    own.setDeleted.mockImplementation(async (_id: string, deleted: boolean, options?: { clearBarcode?: boolean }) => {
+      if (!deleted && !options?.clearBarcode) throw new OwnFoodsError('barcode-taken', holder);
+      return toOwnFood(row({ deleted_at: deleted ? '2026-12-16T10:00:00Z' : null, barcode: options?.clearBarcode ? null : '5901234123457' }));
+    });
+    setParams({ id: OWN_ID });
+    await render(ui(foods, fakeDiary().api, <ProductScreen />));
+    await settle();
+    await press(lt.own.deleteButton);
+    await press(lt.common.cancel);
+    expect(screen.getByText('⚠ ' + lt.own.restoreClash('Naujas jogurtas'))).toBeTruthy();
+    expect(screen.queryByText(new RegExp(lt.own.restored))).toBeNull();
+    await press(lt.own.restoreWithoutCode);
+    expect(own.setDeleted).toHaveBeenLastCalledWith(OWN_ID, false, { clearBarcode: true });
     expect(screen.getByText(new RegExp(lt.own.restored))).toBeTruthy();
   });
 

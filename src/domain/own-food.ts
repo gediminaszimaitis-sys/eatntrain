@@ -240,6 +240,7 @@ export type OwnFoodRow = {
   verification: string;
   value_origin: string | null;
   form: string | null;
+  barcode?: string | null;
   label_checked_at: string | null;
   kcal_per100: number | string | null;
   protein_g_per100: number | string | null;
@@ -254,7 +255,7 @@ export type OwnFoodRow = {
 };
 
 export const OWN_FOOD_COLUMNS =
-  'id,name,brand,verification,value_origin,form,label_checked_at,kcal_per100,protein_g_per100,fat_g_per100,carbs_g_per100,fiber_g_per100,sugar_g_per100,sat_fat_g_per100,salt_g_per100,extra_nutrients,deleted_at';
+  'id,name,brand,barcode,verification,value_origin,form,label_checked_at,kcal_per100,protein_g_per100,fat_g_per100,carbs_g_per100,fiber_g_per100,sugar_g_per100,sat_fat_g_per100,salt_g_per100,extra_nutrients,deleted_at';
 
 export type OwnMeta = {
   brand: string | null;
@@ -264,6 +265,8 @@ export type OwnMeta = {
   verified: boolean;
   alcohol: Nullable;
   deleted: boolean;
+  /** The product's barcode as stored (EAN-8, or 13 digits), or null. */
+  barcode: string | null;
 };
 
 export function toOwnFood(r: OwnFoodRow): ReferenceFood & { own: OwnMeta } {
@@ -286,7 +289,7 @@ export function toOwnFood(r: OwnFoodRow): ReferenceFood & { own: OwnMeta } {
       satFat: toNumberOrNull(r.sat_fat_g_per100),
       salt: toNumberOrNull(r.salt_g_per100),
     },
-    own: { brand: r.brand, origin, form: r.form === 'dry' || r.form === 'prepared' ? r.form : null, verified: r.verification === 'verified', alcohol, deleted: r.deleted_at !== null && r.deleted_at !== undefined },
+    own: { brand: r.brand, origin, form: r.form === 'dry' || r.form === 'prepared' ? r.form : null, verified: r.verification === 'verified', alcohol, deleted: r.deleted_at !== null && r.deleted_at !== undefined, barcode: r.barcode ?? null },
   };
 }
 
