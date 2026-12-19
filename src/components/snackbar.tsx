@@ -7,7 +7,8 @@ import { useTheme } from '@/theme/use-theme';
 import { Button } from './button';
 import { Text } from './text';
 
-export type SnackbarMessage = { text: string; onUndo?: () => void };
+/** `warning`: something did not work (⚠ instead of ✓); `actionLabel`: the button's words (default "Atšaukti"). */
+export type SnackbarMessage = { text: string; onUndo?: () => void; actionLabel?: string; warning?: boolean };
 
 type Props = {
   message: SnackbarMessage | null;
@@ -34,11 +35,11 @@ export function Snackbar({ message, onDismiss, bottom = SPACING.md, duration = 8
       style={[styles.bar, { bottom, backgroundColor: colors.text }]}
     >
       <Text variant="strong" style={[styles.text, { color: colors.background }]}>
-        {'✓ ' + message.text}
+        {(message.warning ? '⚠ ' : '✓ ') + message.text}
       </Text>
       {message.onUndo ? (
         <Button
-          label={lt.common.cancel}
+          label={message.actionLabel ?? lt.common.cancel}
           variant="secondary"
           onPress={() => {
             message.onUndo?.();

@@ -52,6 +52,7 @@ export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
       <Text variant="caption" tone="textMuted">
         {s.hint}
       </Text>
+      {own ? <Button label={lt.scan.scanButton} icon="barcode-outline" onPress={() => router.push('/skenuoti')} fullWidth /> : null}
       {own ? <Button label={o.add} icon="add" variant="secondary" onPress={() => router.push('/mano-produktas')} fullWidth /> : null}
 
       {state.kind === 'idle' ? (

@@ -166,6 +166,8 @@ function fakeOwn(existing: OwnFood[] = []) {
     list: jest.fn(async () => existing),
     search: jest.fn(async () => []),
     get: jest.fn(async (id: string) => existing.find((f) => f.id === id) ?? null),
+    findByBarcode: jest.fn(async (_c: string) => null),
+    setBarcode: jest.fn(),
     create: jest.fn(async (id, input) => { created.push({ id, name: input.name, form: input.form }); return toOwnFood(row({ id, name: input.name, form: input.form })); }),
     update: jest.fn(async (id, input) => toOwnFood(row({ id, name: input.name }))),
     setDeleted: jest.fn(),
@@ -277,6 +279,40 @@ describe('choosing how to add', () => {
     expect(input.values).toMatchObject({ kcal: 45, protein: null, fat: null, salt: null });
     expect(input.origin).toBe('manual');
     expect(input.tick).toBe(false);
+  });
+});
+
+describe('a code from the scanner (kodas)', () => {
+  const save = async (params: Record<string, string>) => {
+    const own = fakeOwn();
+    setParams(params);
+    await render(<OwnFoodScreen api={own.api} diary={fakeDiary().api} photo={null} />);
+    await settle();
+    await typeInto(lt.own.name, 'Mano sriuba');
+    await typeInto(lt.own.fields.kcal, '45');
+    return own;
+  };
+  it('is shown on the form and saved with the new product', async () => {
+    const own = await save({ nuo: 'ranka', kodas: '5901234123457' });
+    expect(screen.getByText(lt.scan.willSaveCode('5 901234 123457'))).toBeTruthy();
+    await press(lt.own.save);
+    expect((own.api.create as jest.Mock).mock.calls[0][1]).toMatchObject({ barcode: '5901234123457' });
+  });
+  it('a code that is wrong or an in-store code is ignored, never saved', async () => {
+    for (const kodas of ['5901234123458', '2112345678900', 'abc']) {
+      const own = await save({ nuo: 'ranka', kodas });
+      expect(screen.queryByText(/brūkšninis kodas/i)).toBeNull();
+      await press(lt.own.save);
+      expect((own.api.create as jest.Mock).mock.calls[0][1]).not.toHaveProperty('barcode');
+      jest.clearAllMocks();
+    }
+  });
+  it('a change of an existing product does not carry the code (it is changed from the product screen)', async () => {
+    const own = fakeOwn([toOwnFood(row())]);
+    setParams({ id: row().id, kodas: '5901234123457' });
+    await render(<OwnFoodScreen api={own.api} diary={fakeDiary().api} photo={null} />);
+    await settle();
+    expect(screen.queryByText(lt.scan.willSaveCode('5 901234 123457'))).toBeNull();
   });
 });
 

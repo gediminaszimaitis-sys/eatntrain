@@ -44,7 +44,9 @@ type Choice = { kind: 'grams'; text: string } | { kind: 'portion'; portionId: st
  */
 export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
   const router = useRouter();
-  const params = useLocalSearchParams<{ valgis?: string; diena?: string }>();
+  const params = useLocalSearchParams<{ valgis?: string; diena?: string; budas?: string }>();
+  // the product was found by scanning its code (Skenuoti): the entry is marked method = 'barcode'
+  const method = params.budas === 'kodas' ? 'barcode' : 'manual';
   const { day, setDay } = useOpenDay(params.diena);
   const today = useToday();
   const [meal, setMeal] = useState<MealId>(() => (isMealId(params.valgis) ? params.valgis : defaultMealForHour(localHour(new Date()))));
@@ -104,6 +106,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
         batchId: submit.current.batchId,
         localDate: day,
         meal,
+        method,
         // an own product goes by food_id (grams only), never as a reference product
         items: [
           isOwn && amount.kind === 'grams'

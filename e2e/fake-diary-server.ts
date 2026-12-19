@@ -135,7 +135,8 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
       const id = url.searchParams.get('id')?.replace('eq.', '');
       const like = url.searchParams.get('name')?.replace('ilike.', '').replace(/\*/g, '').replace(/%/g, '');
       const onlyLive = url.searchParams.get('deleted_at') === 'is.null';
-      let rows = state.foods.filter((r) => (!id || r.id === id) && (!onlyLive || r.deleted_at === null) && (!like || fold(String(r.name)).includes(fold(like))));
+      const barcode = url.searchParams.get('barcode')?.replace('eq.', '');
+      let rows = state.foods.filter((r) => (!id || r.id === id) && (!barcode || r.barcode === barcode) && (!onlyLive || r.deleted_at === null) && (!like || fold(String(r.name)).includes(fold(like))));
       rows = [...rows].sort((a, b) => String(a.name).localeCompare(String(b.name), 'lt'));
       await json(route, 200, rows);
       return true;
@@ -147,7 +148,12 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
         await json(route, 409, { code: '23505', message: 'duplicate key value violates unique constraint "foods_pkey"', details: null, hint: null });
         return true;
       }
-      const row = { brand: null, value_origin: null, form: null, label_checked_at: null, extra_nutrients: {}, deleted_at: null, fiber_g_per100: null, ...b };
+      // like the unique index foods_user_barcode_idx: one live product per code
+      if (b.barcode && state.foods.some((r) => r.barcode === b.barcode && r.deleted_at === null)) {
+        await json(route, 409, { code: '23505', message: 'duplicate key value violates unique constraint "foods_user_barcode_idx"', details: null, hint: null });
+        return true;
+      }
+      const row = { brand: null, barcode: null, value_origin: null, form: null, label_checked_at: null, extra_nutrients: {}, deleted_at: null, fiber_g_per100: null, ...b };
       state.foods.push(row);
       await json(route, 201, [row]);
       return true;
@@ -159,6 +165,13 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
       state.foodWrites.push({ method: 'PATCH', body: change });
       if (!row) {
         await json(route, 200, []);
+        return true;
+      }
+      // the same unique index, for a changed code and for bringing a product back
+      const nextCode = 'barcode' in change ? change.barcode : row.barcode;
+      const nextDeleted = 'deleted_at' in change ? change.deleted_at : row.deleted_at;
+      if (nextCode && nextDeleted === null && state.foods.some((r) => r !== row && r.barcode === nextCode && r.deleted_at === null)) {
+        await json(route, 409, { code: '23505', message: 'duplicate key value violates unique constraint "foods_user_barcode_idx"', details: null, hint: null });
         return true;
       }
       // like the database trigger: changed values/origin/form take the tick away; "verified" only for label values

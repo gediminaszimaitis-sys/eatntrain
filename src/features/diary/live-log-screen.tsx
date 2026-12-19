@@ -164,6 +164,7 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
       />
 
       <Button label={lt.photo.button} icon="camera-outline" onPress={() => router.push({ pathname: '/foto', params: productParams })} fullWidth />
+      {foods.own ? <Button label={lt.scan.scanButton} icon="barcode-outline" variant="secondary" onPress={() => router.push({ pathname: '/skenuoti', params: productParams })} fullWidth /> : null}
 
       <Pressable
         accessibilityRole="button"

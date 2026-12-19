@@ -6,18 +6,25 @@
 import { classifyFailure } from './diary.ts';
 import { matchesName, nameKey, OWN_FOOD_COLUMNS, toOwnFood, valueColumns, type FoodForm, type Origin, type OwnFood, type OwnFoodRow, type Values } from '../domain/own-food.ts';
 
-export type OwnFoodsErrorKind = 'offline' | 'auth' | 'failed';
+export type OwnFoodsErrorKind = 'offline' | 'auth' | 'failed' | 'barcode-taken';
 export class OwnFoodsError extends Error {
   kind: OwnFoodsErrorKind;
-  constructor(kind: OwnFoodsErrorKind) {
+  /** For 'barcode-taken': the product that already has the code (null if it could not be found out). */
+  holder: OwnFood | null;
+  constructor(kind: OwnFoodsErrorKind, holder: OwnFood | null = null) {
     super(kind);
     this.name = 'OwnFoodsError';
     this.kind = kind;
+    this.holder = holder;
   }
 }
 
 /** What is saved. `tick` = "Patikrinau pagal etiketę" (only for label values). */
-export type OwnFoodInput = { name: string; brand: string | null; values: Values; origin: Origin; form: FoodForm | null; tick: boolean };
+export type OwnFoodInput = {
+  name: string; brand: string | null; values: Values; origin: Origin; form: FoodForm | null; tick: boolean;
+  /** A new product may be saved with its barcode; undefined = leave the stored code alone (a change of values never touches it). */
+  barcode?: string | null;
+};
 
 export type OwnFoodsApi = {
   /** All not deleted products, by name. */
@@ -26,12 +33,19 @@ export type OwnFoodsApi = {
   search(query: string): Promise<OwnFood[]>;
   /** One product (also a deleted one: an entry may point to it), or null. */
   get(id: string): Promise<OwnFood | null>;
+  /** The not deleted product that has this (stored, 8 or 13 digit) code, or null. */
+  findByBarcode(code: string): Promise<OwnFood | null>;
+  /** Puts, changes (code) or removes (null) the barcode. A code another not deleted product has: OwnFoodsError 'barcode-taken' with that product. */
+  setBarcode(id: string, code: string | null): Promise<OwnFood>;
   /** New product. `id` is made by the screen, so pressing twice (or a retry) makes one product: the same id is the same product. */
   create(id: string, input: OwnFoodInput): Promise<OwnFood>;
   /** Changed values/name; the tick is given afterwards when asked for. */
   update(id: string, input: OwnFoodInput): Promise<OwnFood>;
-  /** Delete (true) or bring back (false). */
-  setDeleted(id: string, deleted: boolean): Promise<OwnFood>;
+  /**
+   * Delete (true) or bring back (false). Bringing back a product whose code has been given to another product meanwhile is refused with
+   * 'barcode-taken'; `clearBarcode` brings it back without its code instead.
+   */
+  setDeleted(id: string, deleted: boolean, options?: { clearBarcode?: boolean }): Promise<OwnFood>;
 };
 
 type Reply<T> = { data: T | null; error: { message?: string; code?: string } | null; status?: number };
@@ -54,6 +68,8 @@ export type OwnFoodsClient = {
 };
 
 const UNIQUE_VIOLATION = '23505';
+const BARCODE_INDEX = 'foods_user_barcode_idx';
+const isBarcodeClash = (e: { message?: string; code?: string } | null): boolean => e?.code === UNIQUE_VIOLATION && (e.message ?? '').includes(BARCODE_INDEX);
 export const OWN_FOODS_LIMIT = 500;
 
 export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promise<string | null>): OwnFoodsApi {
@@ -81,7 +97,25 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
 
   const columns = (input: OwnFoodInput) => ({
     name: input.name, brand: input.brand, value_origin: input.origin, form: input.form, ...valueColumns(input.values),
+    ...(input.barcode === undefined ? {} : { barcode: input.barcode }),
   });
+
+  async function byBarcode(code: string): Promise<OwnFood | null> {
+    const r = await run(() => client.from('foods').select(OWN_FOOD_COLUMNS).eq('barcode', code).is('deleted_at', null).limit(1).retry(false));
+    if (r.error) return fail(r);
+    const one = rows(r)[0];
+    return one ? toOwnFood(one) : null;
+  }
+  /** A refused code: finds the product that has it, so the screen can name it. */
+  async function clash(code: string | null | undefined): Promise<never> {
+    let holder: OwnFood | null = null;
+    try {
+      holder = code ? await byBarcode(code) : null;
+    } catch {
+      holder = null;
+    }
+    throw new OwnFoodsError('barcode-taken', holder);
+  }
 
   /** The tick, as its own step after the values are saved. Only label values can be ticked (the database refuses anything else). */
   async function tick(id: string): Promise<OwnFood> {
@@ -125,6 +159,7 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
       // created unchecked; the tick is a second step (so "verified" is never claimed together with the values)
       const r = await run(() => client.from('foods').insert({ id, user_id: userId, verification: 'unverified', ...columns(input) }).select(OWN_FOOD_COLUMNS));
       let food: OwnFood | null = null;
+      if (isBarcodeClash(r.error)) return clash(input.barcode);
       if (r.error?.code === UNIQUE_VIOLATION) {
         // The same id again (a second tap, or a retry after a lost answer). The first insert may have stored OLD values:
         // the person may have changed them in the form since. So the stored row is compared with what is in the form now;
@@ -143,6 +178,7 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
     },
     async update(id, input) {
       const r = await run(() => client.from('foods').update(columns(input)).eq('id', id).select(OWN_FOOD_COLUMNS));
+      if (isBarcodeClash(r.error)) return clash(input.barcode);
       if (r.error) return fail(r);
       const one = rows(r)[0];
       if (!one) throw new OwnFoodsError('failed');
@@ -157,8 +193,24 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
       }
       return food;
     },
-    async setDeleted(id, deleted) {
-      const r = await run(() => client.from('foods').update({ deleted_at: deleted ? new Date().toISOString() : null }).eq('id', id).select(OWN_FOOD_COLUMNS));
+    findByBarcode: byBarcode,
+    async setBarcode(id, code) {
+      const r = await run(() => client.from('foods').update({ barcode: code }).eq('id', id).select(OWN_FOOD_COLUMNS));
+      if (isBarcodeClash(r.error)) return clash(code);
+      if (r.error) return fail(r);
+      const one = rows(r)[0];
+      if (!one) throw new OwnFoodsError('failed');
+      return toOwnFood(one);
+    },
+    async setDeleted(id, deleted, options) {
+      const patch: Record<string, unknown> = { deleted_at: deleted ? new Date().toISOString() : null };
+      if (!deleted && options?.clearBarcode) patch.barcode = null;
+      const r = await run(() => client.from('foods').update(patch).eq('id', id).select(OWN_FOOD_COLUMNS));
+      if (!deleted && isBarcodeClash(r.error)) {
+        // the code was given to another product while this one was deleted: say which one (the code is still on this deleted row)
+        const own = await get(id).catch(() => null);
+        return clash(own?.own.barcode);
+      }
       if (r.error) return fail(r);
       const one = rows(r)[0];
       if (!one) throw new OwnFoodsError('failed');

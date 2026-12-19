@@ -47,9 +47,11 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - **PR 3b (ekranai, be migracijos):** Produktai, Įrašyti ir Diena rodo tik tikrus duomenis; produkto kortelėje – įrašymo forma; Įrašyti – „+“ iš paskutinių ir dažnų; Diena – sumos, įrašų taisymas, trynimas ir „Atšaukti“. Laukia savininko patvirtinimo (be jo nejungiama).
 - **Baigta, kai:** dažnas produktas įrašomas 2 paspaudimais, o visa diena suregistruojama be AI.
 
-### [-] 1.3 Brūkšninis kodas (R3) – atidėta
+### [~] 1.3 Brūkšninis kodas (R3) – pradėta 2026-12-26
 - Open Food Facts pagal API taisykles: savas User-Agent, užklausų ribos, vietinė kopija.
 - **Baigta, kai:** 10 savininko produktų nuskenuota telefonu; nerastas kodas leidžia sukurti savo produktą.
+- **Skaidymas (patvirtintas 2026-12-26), eiliškumas A → D → B → C → E → F:** A skaičiavimai ir testai (sujungta); **D skaitytuvas** (gyva kamera, kodo nuotrauka, skaičių įvedimas; ieško tik tarp mano produktų; kodas pridedamas savam produktui) – laukia savininko patvirtinimo; B migracija (`log_meal` priima `off_food_id`, `service_role` rašo į `off_foods`); C funkcija `barcode-lookup` (reikia OFF naudojimo formos, `OFF_CONTACT`); E paieška OFF ir įrašymas; F baigiamasis (10 produktų telefonu).
+- **Po 1.3 siūloma nauja užduotis:** 100 ml vertės ir įrašymas mililitrais be tankio (OFF ir etiketėms).
 
 ### [ ] 1.4 Tikslai, vanduo, svoris, eksportas ir kopija (A1, G3, G7)
 - **Baigta, kai:** CSV eksportas atitinka bazę, o duomenų atkūrimas iš kopijos išbandytas.

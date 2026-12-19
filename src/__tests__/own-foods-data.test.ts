@@ -219,3 +219,78 @@ describe('reading a label', () => {
     expect(out.label.variants[0].per_100g?.less_than).toEqual(['fat_g']);
   });
 });
+
+describe('own products: barcode', () => {
+  const CODE = '5901234123457';
+  const clash = { error: { code: '23505', message: 'duplicate key value violates unique constraint "foods_user_barcode_idx"' } };
+  it('reads the code of a stored product (null when there is none)', () => {
+    expect(toOwnFood(row({ barcode: CODE })).own.barcode).toBe(CODE);
+    expect(toOwnFood(row()).own.barcode).toBeNull();
+  });
+  it('finds a not deleted product by its code', async () => {
+    const { client, calls } = fake([{ data: [row({ barcode: CODE })] }]);
+    expect((await api(client).findByBarcode(CODE))?.own.barcode).toBe(CODE);
+    expect(calls.some((c) => c.op === 'select.eq' && c.args[0] === 'barcode' && c.args[1] === CODE)).toBe(true);
+    expect(calls.some((c) => c.op === 'select.is' && c.args[0] === 'deleted_at' && c.args[1] === null)).toBe(true);
+    expect(await api(fake([{ data: [] }]).client).findByBarcode(CODE)).toBeNull();
+  });
+  it('a failed search is an error, never "not found" (a lost connection must not look like a new product)', async () => {
+    await expect(api(fake([new TypeError('Failed to fetch')]).client).findByBarcode(CODE)).rejects.toMatchObject({ kind: 'offline' });
+    await expect(api(fake([{ error: { message: 'boom' }, status: 500 }]).client).findByBarcode(CODE)).rejects.toMatchObject({ kind: 'failed' });
+  });
+  it('puts and removes a code', async () => {
+    const put = fake([{ data: [row({ barcode: CODE })] }]);
+    expect((await api(put.client).setBarcode(ID, CODE)).own.barcode).toBe(CODE);
+    expect(put.calls.find((c) => c.op === 'update')?.args[0]).toEqual({ barcode: CODE });
+    const del = fake([{ data: [row()] }]);
+    expect((await api(del.client).setBarcode(ID, null)).own.barcode).toBeNull();
+    expect(del.calls.find((c) => c.op === 'update')?.args[0]).toEqual({ barcode: null });
+  });
+  it('a code another product has is refused with that product named, and nothing is moved', async () => {
+    const holder = row({ id: '33333333-3333-4333-8333-333333333333', name: 'Kitas', barcode: CODE });
+    const { client, calls } = fake([clash, { data: [holder] }]);
+    const e = await api(client).setBarcode(ID, CODE).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(OwnFoodsError);
+    expect((e as OwnFoodsError).kind).toBe('barcode-taken');
+    expect((e as OwnFoodsError).holder?.name).toBe('Kitas');
+    expect(calls.filter((c) => c.op === 'update')).toHaveLength(1);
+  });
+  it('a code clash is told apart from the same product id saved twice (also 23505)', async () => {
+    // creating with a code that is taken: not treated as "the same id again"
+    const holder = row({ id: '33333333-3333-4333-8333-333333333333', name: 'Kitas', barcode: CODE });
+    const { client, calls } = fake([clash, { data: [holder] }]);
+    await expect(api(client).create(ID, input({ barcode: CODE }))).rejects.toMatchObject({ kind: 'barcode-taken' });
+    expect(calls.filter((c) => c.op === 'insert')).toHaveLength(1);
+    expect(calls.find((c) => c.op === 'insert')?.args[0]).toMatchObject({ barcode: CODE });
+    // the same id again (primary key) still goes the old way
+    const again = fake([{ error: { code: '23505', message: 'duplicate key value violates unique constraint "foods_pkey"' } }, { data: row({ value_origin: 'label', sugar_g_per100: null, sat_fat_g_per100: null, salt_g_per100: null }) }]);
+    expect((await api(again.client).create(ID, input({ barcode: CODE }))).id).toBe(ID);
+  });
+  it('a change of values leaves the code alone; a new product may carry one', async () => {
+    const u = fake([{ data: [row({ barcode: CODE })] }]);
+    await api(u.client).update(ID, input());
+    expect(u.calls.find((c) => c.op === 'update')?.args[0]).not.toHaveProperty('barcode');
+    const c = fake([{ data: [row({ barcode: CODE })] }]);
+    await api(c.client).create(ID, input({ barcode: CODE }));
+    expect(c.calls.find((x) => x.op === 'insert')?.args[0]).toMatchObject({ barcode: CODE });
+    const n = fake([{ data: [row()] }]);
+    await api(n.client).create(ID, input());
+    expect(n.calls.find((x) => x.op === 'insert')?.args[0]).not.toHaveProperty('barcode');
+  });
+  it('bringing back a deleted product whose code was given away: refused with the holder named; "without the code" brings it back', async () => {
+    const holder = row({ id: '33333333-3333-4333-8333-333333333333', name: 'Naujas', barcode: CODE });
+    const deleted = row({ barcode: CODE, deleted_at: '2026-12-01T10:00:00Z' });
+    const refused = fake([clash, { data: deleted }, { data: [holder] }]);
+    const e = await api(refused.client).setDeleted(ID, false).catch((x: unknown) => x);
+    expect((e as OwnFoodsError).kind).toBe('barcode-taken');
+    expect((e as OwnFoodsError).holder?.name).toBe('Naujas');
+    const ok = fake([{ data: [row({ barcode: null })] }]);
+    const back = await api(ok.client).setDeleted(ID, false, { clearBarcode: true });
+    expect(back.own.barcode).toBeNull();
+    expect(ok.calls.find((c) => c.op === 'update')?.args[0]).toMatchObject({ deleted_at: null, barcode: null });
+    // deleting never touches the code (so the product can come back with it)
+    const del = fake([{ data: [row({ barcode: CODE, deleted_at: 'x' })] }]);
+    await api(del.client).setDeleted(ID, true);
+    expect(del.calls.find((c) => c.op === 'update')?.args[0]).not.toHaveProperty('barcode');
+  });
+});

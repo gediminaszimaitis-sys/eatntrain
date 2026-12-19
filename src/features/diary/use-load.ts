@@ -3,6 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { DiaryError, type DiaryErrorKind } from '@/data/diary';
 
+/** DiaryError says what it is; any other error that says "offline" or "auth" (own products, foods) is believed too, the rest is "failed". */
+function failureKind(e: unknown): DiaryErrorKind {
+  if (e instanceof DiaryError) return e.kind;
+  const kind = (e as { kind?: unknown } | null)?.kind;
+  return kind === 'offline' || kind === 'auth' ? kind : 'failed';
+}
+
 export type Load<T> = { kind: 'loading' } | { kind: 'ready'; data: T } | { kind: 'error'; reason: DiaryErrorKind };
 
 /**
@@ -23,7 +30,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string, options?: { keep
       },
       (e: unknown) => {
         if (!alive) return;
-        const failed: Load<T> = { kind: 'error', reason: e instanceof DiaryError ? e.kind : 'failed' };
+        const failed: Load<T> = { kind: 'error', reason: failureKind(e) };
         // keepOnReload: a failed background refresh does not throw away what is on the screen
         setAnswer((old) => (keep && old && old.base === key && old.state.kind === 'ready' ? { ...old, key: full } : { key: full, base: key, state: failed }));
       },

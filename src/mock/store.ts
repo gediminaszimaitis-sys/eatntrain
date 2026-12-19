@@ -6,7 +6,7 @@ import type { MealId } from '@/domain/meals';
 import { newEntryId, todayEntries, yesterdayEntries, TARGETS, type MockEntry } from './day';
 import type { EntryStatus } from '@/domain/types';
 
-export type Notice = { text: string; onUndo?: () => void };
+export type Notice = { text: string; onUndo?: () => void; actionLabel?: string; warning?: boolean };
 
 type State = {
   today: string;

@@ -13,6 +13,7 @@ import type { DiaryEntry } from '@/domain/diary';
 import type { OwnFoodInput, OwnFoodsApi } from '@/data/own-foods';
 import type { PhotoApi } from '@/data/photo';
 import { emptyText, textFromFood, type FormText, type LabelResult, type LabelVariant, type OwnFood } from '@/domain/own-food';
+import { productCode, showBarcode } from '@/domain/barcode';
 import { parseDecimal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { newId } from '@/features/diary/describe';
@@ -51,7 +52,7 @@ function textFromEntry(e: { grams: number | null; kcal: number | null; protein: 
  */
 export function OwnFoodScreen({ api, diary, photo }: { api: OwnFoodsApi; diary: DiaryApi | null; photo: PhotoApi | null }) {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string; irasas?: string; nuo?: string }>();
+  const params = useLocalSearchParams<{ id?: string; irasas?: string; nuo?: string; kodas?: string }>();
   const id = typeof params.id === 'string' ? params.id : null;
   const entryId = typeof params.irasas === 'string' ? params.irasas : null;
 
@@ -88,12 +89,12 @@ export function OwnFoodScreen({ api, diary, photo }: { api: OwnFoodsApi; diary: 
       </Screen>
     );
   }
-  return <OwnFoodFlow api={api} photo={photo} all={all} one={one} entry={entry} id={id} entryId={entryId} nuo={params.nuo} title={title} goBack={goBack} />;
+  return <OwnFoodFlow api={api} photo={photo} all={all} one={one} entry={entry} id={id} entryId={entryId} nuo={params.nuo} code={productCode(params.kodas)} title={title} goBack={goBack} />;
 }
 
-type FlowProps = { api: OwnFoodsApi; photo: PhotoApi | null; all: OwnFood[]; one: OwnFood | null; entry: DiaryEntry | null; id: string | null; entryId: string | null; nuo: string | undefined; title: string; goBack: () => void };
+type FlowProps = { api: OwnFoodsApi; photo: PhotoApi | null; all: OwnFood[]; one: OwnFood | null; entry: DiaryEntry | null; id: string | null; entryId: string | null; nuo: string | undefined; code: string | null; title: string; goBack: () => void };
 
-function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, title, goBack }: FlowProps) {
+function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, title, goBack }: FlowProps) {
   const router = useRouter();
   const o = lt.own;
   const back = <BackButton onPress={goBack} />;
@@ -141,7 +142,10 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, title, goB
   };
 
   const onSave = async (draft: FormDraft, drafts: FormDraft[], index: number, input: OwnFoodInput, updateId: string | null) => {
-    const food = updateId ? await api.update(updateId, input) : await api.create(draft.saveId, input);
+    // A code that came from the scanner goes with the first new product (a label with a dry and a prepared table makes two products
+    // and a code belongs to one product only).
+    const withCode = code && !updateId && index === 0 ? { ...input, barcode: code } : input;
+    const food = updateId ? await api.update(updateId, input) : await api.create(draft.saveId, withCode);
     if (index + 1 < drafts.length) {
       store.showNotice({ text: o.saved(food.name) });
       setStep({ k: 'form', drafts, index: index + 1, banner: null });
@@ -166,7 +170,7 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, title, goB
         existing={all}
         editing={id ? one : null}
         allowGuessOrigin={draft.start.origin === 'ai_guess'}
-        banner={current.banner}
+        banner={current.banner ?? (code && !id && index === 0 ? lt.scan.willSaveCode(showBarcode(code)) : null)}
         unsaved={!id && draft.start.origin !== 'manual'}
         onSave={(input, updateId) => onSave(draft, drafts, index, input, updateId)}
         onBack={goBack}

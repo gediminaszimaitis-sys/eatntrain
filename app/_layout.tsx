@@ -59,6 +59,8 @@ export default function RootLayout() {
               <Stack.Screen name="foto" />
               {/* Own product form: no bottom bar either. */}
               <Stack.Screen name="mano-produktas" />
+              {/* Barcode scanner: above the tabs, camera needs the room. */}
+              <Stack.Screen name="skenuoti" />
             </Stack>
             <Confirmation />
           </RootGate>
