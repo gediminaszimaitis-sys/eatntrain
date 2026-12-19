@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import type { OwnFoodsApi } from '@/data/own-foods';
+import { OwnFoodsError, type OwnFoodsApi } from '@/data/own-foods';
 import type { PhotoApi } from '@/data/photo';
 import { emptyText, toOwnFood, type LabelResult, type OwnFood, type OwnFoodRow } from '@/domain/own-food';
 import { OwnFoodForm } from '@/features/own-foods/own-food-form';
@@ -126,14 +126,14 @@ describe('the product form', () => {
     expect(screen.getByText(lt.own.sameTitle)).toBeTruthy();
     expect(onSave).not.toHaveBeenCalled();
     await press(lt.own.sameUpdate);
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Jogurtas' }), existing.id);
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Jogurtas' }), existing.id, true);
   });
 
   it('the same name: "Išsaugoti kaip naują" makes a new one', async () => {
     const { onSave } = await form({ existing: [toOwnFood(row({ name: 'Jogurtas' }))] });
     await press(lt.own.save);
     await press(lt.own.sameNew);
-    expect(onSave).toHaveBeenCalledWith(expect.anything(), null);
+    expect(onSave).toHaveBeenCalledWith(expect.anything(), null, true);
   });
 
   it('shows which numbers were converted and which are an upper limit', async () => {
@@ -313,6 +313,119 @@ describe('a code from the scanner (kodas)', () => {
     await render(<OwnFoodScreen api={own.api} diary={fakeDiary().api} photo={null} />);
     await settle();
     expect(screen.queryByText(lt.scan.willSaveCode('5 901234 123457'))).toBeNull();
+  });
+});
+
+describe('a scanned code and a product with the same name', () => {
+  const NEW = '5901234123457';
+  const OLD = '4006381333931';
+  const sameName = (barcode: string | null) => toOwnFood(row({ name: 'Jogurtas', barcode }));
+
+  it('form: updating the existing product without a code of its own just goes on (the code is saved with it)', async () => {
+    const existing = sameName(null);
+    const { onSave } = await form({ existing: [existing], scannedCode: NEW });
+    await press(lt.own.save);
+    await press(lt.own.sameUpdate);
+    expect(screen.queryByText(lt.scan.replaceConfirm)).toBeNull();
+    expect(onSave).toHaveBeenCalledWith(expect.anything(), existing.id, true);
+  });
+  it('form: a product that has ANOTHER code shows the old and the new one and waits for the person', async () => {
+    const existing = sameName(OLD);
+    const { onSave } = await form({ existing: [existing], scannedCode: NEW });
+    await press(lt.own.save);
+    await press(lt.own.sameUpdate);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText('⚠ ' + lt.scan.replaceTitle('Jogurtas'))).toBeTruthy();
+    expect(screen.getByText(lt.scan.replaceOld('4 006381 333931'))).toBeTruthy();
+    expect(screen.getByText(lt.scan.replaceNew('5 901234 123457'))).toBeTruthy();
+    await press(lt.scan.replaceConfirm);
+    expect(onSave).toHaveBeenCalledWith(expect.anything(), existing.id, true);
+  });
+  it('form: "Palikti seną kodą" saves the values but not the new code', async () => {
+    const existing = sameName(OLD);
+    const { onSave } = await form({ existing: [existing], scannedCode: NEW });
+    await press(lt.own.save);
+    await press(lt.own.sameUpdate);
+    await press(lt.scan.replaceKeep);
+    expect(onSave).toHaveBeenCalledWith(expect.anything(), existing.id, false);
+  });
+  it('form: the same code on the existing product is no question', async () => {
+    const existing = sameName(NEW);
+    const { onSave } = await form({ existing: [existing], scannedCode: NEW });
+    await press(lt.own.save);
+    await press(lt.own.sameUpdate);
+    expect(onSave).toHaveBeenCalledWith(expect.anything(), existing.id, true);
+  });
+  it('form: a code that belongs to another product names that product and offers saving without the code', async () => {
+    const holder = toOwnFood(row({ id: '33333333-3333-4333-8333-333333333333', name: 'Kitas produktas', barcode: NEW }));
+    const onSave = jest.fn().mockRejectedValueOnce(new OwnFoodsError('barcode-taken', holder)).mockResolvedValueOnce(undefined);
+    await render(<OwnFoodForm title="t" start={startOf()} existing={[]} editing={null} allowGuessOrigin={false} onSave={onSave} onBack={jest.fn()} scannedCode={NEW} />);
+    await press(lt.own.save);
+    expect(screen.getByText('⚠ ' + lt.scan.taken('Kitas produktas'))).toBeTruthy();
+    expect(screen.queryByText('⚠ ' + lt.own.failed)).toBeNull();
+    await press(lt.scan.saveWithoutCode);
+    expect(onSave).toHaveBeenLastCalledWith(expect.anything(), null, false);
+  });
+  it('form: a code taken by a product that could not be found out still gets its own message', async () => {
+    const onSave = jest.fn().mockRejectedValue(new OwnFoodsError('barcode-taken', null));
+    await render(<OwnFoodForm title="t" start={startOf()} existing={[]} editing={null} allowGuessOrigin={false} onSave={onSave} onBack={jest.fn()} scannedCode={NEW} />);
+    await press(lt.own.save);
+    expect(screen.getByText('⚠ ' + lt.scan.takenUnknown)).toBeTruthy();
+  });
+
+  const screenWith = async (existing: OwnFood[], params: Record<string, string> = {}) => {
+    const own = fakeOwn(existing);
+    setParams({ nuo: 'ranka', kodas: NEW, valgis: 'pietus', diena: '2026-12-15', ...params });
+    await render(<><OwnFoodScreen api={own.api} diary={fakeDiary().api} photo={null} /><Confirmation /></>);
+    await settle();
+    await typeInto(lt.own.name, 'Jogurtas');
+    await typeInto(lt.own.fields.kcal, '45');
+    await press(lt.own.save);
+    return own;
+  };
+  it('screen: "Atnaujinti esamą" keeps the scanned code on the existing product (it used to be lost)', async () => {
+    const existing = sameName(null);
+    const own = await screenWith([existing]);
+    await press(lt.own.sameUpdate);
+    expect(own.api.update).toHaveBeenCalledWith(existing.id, expect.objectContaining({ barcode: NEW }));
+    expect(own.api.create).not.toHaveBeenCalled();
+  });
+  it('screen: another code on the existing product is asked about first; nothing is written before the answer', async () => {
+    const existing = sameName(OLD);
+    const own = await screenWith([existing]);
+    await press(lt.own.sameUpdate);
+    expect(own.api.update).not.toHaveBeenCalled();
+    await press(lt.scan.replaceConfirm);
+    expect(own.api.update).toHaveBeenCalledWith(existing.id, expect.objectContaining({ barcode: NEW }));
+  });
+  it('screen: "Palikti seną kodą" updates the values and leaves the stored code alone', async () => {
+    const existing = sameName(OLD);
+    const own = await screenWith([existing]);
+    await press(lt.own.sameUpdate);
+    await press(lt.scan.replaceKeep);
+    expect((own.api.update as jest.Mock).mock.calls[0][1]).not.toHaveProperty('barcode');
+  });
+  it('screen: day and meal go on to the product with the way "kodas", for a new product and for an updated one', async () => {
+    const created = await screenWith([]);
+    expect(created.api.create).toHaveBeenCalled();
+    const id = (created.api.create as jest.Mock).mock.calls[0][0];
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/produktas/[id]', params: { id, valgis: 'pietus', diena: '2026-12-15', budas: 'kodas' } });
+    jest.clearAllMocks();
+    const existing = sameName(null);
+    await screenWith([existing]);
+    await press(lt.own.sameUpdate);
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/produktas/[id]', params: { id: existing.id, valgis: 'pietus', diena: '2026-12-15', budas: 'kodas' } });
+  });
+  it('screen: without a scanned code nothing about the way is added', async () => {
+    const own = fakeOwn();
+    setParams({ nuo: 'ranka' });
+    await render(<><OwnFoodScreen api={own.api} diary={fakeDiary().api} photo={null} /><Confirmation /></>);
+    await settle();
+    await typeInto(lt.own.name, 'Sriuba');
+    await typeInto(lt.own.fields.kcal, '45');
+    await press(lt.own.save);
+    const id = (own.api.create as jest.Mock).mock.calls[0][0];
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/produktas/[id]', params: { id } });
   });
 });
 

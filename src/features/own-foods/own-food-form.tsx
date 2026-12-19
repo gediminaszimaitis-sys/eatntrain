@@ -22,6 +22,7 @@ import {
   type OwnFood,
   type ValueField,
 } from '@/domain/own-food';
+import { showBarcode } from '@/domain/barcode';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { SPACING } from '@/theme/layout';
@@ -42,7 +43,10 @@ type Props = {
   editing: OwnFood | null;
   /** The ai_guess origin can only be kept, not chosen. */
   allowGuessOrigin: boolean;
-  onSave: (input: OwnFoodInput, updateId: string | null) => Promise<void>;
+  /** `useCode` false = save without the scanned code (the person chose to keep the old one, or the code belongs to another product). */
+  onSave: (input: OwnFoodInput, updateId: string | null, useCode: boolean) => Promise<void>;
+  /** A code that came from the scanner and goes with this save (not for a product that is only being changed). */
+  scannedCode?: string | null;
   onBack: () => void;
   banner?: string | null;
   /** A new product that is not saved yet and came from a paid label reading: leaving always asks. */
@@ -75,7 +79,7 @@ export const originText = (origin: Origin | null, verified: boolean): string =>
  * "Atgal" asks before throwing away typed data. The save button locks while it works, and the product id is made once by the
  * caller, so a double tap or a retry never makes two products.
  */
-export function OwnFoodForm({ title, start, notes = [], upper = [], converted = [], existing, editing, allowGuessOrigin, onSave, onBack, banner, unsaved }: Props) {
+export function OwnFoodForm({ title, start, notes = [], upper = [], converted = [], existing, editing, allowGuessOrigin, onSave, onBack, banner, unsaved, scannedCode = null }: Props) {
   const [name, setName] = useState(start.name);
   const [brand, setBrand] = useState(start.brand);
   const [text, setText] = useState<FormText>(start.text);
@@ -87,6 +91,10 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
   const [failure, setFailure] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [same, setSame] = useState<OwnFood | null>(null);
+  // the chosen existing product already has another code: the person decides (never replaced silently)
+  const [codeAsk, setCodeAsk] = useState<{ updateId: string; name: string; old: string } | null>(null);
+  // the scanned code belongs to another product: who has it, and the way on without it
+  const [taken, setTaken] = useState<{ holder: OwnFood | null; updateId: string | null } | null>(null);
 
   const dirty =
     unsaved === true ||
@@ -100,9 +108,11 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
     setTick(false); // changed values need a new check against the label
     setProblems(null);
     setSame(null);
+    setCodeAsk(null);
+    setTaken(null);
   };
 
-  const save = async (updateId: string | null) => {
+  const save = async (updateId: string | null, useCode = true, confirmed = false) => {
     if (busy) return;
     const parsed = parseOwnFoodForm(name, brand, text);
     if (!parsed.ok) {
@@ -114,11 +124,24 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
       setSame(match);
       return;
     }
+    const target = updateId ? existing.find((f) => f.id === updateId) ?? null : null;
+    const old = target?.own.barcode ?? null;
+    if (scannedCode && useCode && !confirmed && target && old && old !== scannedCode) {
+      setCodeAsk({ updateId: target.id, name: target.name, old });
+      return;
+    }
     setBusy(true);
     setFailure(null);
+    setTaken(null);
+    setCodeAsk(null);
     try {
-      await onSave({ name: parsed.name, brand: parsed.brand, values: parsed.values, origin, form: form === 'none' ? null : form, tick: tick && origin === 'label' }, updateId ?? editing?.id ?? null);
+      await onSave({ name: parsed.name, brand: parsed.brand, values: parsed.values, origin, form: form === 'none' ? null : form, tick: tick && origin === 'label' }, updateId ?? editing?.id ?? null, useCode);
     } catch (e) {
+      if (e instanceof OwnFoodsError && e.kind === 'barcode-taken') {
+        setTaken({ holder: e.holder, updateId });
+        setBusy(false);
+        return;
+      }
       setFailure(e instanceof OwnFoodsError && e.kind === 'offline' ? lt.own.offline : e instanceof OwnFoodsError && e.kind === 'auth' ? lt.own.auth : lt.own.failed);
       setBusy(false);
     }
@@ -233,7 +256,30 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
         {origin === 'label' ? lt.own.tickHint : lt.own.tickOnlyLabel}
       </Text>
 
-      {same ? (
+      {codeAsk && scannedCode ? (
+        <Card>
+          <Text variant="h2" role="alert">
+            {'⚠ ' + lt.scan.replaceTitle(codeAsk.name)}
+          </Text>
+          <Text>{lt.scan.replaceOld(showBarcode(codeAsk.old))}</Text>
+          <Text>{lt.scan.replaceNew(showBarcode(scannedCode))}</Text>
+          <Button label={lt.scan.replaceConfirm} onPress={() => void save(codeAsk.updateId, true, true)} disabled={busy} fullWidth />
+          <Button label={lt.scan.replaceKeep} variant="secondary" onPress={() => void save(codeAsk.updateId, false, true)} disabled={busy} fullWidth />
+          <Button label={lt.own.sameBack} variant="secondary" onPress={() => setCodeAsk(null)} disabled={busy} fullWidth />
+        </Card>
+      ) : null}
+
+      {taken ? (
+        <Card>
+          <Text variant="h2" role="alert">
+            {'⚠ ' + (taken.holder ? lt.scan.taken(taken.holder.name) : lt.scan.takenUnknown)}
+          </Text>
+          <Text>{lt.scan.takenSaveHint}</Text>
+          <Button label={lt.scan.saveWithoutCode} onPress={() => void save(taken.updateId, false, true)} disabled={busy} fullWidth />
+        </Card>
+      ) : null}
+
+      {same && !codeAsk ? (
         <Card>
           <Text variant="h2" role="alert">
             {lt.own.sameTitle}
@@ -255,7 +301,7 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
           {'⚠ ' + failure}
         </Text>
       ) : null}
-      <Button label={busy ? lt.own.saving : lt.own.save} onPress={() => void save(null)} disabled={busy || same !== null} fullWidth />
+      <Button label={busy ? lt.own.saving : lt.own.save} onPress={() => void save(null)} disabled={busy || same !== null || codeAsk !== null} fullWidth />
     </Screen>
   );
 }

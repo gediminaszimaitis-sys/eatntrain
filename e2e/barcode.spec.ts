@@ -181,6 +181,89 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(diary.foods[0]).toMatchObject({ barcode: CODE });
     });
 
+    test('a new product with the same name as an existing one: "Atnaujinti esamą" keeps the scanned code on it', async ({ page }) => {
+      const a = ownRow('Mano sriuba');
+      const { diary } = await start(page, `/mano-produktas?nuo=ranka&kodas=${CODE}`, [a]);
+      await field(page, lt.own.name).fill('Mano sriuba');
+      await field(page, lt.own.fields.kcal).fill('50');
+      await page.getByRole('button', { name: lt.own.save }).click();
+      await page.getByRole('button', { name: lt.own.sameUpdate }).click();
+      await expect(page.getByText(lt.own.barcodeLine('5 901234 123457'))).toBeVisible();
+      expect(diary.foods).toHaveLength(1);
+      expect(diary.foods[0]).toMatchObject({ barcode: CODE });
+    });
+
+    test('same name, but the existing product has another code: old and new are shown; keeping the old one saves only the values', async ({ page }) => {
+      const a = ownRow('Mano sriuba', { barcode: CODE_B });
+      await start(page, `/mano-produktas?nuo=ranka&kodas=${CODE}`, [a]);
+      await field(page, lt.own.name).fill('Mano sriuba');
+      await field(page, lt.own.fields.kcal).fill('50');
+      await page.getByRole('button', { name: lt.own.save }).click();
+      await page.getByRole('button', { name: lt.own.sameUpdate }).click();
+      await expect(page.getByText(lt.scan.replaceOld('4 006381 333931'))).toBeVisible();
+      await expect(page.getByText(lt.scan.replaceNew('5 901234 123457'))).toBeVisible();
+      await expectFits(page);
+      await shot(page, 'kodas-kitas-forma', scheme);
+      expect(a.barcode).toBe(CODE_B); // nothing written yet
+      await page.getByRole('button', { name: lt.scan.replaceKeep }).click();
+      await expect(page.getByText(lt.own.barcodeLine('4 006381 333931'))).toBeVisible();
+      expect(a).toMatchObject({ barcode: CODE_B, kcal_per100: 50 });
+    });
+
+    test('"Pridėti esamam produktui" for a product with another code asks first (old and new shown), and the answer is respected', async ({ page }) => {
+      const a = ownRow('Mano sriuba', { barcode: CODE_B });
+      const { diary } = await start(page, '/skenuoti', [a]);
+      await field(page, lt.scan.manualLabel).fill(CODE);
+      await page.getByRole('button', { name: lt.scan.manualButton }).click();
+      await page.getByRole('button', { name: lt.scan.addToExisting }).click();
+      await page.getByText('Mano sriuba').first().click();
+      await expect(page.getByText('⚠ ' + lt.scan.replaceTitle('Mano sriuba'))).toBeVisible();
+      await expect(page.getByText(lt.scan.replaceOld('4 006381 333931'))).toBeVisible();
+      await expect(page.getByText(lt.scan.replaceNew('5 901234 123457'))).toBeVisible();
+      await expectFits(page);
+      await shot(page, 'kodas-kitas-pasirinkimas', scheme);
+      expect(diary.foods[0]).toMatchObject({ barcode: CODE_B });
+      await page.getByRole('button', { name: lt.scan.replaceConfirm }).click();
+      await expect(page.getByText(lt.own.barcodeLine('5 901234 123457'))).toBeVisible();
+      expect(diary.foods[0]).toMatchObject({ barcode: CODE });
+    });
+
+    test('meal and day survive "not found → new product", and the entry is written for that meal as "barcode"', async ({ page }) => {
+      const { diary } = await start(page, '/skenuoti?valgis=pietus&diena=2026-12-15');
+      await field(page, lt.scan.manualLabel).fill(CODE);
+      await page.getByRole('button', { name: lt.scan.manualButton }).click();
+      await page.getByRole('button', { name: lt.scan.newWithCode }).click();
+      await page.getByRole('button', { name: lt.own.pathHand }).click();
+      await field(page, lt.own.name).fill('Mano pietūs');
+      await field(page, lt.own.fields.kcal).fill('100');
+      await page.getByRole('button', { name: lt.own.save }).click();
+      await expect(page.getByText(lt.own.barcodeLine('5 901234 123457'))).toBeVisible();
+      expect(page.url()).toContain('valgis=pietus');
+      expect(page.url()).toContain('diena=2026-12-15');
+      await field(page, lt.live.formGramsLabel).fill('150');
+      await page.getByRole('button', { name: lt.live.formSubmit }).click();
+      await expect.poll(() => diary.logBodies.length).toBe(1);
+      expect(diary.logBodies[0]).toMatchObject({ p_method: 'barcode', p_meal: 'pietus', p_local_date: '2026-12-15' });
+    });
+
+    test('a new product whose scanned code another product already has: that product is named, and it can be saved without the code', async ({ page }) => {
+      const holder = ownRow('Mano duona', { barcode: CODE });
+      const { diary } = await start(page, `/mano-produktas?nuo=ranka&kodas=${CODE}`, [holder]);
+      await field(page, lt.own.name).fill('Mano sriuba');
+      await field(page, lt.own.fields.kcal).fill('50');
+      await page.getByRole('button', { name: lt.own.save }).click();
+      await expect(page.getByText('⚠ ' + lt.scan.taken('Mano duona'))).toBeVisible();
+      await expect(page.getByText('⚠ ' + lt.own.failed)).toHaveCount(0);
+      await expectFits(page);
+      await shot(page, 'kodas-uzimtas-forma', scheme);
+      expect(diary.foods).toHaveLength(1);
+      await page.getByRole('button', { name: lt.scan.saveWithoutCode }).click();
+      await expect(page.getByRole('button', { name: lt.own.barcodeAdd })).toBeVisible();
+      expect(diary.foods).toHaveLength(2);
+      expect(diary.foods[1]).toMatchObject({ name: 'Mano sriuba', barcode: null });
+      expect(diary.foods[0]).toMatchObject({ barcode: CODE });
+    });
+
     test('deleted product, its code given to another product, then "Atšaukti": a clear message and "Atkurti be kodo"', async ({ page }) => {
       const a = ownRow('Senas jogurtas', { barcode: CODE });
       const { diary } = await start(page, `/produktas/${a.id}`, [a]);
@@ -227,12 +310,14 @@ test.describe('camera', () => {
 
 test.describe('live camera (a fake camera plays a picture of a code)', () => {
   let file = '';
-  test.beforeAll(async () => {
-    // a short "video": the same picture (a code on white) many times, as an .mjpeg file the browser can use as a camera
+  let blank = '';
+  const NAMES = { cam: 'cam-' };
+  const makeFile = async (withCode: boolean): Promise<string> => {
+    // a short "video": the same picture many times, as an .mjpeg file the browser can use as a camera
     const png = await barcodePng(CODE);
     const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
     const page = await browser.newPage();
-    const jpeg = await page.evaluate(async (b64) => {
+    const jpeg = await page.evaluate(async ([b64, draw]) => {
       const img = new Image();
       await new Promise<void>((ok) => { img.onload = () => ok(); img.src = 'data:image/png;base64,' + b64; });
       const c = document.createElement('canvas');
@@ -240,21 +325,68 @@ test.describe('live camera (a fake camera plays a picture of a code)', () => {
       const g = c.getContext('2d')!;
       g.fillStyle = '#fff'; g.fillRect(0, 0, 640, 480);
       const w = 440; const h = (img.height / img.width) * w;
-      g.drawImage(img, (640 - w) / 2, (480 - h) / 2, w, h);
+      if (draw) g.drawImage(img, (640 - w) / 2, (480 - h) / 2, w, h);
       return c.toDataURL('image/jpeg', 0.95).split(',')[1];
-    }, png.toString('base64'));
+    }, [png.toString('base64'), withCode] as const);
     await browser.close();
-    file = join(mkdtempSync(join(tmpdir(), 'cam-')), 'code.mjpeg');
-    writeFileSync(file, Buffer.concat(Array.from({ length: 60 }, () => Buffer.from(jpeg, 'base64'))));
+    const out = join(mkdtempSync(join(tmpdir(), NAMES.cam)), withCode ? 'code.mjpeg' : 'blank.mjpeg');
+    writeFileSync(out, Buffer.concat(Array.from({ length: 60 }, () => Buffer.from(jpeg, 'base64'))));
+    return out;
+  };
+  test.beforeAll(async () => {
+    file = await makeFile(true);
+    blank = await makeFile(false);
   });
 
-  test('the camera reads the code, then is switched off', async ({ browser: _b }) => {
+  /** A browser with a fake camera that plays `video`; every getUserMedia call and its stream are recorded on the page. */
+  async function cameraPage(video: string) {
     const b = await chromium.launch({
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
-      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${file}`],
+      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${video}`],
     });
     const context = await b.newContext({ baseURL: 'http://localhost:8082', viewport: { width: 360, height: 740 }, permissions: ['camera'] });
     const page = await context.newPage();
+    await page.addInitScript(() => {
+      const w = window as unknown as { __gum: number; __streams: MediaStream[] };
+      w.__gum = 0;
+      w.__streams = [];
+      const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (c) => {
+        w.__gum += 1;
+        const s = await orig(c);
+        w.__streams.push(s);
+        return s;
+      };
+    });
+    return { b, page };
+  }
+  const calls = (page: Page) => page.evaluate(() => (window as unknown as { __gum: number }).__gum);
+  /** The newest camera stream is playing in the video element and its track is live. */
+  const playingNewest = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as { __streams: MediaStream[] };
+      const el = document.querySelector('video');
+      const last = w.__streams[w.__streams.length - 1];
+      return !!el && !!last && el.srcObject === last && last.getVideoTracks()[0]?.readyState === 'live' && !el.paused && el.readyState >= 2;
+    });
+  const endNewest = (page: Page, how: 'event' | 'stop') =>
+    page.evaluate((h) => {
+      const w = window as unknown as { __streams: MediaStream[] };
+      const t = w.__streams[w.__streams.length - 1].getVideoTracks()[0];
+      if (h === 'stop') t.stop(); // the track ends WITHOUT an event, as when the phone takes the camera away quietly
+      else {
+        t.stop();
+        t.dispatchEvent(new Event('ended'));
+      }
+    }, how);
+  const setHidden = (page: Page, hidden: boolean) =>
+    page.evaluate((h) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+
+  test('the camera reads the code, then is switched off', async ({ browser: _b }) => {
+    const { b, page } = await cameraPage(file);
     await start(page, '/skenuoti');
     await expect(page.getByText('5 901234 123457')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(lt.scan.notFoundTitle)).toBeVisible();
@@ -262,6 +394,71 @@ test.describe('live camera (a fake camera plays a picture of a code)', () => {
     // switched off: no video track is live any more after the screen changed
     const live = await page.evaluate(() => document.querySelectorAll('video').length);
     expect(live).toBe(0);
+    await b.close();
+  });
+
+  test('the reader file cannot be loaded: an error and "Bandyti vėl" (not a camera that only seems to scan); the retry works', async ({ browser: _b }) => {
+    const { b, page } = await cameraPage(file);
+    await page.route('**/zxing/zxing_reader.wasm', (r) => r.abort());
+    await start(page, '/skenuoti');
+    await expect(page.getByText(lt.scan.readerFailedTitle)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(lt.scan.cameraHint)).toHaveCount(0);
+    await expect(field(page, lt.scan.manualLabel)).toBeVisible();
+    await expectFits(page);
+    await shot(page, 'skenuoti-skaitytuvas-neikele', 'light');
+    await page.unroute('**/zxing/zxing_reader.wasm');
+    await page.getByRole('button', { name: lt.scan.cameraRetryShort }).click();
+    await expect(page.getByText('5 901234 123457')).toBeVisible({ timeout: 20_000 });
+    await b.close();
+  });
+
+  test('the phone ends the camera track (event): the camera starts again by itself', async ({ browser: _b }) => {
+    const { b, page } = await cameraPage(blank);
+    await start(page, '/skenuoti');
+    await expect(page.getByText(lt.scan.cameraHint)).toBeVisible({ timeout: 20_000 });
+    expect(await calls(page)).toBe(1);
+    await endNewest(page, 'event');
+    await expect.poll(() => calls(page)).toBe(2);
+    await expect.poll(() => playingNewest(page)).toBe(true);
+    await expect(page.getByText(lt.scan.cameraHint)).toBeVisible();
+    await b.close();
+  });
+
+  test('back from the background with a dead track (no event): the camera starts again; while hidden nothing is started', async ({ browser: _b }) => {
+    const { b, page } = await cameraPage(blank);
+    await start(page, '/skenuoti');
+    await expect(page.getByText(lt.scan.cameraHint)).toBeVisible({ timeout: 20_000 });
+    await setHidden(page, true);
+    await endNewest(page, 'event');
+    await page.waitForTimeout(600);
+    expect(await calls(page)).toBe(1); // hidden: waits
+    await setHidden(page, false);
+    await expect.poll(() => calls(page)).toBe(2);
+    await expect.poll(() => playingNewest(page)).toBe(true);
+    // a dead track that gave no event at all is found when the app comes back
+    await endNewest(page, 'stop');
+    await setHidden(page, false);
+    await expect.poll(() => calls(page)).toBe(3);
+    await expect.poll(() => playingNewest(page)).toBe(true);
+    await b.close();
+  });
+
+  test('a camera that keeps dying is not restarted for ever: "Kamera sustojo" and "Bandyti vėl"', async ({ browser: _b }) => {
+    const { b, page } = await cameraPage(blank);
+    await start(page, '/skenuoti');
+    await expect(page.getByText(lt.scan.cameraHint)).toBeVisible({ timeout: 20_000 });
+    for (let i = 1; i <= 3; i += 1) {
+      await endNewest(page, 'event');
+      await expect.poll(() => calls(page)).toBe(i + 1);
+      await expect.poll(() => playingNewest(page)).toBe(true);
+    }
+    await endNewest(page, 'event');
+    await expect(page.getByText(lt.scan.stoppedTitle)).toBeVisible();
+    await expect(field(page, lt.scan.manualLabel)).toBeVisible();
+    await expectFits(page);
+    await shot(page, 'skenuoti-kamera-sustojo', 'light');
+    await page.getByRole('button', { name: lt.scan.cameraRetryShort }).click();
+    await expect(page.getByText(lt.scan.cameraHint)).toBeVisible({ timeout: 20_000 });
     await b.close();
   });
 });

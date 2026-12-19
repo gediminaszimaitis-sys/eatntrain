@@ -112,21 +112,21 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
   const s = lt.scan;
   return (
     <View style={styles.wrap}>
-      {status === 'denied' || status === 'unavailable' ? (
+      {status === 'denied' || status === 'unavailable' || status === 'failed' || status === 'stopped' ? (
         <Card>
           <ScreenState
             kind="empty"
-            title={status === 'denied' ? s.deniedTitle : s.unavailableTitle}
-            hint={status === 'denied' ? s.deniedHint : s.unavailableHint}
-            actionLabel={status === 'denied' ? s.cameraRetry : undefined}
+            title={{ denied: s.deniedTitle, unavailable: s.unavailableTitle, failed: s.readerFailedTitle, stopped: s.stoppedTitle }[status]}
+            hint={{ denied: s.deniedHint, unavailable: s.unavailableHint, failed: s.readerFailedHint, stopped: s.stoppedHint }[status]}
+            actionLabel={status === 'denied' ? s.cameraRetry : status === 'failed' || status === 'stopped' ? s.cameraRetryShort : undefined}
             onAction={
-              status === 'denied'
-                ? () => {
+              status === 'unavailable'
+                ? undefined
+                : () => {
                     // the camera view is shown again (it was replaced by this card) and starts anew
                     setStatus('starting');
                     setAttempt((n) => n + 1);
                   }
-                : undefined
             }
           />
         </Card>
