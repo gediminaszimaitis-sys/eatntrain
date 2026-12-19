@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { IconButton } from '@/components/button';
+import { Button, IconButton } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
@@ -146,6 +146,8 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
           router.setParams({ diena: undefined });
         }}
       />
+
+      <Button label={lt.photo.button} icon="camera-outline" onPress={() => router.push({ pathname: '/foto', params: productParams })} fullWidth />
 
       <Pressable
         accessibilityRole="button"

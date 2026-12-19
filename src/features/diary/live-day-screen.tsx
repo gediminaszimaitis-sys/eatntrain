@@ -119,8 +119,10 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
     });
   };
 
+  const openPhoto = () => router.push({ pathname: '/foto', params: dayParam });
   const dateBar = (
-    <View style={styles.dateBar}>
+    <>
+      <View style={styles.dateBar}>
       <IconButton icon="chevron-back" label={lt.day.prev} onPress={() => goDay(addDays(date, -1))} />
       <View style={styles.dateMid}>
         <Text variant="strong" style={styles.dateText} accessibilityLiveRegion="polite">
@@ -135,7 +137,9 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
         )}
       </View>
       <IconButton icon="chevron-forward" label={lt.day.next} disabled={date >= today} onPress={() => goDay(addDays(date, 1))} />
-    </View>
+      </View>
+      <Button label={lt.photo.button} icon="camera-outline" onPress={openPhoto} fullWidth />
+    </>
   );
 
   if (state.kind !== 'ready') {

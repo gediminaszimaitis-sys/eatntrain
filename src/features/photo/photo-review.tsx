@@ -1,0 +1,378 @@
+import { useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { Checkbox } from '@/components/checkbox';
+import { Screen } from '@/components/screen';
+import { BackButton } from '@/components/back-button';
+import { ScreenState } from '@/components/screen-state';
+import { Tag } from '@/components/tag';
+import { Text } from '@/components/text';
+import { TextField } from '@/components/text-field';
+import { DiaryError, type DiaryApi, type DiaryErrorKind, type LogItem } from '@/data/diary';
+import type { FoodsApi } from '@/data/foods';
+import {
+  activeLines, blockers, canLog, chooseFood, hasBothStates, hiddenFatLines, lineStatus, lineValues, linesFromResponse, logItems, manualLine, mealSums, orderedCandidates, parseGrams, readiness,
+  type Line, type PhotoResponse,
+} from '@/domain/photo';
+import type { MealId } from '@/domain/meals';
+import type { ReferenceFood } from '@/domain/reference-food';
+import type { KnownSum } from '@/domain/nutrition';
+import { formatGrams, formatKcal, formatNumber } from '@/i18n/format';
+import { lt } from '@/i18n/lt';
+import { dayWord, newId } from '@/features/diary/describe';
+import { MealPicker } from '@/features/eat/meal-picker';
+import { StatusTag } from '@/features/eat/status-tag';
+import { FoodsFailure } from '@/features/foods/foods-failure';
+import { store } from '@/mock/store';
+import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
+import { useTheme } from '@/theme/use-theme';
+import { ProductSearch } from './product-search';
+import { useFoodValues } from './use-food-values';
+
+const sumText = (s: KnownSum, unit: string, decimals: number) => (s.sum === null ? lt.common.unknown : `${formatNumber(s.sum, decimals)} ${unit}`);
+
+/** What the review keeps while the person goes "Atgal" and back: the lines (with all corrections) and the meal's batch id. */
+export type ReviewSession = { requestId: string; lines: Line[]; batchId: string; touched: boolean };
+export const newSession = (requestId: string, response: PhotoResponse): ReviewSession => ({ requestId, lines: linesFromResponse(response, newId), batchId: newId(), touched: false });
+
+type Props = {
+  response: PhotoResponse;
+  /** The kept state of this very photo (same request); changes are handed back through `onSession`. */
+  session: ReviewSession;
+  onSession: (s: ReviewSession) => void;
+  foods: FoodsApi;
+  diary: DiaryApi;
+  day: string;
+  today: string;
+  meal: MealId;
+  onMealChange: (m: MealId) => void;
+  onBack: () => void;
+  /** After a good log: where to go and the "Atšaukti" notice are handled here. */
+};
+
+/**
+ * The review of what the photo showed: every line has grams, kcal and a tag; the sums, meal and day are at the bottom;
+ * one button logs the whole meal in a single log_meal call with a single batch id.
+ */
+export function PhotoReview({ response, session, onSession, foods, diary, day, today, meal, onMealChange, onBack }: Props) {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const [lines, setLines] = useState<Line[]>(session.lines);
+  const [searching, setSearching] = useState<string | null>(null); // a line key, or 'add'
+  const [checking, setChecking] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<DiaryErrorKind | null>(null);
+  const batchId = useRef(session.batchId);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    onSession({ requestId: session.requestId, lines, batchId: batchId.current, touched: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines]);
+  const sending = useRef(false);
+  const done = useRef(false); // once logged, the screen is on its way out: no second entry
+
+  const ids = lines.flatMap((l) => (l.foodId ? [l.foodId] : []));
+  const values = useFoodValues(foods, ids);
+  const update = (key: string, change: (l: Line) => Line) => setLines((all) => all.map((l) => (l.key === key ? change(l) : l)));
+  const active = activeLines(lines);
+  const hidden = hiddenFatLines(lines);
+  const sums = mealSums(lines, values.foods);
+  const block = blockers(lines);
+  const ready = canLog(lines) && !values.loading && values.error === null;
+
+  const log = async () => {
+    if (sending.current || done.current || !ready) return; // a second tap while the first is on its way sends nothing
+    sending.current = true;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const items: LogItem[] = logItems(lines).map((i) =>
+        i.referenceFoodId === null
+          ? { clientId: i.clientId, referenceFoodId: null, name: i.name, grams: i.grams, aiGramsEstimate: i.aiGramsEstimate, guess: i.estimate }
+          : { clientId: i.clientId, referenceFoodId: i.referenceFoodId, amount: { kind: 'grams', grams: i.grams }, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate },
+      );
+      const entries = await diary.logMeal({ batchId: batchId.current, localDate: day, meal, method: 'photo', aiModel: response.model || null, items });
+      store.showNotice({
+        text: lt.photo.logged(entries.length, lt.meals[meal], dayWord(day, today)),
+        // one tap takes back the whole meal
+        onUndo: () => {
+          diary.deleteBatch(batchId.current).then(
+            () => store.showNotice({ text: lt.photo.undone }),
+            () => store.showNotice({ text: lt.photo.undoFailed }),
+          );
+        },
+      });
+      done.current = true;
+      router.replace({ pathname: '/', params: day === today ? {} : { diena: day } });
+    } catch (e) {
+      setProblem(e instanceof DiaryError ? e.kind : 'failed');
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  };
+
+  const footer = (
+    <View style={styles.footer}>
+      {!ready && active.length > 0 && !values.loading ? (
+        <Text variant="caption" tone="warning" role="alert">
+          {[block.choice > 0 ? lt.photo.blockedChoice(block.choice) : null, block.grams > 0 ? lt.photo.blockedGrams(block.grams) : null].filter(Boolean).join(' · ')}
+        </Text>
+      ) : null}
+      <Button label={busy ? lt.photo.logging : lt.photo.log} onPress={() => void log()} disabled={!ready || busy} fullWidth />
+    </View>
+  );
+
+  return (
+    <Screen title={lt.photo.reviewTitle} top={<BackButton onPress={onBack} />} footer={footer} bottomSafeArea>
+      <Text tone="textMuted">{lt.photo.reviewHint}</Text>
+      {response.dropped > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.droppedHint(response.dropped)}</Text> : null}
+      {values.error ? <FoodsFailure reason={values.error} onRetry={values.retry} titles={{ offline: lt.photo.foodsFailedTitle, auth: lt.photo.foodsFailedTitle, failed: lt.photo.foodsFailedTitle }} /> : null}
+      {problem ? (
+        <ScreenState
+          kind="empty"
+          title={problem === 'offline' ? lt.photo.offlineTitle : problem === 'conflict' ? lt.photo.conflictTitle : lt.photo.logFailedTitle}
+          hint={problem === 'conflict' ? lt.photo.conflictHint : problem === 'offline' ? lt.photo.logOfflineHint : lt.photo.logFailedHint}
+          actionLabel={problem === 'conflict' ? lt.photo.openDay : lt.states.retry}
+          onAction={problem === 'conflict' ? () => router.replace({ pathname: '/', params: day === today ? {} : { diena: day } }) : () => void log()}
+        />
+      ) : null}
+
+      {active.length === 0 ? (
+        <Card>
+          <Text tone="textMuted">{lt.photo.totalEmpty}</Text>
+        </Card>
+      ) : null}
+      {active.map((line) => (
+        <LineCard
+          key={line.key}
+          line={line}
+          food={line.foodId ? (values.foods[line.foodId] ?? null) : null}
+          foods={foods}
+          searching={searching === line.key}
+          checking={checking === line.key}
+          onSearch={(open) => setSearching(open ? line.key : null)}
+          onCheck={(open) => setChecking(open ? line.key : null)}
+          onChange={(change) => update(line.key, change)}
+          onRemove={() => setLines((all) => all.map((l) => (l.key === line.key ? { ...l, removed: true } : l)))}
+        />
+      ))}
+
+      {searching === 'add' ? (
+        <ProductSearch
+          foods={foods}
+          title={lt.photo.addFoodTitle}
+          onClose={() => setSearching(null)}
+          onPick={(f) => {
+            setLines((all) => [...all, manualLine(f, `m${all.length + 1}`, newId())]);
+            setSearching(null);
+          }}
+        />
+      ) : (
+        <Button label={lt.photo.addFood} variant="secondary" icon="add" onPress={() => setSearching('add')} fullWidth />
+      )}
+
+      {hidden.length > 0 ? (
+        <Card>
+          <Text variant="h2" role="heading" aria-level={2}>
+            {lt.photo.hiddenTitle}
+          </Text>
+          <Text variant="caption" tone="textMuted">
+            {lt.photo.hiddenHint}
+          </Text>
+          {hidden.map((l) => (
+            <View key={l.key} style={[styles.hiddenRow, { borderBottomColor: colors.border }]}>
+              <View style={styles.flex}>
+                <Text variant="strong">{l.name}</Text>
+                <Text variant="caption" tone="textMuted">{`${l.grams} g · ${lt.photo.aiGrams(l.aiGrams === null ? '' : formatGrams(l.aiGrams, 1))}`}</Text>
+              </View>
+              <Button label={lt.photo.add} accessibilityLabel={lt.photo.addAria(l.name)} variant="secondary" onPress={() => update(l.key, (x) => ({ ...x, included: true }))} />
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      <Card>
+        <Text variant="h2" role="heading" aria-level={2}>
+          {lt.photo.totalTitle}
+        </Text>
+        <SumRow label={lt.day.calories} sum={sums.kcal} unit="kcal" decimals={0} />
+        <SumRow label={lt.day.protein} sum={sums.protein} unit="g" decimals={1} />
+        <SumRow label={lt.day.fat} sum={sums.fat} unit="g" decimals={1} />
+        <SumRow label={lt.day.carbs} sum={sums.carbs} unit="g" decimals={1} />
+        <Text variant="strong">{`${lt.photo.mealRow}: ${lt.meals[meal]}`}</Text>
+        <MealPicker value={meal} onChange={onMealChange} />
+        <Text variant="strong">{`${lt.photo.dayRow}: ${dayWord(day, today)}`}</Text>
+      </Card>
+    </Screen>
+  );
+}
+
+function SumRow({ label, sum, unit, decimals }: { label: string; sum: KnownSum; unit: string; decimals: number }) {
+  return (
+    <View style={styles.sumRow}>
+      <View style={styles.flex}>
+        <Text variant="strong">{label}</Text>
+        {sum.known < sum.total ? (
+          <Text variant="caption" tone="textMuted">
+            {lt.photo.totalKnown(sum.known, sum.total)}
+          </Text>
+        ) : null}
+      </View>
+      <Text variant="strong">{sumText(sum, unit, decimals)}</Text>
+    </View>
+  );
+}
+
+type LineProps = {
+  line: Line;
+  food: ReferenceFood | null;
+  foods: FoodsApi;
+  searching: boolean;
+  checking: boolean;
+  onSearch: (open: boolean) => void;
+  onCheck: (open: boolean) => void;
+  onChange: (change: (l: Line) => Line) => void;
+  onRemove: () => void;
+};
+
+function LineCard({ line, food, foods, searching, checking, onSearch, onCheck, onChange, onRemove }: LineProps) {
+  const { colors } = useTheme();
+  const status = lineStatus(line);
+  const need = readiness(line);
+  const v = lineValues(line, food);
+  const kcalText = v.kcal === null ? lt.photo.lineKcalUnknown : v.fromGuess ? lt.photo.lineKcalGuess(formatKcal(Math.round(v.kcal))) : lt.photo.lineKcal(formatKcal(Math.round(v.kcal)));
+  const gramsBad = need === 'needs_grams';
+  const choosing = line.foodId === null && line.match === 'choose';
+  const first = line.candidates[0];
+
+  return (
+    <Card>
+      <View style={styles.titleRow}>
+        <Text variant="h2" style={styles.flex} role="heading" aria-level={3}>
+          {line.name}
+        </Text>
+        {choosing ? <Tag label={lt.photo.chooseTag} icon="help-circle-outline" tone="warning" /> : <StatusTag status={status} />}
+      </View>
+
+      {line.warning && choosing ? (
+        <View style={[styles.warn, { borderColor: colors.warning }]} accessibilityRole="alert">
+          <Text variant="captionStrong">
+            {line.warning === 'state_mismatch' ? lt.photo.warnMismatch(line.name, lt.photo.prepared[line.prepared], first?.state || lt.photo.prepared.unknown) : lt.photo.warnUnclear(line.name)}
+          </Text>
+        </View>
+      ) : null}
+
+      {choosing ? (
+        <View style={styles.gap} accessibilityRole="radiogroup" accessibilityLabel={lt.photo.chooseQuestion(line.name)}>
+          <Text variant="strong">{lt.photo.chooseQuestion(line.name)}</Text>
+          {hasBothStates(line.candidates) ? (
+            <Text variant="strong" tone="warning" role="alert">
+              {lt.photo.checkStates}
+            </Text>
+          ) : null}
+          {orderedCandidates(line).map((c) => (
+            <Pressable
+              key={c.food_id}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: false }}
+              accessibilityLabel={lt.photo.candidateLabel(c.name, c.state) + (c.food_id === line.suggestedFoodId ? `, ${lt.photo.suggested}` : '')}
+              onPress={() => onChange((l) => chooseFood(l, { id: c.food_id, name: c.name }))}
+              style={[styles.option, { borderColor: colors.border, backgroundColor: colors.surface }]}
+            >
+              <Text style={styles.flex}>{lt.photo.candidateLabel(c.name, c.state)}</Text>
+              {c.food_id === line.suggestedFoodId ? <Tag label={lt.photo.suggested} icon="sparkles-outline" /> : null}
+            </Pressable>
+          ))}
+          <Text variant="caption" tone="textMuted">
+            {lt.photo.chooseNeeded}
+          </Text>
+        </View>
+      ) : (
+        <Text tone="textMuted">{line.foodName ?? lt.photo.lineNoFood}</Text>
+      )}
+
+      {line.foodId === null && line.match === 'none' ? (
+        <Text variant="caption" tone="textMuted">
+          {lt.photo.noMatchHint}
+        </Text>
+      ) : null}
+
+      {!choosing ? (
+        <>
+          <TextField
+            label={`${lt.photo.lineGrams}: ${line.name}`}
+            value={line.grams}
+            onChangeText={(t) => onChange((l) => ({ ...l, grams: t }))}
+            inputMode="decimal"
+            maxLength={8}
+            error={gramsBad ? lt.photo.lineGramsError : undefined}
+          />
+          <View style={styles.valueRow}>
+            <Text variant="strong">{kcalText}</Text>
+            {line.aiGrams !== null ? <Text variant="caption" tone="textMuted">{lt.photo.aiGrams(formatGrams(line.aiGrams, 1))}</Text> : null}
+          </View>
+        </>
+      ) : null}
+
+      {checking && !choosing ? (
+        <View style={[styles.check, { borderColor: colors.border }]}>
+          {line.foodId ? <Checkbox label={lt.photo.checkProduct} checked={line.confirmed} onChange={(c) => onChange((l) => ({ ...l, confirmed: c }))} /> : null}
+          <Checkbox label={lt.photo.checkWeighed} checked={line.weighed} disabled={!line.foodId} onChange={(c) => onChange((l) => ({ ...l, weighed: c }))} />
+          {line.weighed ? (
+            <TextField
+              label={`${lt.photo.checkGrams}: ${line.name}`}
+              value={line.weighedGrams}
+              onChangeText={(t) => onChange((l) => ({ ...l, weighedGrams: t }))}
+              inputMode="decimal"
+              maxLength={8}
+              error={parseGrams(line.weighedGrams) === null ? lt.photo.lineGramsError : undefined}
+            />
+          ) : null}
+          <Text variant="caption" tone="textMuted">
+            {lt.photo.checkHint}
+          </Text>
+        </View>
+      ) : null}
+
+      {searching ? (
+        <ProductSearch
+          foods={foods}
+          title={lt.photo.changeFood}
+          onClose={() => onSearch(false)}
+          onPick={(f) => {
+            onChange((l) => chooseFood(l, { id: f.id, name: f.name }));
+            onSearch(false);
+          }}
+        />
+      ) : null}
+
+      <View style={styles.actions}>
+        {!searching ? <Button label={choosing || line.foodId === null ? lt.photo.searchOther : lt.photo.changeFood} variant="secondary" onPress={() => onSearch(true)} /> : null}
+        {!choosing ? <Button label={checking ? lt.photo.checkClose : lt.photo.check} variant="secondary" onPress={() => onCheck(!checking)} /> : null}
+        <Button label={lt.photo.remove} accessibilityLabel={lt.photo.removeAria(line.name)} variant="secondary" onPress={onRemove} />
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  footer: { gap: SPACING.xs },
+  gap: { gap: SPACING.sm },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  sumRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  valueRow: { gap: 2 },
+  hiddenRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.xs, borderBottomWidth: StyleSheet.hairlineWidth },
+  warn: { borderWidth: 2, borderRadius: RADIUS, padding: SPACING.sm },
+  option: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: RADIUS, paddingHorizontal: SPACING.md, justifyContent: 'center', flexDirection: 'row', alignItems: 'center' },
+  check: { gap: SPACING.xs, borderWidth: 1, borderRadius: RADIUS, padding: SPACING.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+});

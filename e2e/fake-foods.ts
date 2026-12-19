@@ -18,6 +18,9 @@ export const FAKE_FOODS: Row[] = [
   mk(4, 'Krevetės, virtos', { kcal_per100: '99.0', protein_g_per100: '24.000', fat_g_per100: '0.280', carbs_g_per100: null, sugar_g_per100: null, note: 'Angliavandenių kiekis nežinomas.' }),
   mk(5, 'Duona, viso grūdo (kvietinė)', { kcal_per100: '252.0', protein_g_per100: '12.400', fat_g_per100: '3.500', carbs_g_per100: '36.700', fiber_g_per100: '6.000', doubtful: true, note: 'Tikslesnės vertės – jūsų produkto etiketėje.' }),
   mk(6, 'Senas atsakymas', {}),
+  mk(7, 'Ryžiai, sausi', { kcal_per100: '365.0', protein_g_per100: '7.000', fat_g_per100: '0.700', carbs_g_per100: '80.000' }),
+  mk(8, 'Ryžiai, virti', { kcal_per100: '130.0', protein_g_per100: '2.700', fat_g_per100: '0.300', carbs_g_per100: '28.000' }),
+  mk(9, 'Rapsų aliejus', { kcal_per100: '884.0', protein_g_per100: '0.000', fat_g_per100: '100.000', carbs_g_per100: '0.000' }),
 ];
 
 export const FAKE_FOOD_ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

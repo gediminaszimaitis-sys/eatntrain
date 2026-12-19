@@ -1,0 +1,245 @@
+// "Fotografuoti": what the function sends back, and the lines of the review screen. No React and no Supabase here.
+// The AI gives only products and grams. Every nutrition value is counted by the app from the product table; the only
+// values that do not come from the table are the AI's per 100 g guesses for a line with no product, which always stay "Neaišku".
+import { parseDecimal } from '../i18n/format';
+import { scalePer100g, sumKnown, type KnownSum } from './nutrition';
+import type { ReferenceFood } from './reference-food';
+
+export type Prepared = 'raw' | 'cooked' | 'dry' | 'processed' | 'unknown';
+export type Match = 'matched' | 'choose' | 'none';
+export type Warning = 'state_mismatch' | 'state_unclear';
+export type Estimate = { kcal: number; protein_g: number; fat_g: number; carbs_g: number };
+export type Candidate = { food_id: string; name: string; state: string };
+
+export type PhotoItem = {
+  key: string;
+  name: string;
+  grams: number;
+  kind: 'food' | 'hidden_fat';
+  include_by_default: boolean;
+  prepared: Prepared;
+  match: Match;
+  food_id: string | null;
+  suggested_food_id: string | null;
+  candidates: Candidate[];
+  warning: Warning | null;
+  estimate: Estimate | null;
+};
+export type PhotoResponse = { request_id: string; model: string; items: PhotoItem[]; dropped: number };
+
+export const GRAMS_MAX = 5000;
+const PREPARED: readonly string[] = ['raw', 'cooked', 'dry', 'processed', 'unknown'];
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
+const fin = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/** The function's answer is checked again here: anything that does not fit is dropped, never guessed. null = not an answer at all. */
+export function parsePhotoResponse(raw: unknown): PhotoResponse | null {
+  if (!isObj(raw) || !Array.isArray(raw.items)) return null;
+  const items: PhotoItem[] = [];
+  let dropped = typeof raw.dropped === 'number' && raw.dropped > 0 ? Math.floor(raw.dropped) : 0;
+  for (const it of raw.items) {
+    if (!isObj(it)) { dropped++; continue; }
+    const name = str(it.name);
+    const grams = fin(it.grams);
+    const key = str(it.key);
+    if (!name || !key || grams === null || grams <= 0 || grams > GRAMS_MAX) { dropped++; continue; }
+    const kind = it.kind === 'hidden_fat' ? 'hidden_fat' : 'food';
+    const prepared = PREPARED.includes(it.prepared as string) ? (it.prepared as Prepared) : 'unknown';
+    const candidates: Candidate[] = Array.isArray(it.candidates)
+      ? it.candidates.flatMap((c) => (isObj(c) && str(c.food_id) && str(c.name) ? [{ food_id: c.food_id as string, name: c.name as string, state: typeof c.state === 'string' ? c.state : '' }] : []))
+      : [];
+    let match: Match = it.match === 'matched' || it.match === 'choose' ? it.match : 'none';
+    const foodId = str(it.food_id);
+    // "matched" without a product, or "choose" with nothing to choose from, is not trusted as it is
+    if (match === 'matched' && (!foodId || !candidates.some((c) => c.food_id === foodId))) match = candidates.length > 0 ? 'choose' : 'none';
+    if (match === 'choose' && candidates.length === 0) match = 'none';
+    let estimate: Estimate | null = null;
+    if (match === 'none' && isObj(it.estimate)) {
+      const e = it.estimate;
+      const kcal = fin(e.kcal), p = fin(e.protein_g), f = fin(e.fat_g), c = fin(e.carbs_g);
+      if (kcal !== null && p !== null && f !== null && c !== null && kcal >= 0 && kcal <= 900 && [p, f, c].every((x) => x >= 0 && x <= 100)) estimate = { kcal, protein_g: p, fat_g: f, carbs_g: c };
+    }
+    items.push({
+      key, name, grams, kind, include_by_default: kind === 'hidden_fat' ? false : it.include_by_default !== false, prepared, match,
+      food_id: match === 'matched' ? foodId : null, suggested_food_id: match === 'none' ? null : str(it.suggested_food_id), candidates: match === 'none' ? [] : candidates,
+      warning: match === 'choose' && (it.warning === 'state_mismatch' || it.warning === 'state_unclear') ? it.warning : null, estimate,
+    });
+  }
+  return { request_id: str(raw.request_id) ?? '', model: str(raw.model) ?? '', items, dropped };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Review lines
+
+export type Line = {
+  key: string;
+  /** Id sent to log_meal for this line (new for every line; the same until the meal is logged, so a retry never doubles it). */
+  clientId: string;
+  origin: 'ai' | 'manual';
+  /** What the AI called it ("virti ryžiai"); for a line added by hand, the product's name. */
+  name: string;
+  kind: 'food' | 'hidden_fat';
+  /** Hidden fats are NOT counted until "Pridėti". */
+  included: boolean;
+  removed: boolean;
+  prepared: Prepared;
+  match: Match;
+  warning: Warning | null;
+  candidates: Candidate[];
+  /** The product the AI suggests among the candidates (shown first, tagged "Siūloma", never chosen for the person). */
+  suggestedFoodId: string | null;
+  /** The chosen product. null while a "choose" line is not chosen yet, and for a line with no product. */
+  foodId: string | null;
+  foodName: string | null;
+  /** The AI's per 100 g guess: only for a line with no product; gone as soon as a product is chosen. */
+  estimate: Estimate | null;
+  /** The AI's first gram estimate. Never changes (it is saved with the entry to measure the AI). */
+  aiGrams: number | null;
+  /** The grams field as typed. */
+  grams: string;
+  /** The person confirmed the product: picked it himself or ticked "Produktas teisingas". */
+  confirmed: boolean;
+  weighed: boolean;
+  weighedGrams: string;
+};
+
+export type Ids = () => string;
+
+const gramsText = (g: number): string => String(Math.round(g * 10) / 10).replace('.', ',');
+
+export function linesFromResponse(resp: PhotoResponse, newId: Ids): Line[] {
+  return resp.items.map((it) => ({
+    key: it.key,
+    clientId: newId(),
+    origin: 'ai',
+    name: it.name,
+    kind: it.kind,
+    included: it.include_by_default,
+    removed: false,
+    prepared: it.prepared,
+    match: it.match,
+    warning: it.warning,
+    candidates: it.candidates,
+    suggestedFoodId: it.match === 'choose' && it.candidates.some((c) => c.food_id === it.suggested_food_id) ? it.suggested_food_id : null,
+    foodId: it.match === 'matched' ? it.food_id : null,
+    foodName: it.match === 'matched' ? (it.candidates.find((c) => c.food_id === it.food_id)?.name ?? null) : null,
+    estimate: it.match === 'none' ? it.estimate : null,
+    aiGrams: it.grams,
+    grams: gramsText(it.grams),
+    confirmed: false,
+    weighed: false,
+    weighedGrams: '',
+  }));
+}
+
+/** A product added by hand: no AI guess, grams still to be typed. */
+export function manualLine(food: { id: string; name: string }, key: string, clientId: string): Line {
+  return {
+    key, clientId, origin: 'manual', name: food.name, kind: 'food', included: true, removed: false, prepared: 'unknown', match: 'matched', warning: null,
+    candidates: [], suggestedFoodId: null, foodId: food.id, foodName: food.name, estimate: null, aiGrams: null, grams: '', confirmed: true, weighed: false, weighedGrams: '',
+  };
+}
+
+/** The person picked a product (from the candidates or from the search). The old AI values and the warning are gone. */
+export function chooseFood(line: Line, food: { id: string; name: string }): Line {
+  const changed = line.foodId !== food.id;
+  return {
+    ...line, foodId: food.id, foodName: food.name, confirmed: true, warning: null, estimate: null, match: 'matched',
+    // another product: a weighing made for the old one is not carried over
+    weighed: changed ? false : line.weighed, weighedGrams: changed ? '' : line.weighedGrams,
+  };
+}
+
+export const parseGrams = (text: string): number | null => {
+  const n = parseDecimal(text);
+  return n !== null && n > 0 && n <= GRAMS_MAX ? n : null;
+};
+
+/** The grams the entry gets: the weighed grams when "Pasvėriau" is on, else the grams field. */
+export const lineGrams = (line: Line): number | null => parseGrams(line.weighed ? line.weighedGrams : line.grams);
+
+export type EntryStatus = 'verified' | 'estimated' | 'unclear';
+
+/** "Patikrinta" only: product confirmed + "Pasvėriau" + typed grams. A guess by eye stays "Įvertinta"; no product is "Neaišku". */
+export function lineStatus(line: Line): EntryStatus {
+  if (!line.foodId) return 'unclear';
+  return line.confirmed && line.weighed && parseGrams(line.weighedGrams) !== null ? 'verified' : 'estimated';
+}
+
+export type Readiness = 'ok' | 'needs_choice' | 'needs_grams';
+/** Whether the line may be logged. A "choose" line without a pick can only be removed. */
+export function readiness(line: Line): Readiness {
+  if (line.foodId === null && line.match === 'choose') return 'needs_choice';
+  if (lineGrams(line) === null) return 'needs_grams';
+  return 'ok';
+}
+
+export const activeLines = (lines: Line[]): Line[] => lines.filter((l) => l.included && !l.removed);
+export const hiddenFatLines = (lines: Line[]): Line[] => lines.filter((l) => !l.included && !l.removed && l.kind === 'hidden_fat');
+export const blockers = (lines: Line[]): { choice: number; grams: number } => {
+  const active = activeLines(lines);
+  return { choice: active.filter((l) => readiness(l) === 'needs_choice').length, grams: active.filter((l) => readiness(l) === 'needs_grams').length };
+};
+export const canLog = (lines: Line[]): boolean => activeLines(lines).length > 0 && activeLines(lines).every((l) => readiness(l) === 'ok');
+
+export type LineValues = { kcal: number | null; protein: number | null; fat: number | null; carbs: number | null; fromGuess: boolean };
+const NONE: LineValues = { kcal: null, protein: null, fat: null, carbs: null, fromGuess: false };
+
+/** The values of one line for its grams: from the product table; the AI's guess only for a line with no product. */
+export function lineValues(line: Line, food: ReferenceFood | null): LineValues {
+  const g = lineGrams(line);
+  if (g === null) return NONE;
+  if (line.foodId) {
+    if (!food || food.id !== line.foodId) return NONE;
+    const p = food.per100;
+    return { kcal: scalePer100g(p.kcal, g), protein: scalePer100g(p.protein, g), fat: scalePer100g(p.fat, g), carbs: scalePer100g(p.carbs, g), fromGuess: false };
+  }
+  if (line.estimate) {
+    const e = line.estimate;
+    return { kcal: scalePer100g(e.kcal, g), protein: scalePer100g(e.protein_g, g), fat: scalePer100g(e.fat_g, g), carbs: scalePer100g(e.carbs_g, g), fromGuess: true };
+  }
+  return NONE;
+}
+
+export type MealSums = { kcal: KnownSum; protein: KnownSum; fat: KnownSum; carbs: KnownSum };
+/** Sums only what is known and says how much of the data that is. `foods` is the loaded product table, by id. */
+export function mealSums(lines: Line[], foods: Record<string, ReferenceFood | undefined>): MealSums {
+  const values = activeLines(lines).map((l) => lineValues(l, l.foodId ? (foods[l.foodId] ?? null) : null));
+  return {
+    kcal: sumKnown(values.map((v) => v.kcal)),
+    protein: sumKnown(values.map((v) => v.protein)),
+    fat: sumKnown(values.map((v) => v.fat)),
+    carbs: sumKnown(values.map((v) => v.carbs)),
+  };
+}
+
+/** What log_meal gets for one line. With a product only the product, grams and confidence go; the values come from the table. */
+export type PhotoLogItem =
+  | { clientId: string; referenceFoodId: string; grams: number; confidence: 'verified' | 'estimated'; aiGramsEstimate: number | null }
+  | { clientId: string; referenceFoodId: null; name: string; grams: number; confidence: 'unclear'; aiGramsEstimate: number | null; estimate: Estimate | null };
+
+export function logItems(lines: Line[]): PhotoLogItem[] {
+  return activeLines(lines).map((l) => {
+    const grams = lineGrams(l);
+    if (grams === null || readiness(l) !== 'ok') throw new Error('line_not_ready');
+    const aiGramsEstimate = l.aiGrams;
+    const status = lineStatus(l);
+    if (l.foodId) return { clientId: l.clientId, referenceFoodId: l.foodId, grams, confidence: status === 'verified' ? 'verified' : 'estimated', aiGramsEstimate };
+    return { clientId: l.clientId, referenceFoodId: null, name: l.name, grams, confidence: 'unclear', aiGramsEstimate, estimate: l.estimate };
+  });
+}
+
+/** The two state words the server puts on candidates (supabase/functions/photo-log/catalog.ts; a test keeps them in step). */
+export const STATE_RAW = 'žalias / sausas';
+export const STATE_COOKED = 'paruoštas / virtas';
+
+/** The candidates hold both a raw/dry and a cooked variant: the person must say which one is on the plate. */
+export const hasBothStates = (candidates: Candidate[]): boolean => candidates.some((c) => c.state === STATE_RAW) && candidates.some((c) => c.state === STATE_COOKED);
+
+/** Candidates with the AI's suggestion first; the order of the rest is kept. */
+export function orderedCandidates(line: Pick<Line, 'candidates' | 'suggestedFoodId'>): Candidate[] {
+  const first = line.candidates.filter((c) => c.food_id === line.suggestedFoodId);
+  return [...first, ...line.candidates.filter((c) => c.food_id !== line.suggestedFoodId)];
+}

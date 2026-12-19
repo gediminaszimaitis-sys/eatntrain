@@ -8,6 +8,7 @@ import {
   toPortion,
   toRecentFood,
   type Amount,
+  type Confidence,
   type DayTotals,
   type DayTotalsRow,
   type DiaryEntry,
@@ -34,8 +35,14 @@ export class DiaryError extends Error {
   }
 }
 
-export type LogItem = { clientId: string; referenceFoodId: string; amount: Amount };
-export type LogRequest = { batchId: string; localDate: string; meal: Meal; items: LogItem[] };
+/** The AI's per 100 g guess for something that is not in the product table (only ever stored as "Neaišku"). */
+export type GuessPer100 = { kcal: number; protein_g: number; fat_g: number; carbs_g: number };
+export type ProductLogItem = { clientId: string; referenceFoodId: string; amount: Amount; confidence?: Confidence; aiGramsEstimate?: number | null };
+export type LogItem =
+  | ProductLogItem
+  // no product in the table: only a name, grams and (maybe) the AI's guess; the database always stores it as "unclear"
+  | { clientId: string; referenceFoodId: null; name: string; grams: number; aiGramsEstimate?: number | null; guess?: GuessPer100 | null };
+export type LogRequest = { batchId: string; localDate: string; meal: Meal; items: LogItem[]; method?: 'manual' | 'photo'; aiModel?: string | null };
 
 export type DiaryApi = {
   /** Logs foods, all or none. Sending the same client ids again never makes a second entry. Throws DiaryError. */
@@ -48,6 +55,8 @@ export type DiaryApi = {
   updateEntry(id: string, change: { amount?: Amount; meal?: Meal }): Promise<DiaryEntry>;
   /** Deletes (true) or brings back (false) an entry; nothing is ever removed for good. */
   setDeleted(id: string, deleted: boolean): Promise<DiaryEntry>;
+  /** Deletes every not yet deleted entry of one meal (one batch) with ONE update. Returns how many it deleted. */
+  deleteBatch(batchId: string): Promise<number>;
   recent(limit?: number): Promise<RecentFood[]>;
   frequent(limit?: number): Promise<RecentFood[]>;
   /** The shared portions of a product. */
@@ -102,7 +111,15 @@ function parseExisting(details: string | undefined): DiaryEntry | null {
 }
 
 function itemJson(item: LogItem) {
-  const base = { client_id: item.clientId, reference_food_id: item.referenceFoodId, confidence: 'verified' };
+  const ai = item.aiGramsEstimate != null ? { ai_grams_estimate: item.aiGramsEstimate } : {};
+  if (item.referenceFoodId === null) {
+    const g = item.guess;
+    return {
+      client_id: item.clientId, name: item.name, grams: item.grams, ...ai,
+      ...(g ? { kcal_per100: g.kcal, protein_g_per100: g.protein_g, fat_g_per100: g.fat_g, carbs_g_per100: g.carbs_g } : {}),
+    };
+  }
+  const base = { client_id: item.clientId, reference_food_id: item.referenceFoodId, confidence: item.confidence ?? 'verified', ...ai };
   return item.amount.kind === 'grams'
     ? { ...base, grams: item.amount.grams }
     : { ...base, portion_id: item.amount.portion.id, portion_count: item.amount.count };
@@ -135,8 +152,9 @@ export function createDiaryApi(client: DiaryClient): DiaryApi {
             p_batch_id: request.batchId,
             p_local_date: request.localDate,
             p_meal: request.meal,
-            p_method: 'manual',
+            p_method: request.method ?? 'manual',
             p_items: request.items.map(itemJson),
+            ...(request.aiModel ? { p_ai_model: request.aiModel } : {}),
           }),
         (data) => rows(data).map((r) => toDiaryEntry(r as DiaryEntryRow)),
       );
@@ -173,6 +191,12 @@ export function createDiaryApi(client: DiaryClient): DiaryApi {
       return call(
         () => client.from('log_entries').update({ deleted_at: deleted ? new Date().toISOString() : null }).eq('id', id).select(DIARY_ENTRY_COLUMNS).single(),
         (data) => toDiaryEntry(data as DiaryEntryRow),
+      );
+    },
+    deleteBatch(batchId) {
+      return call(
+        () => client.from('log_entries').update({ deleted_at: new Date().toISOString() }).eq('batch_id', batchId).is('deleted_at', null).select('id'),
+        (data) => rows(data).length,
       );
     },
     recent(limit = 20) {

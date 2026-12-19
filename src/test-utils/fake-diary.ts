@@ -21,7 +21,8 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
     logMeal: jest.fn(async (r: LogRequest) => {
       const out: DiaryEntry[] = [];
       for (const item of r.items) {
-        const grams = amountGrams(item.amount);
+        const named = item.referenceFoodId === null;
+        const grams = named ? item.grams : amountGrams(item.amount);
         const old = rows.find((e) => e.clientId === item.clientId);
         if (old) {
           const same = old.localDate === r.localDate && old.meal === r.meal && old.grams === grams && old.referenceFoodId === item.referenceFoodId;
@@ -31,7 +32,8 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
         }
         const e = entry({
           id: `e${++n}`, clientId: item.clientId, batchId: r.batchId, localDate: r.localDate, meal: r.meal as Meal, grams,
-          portionLabel: item.amount.kind === 'portion' ? item.amount.portion.label : null, portionCount: item.amount.kind === 'portion' ? item.amount.count : null,
+          ...(named ? { name: item.name } : {}), referenceFoodId: named ? null : item.referenceFoodId, confidence: named ? 'unclear' : (item.confidence ?? 'verified'),
+          portionLabel: !named && item.amount.kind === 'portion' ? item.amount.portion.label : null, portionCount: !named && item.amount.kind === 'portion' ? item.amount.count : null,
           kcal: Math.round(grams * 1.43 * 10) / 10,
         });
         rows.push(e);
@@ -72,6 +74,11 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
       const e = rows.find((x) => x.id === id)!;
       e.deleted = deleted;
       return { ...e };
+    }),
+    deleteBatch: jest.fn(async (batchId: string) => {
+      const mine = rows.filter((e) => e.batchId === batchId && !e.deleted);
+      mine.forEach((e) => { e.deleted = true; });
+      return mine.length;
     }),
     recent: jest.fn(async () => extra.recent ?? []),
     frequent: jest.fn(async () => extra.frequent ?? []),
