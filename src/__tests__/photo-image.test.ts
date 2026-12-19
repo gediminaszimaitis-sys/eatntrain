@@ -37,3 +37,12 @@ describe('what a JPEG still carries', () => {
     expect(exifOrientation(jpeg())).toBeNull();
   });
 });
+
+describe('label photo size', () => {
+  it('a label is sent bigger than a plate (about 2000 px) and steps down only to the plate size', () => {
+    const { LABEL_SIDES, MAX_SIDE } = jest.requireActual('@/domain/photo-image') as typeof import('@/domain/photo-image');
+    expect(LABEL_SIDES[0]).toBe(2000);
+    expect([...LABEL_SIDES]).toEqual([...LABEL_SIDES].sort((a, b) => b - a));
+    expect(LABEL_SIDES[LABEL_SIDES.length - 1]).toBe(MAX_SIDE);
+  });
+});

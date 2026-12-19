@@ -7,6 +7,7 @@ import type { DiaryApi } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
 import type { OwnFoodsApi } from '@/data/own-foods';
 import { toOwnFood, type OwnFoodRow } from '@/domain/own-food';
+import { newSession, PhotoReview } from '@/features/photo/photo-review';
 import { DiaryProvider } from '@/features/diary/diary-context';
 import { FoodsProvider } from '@/features/foods/foods-context';
 import { lt } from '@/i18n/lt';
@@ -176,5 +177,51 @@ describe('Produktai with own products', () => {
     await render(ui(foods, fakeDiary().api, <FoodsScreen />));
     await settle();
     expect(screen.getByText(lt.own.listFailed)).toBeTruthy();
+  });
+});
+
+describe('the photo review with an own product', () => {
+  it('the candidate has "Mano"; the line is "Įvertinta" (not "Patikrinta") even when weighed and confirmed; it is logged by food_id', async () => {
+    const { food, foods } = setup();
+    const response = {
+      request_id: 'req', model: 'm', dropped: 0,
+      items: [{ key: 'i1', name: 'jogurtas', grams: 150, kind: 'food' as const, prepared: 'unknown' as const, include_by_default: true, suggested_food_id: null, estimate: null, warning: null, food_source: 'own' as const,
+        match: 'choose' as const, food_id: null, candidates: [{ food_id: food.id, name: 'Mano jogurtas', state: '', source: 'own' as const }] }],
+    };
+    const d = fakeDiary();
+    await render(<PhotoReview response={response} session={newSession('req', response)} onSession={jest.fn()} foods={foods} diary={d.api} day="2026-12-16" today="2026-12-16" meal="pietus" onMealChange={jest.fn()} onBack={jest.fn()} />);
+    await settle();
+    expect(screen.getByText(lt.own.tag)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: /Mano jogurtas/ }));
+    await settle();
+    await press(lt.photo.check);
+    await fireEvent.press(screen.getByRole('checkbox', { name: lt.photo.checkWeighed }));
+    await fireEvent.changeText(screen.getByLabelText(`${lt.photo.checkGrams}: jogurtas`), '150');
+    await settle();
+    expect(screen.queryByText(lt.status.verified)).toBeNull(); // not checked against the label: never "Patikrinta"
+    expect(screen.getByText(lt.status.estimated)).toBeTruthy();
+    await press(lt.photo.log);
+    const item = d.api.logMeal.mock.calls[0][0].items[0];
+    expect(item).toMatchObject({ foodId: food.id, grams: 150 });
+    expect(item).not.toHaveProperty('referenceFoodId');
+  });
+});
+
+describe('"Išsaugoti kaip mano produktą" on an entry', () => {
+  it('is offered for an entry with no product ("Neaišku") and opens the form for that entry; not for entries that have a product', async () => {
+    const { EntryEditor } = jest.requireActual('@/features/diary/entry-editor') as typeof import('@/features/diary/entry-editor');
+    const { entry } = jest.requireActual('@/test-utils/fake-diary') as typeof import('@/test-utils/fake-diary');
+    const d = fakeDiary();
+    const noop = jest.fn();
+    await render(<EntryEditor api={d.api} entry={entry({ id: 'e5', referenceFoodId: null, foodId: null, confidence: 'unclear' })} onClose={noop} onChanged={noop} onDeleted={noop} />);
+    await press(lt.own.entryFromGuess);
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/mano-produktas', params: { irasas: 'e5' } });
+  });
+  it('is not offered when the entry already has a product', async () => {
+    const { EntryEditor } = jest.requireActual('@/features/diary/entry-editor') as typeof import('@/features/diary/entry-editor');
+    const { entry } = jest.requireActual('@/test-utils/fake-diary') as typeof import('@/test-utils/fake-diary');
+    const noop = jest.fn();
+    await render(<EntryEditor api={fakeDiary().api} entry={entry()} onClose={noop} onChanged={noop} onDeleted={noop} />);
+    expect(screen.queryByText(lt.own.entryFromGuess)).toBeNull();
   });
 });
