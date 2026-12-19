@@ -112,8 +112,19 @@ begin
   perform test_helpers.ok((select count(*) from public.log_entries where user_id = 'bb100000-0000-4000-8000-0000000000a2') = 0, 'the second person logged nothing');
   -- D. ai_usage kinds
   perform test_helpers.ok(exists (select 1 from pg_constraint where conname = 'ai_usage_kind_check'), 'the kind constraint is there');
+  perform test_helpers.ok((public.ai_reserve('bb100000-0000-4000-8000-0000000000a1', 'b4000000-0000-4000-8000-000000000001', 10, 100, 'modelis') ->> 'state') = 'go', 'reserved');
+  perform public.ai_set_kind('bb100000-0000-4000-8000-0000000000a1', 'b4000000-0000-4000-8000-000000000001', 'label');
+  perform test_helpers.ok((select kind from public.ai_usage where request_id = 'b4000000-0000-4000-8000-000000000001') = 'label', 'the call is marked as a label reading');
+  perform test_helpers.expect_error($q$select public.ai_set_kind('bb100000-0000-4000-8000-0000000000a1', 'b4000000-0000-4000-8000-000000000001', 'kita')$q$, array['PT400']);
+  perform test_helpers.expect_error($q$select public.ai_set_kind('bb100000-0000-4000-8000-0000000000a1', gen_random_uuid(), 'label')$q$, array['PT404']);
   perform test_helpers.expect_error($q$insert into public.ai_usage (user_id, request_id, kind, local_date, month_start, status) values ('bb100000-0000-4000-8000-0000000000a1', gen_random_uuid(), 'kita', '2027-07-01', '2027-07-01', 'reserved')$q$, array['23514']);
 end $$;
+
+-- the app (signed in) cannot call it
+select set_config('request.jwt.claims', '{"sub":"bb100000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+select test_helpers.expect_error($q$select public.ai_set_kind('bb100000-0000-4000-8000-0000000000a1', 'b4000000-0000-4000-8000-000000000001', 'photo')$q$, array['42501']);
+reset role;
 
 rollback;
 \echo 'own_foods tests: OK'

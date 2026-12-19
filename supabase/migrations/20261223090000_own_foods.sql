@@ -6,7 +6,7 @@
 --    Changing a value (or its origin) of a verified food takes the tick away; it must be given again in a separate step.
 -- 2. log_meal accepts "food_id": one of the caller's OWN, not deleted foods. Values are copied from the foods table.
 --    The server caps the claim: an unchecked own food is never "verified"; an unchecked AI guess is "unclear".
--- 3. ai_usage.kind may be 'label' (reading a label photo), next to 'photo'.
+-- 3. ai_usage.kind may be 'label' (reading a label photo), next to 'photo'; ai_set_kind lets the server mark a call as such.
 --
 -- Only additive: new columns, one new constraint (NOT VALID: nothing old is rewritten), a trigger, log_meal replaced
 -- (same name, same rights) and one constraint on ai_usage widened.
@@ -64,6 +64,26 @@ grant update (value_origin, form) on public.foods to authenticated;
 -- AI use may now also be a label photo.
 alter table public.ai_usage drop constraint ai_usage_kind_check;
 alter table public.ai_usage add constraint ai_usage_kind_check check (kind in ('photo', 'label'));
+
+-- The server marks a reserved call as a label reading (ai_reserve itself is unchanged and starts every call as 'photo').
+-- Only the server (service_role) may call it, like the other ai_* functions.
+create function public.ai_set_kind(p_user uuid, p_request_id uuid, p_kind text)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if p_kind not in ('photo', 'label') then
+    raise exception 'bad_kind' using errcode = 'PT400';
+  end if;
+  update public.ai_usage set kind = p_kind where user_id = p_user and request_id = p_request_id and status = 'reserved';
+  if not found then
+    raise exception 'no_reserved_request' using errcode = 'PT404';
+  end if;
+end $$;
+revoke execute on function public.ai_set_kind(uuid, uuid, text) from public, anon, authenticated;
+grant execute on function public.ai_set_kind(uuid, uuid, text) to service_role;
 
 -- log_meal: items may also carry food_id (one of the caller's own foods). Everything else is as before.
 create or replace function public.log_meal(
