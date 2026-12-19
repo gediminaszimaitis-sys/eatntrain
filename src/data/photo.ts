@@ -1,4 +1,5 @@
 // Talking to the Edge Function "photo-log". The photo and the note are sent only to it, and only after the person agreed.
+import { parseLabelResponse, type LabelResult } from '../domain/own-food';
 import { parsePhotoResponse, type PhotoResponse } from '../domain/photo';
 
 /** Why a request failed. Each one has its own message on the screen; every message also offers "Įrašyti ranka". */
@@ -27,9 +28,12 @@ export class PhotoError extends Error {
 }
 
 export type PhotoRequest = { requestId: string; imageBase64: string; mediaType: 'image/jpeg'; note: string | null; signal?: AbortSignal };
+export type LabelRequest = { requestId: string; imageBase64: string; mediaType: 'image/jpeg'; signal?: AbortSignal };
 export type PhotoApi = {
-  /** Sends the photo and gets products and grams back. Throws PhotoError. */
+  /** Sends the photo and gets products and grams back. The person's own products are in the AI's list too. Throws PhotoError. */
   recognize(request: PhotoRequest): Promise<PhotoResponse>;
+  /** Sends a photo of a nutrition label and gets the printed numbers back (nothing is saved by it). Throws PhotoError. */
+  readLabel(request: LabelRequest): Promise<{ label: LabelResult; dropped: number }>;
 };
 
 /** The waiting time the app allows: a little more than the function's own 60 s. */
@@ -67,8 +71,8 @@ export function classifyReply(status: number, body: unknown): PhotoErrorKind {
 
 export function createPhotoApi({ url, getToken, fetchImpl, waitMs = PHOTO_WAIT_MS }: Deps): PhotoApi {
   const endpoint = `${url.replace(/\/$/, '')}/functions/v1/photo-log`;
-  return {
-    async recognize(request) {
+  async function send<T>(request: { signal?: AbortSignal }, payload: Record<string, unknown>, parse: (body: unknown) => T | null): Promise<T> {
+    {
       const token = await getToken();
       if (!token) throw new PhotoError('auth');
       const ctl = new AbortController();
@@ -86,7 +90,7 @@ export function createPhotoApi({ url, getToken, fetchImpl, waitMs = PHOTO_WAIT_M
           res = await (fetchImpl ?? fetch)(endpoint, {
             method: 'POST',
             headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-            body: JSON.stringify({ request_id: request.requestId, image_base64: request.imageBase64, media_type: request.mediaType, ...(request.note ? { note: request.note } : {}) }),
+            body: JSON.stringify(payload),
             signal: ctl.signal,
           });
         } catch (e) {
@@ -101,7 +105,7 @@ export function createPhotoApi({ url, getToken, fetchImpl, waitMs = PHOTO_WAIT_M
           body = null;
         }
         if (!res.ok) throw new PhotoError(classifyReply(res.status, body));
-        const parsed = parsePhotoResponse(body);
+        const parsed = parse(body);
         if (!parsed) throw new PhotoError('bad_answer');
         return parsed;
       } catch (e) {
@@ -113,6 +117,16 @@ export function createPhotoApi({ url, getToken, fetchImpl, waitMs = PHOTO_WAIT_M
         clearTimeout(timer);
         request.signal?.removeEventListener('abort', onAbort);
       }
-    },
+    }
+  }
+  return {
+    recognize: (request) =>
+      send(
+        request,
+        { request_id: request.requestId, image_base64: request.imageBase64, media_type: request.mediaType, own_foods: true, ...(request.note ? { note: request.note } : {}) },
+        parsePhotoResponse,
+      ),
+    readLabel: (request) =>
+      send(request, { request_id: request.requestId, image_base64: request.imageBase64, media_type: request.mediaType, mode: 'label' }, parseLabelResponse),
   };
 }

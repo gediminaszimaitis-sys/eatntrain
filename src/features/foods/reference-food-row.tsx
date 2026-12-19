@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
 import type { ReferenceFood } from '@/domain/reference-food';
 import { formatNumber } from '@/i18n/format';
@@ -20,6 +21,7 @@ export function ReferenceFoodRow({ food, onOpen }: { food: ReferenceFood; onOpen
     <View style={[styles.row, { borderBottomColor: colors.border }]}>
       <Pressable accessibilityRole="link" onPress={onOpen} style={styles.main}>
         <Text variant="strong">{food.name}</Text>
+        {food.source === 'own' ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
         <Text variant="caption" tone="textMuted">
           {rowValues(food)}
         </Text>

@@ -17,15 +17,15 @@ const f = (id: string, name: string, kcal: number | null) =>
 const TABLE = [f(EGG, 'Kiaušinis', 150), f(RICE_DRY, 'Ryžiai, sausi', 360), f(RICE_COOKED, 'Ryžiai, virti', 130), f(OIL, 'Aliejus', 880)];
 const foodsApi = (): FoodsApi => ({ search: jest.fn().mockResolvedValue([TABLE[3]]), get: jest.fn(async (id: string) => TABLE.find((x) => x.id === id) ?? null) });
 
-const base = { prepared: 'unknown' as const, include_by_default: true, suggested_food_id: null, estimate: null, warning: null };
+const base = { prepared: 'unknown' as const, include_by_default: true, suggested_food_id: null, estimate: null, warning: null, food_source: null };
 const RESPONSE: PhotoResponse = {
   request_id: 'req', model: 'claude-test', dropped: 0,
   items: [
-    { ...base, key: 'i1', name: 'kiaušinis', grams: 100, kind: 'food', match: 'matched', food_id: EGG, candidates: [{ food_id: EGG, name: 'Kiaušinis', state: '' }] },
+    { ...base, key: 'i1', name: 'kiaušinis', grams: 100, kind: 'food', match: 'matched', food_id: EGG, candidates: [{ food_id: EGG, name: 'Kiaušinis', state: '', source: 'reference' }] },
     { ...base, key: 'i2', name: 'virti ryžiai', grams: 180, kind: 'food', prepared: 'cooked', match: 'choose', food_id: null, warning: 'state_mismatch',
-      candidates: [{ food_id: RICE_DRY, name: 'Ryžiai, sausi', state: 'žalias / sausas' }, { food_id: RICE_COOKED, name: 'Ryžiai, virti', state: 'paruoštas / virtas' }] },
+      candidates: [{ food_id: RICE_DRY, name: 'Ryžiai, sausi', state: 'žalias / sausas', source: 'reference' }, { food_id: RICE_COOKED, name: 'Ryžiai, virti', state: 'paruoštas / virtas', source: 'reference' }] },
     { ...base, key: 'i3', name: 'padažas', grams: 40, kind: 'food', match: 'none', food_id: null, candidates: [], estimate: { kcal: 200, protein_g: 1, fat_g: 10, carbs_g: 20 } },
-    { ...base, key: 'i4', name: 'aliejus', grams: 10, kind: 'hidden_fat', include_by_default: false, match: 'matched', food_id: OIL, candidates: [{ food_id: OIL, name: 'Aliejus', state: '' }] },
+    { ...base, key: 'i4', name: 'aliejus', grams: 10, kind: 'hidden_fat', include_by_default: false, match: 'matched', food_id: OIL, candidates: [{ food_id: OIL, name: 'Aliejus', state: '', source: 'reference' }] },
   ],
 };
 

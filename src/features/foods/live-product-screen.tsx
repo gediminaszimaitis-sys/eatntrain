@@ -3,13 +3,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BackButton } from '@/components/back-button';
+import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { Tag } from '@/components/tag';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import type { DiaryApi } from '@/data/diary';
 import { FoodsError, type FoodsApi, type FoodsErrorKind } from '@/data/foods';
 import { LogForm } from '@/features/diary/log-form';
+import { store } from '@/mock/store';
+import { originText } from '@/features/own-foods/own-food-form';
 import type { ReferenceFood } from '@/domain/reference-food';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
@@ -85,7 +89,33 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
     );
   }
 
+  const removeOwn = async (api2: NonNullable<FoodsApi['own']>, foodId: string, name: string) => {
+    try {
+      await api2.setDeleted(foodId, true);
+    } catch {
+      store.showNotice({ text: lt.own.deleteFailed });
+      return;
+    }
+    store.showNotice({
+      text: lt.own.deleted(name),
+      onUndo: () => {
+        api2.setDeleted(foodId, false).then(
+          () => store.showNotice({ text: lt.own.restored }),
+          () => store.showNotice({ text: lt.own.restoreFailed }),
+        );
+      },
+    });
+    goBack();
+  };
   const { food } = state;
+  const own = food.source === 'own' ? api.own : undefined;
+  if (food.source === 'own' && food.own?.deleted) {
+    return (
+      <Screen title={food.name} top={back} bottomSafeArea>
+        <ScreenState kind="empty" title={lt.own.deletedTitle} hint={lt.own.deletedHint} actionLabel={lt.foods.title} onAction={goBack} />
+      </Screen>
+    );
+  }
   const v = food.per100;
   const anyUnknown = Object.values(v).some((x) => x === null);
   return (
@@ -100,12 +130,30 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
         <Row label={p.live.sugar} value={v.sugar} unit={lt.units.g} decimals={1} indent />
         <Row label={p.live.fiber} value={v.fiber} unit={lt.units.g} decimals={1} />
         <Row label={p.live.salt} value={v.salt} unit={lt.units.g} decimals={2} />
+        {food.source === 'own' ? <Row label={lt.own.fields.alcohol.replace(' (g)', '')} value={food.own?.alcohol ?? null} unit={lt.units.g} decimals={1} /> : null}
         {anyUnknown ? (
           <Text variant="caption" tone="textMuted">
             {p.unknownNote}
           </Text>
         ) : null}
       </Card>
+      {food.source === 'own' && food.own ? (
+        <Card>
+          <Tag label={lt.own.tag} icon="person-outline" />
+          <Text variant="strong">{originText(food.own.origin, food.own.verified)}</Text>
+          {food.own.brand ? <Text tone="textMuted">{food.own.brand}</Text> : null}
+          {food.own.form ? <Text tone="textMuted">{lt.own.form[food.own.form]}</Text> : null}
+          {own ? (
+            <>
+              <Button label={lt.own.editButton} icon="create-outline" variant="secondary" onPress={() => router.push({ pathname: '/mano-produktas', params: { id: food.id } })} fullWidth />
+              <Button label={lt.own.deleteButton} icon="trash-outline" variant="secondary" onPress={() => void removeOwn(own, food.id, food.name)} fullWidth />
+              <Text variant="caption" tone="textMuted">
+                {lt.own.deleteNote}
+              </Text>
+            </>
+          ) : null}
+        </Card>
+      ) : null}
       {food.doubtful && !(food.note && /etiket/i.test(food.note)) ? <Text>{'⚠ ' + p.live.doubtful}</Text> : null}
       {food.note ? (
         <Card>
@@ -115,12 +163,14 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
           <Text>{food.note}</Text>
         </Card>
       ) : null}
-      <Card>
-        <Text variant="captionStrong" tone="textMuted">
-          {p.source}
-        </Text>
-        <Text>{p.live.sourceValue(food.sourceVersion)}</Text>
-      </Card>
+      {food.source === 'own' ? null : (
+        <Card>
+          <Text variant="captionStrong" tone="textMuted">
+            {p.source}
+          </Text>
+          <Text>{p.live.sourceValue(food.sourceVersion)}</Text>
+        </Card>
+      )}
       {diary ? <LogForm api={diary} food={food} /> : null}
     </Screen>
   );

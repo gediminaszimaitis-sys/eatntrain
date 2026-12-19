@@ -12,8 +12,8 @@ const food = (id: string, name: string, kcal: number | null) =>
 const FOODS = { [RICE_DRY]: food(RICE_DRY, 'Ryžiai, sausi', 365), [RICE_COOKED]: food(RICE_COOKED, 'Ryžiai, virti', 130), [OIL]: food(OIL, 'Aliejus', 884) };
 
 const item = (over: Partial<PhotoItem> = {}): PhotoItem => ({
-  key: 'i1', name: 'ryžiai', grams: 180, kind: 'food', include_by_default: true, prepared: 'cooked', match: 'matched', food_id: RICE_COOKED, suggested_food_id: RICE_COOKED,
-  candidates: [{ food_id: RICE_COOKED, name: 'Ryžiai, virti', state: 'paruoštas / virtas' }], warning: null, estimate: null, ...over,
+  key: 'i1', name: 'ryžiai', grams: 180, kind: 'food', include_by_default: true, prepared: 'cooked', match: 'matched', food_id: RICE_COOKED, food_source: 'reference', suggested_food_id: RICE_COOKED,
+  candidates: [{ food_id: RICE_COOKED, name: 'Ryžiai, virti', state: 'paruoštas / virtas', source: 'reference' }], warning: null, estimate: null, ...over,
 });
 let n = 0;
 const ids = () => `id-${++n}`;
@@ -72,7 +72,7 @@ describe('review lines', () => {
     expect(lineGrams(l)).toBe(210);
   });
   it('a "choose" line has no product and cannot be logged until one is picked; picking drops the warning and the old values', () => {
-    const [l] = lines(item({ match: 'choose', food_id: null, warning: 'state_mismatch', candidates: [{ food_id: RICE_DRY, name: 'Ryžiai, sausi', state: 'žalias / sausas' }], estimate: { kcal: 1, protein_g: 1, fat_g: 1, carbs_g: 1 } }));
+    const [l] = lines(item({ match: 'choose', food_id: null, warning: 'state_mismatch', candidates: [{ food_id: RICE_DRY, name: 'Ryžiai, sausi', state: 'žalias / sausas', source: 'reference' }], estimate: { kcal: 1, protein_g: 1, fat_g: 1, carbs_g: 1 } }));
     expect(l.foodId).toBeNull();
     expect(readiness(l)).toBe('needs_choice');
     expect(canLog([l])).toBe(false);
@@ -101,7 +101,7 @@ describe('review lines', () => {
     expect(logItems([l])[0]).toMatchObject({ referenceFoodId: null, name: 'padažas', grams: 50, confidence: 'unclear', aiGramsEstimate: 50, estimate: est });
   });
   it('hidden fats are separate, not counted, and counted after "Pridėti"', () => {
-    const all = lines(item(), item({ key: 'i2', name: 'aliejus', kind: 'hidden_fat', include_by_default: false, grams: 10, food_id: OIL, candidates: [{ food_id: OIL, name: 'Aliejus', state: '' }] }));
+    const all = lines(item(), item({ key: 'i2', name: 'aliejus', kind: 'hidden_fat', include_by_default: false, grams: 10, food_id: OIL, candidates: [{ food_id: OIL, name: 'Aliejus', state: '', source: 'reference' }] }));
     expect(activeLines(all)).toHaveLength(1);
     expect(hiddenFatLines(all)).toHaveLength(1);
     expect(mealSums(all, FOODS).kcal.sum).toBeCloseTo(234);
@@ -110,7 +110,7 @@ describe('review lines', () => {
     expect(mealSums(added, FOODS).kcal.sum).toBeCloseTo(234 + 88.4);
   });
   it('the values come from the product table; unknown stays unknown and the sum says how much is known', () => {
-    const all = lines(item(), item({ key: 'i2', grams: 100, food_id: OIL, candidates: [{ food_id: OIL, name: 'Aliejus', state: '' }] }));
+    const all = lines(item(), item({ key: 'i2', grams: 100, food_id: OIL, candidates: [{ food_id: OIL, name: 'Aliejus', state: '', source: 'reference' }] }));
     const foods = { ...FOODS, [OIL]: food(OIL, 'Aliejus', null) };
     const s = mealSums(all, foods);
     expect(s.kcal).toMatchObject({ sum: expect.closeTo(234), known: 1, total: 2 });

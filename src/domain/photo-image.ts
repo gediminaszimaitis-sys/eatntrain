@@ -2,6 +2,8 @@
 
 /** Largest side of the sent photo, in pixels. Enough to recognise a plate, small enough to be fast and cheap. */
 export const MAX_SIDE = 1280;
+/** A label has small print: it is sent bigger than a plate (about 2000 px), stepping down only as far as the size limit needs. */
+export const LABEL_SIDES = [2000, 1700, 1400, 1280] as const;
 export const JPEG_QUALITY = 0.8;
 /** A file bigger than this is refused before it is even opened (a phone photo is 2 to 12 MB; a video or an archive is not a photo). */
 export const MAX_INPUT_BYTES = 40 * 1024 * 1024;

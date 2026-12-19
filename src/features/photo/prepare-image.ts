@@ -1,7 +1,7 @@
 // Gets the photo ready to send, in the browser: opens it (with the phone's rotation applied), draws it smaller on a canvas
 // and saves it again as a JPEG. Drawing again keeps only the pixels, so EXIF, the place (GPS), the time and the camera
 // name are gone for good. The original file is never sent and never kept.
-import { fitSize, JPEG_QUALITY, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, MAX_SIDE } from '@/domain/photo-image';
+import { fitSize, JPEG_QUALITY, LABEL_SIDES, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, MAX_SIDE } from '@/domain/photo-image';
 
 export type PrepareErrorKind = 'too_big' | 'unreadable' | 'unsupported';
 export class PrepareError extends Error {
@@ -52,6 +52,18 @@ function readDataUrl(blob: Blob): Promise<string> {
     r.onerror = () => no(new Error('read'));
     r.readAsDataURL(blob);
   });
+}
+
+/** A label photo: as big as the size limit allows, starting from 2000 px. Metadata is removed the same way as for a plate. */
+export async function prepareLabelImage(file: Blob): Promise<PreparedImage> {
+  for (let i = 0; i < LABEL_SIDES.length; i++) {
+    try {
+      return await prepareImage(file, LABEL_SIDES[i]);
+    } catch (e) {
+      if (!(e instanceof PrepareError) || e.kind !== 'too_big' || i === LABEL_SIDES.length - 1) throw e;
+    }
+  }
+  throw new PrepareError('too_big');
 }
 
 export async function prepareImage(file: Blob, maxSide = MAX_SIDE): Promise<PreparedImage> {

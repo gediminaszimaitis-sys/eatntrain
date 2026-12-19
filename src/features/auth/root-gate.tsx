@@ -9,7 +9,9 @@ import { createUsageApi, type UsageApi, type UsageClient } from '@/data/ai-usage
 import { createTargetsApi, type TargetsApi, type TargetsClient } from '@/data/targets';
 import { createDiaryApi, type DiaryApi, type DiaryClient } from '@/data/diary';
 import { createPhotoApi, type PhotoApi } from '@/data/photo';
+import { withOwnFoods } from '@/data/combined-foods';
 import { createFoodsApi, type FoodsApi, type FoodsClient } from '@/data/foods';
+import { createOwnFoodsApi, type OwnFoodsApi, type OwnFoodsClient } from '@/data/own-foods';
 import { asAuthClient, createBrowserClient } from '@/data/supabase';
 import { DiaryProvider } from '@/features/diary/diary-context';
 import { FoodsProvider } from '@/features/foods/foods-context';
@@ -41,13 +43,20 @@ function SignedInOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-type LiveProps = { url: string; keyValue: string; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi; targetsApi?: TargetsApi; usageApi?: UsageApi };
+type LiveProps = { url: string; keyValue: string; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi; targetsApi?: TargetsApi; usageApi?: UsageApi; ownFoodsApi?: OwnFoodsApi };
 
-function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoApi, targetsApi, usageApi }: LiveProps) {
+function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoApi, targetsApi, usageApi, ownFoodsApi }: LiveProps) {
   // One browser client for login and product data. Tests give their own fakes instead.
   const browser = useMemo(() => (client && foodsApi && diaryApi ? null : createBrowserClient(url, keyValue)), [client, foodsApi, diaryApi, url, keyValue]);
   const auth = useMemo(() => client ?? asAuthClient(browser!), [client, browser]);
-  const foods = useMemo(() => foodsApi ?? createFoodsApi(browser as unknown as FoodsClient), [foodsApi, browser]);
+  // The product table plus the person's own products behind one API (a test's fake product table stays as it is unless it also gets own products).
+  const foods = useMemo(() => {
+    const reference = foodsApi ?? createFoodsApi(browser as unknown as FoodsClient);
+    const own =
+      ownFoodsApi ??
+      (browser && !foodsApi ? createOwnFoodsApi(browser as unknown as OwnFoodsClient, async () => (await auth.getSession()).data.session?.user.id ?? null) : null);
+    return own ? withOwnFoods(reference, own) : reference;
+  }, [foodsApi, ownFoodsApi, browser, auth]);
   const diary = useMemo(() => diaryApi ?? createDiaryApi(browser as unknown as DiaryClient), [diaryApi, browser]);
   const photo = useMemo(
     () => photoApi ?? createPhotoApi({ url, getToken: async () => (await auth.getSession()).data.session?.access_token ?? null }),
@@ -78,11 +87,11 @@ function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoAp
  * Decides what the app shows: the sketches (no login), the real app behind a login, or a clear
  * configuration error. A broken configuration never turns into fictional data.
  */
-export function RootGate({ mode, children, client, foodsApi, diaryApi, photoApi, targetsApi, usageApi }: { mode: AppMode; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi; targetsApi?: TargetsApi; usageApi?: UsageApi }) {
+export function RootGate({ mode, children, client, foodsApi, diaryApi, photoApi, targetsApi, usageApi, ownFoodsApi }: { mode: AppMode; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi; targetsApi?: TargetsApi; usageApi?: UsageApi; ownFoodsApi?: OwnFoodsApi }) {
   if (mode.kind === 'sketch') return <>{children}</>;
   if (mode.kind === 'misconfigured') return <ConfigErrorScreen problems={mode.problems} />;
   return (
-    <LiveGate url={mode.url} keyValue={mode.key} client={client} foodsApi={foodsApi} diaryApi={diaryApi} photoApi={photoApi} targetsApi={targetsApi} usageApi={usageApi}>
+    <LiveGate url={mode.url} keyValue={mode.key} client={client} foodsApi={foodsApi} diaryApi={diaryApi} photoApi={photoApi} targetsApi={targetsApi} usageApi={usageApi} ownFoodsApi={ownFoodsApi}>
       {children}
     </LiveGate>
   );

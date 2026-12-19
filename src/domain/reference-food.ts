@@ -25,7 +25,9 @@ export const REFERENCE_FOOD_COLUMNS =
 export type ReferenceFood = {
   id: string;
   name: string;
-  source: 'usda';
+  /** 'own' = the person's own product (public.foods); `own` then says where its values came from. */
+  source: 'usda' | 'own';
+  own?: import('./own-food.ts').OwnMeta;
   sourceVersion: string;
   note: string | null;
   doubtful: boolean;

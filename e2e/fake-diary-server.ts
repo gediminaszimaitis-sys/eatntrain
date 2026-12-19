@@ -7,7 +7,7 @@ import { FAKE_FOODS } from './fake-foods';
  * 409), the day list and sums, corrections, deleting, and the recent / frequent foods. `rows` shows what is "in the database".
  */
 type Row = Record<string, unknown> & { id: string; client_id: string; local_date: string; meal: string; grams: number; reference_food_id: string | null; deleted_at: string | null };
-type Item = { client_id: string; reference_food_id?: string; name?: string; kcal_per100?: number | null; protein_g_per100?: number | null; fat_g_per100?: number | null; carbs_g_per100?: number | null; ai_grams_estimate?: number; eaten_fraction?: number; confidence?: string; grams?: number; portion_id?: string; portion_count?: number };
+type Item = { client_id: string; reference_food_id?: string; food_id?: string; name?: string; kcal_per100?: number | null; protein_g_per100?: number | null; fat_g_per100?: number | null; carbs_g_per100?: number | null; ai_grams_estimate?: number; eaten_fraction?: number; confidence?: string; grams?: number; portion_id?: string; portion_count?: number };
 
 export const FAKE_PORTIONS = [
   { id: 'aaaaaaaa-0000-4000-8000-0000000000a0', reference_food_id: FAKE_FOODS[0].id as string, label: 'kiaušinis, S dydis', grams: '44.0' },
@@ -32,10 +32,15 @@ export type DiaryBehaviour = {
   logCalls: number;
   /** What every log_meal call received (the whole body), for the tests. */
   logBodies: Record<string, unknown>[];
+  /** The person's own products (the foods table), shared with the foods endpoint below. */
+  foods: Record<string, unknown>[];
+  /** Every write to the foods table: method and body. */
+  foodWrites: { method: string; body: Record<string, unknown> }[];
 };
-export const diaryBehaviour = (): DiaryBehaviour => ({ rows: [], failNextLog: false, loseNextReply: false, patches: [], logCalls: 0, logBodies: [] });
+export const diaryBehaviour = (): DiaryBehaviour => ({ rows: [], failNextLog: false, loseNextReply: false, patches: [], logCalls: 0, logBodies: [], foods: [], foodWrites: [] });
 
 const food = (id: string) => FAKE_FOODS.find((f) => f.id === id)!;
+const pick = (state: DiaryBehaviour, item: { food_id?: string; reference_food_id?: string | null }) => (item.food_id ? state.foods.find((f) => f.id === item.food_id) : item.reference_food_id ? food(item.reference_food_id) : undefined);
 const per = (v: unknown, grams: number) => (v === null || v === undefined ? null : String((Number(v) * grams) / 100));
 
 export async function handleDiary(route: Route, req: Request, url: URL, state: DiaryBehaviour, json: (r: Route, s: number, b: unknown) => Promise<void>): Promise<boolean> {
@@ -54,20 +59,22 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
     const b = body() as { p_batch_id: string; p_local_date: string; p_meal: string; p_method?: string; p_ai_model?: string; p_items: Item[] };
     const out: Row[] = [];
     for (const item of b.p_items) {
-      const named = !item.reference_food_id;
-      const f = named ? ({ name: item.name, kcal_per100: item.kcal_per100 ?? null, protein_g_per100: item.protein_g_per100 ?? null, fat_g_per100: item.fat_g_per100 ?? null, carbs_g_per100: item.carbs_g_per100 ?? null } as Record<string, unknown>) : food(item.reference_food_id!);
+      const named = !item.reference_food_id && !item.food_id;
+      const f = named ? ({ name: item.name, kcal_per100: item.kcal_per100 ?? null, protein_g_per100: item.protein_g_per100 ?? null, fat_g_per100: item.fat_g_per100 ?? null, carbs_g_per100: item.carbs_g_per100 ?? null } as Record<string, unknown>) : pick(state, item)!;
       const portion = item.portion_id ? FAKE_PORTIONS.find((p) => p.id === item.portion_id) : undefined;
       const grams = portion ? Math.round(Number(portion.grams) * (item.portion_count ?? 1) * 10) / 10 : (item.grams as number);
       const old = state.rows.find((r) => r.client_id === item.client_id);
       if (old) {
-        const same = old.local_date === b.p_local_date && old.meal === b.p_meal && old.grams === grams && old.reference_food_id === (item.reference_food_id ?? null);
+        const same = old.local_date === b.p_local_date && old.meal === b.p_meal && old.grams === grams && old.reference_food_id === (item.reference_food_id ?? null) && (old.food_id ?? null) === (item.food_id ?? null);
         if (!same) return json(route, 409, { code: 'PT409', message: 'client_id_conflict', details: JSON.stringify(old), hint: null }).then(() => true);
         out.push(old);
         continue;
       }
       const row: Row = {
         id: `bbbbbbbb-0000-4000-8000-${String(state.rows.length + 1).padStart(12, '0')}`, client_id: item.client_id, batch_id: b.p_batch_id, local_date: b.p_local_date,
-        meal: b.p_meal, name: f.name as string, reference_food_id: item.reference_food_id ?? null, confidence: named ? 'unclear' : (item.confidence ?? 'estimated'), note: null, grams,
+        meal: b.p_meal, name: f.name as string, reference_food_id: item.reference_food_id ?? null, food_id: item.food_id ?? null,
+        // like the server: an own product that is not checked against its label is never "verified"
+        confidence: named ? 'unclear' : item.food_id ? (f.verification === 'verified' ? (item.confidence ?? 'estimated') : item.confidence === 'unclear' ? 'unclear' : 'estimated') : (item.confidence ?? 'estimated'), note: null, grams,
         method: b.p_method ?? 'manual', ai_model: b.p_ai_model ?? null, ai_grams_estimate: item.ai_grams_estimate ?? null, ai_eaten_fraction: item.eaten_fraction ?? null,
         portion_label: portion?.label ?? null, portion_count: portion ? (item.portion_count ?? 1) : null,
         kcal: per(f.kcal_per100, grams), protein_g: per(f.protein_g_per100, grams), fat_g: per(f.fat_g_per100, grams), carbs_g: per(f.carbs_g_per100, grams),
@@ -104,16 +111,69 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
 
   if (path === '/rest/v1/rpc/recent_foods' || path === '/rest/v1/rpc/frequent_foods') {
     const seen = new Map<string, Row[]>();
-    for (const r of live().filter((x) => x.reference_food_id)) seen.set(r.reference_food_id as string, [...(seen.get(r.reference_food_id as string) ?? []), r]);
-    const list = [...seen.entries()].map(([id, rs]) => {
+    const kindOf = (r: Row) => (r.food_id ? 'own' : 'reference');
+    for (const r of live().filter((x) => x.reference_food_id || x.food_id)) {
+      const key = `${kindOf(r)}|${(r.food_id ?? r.reference_food_id) as string}`;
+      seen.set(key, [...(seen.get(key) ?? []), r]);
+    }
+    const list = [...seen.entries()].map(([key, rs]) => {
       const last = rs[rs.length - 1];
+      const [kind, id] = key.split('|');
       return {
-        kind: 'reference', product_id: id, name: last.name, last_grams: String(last.grams), last_portion_label: last.portion_label, last_portion_count: last.portion_count,
+        kind, product_id: id, name: last.name, last_grams: String(last.grams), last_portion_label: last.portion_label, last_portion_count: last.portion_count,
         last_meal: last.meal, last_local_date: last.local_date, last_logged_at: '2026-12-16T10:00:00Z', times_logged: rs.length,
       };
     });
     await json(route, 200, list);
     return true;
+  }
+
+  if (path === '/rest/v1/foods') {
+    // like the real database: ilike ignores case only, it does NOT treat "s" and "š" alike
+    const fold = (t: string) => t.toLowerCase();
+    if (req.method() === 'GET') {
+      const id = url.searchParams.get('id')?.replace('eq.', '');
+      const like = url.searchParams.get('name')?.replace('ilike.', '').replace(/\*/g, '').replace(/%/g, '');
+      const onlyLive = url.searchParams.get('deleted_at') === 'is.null';
+      let rows = state.foods.filter((r) => (!id || r.id === id) && (!onlyLive || r.deleted_at === null) && (!like || fold(String(r.name)).includes(fold(like))));
+      rows = [...rows].sort((a, b) => String(a.name).localeCompare(String(b.name), 'lt'));
+      await json(route, 200, rows);
+      return true;
+    }
+    if (req.method() === 'POST') {
+      const b = body();
+      state.foodWrites.push({ method: 'POST', body: b });
+      if (state.foods.some((r) => r.id === b.id)) {
+        await json(route, 409, { code: '23505', message: 'duplicate key value violates unique constraint "foods_pkey"', details: null, hint: null });
+        return true;
+      }
+      const row = { brand: null, value_origin: null, form: null, label_checked_at: null, extra_nutrients: {}, deleted_at: null, fiber_g_per100: null, ...b };
+      state.foods.push(row);
+      await json(route, 201, [row]);
+      return true;
+    }
+    if (req.method() === 'PATCH') {
+      const id = (url.searchParams.get('id') ?? '').replace('eq.', '');
+      const row = state.foods.find((r) => r.id === id);
+      const change = body();
+      state.foodWrites.push({ method: 'PATCH', body: change });
+      if (!row) {
+        await json(route, 200, []);
+        return true;
+      }
+      // like the database trigger: changed values/origin/form take the tick away; "verified" only for label values
+      const valueKeys = Object.keys(change).filter((k) => k.endsWith('_per100') || ['value_origin', 'form', 'extra_nutrients'].includes(k));
+      const changed = valueKeys.some((k) => JSON.stringify(change[k]) !== JSON.stringify(row[k]));
+      if (change.verification === 'verified' && (changed || (row.value_origin ?? change.value_origin) !== 'label')) {
+        await json(route, 400, { code: 'P0001', message: 'verified needs label values', details: null, hint: null });
+        return true;
+      }
+      Object.assign(row, change);
+      if (changed && !('verification' in change)) row.verification = 'unverified';
+      if (change.verification === 'verified') row.label_checked_at = '2026-12-16T10:00:00Z';
+      await json(route, 200, [row]);
+      return true;
+    }
   }
 
   if (path === '/rest/v1/portions') {

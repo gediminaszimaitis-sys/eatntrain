@@ -24,6 +24,7 @@ import { formatGrams, formatKcal, formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { dayWord, newId } from '@/features/diary/describe';
 import { MealPicker } from '@/features/eat/meal-picker';
+import { trustCap } from '@/domain/own-food';
 import { StatusTag } from '@/features/eat/status-tag';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
@@ -107,7 +108,9 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
     setProblem(null);
     try {
       const items: LogItem[] = logItems(lines, fraction).map((i) =>
-        i.referenceFoodId === null
+        'foodId' in i
+          ? { clientId: i.clientId, foodId: i.foodId, grams: i.grams, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction }
+          : i.referenceFoodId === null
           ? { clientId: i.clientId, referenceFoodId: null, name: i.name, grams: i.grams, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction, guess: i.estimate }
           : { clientId: i.clientId, referenceFoodId: i.referenceFoodId, amount: { kind: 'grams', grams: i.grams }, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction },
       );
@@ -273,6 +276,10 @@ function SumRow({ label, sum, unit, decimals }: { label: string; sum: KnownSum; 
   );
 }
 
+const RANK = { unclear: 0, estimated: 1, verified: 2 } as const;
+/** An own product that is not checked against its label never shows "Patikrinta" (the server caps the saved status the same way). */
+const capStatus = (status: keyof typeof RANK, cap: keyof typeof RANK | null) => (cap && RANK[cap] < RANK[status] ? cap : status);
+
 type LineProps = {
   line: Line;
   food: ReferenceFood | null;
@@ -288,7 +295,7 @@ type LineProps = {
 
 function LineCard({ line, food, foods, searching, checking, fraction, onSearch, onCheck, onChange, onRemove }: LineProps) {
   const { colors } = useTheme();
-  const status = lineStatus(line);
+  const status = capStatus(lineStatus(line), line.foodSource === 'own' && food ? trustCap(food) : null);
   const need = readiness(line);
   const v = lineValues(line, food);
   const kcalText = v.kcal === null ? lt.photo.lineKcalUnknown : v.fromGuess ? lt.photo.lineKcalGuess(formatKcal(Math.round(v.kcal))) : lt.photo.lineKcal(formatKcal(Math.round(v.kcal)));
@@ -327,10 +334,11 @@ function LineCard({ line, food, foods, searching, checking, fraction, onSearch, 
               accessibilityRole="radio"
               accessibilityState={{ checked: false }}
               accessibilityLabel={lt.photo.candidateLabel(c.name, c.state) + (c.food_id === line.suggestedFoodId ? `, ${lt.photo.suggested}` : '')}
-              onPress={() => onChange((l) => chooseFood(l, { id: c.food_id, name: c.name }))}
+              onPress={() => onChange((l) => chooseFood(l, { id: c.food_id, name: c.name, source: c.source }))}
               style={[styles.option, { borderColor: colors.border, backgroundColor: colors.surface }]}
             >
               <Text style={styles.flex}>{lt.photo.candidateLabel(c.name, c.state)}</Text>
+              {c.source === 'own' ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
               {c.food_id === line.suggestedFoodId ? <Tag label={lt.photo.suggested} icon="sparkles-outline" /> : null}
             </Pressable>
           ))}
@@ -339,7 +347,10 @@ function LineCard({ line, food, foods, searching, checking, fraction, onSearch, 
           </Text>
         </View>
       ) : (
-        <Text tone="textMuted">{line.foodName ?? lt.photo.lineNoFood}</Text>
+        <View style={styles.nameRow}>
+          <Text tone="textMuted">{line.foodName ?? lt.photo.lineNoFood}</Text>
+          {line.foodSource === 'own' && line.foodId ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
+        </View>
       )}
 
       {line.foodId === null && line.match === 'none' ? (
@@ -396,7 +407,7 @@ function LineCard({ line, food, foods, searching, checking, fraction, onSearch, 
           title={lt.photo.changeFood}
           onClose={() => onSearch(false)}
           onPick={(f) => {
-            onChange((l) => chooseFood(l, { id: f.id, name: f.name }));
+            onChange((l) => chooseFood(l, { id: f.id, name: f.name, source: f.source }));
             onSearch(false);
           }}
         />
@@ -413,6 +424,7 @@ function LineCard({ line, food, foods, searching, checking, fraction, onSearch, 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACING.xs },
   footer: { gap: SPACING.xs },
   gap: { gap: SPACING.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },

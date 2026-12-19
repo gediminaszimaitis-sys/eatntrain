@@ -13,7 +13,7 @@ describe('the function address and what is sent', () => {
     const [url, init] = f.mock.calls[0];
     expect(url).toBe('https://p.example.test/functions/v1/photo-log');
     expect(init.headers.authorization).toBe('Bearer tok');
-    expect(JSON.parse(init.body)).toEqual({ request_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', image_base64: 'AAAA', media_type: 'image/jpeg', note: 'ryžiai virti' });
+    expect(JSON.parse(init.body)).toEqual({ request_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', image_base64: 'AAAA', media_type: 'image/jpeg', own_foods: true, note: 'ryžiai virti' });
     await api(f).recognize(req());
     expect(JSON.parse(f.mock.calls[1][1].body)).not.toHaveProperty('note');
   });

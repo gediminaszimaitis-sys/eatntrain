@@ -13,6 +13,9 @@ export function Checkbox({ label, checked, onChange, disabled }: { label: string
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked, disabled: !!disabled }}
+      // the web build needs the aria attributes too, or a screen reader cannot tell whether the box is ticked
+      aria-checked={checked}
+      aria-disabled={!!disabled}
       disabled={disabled}
       onPress={() => onChange(!checked)}
       style={[styles.row, disabled && { opacity: 0.5 }]}
