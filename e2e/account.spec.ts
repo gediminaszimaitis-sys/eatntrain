@@ -87,7 +87,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('tab', { name: lt.tabs.profile }).click();
       await expect(page.getByText(lt.aiUsage.none)).toHaveCount(0);
       await expect(page.getByText(lt.aiUsage.photos(1))).toBeVisible();
-      await expect(page.getByText(/2\s?250\skcal/)).toBeVisible(); // the shown goal is fresh
+      await expect(page.getByText(/^Dabar: 2\s?250\skcal/)).toBeVisible(); // the shown goal is fresh
       await expect(page.getByLabel(lt.goals.kcalLabel)).toHaveValue('1900'); // the typed number stays
       // an untouched field follows the fresh goal
       await page.getByRole('tab', { name: lt.tabs.day }).click();
