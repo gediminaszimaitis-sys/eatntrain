@@ -195,6 +195,29 @@ describe('label reading (mode "label")', () => {
   });
 });
 
+describe('"< 0,5 g" on a label', () => {
+  const lbl = (n: Record<string, unknown>) => ({ name: null, brand: null, variants: [{ form: 'as_sold', per_100g: { kj: null, kcal: 20, protein_g: 1, fat_g: 0.5, carbs_g: 3, sugar_g: 0.5, sat_fat_g: null, fiber_g: null, salt_g: null, sodium_mg: null, less_than: [], ...n }, per_100ml: null, per_portion: null, portion_g: null, portion_ml: null }] });
+  it('stays 0.5 and is marked as an upper limit; it never becomes 0 and never disappears', () => {
+    const r = validateLabel(lbl({ fat_g: 0.5, sugar_g: 0.5, less_than: ['fat_g', 'sugar_g'] }))!;
+    const n = r.label.variants[0].per_100g!;
+    expect(n.fat_g).toBe(0.5);
+    expect(n.sugar_g).toBe(0.5);
+    expect(n.less_than).toEqual(['fat_g', 'sugar_g']);
+    expect(n.protein_g).toBe(1);
+  });
+  it('a plain number is not marked; a mark on a missing number or an unknown key is ignored', () => {
+    const n = validateLabel(lbl({ less_than: ['sat_fat_g', 'nonsense', 'fat_g'] }))!.label.variants[0].per_100g!;
+    expect(n.less_than).toEqual(['fat_g']); // fat_g has a number; sat_fat_g is null (unknown, not an upper limit)
+    expect(n.sat_fat_g).toBeNull();
+    expect(validateLabel(lbl({}))!.label.variants[0].per_100g!.less_than).toEqual([]);
+    expect(validateLabel(lbl({ less_than: 'fat_g' }))!.label.variants[0].per_100g!.less_than).toEqual([]);
+  });
+  it('the rules tell the AI to give the printed number and mark it', () => {
+    expect(LABEL_RULES).toMatch(/less_than/);
+    expect(LABEL_RULES).toMatch(/Never turn it into 0/);
+  });
+});
+
 describe('validateLabel', () => {
   it('drops impossible numbers to null (and counts them), keeps the rest', () => {
     const r = validateLabel({ name: ' <b>Jogurtas</b> ', brand: null, variants: [{ form: 'as_sold', per_100g: { kj: 99999, kcal: 60, protein_g: -1, fat_g: 3, carbs_g: 'x', sugar_g: null, sat_fat_g: 2, fiber_g: null, salt_g: 0, sodium_mg: null }, per_100ml: null, per_portion: null, portion_g: -5, portion_ml: null }] })!;

@@ -4,7 +4,10 @@
 
 const NUTRIENT_KEYS = ['kj', 'kcal', 'protein_g', 'fat_g', 'carbs_g', 'sugar_g', 'sat_fat_g', 'fiber_g', 'salt_g', 'sodium_mg'] as const;
 export type NutrientKey = (typeof NUTRIENT_KEYS)[number];
-export type Nutrients = Record<NutrientKey, number | null>;
+export type Nutrients = Record<NutrientKey, number | null> & {
+  /** Numbers the label printed as "< 0,5 g" / "mažiau nei 0,5 g": the number is then only an UPPER LIMIT, not the real amount. */
+  less_than: NutrientKey[];
+};
 export type LabelForm = 'as_sold' | 'dry' | 'prepared';
 export type LabelVariant = {
   /** as_sold: the only table. dry / prepared: the label has one table for the product as sold and one for the prepared dish. */
@@ -23,8 +26,11 @@ const nutrientsSchema = {
     {
       type: 'object',
       additionalProperties: false,
-      required: [...NUTRIENT_KEYS],
-      properties: Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, { type: ['number', 'null'] }])),
+      required: [...NUTRIENT_KEYS, 'less_than'],
+      properties: {
+        ...Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, { type: ['number', 'null'] }])),
+        less_than: { type: 'array', items: { type: 'string', enum: [...NUTRIENT_KEYS] } },
+      },
     },
   ],
 } as const;
@@ -65,8 +71,9 @@ Rules:
 5. Units: grams for protein_g, fat_g, carbs_g, sugar_g, sat_fat_g, fiber_g, salt_g. "carbs_g" is total carbohydrate, "sugar_g" the "of which sugars", "sat_fat_g" the "of which saturates".
 6. If the label has separate tables for a product as sold (dry) and as prepared, give two variants: form "dry" and form "prepared". Otherwise one variant with form "as_sold".
 7. "portion_g" / "portion_ml" is the serving size printed for the per-portion column (null if none).
-8. "name" and "brand" only if clearly printed on the photo, in the original language; otherwise null.
-9. If the photo does not show a nutrition label, return an empty "variants" list.`;
+8. If a number is printed with "<" or "less than" / "mažiau nei" (for example "< 0,5 g"), give the printed number (0.5) and add that nutrient's key to "less_than". Never turn it into 0 and never leave it out. "less_than" is an empty list when nothing is printed that way.
+9. "name" and "brand" only if clearly printed on the photo, in the original language; otherwise null.
+10. If the photo does not show a nutrition label, return an empty "variants" list.`;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const clean = (s: unknown, max: number): string | null => {
@@ -84,7 +91,7 @@ const LIMITS: Record<'per100' | 'portion', Record<NutrientKey, number>> = {
 
 function nutrients(v: unknown, kind: 'per100' | 'portion', counter: { dropped: number }): Nutrients | null {
   if (!isObj(v)) return null;
-  const out = {} as Nutrients;
+  const out = { less_than: [] } as unknown as Nutrients;
   let any = false;
   for (const k of NUTRIENT_KEYS) {
     const x = v[k];
@@ -95,6 +102,10 @@ function nutrients(v: unknown, kind: 'per100' | 'portion', counter: { dropped: n
       if (x !== null && x !== undefined) counter.dropped++;
       out[k] = null;
     }
+  }
+  if (Array.isArray(v.less_than)) {
+    // only keys that really have a number can be an upper limit
+    out.less_than = NUTRIENT_KEYS.filter((k) => (v.less_than as unknown[]).includes(k) && out[k] !== null);
   }
   return any ? out : null;
 }
