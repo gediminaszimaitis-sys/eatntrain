@@ -273,6 +273,40 @@ begin
   perform test_helpers.ok((select method from public.log_meal(gen_random_uuid(), '2027-06-05', 'pietus', 'claude', '[{"client_id":"c1000000-0000-4000-8000-0000000000d4","name":"x","grams":10}]', 'modelis')) = 'claude', 'method claude also accepts the AI fields');
 end $$;
 
+-- B10. "Kiek suvalgiau": the AI estimate stays the whole visible portion, the eaten share is kept next to it.
+do $$
+declare r public.log_entries; r2 public.log_entries; d text;
+begin
+  select * into r from public.log_meal('b1000000-0000-4000-8000-0000000000b1', '2027-06-06', 'pietus', 'photo',
+    '[{"client_id":"c1000000-0000-4000-8000-0000000000e1","reference_food_id":"11111111-0000-4000-8000-0000000000a1","confidence":"estimated","grams":120,"ai_grams_estimate":240,"eaten_fraction":0.5}]',
+    'modelio-vardas-1');
+  perform test_helpers.ok(r.ai_grams_estimate = 240 and r.ai_eaten_fraction = 0.5 and r.grams = 120, 'the whole-portion estimate, the eaten share and the eaten grams are three separate numbers');
+  -- the same call again: the same row, no second entry
+  select * into r2 from public.log_meal('b1000000-0000-4000-8000-0000000000b1', '2027-06-06', 'pietus', 'photo',
+    '[{"client_id":"c1000000-0000-4000-8000-0000000000e1","reference_food_id":"11111111-0000-4000-8000-0000000000a1","confidence":"estimated","grams":120,"ai_grams_estimate":240,"eaten_fraction":0.5}]',
+    'modelio-vardas-1');
+  perform test_helpers.ok(r2.id = r.id, 'a retry with the same share returns the same entry');
+  -- another share with the same client id is a different content: conflict
+  begin
+    perform * from public.log_meal('b1000000-0000-4000-8000-0000000000b1', '2027-06-06', 'pietus', 'photo',
+      '[{"client_id":"c1000000-0000-4000-8000-0000000000e1","reference_food_id":"11111111-0000-4000-8000-0000000000a1","confidence":"estimated","grams":120,"ai_grams_estimate":240,"eaten_fraction":0.75}]', 'modelio-vardas-1');
+    raise exception 'a different share must not be accepted as the same entry';
+  exception when sqlstate 'PT409' then null;
+  end;
+  -- no share given: stays null (means "all")
+  select * into r from public.log_meal(gen_random_uuid(), '2027-06-06', 'pietus', 'photo',
+    '[{"client_id":"c1000000-0000-4000-8000-0000000000e2","name":"Be dalies","grams":100,"ai_grams_estimate":100}]', 'modelio-vardas-1');
+  perform test_helpers.ok(r.ai_eaten_fraction is null, 'no share sent: null');
+  -- bad shares and a share without an AI estimate or without an AI method
+  perform test_helpers.expect_error($q$select * from public.log_meal(gen_random_uuid(), '2027-06-06', 'pietus', 'photo', '[{"client_id":"c1000000-0000-4000-8000-0000000000e3","name":"x","grams":10,"ai_grams_estimate":20,"eaten_fraction":0}]', 'm')$q$, array['PT400']);
+  perform test_helpers.expect_error($q$select * from public.log_meal(gen_random_uuid(), '2027-06-06', 'pietus', 'photo', '[{"client_id":"c1000000-0000-4000-8000-0000000000e3","name":"x","grams":10,"ai_grams_estimate":20,"eaten_fraction":1.5}]', 'm')$q$, array['PT400']);
+  perform test_helpers.expect_error($q$select * from public.log_meal(gen_random_uuid(), '2027-06-06', 'pietus', 'photo', '[{"client_id":"c1000000-0000-4000-8000-0000000000e3","name":"x","grams":10,"ai_grams_estimate":20,"eaten_fraction":0.333}]', 'm')$q$, array['PT400']);
+  perform test_helpers.expect_error($q$select * from public.log_meal(gen_random_uuid(), '2027-06-06', 'pietus', 'photo', '[{"client_id":"c1000000-0000-4000-8000-0000000000e3","name":"x","grams":10,"eaten_fraction":0.5}]', 'm')$q$, array['PT400']);
+  perform test_helpers.expect_error($q$select * from public.log_meal(gen_random_uuid(), '2027-06-06', 'pietus', 'manual', '[{"client_id":"c1000000-0000-4000-8000-0000000000e3","name":"x","grams":10,"ai_grams_estimate":20,"eaten_fraction":0.5}]')$q$, array['23514', 'PT400']);
+  -- a person's later correction cannot rewrite the share (it is not in the update grants)
+  perform test_helpers.expect_error($q$update public.log_entries set ai_eaten_fraction = 1$q$, array['42501']);
+end $$;
+
 -- C. Recent and frequent foods ----------------------------------------------------------------------------------------
 reset role;
 delete from public.log_entries where user_id = 'cccccccc-0000-4000-8000-00000000000c';
