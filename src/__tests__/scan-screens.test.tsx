@@ -27,7 +27,7 @@ const status = (s: CameraStatus, torch = false) => act(async () => { cam?.onStat
 const frame = (text: string) => act(async () => { cam?.onText(text); });
 const change = async (label: string, text: string) => { await fireEvent.changeText(screen.getByLabelText(label), text); };
 
-const decoder = (over: Partial<Decoder> = {}): Decoder => ({ decodeFrame: jest.fn(async () => []), decodeBlob: jest.fn(async () => []), ...over });
+const decoder = (over: Partial<Decoder> = {}): Decoder => ({ ready: jest.fn(async () => undefined), decodeFrame: jest.fn(async () => []), decodeBlob: jest.fn(async () => []), ...over });
 
 beforeEach(() => {
   resetTestWorld();
@@ -100,6 +100,25 @@ describe('ScanPanel', () => {
     expect(screen.getByText(lt.scan.unavailableTitle)).toBeTruthy();
     expect(screen.queryByText(lt.scan.cameraRetry)).toBeNull();
   });
+  it('the reader did not load: its own message with "Bandyti vėl" (not a camera that seems to scan), typing still there', async () => {
+    await setup();
+    await status('failed');
+    expect(screen.getByText(lt.scan.readerFailedTitle)).toBeTruthy();
+    expect(screen.getByLabelText(lt.scan.manualLabel)).toBeTruthy();
+    const before = cam?.attempt ?? 0;
+    await press(lt.scan.cameraRetryShort);
+    expect(cam?.attempt).toBe(before + 1);
+    expect(screen.queryByText(lt.scan.readerFailedTitle)).toBeNull();
+  });
+  it('the phone stopped the camera for good: it says so and "Bandyti vėl" starts it again', async () => {
+    await setup();
+    await status('live');
+    await status('stopped');
+    expect(screen.getByText(lt.scan.stoppedTitle)).toBeTruthy();
+    const before = cam?.attempt ?? 0;
+    await press(lt.scan.cameraRetryShort);
+    expect(cam?.attempt).toBe(before + 1);
+  });
   it('after 8 seconds without a code the screen suggests what helps; the torch button only where the phone has one', async () => {
     await setup();
     await status('live', true);
@@ -155,6 +174,13 @@ describe('ScanScreen', () => {
     await press(lt.scan.newWithCode);
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/mano-produktas', params: { kodas: CODE } });
   });
+  it('not found: day and meal go on to the new product form', async () => {
+    setParams({ valgis: 'pietus', diena: '2026-12-15' });
+    await open(fakeOwn());
+    await scan();
+    await press(lt.scan.newWithCode);
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/mano-produktas', params: { kodas: CODE, valgis: 'pietus', diena: '2026-12-15' } });
+  });
   it('a lost connection is NOT "not found": the code stays and can be tried again', async () => {
     const find = jest.fn().mockRejectedValueOnce(new OwnFoodsError('offline')).mockResolvedValueOnce(toOwnFood(row()));
     await open(fakeOwn({ findByBarcode: find }));
@@ -174,8 +200,42 @@ describe('ScanScreen', () => {
     await fireEvent.press(screen.getByText('Mano jogurtas'));
     await settle();
     expect(api.setBarcode).toHaveBeenCalledWith('22222222-2222-4222-8222-222222222222', CODE);
-    expect(router.replace).toHaveBeenCalledWith({ pathname: '/produktas/22222222-2222-4222-8222-222222222222' });
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/produktas/22222222-2222-4222-8222-222222222222', params: { budas: 'kodas' } });
     expect(screen.getByText('✓ ' + lt.scan.attached('Mano jogurtas'))).toBeTruthy();
+  });
+  it('"Pridėti esamam produktui" keeps day and meal for the entry form', async () => {
+    setParams({ valgis: 'pietus', diena: '2026-12-15' });
+    await open(fakeOwn());
+    await scan();
+    await press(lt.scan.addToExisting);
+    await fireEvent.press(screen.getByText('Mano jogurtas'));
+    await settle();
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/produktas/22222222-2222-4222-8222-222222222222', params: { valgis: 'pietus', diena: '2026-12-15', budas: 'kodas' } });
+  });
+  it('a product that already has ANOTHER code: old and new are shown, nothing is written until the person confirms', async () => {
+    const other = toOwnFood(row({ barcode: '4006381333931' }));
+    const api = fakeOwn({ list: jest.fn(async () => [other]), get: jest.fn(async () => other) });
+    await open(api);
+    await scan();
+    await press(lt.scan.addToExisting);
+    await fireEvent.press(screen.getByText('Mano jogurtas'));
+    await settle();
+    expect(screen.getByText('⚠ ' + lt.scan.replaceTitle('Mano jogurtas'))).toBeTruthy();
+    expect(screen.getByText(lt.scan.replaceOld('4 006381 333931'))).toBeTruthy();
+    expect(screen.getByText(lt.scan.replaceNew('5 901234 123457'))).toBeTruthy();
+    expect(api.setBarcode).not.toHaveBeenCalled();
+    await press(lt.scan.replaceConfirm);
+    expect(api.setBarcode).toHaveBeenCalledWith('22222222-2222-4222-8222-222222222222', CODE);
+  });
+  it('"Palikti seną kodą" changes nothing and goes back to the product', async () => {
+    setParams({ produktui: '22222222-2222-4222-8222-222222222222' });
+    const other = toOwnFood(row({ barcode: '4006381333931' }));
+    const api = fakeOwn({ get: jest.fn(async () => other) });
+    await open(api);
+    await scan();
+    await press(lt.scan.replaceKeep);
+    expect(api.setBarcode).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/produktas/22222222-2222-4222-8222-222222222222', params: {} });
   });
   it('with produktui=<id> the code goes straight onto that product', async () => {
     setParams({ produktui: '22222222-2222-4222-8222-222222222222' });

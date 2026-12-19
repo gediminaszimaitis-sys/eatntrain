@@ -1,6 +1,8 @@
 // Reads barcodes from pictures with zxing-wasm (the reader build only). The WASM file is served from OUR site (/zxing/...), never from a
 // CDN: scripts/build-web.mjs copies it from node_modules into the build. Loaded only when the scanner is opened.
 export type Decoder = {
+  /** Loads the reader (the WASM file). Rejects when it cannot be loaded; a later call tries again. */
+  ready(): Promise<void>;
   /** Texts of the barcodes found in a camera frame. */
   decodeFrame(image: ImageData): Promise<string[]>;
   /** Texts of the barcodes found in a photo (a file the person took or chose). Rejects when the file is not an image. */
@@ -33,6 +35,9 @@ function load(): Promise<Reader> {
 const texts = (results: { text: string; isValid: boolean }[]) => results.filter((r) => r.isValid).map((r) => r.text);
 
 export const zxingDecoder: Decoder = {
+  async ready() {
+    await load();
+  },
   async decodeFrame(image) {
     const m = await load();
     return texts(await m.readBarcodes(image, { formats: [...FORMATS], maxNumberOfSymbols: 1, tryHarder: true }));

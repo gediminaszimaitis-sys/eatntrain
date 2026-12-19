@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BackButton } from '@/components/back-button';
@@ -42,7 +42,7 @@ export function ScanScreen({ api, decoder = zxingDecoder, Camera }: { api: OwnFo
       {code === null ? (
         <ScanPanel decoder={decoder} onCode={setCode} Camera={Camera} />
       ) : target ? (
-        <Attach api={api} foodId={target} code={code} onAgain={() => setCode(null)} />
+        <Attach api={api} foodId={target} code={code} carry={{}} onAgain={() => setCode(null)} />
       ) : (
         <Lookup api={api} code={code} carry={carry} onAgain={() => setCode(null)} />
       )}
@@ -65,7 +65,7 @@ function Lookup({ api, code, carry, onAgain }: { api: OwnFoodsApi; code: GoodCod
   const found = useLoad(find, code.code);
   const s = lt.scan;
 
-  if (picking) return <Pick api={api} code={code} onBack={() => setPicking(false)} />;
+  if (picking) return <Pick api={api} code={code} carry={carry} onBack={() => setPicking(false)} />;
   return (
     <View style={styles.wrap}>
       <CodeLine code={code} />
@@ -94,7 +94,7 @@ function Lookup({ api, code, carry, onAgain }: { api: OwnFoodsApi; code: GoodCod
           <Text variant="h2">{s.notFoundTitle}</Text>
           <Text tone="textMuted">{s.notFoundHint}</Text>
           <Button label={s.addToExisting} icon="link-outline" variant="secondary" onPress={() => setPicking(true)} fullWidth />
-          <Button label={s.newWithCode} icon="add" onPress={() => router.replace({ pathname: '/mano-produktas', params: { kodas: code.code } })} fullWidth />
+          <Button label={s.newWithCode} icon="add" onPress={() => router.replace({ pathname: '/mano-produktas', params: { kodas: code.code, ...carry } })} fullWidth />
         </Card>
       ) : null}
       <Button label={s.again} icon="barcode-outline" variant="secondary" onPress={onAgain} fullWidth />
@@ -103,11 +103,11 @@ function Lookup({ api, code, carry, onAgain }: { api: OwnFoodsApi; code: GoodCod
 }
 
 /** Choose the product that gets the code. */
-function Pick({ api, code, onBack }: { api: OwnFoodsApi; code: GoodCode; onBack: () => void }) {
+function Pick({ api, code, carry, onBack }: { api: OwnFoodsApi; code: GoodCode; carry: Record<string, string>; onBack: () => void }) {
   const [chosen, setChosen] = useState<OwnFood | null>(null);
   const list = useLoad(useCallback(() => api.list(), [api]), 'pick');
   const s = lt.scan;
-  if (chosen) return <Attach api={api} foodId={chosen.id} code={code} onAgain={() => setChosen(null)} />;
+  if (chosen) return <Attach api={api} foodId={chosen.id} code={code} carry={{ ...carry, budas: 'kodas' }} onAgain={() => setChosen(null)} />;
   return (
     <View style={styles.wrap}>
       <CodeLine code={code} />
@@ -121,22 +121,41 @@ function Pick({ api, code, onBack }: { api: OwnFoodsApi; code: GoodCode; onBack:
   );
 }
 
-type AttachState = { kind: 'saving' } | { kind: 'taken'; holder: OwnFood | null } | { kind: 'error'; reason: 'offline' | 'auth' | 'failed' };
+type AttachState = { kind: 'saving' } | { kind: 'replace'; name: string; old: string } | { kind: 'taken'; holder: OwnFood | null } | { kind: 'error'; reason: 'offline' | 'auth' | 'failed' };
 
 /** Puts the code on the product, then goes to the product. A code another product already has is explained, never moved silently. */
-function Attach({ api, foodId, code, onAgain }: { api: OwnFoodsApi; foodId: string; code: GoodCode; onAgain: () => void }) {
+function Attach({ api, foodId, code, carry, onAgain }: { api: OwnFoodsApi; foodId: string; code: GoodCode; carry: Record<string, string>; onAgain: () => void }) {
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<AttachState>({ kind: 'saving' });
+  // the person has agreed to replace another code on this product
+  const [confirmed, setConfirmed] = useState(false);
   const s = lt.scan;
+  // what is carried on to the product (a new object on every draw, so it is read from a ref and never restarts the effect)
+  const carryRef = useRef(carry);
+  useEffect(() => {
+    carryRef.current = carry;
+  });
 
   useEffect(() => {
     let alive = true;
-    api.setBarcode(foodId, code.code).then(
+    // A product that already has another code is never changed silently: the old and the new code are shown and the person confirms.
+    const check = confirmed ? Promise.resolve(null) : api.get(foodId);
+    check
+      .then((food) => {
+        if (!alive) return null;
+        const old = food?.own.barcode ?? null;
+        if (food && old && old !== code.code) {
+          setState({ kind: 'replace', name: food.name, old });
+          return null;
+        }
+        return api.setBarcode(foodId, code.code);
+      })
+      .then(
       (food) => {
-        if (!alive) return;
+        if (!alive || !food) return;
         store.showNotice({ text: s.attached(food.name) });
-        router.replace({ pathname: `/produktas/${food.id}` });
+        router.replace({ pathname: `/produktas/${food.id}`, params: carryRef.current });
       },
       (e: unknown) => {
         if (!alive) return;
@@ -147,12 +166,28 @@ function Attach({ api, foodId, code, onAgain }: { api: OwnFoodsApi; foodId: stri
     return () => {
       alive = false;
     };
-  }, [api, foodId, code.code, attempt, router, s]);
+  }, [api, foodId, code.code, attempt, confirmed, router, s]);
 
   return (
     <View style={styles.wrap}>
       <CodeLine code={code} />
       {state.kind === 'saving' ? <ScreenState kind="loading" /> : null}
+      {state.kind === 'replace' ? (
+        <Card>
+          <Text variant="h2" role="alert">{'⚠ ' + s.replaceTitle(state.name)}</Text>
+          <Text>{s.replaceOld(showBarcode(state.old))}</Text>
+          <Text>{s.replaceNew(showBarcode(code.code))}</Text>
+          <Button
+            label={s.replaceConfirm}
+            onPress={() => {
+              setState({ kind: 'saving' });
+              setConfirmed(true);
+            }}
+            fullWidth
+          />
+          <Button label={s.replaceKeep} variant="secondary" onPress={() => router.replace({ pathname: `/produktas/${foodId}`, params: carry })} fullWidth />
+        </Card>
+      ) : null}
       {state.kind === 'taken' ? (
         <Card>
           <Text variant="h2" role="alert">{'⚠ ' + (state.holder ? s.taken(state.holder.name) : s.takenUnknown)}</Text>
