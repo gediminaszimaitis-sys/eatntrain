@@ -11,8 +11,8 @@ import { parseTargetInput, type Target, type TargetInput, type TargetInputProble
 import { formatGrams, formatKcal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { useToday } from '@/features/diary/describe';
-import { useLoad } from '@/features/diary/use-load';
-import { dateLabel } from '@/features/eat/day-label';
+import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
+import { dateShort } from '@/features/eat/day-label';
 import { SPACING } from '@/theme/layout';
 import { useAccountApis } from './account-context';
 
@@ -23,7 +23,8 @@ export function GoalsCard() {
   const apis = useAccountApis();
   const today = useToday();
   const load = useCallback(() => (apis ? apis.targets.forDay(today) : Promise.resolve(null)), [apis, today]);
-  const { state, reload } = useLoad(load, today);
+  const { state, reload } = useLoad(load, today, { keepOnReload: true });
+  useRefreshOnFocus(reload); // refreshes the shown goal; numbers typed but not saved stay
   if (!apis) return null;
   return (
     <Card>
@@ -38,9 +39,14 @@ export function GoalsCard() {
 }
 
 function GoalsForm({ initial, today, save: saveTarget }: { initial: Target | null; today: string; save: (input: TargetInput, today: string) => Promise<Target> }) {
-  const [target, setTarget] = useState<Target | null>(initial);
-  const [kcal, setKcal] = useState(asText(initial?.kcal ?? null));
-  const [protein, setProtein] = useState(asText(initial?.proteinG ?? null));
+  // What was just saved belongs to the `initial` it was saved over; a newer load replaces it.
+  const [saved, setSaved] = useState<{ base: Target | null; target: Target } | null>(null);
+  const target = saved && saved.base === initial ? saved.target : initial;
+  // null = not touched: the field follows the loaded goal; typed text is never overwritten by a reload
+  const [kcalEdit, setKcal] = useState<string | null>(null);
+  const [proteinEdit, setProtein] = useState<string | null>(null);
+  const kcal = kcalEdit ?? asText(target?.kcal ?? null);
+  const protein = proteinEdit ?? asText(target?.proteinG ?? null);
   const [problems, setProblems] = useState<TargetInputProblem>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
@@ -59,8 +65,10 @@ function GoalsForm({ initial, today, save: saveTarget }: { initial: Target | nul
     setMessage(null);
     setSaving(true);
     try {
-      const saved = await saveTarget(parsed.value, today);
-      setTarget(saved);
+      const savedTarget = await saveTarget(parsed.value, today);
+      setSaved({ base: initial, target: savedTarget });
+      setKcal(null);
+      setProtein(null);
       setMessage({ tone: 'ok', text: lt.goals.saved });
     } catch (e) {
       const kind = e instanceof TargetsError ? e.kind : 'failed';
@@ -77,7 +85,7 @@ function GoalsForm({ initial, today, save: saveTarget }: { initial: Target | nul
     <>
           <Text tone="textMuted">
             {target
-              ? `${lt.goals.current(target.kcal === null ? lt.common.unknown : formatKcal(target.kcal), target.proteinG === null ? lt.common.unknown : formatGrams(target.proteinG))}. ${lt.goals.currentSince(dateLabel(target.validFrom))}`
+              ? `${lt.goals.current(target.kcal === null ? lt.common.unknown : formatKcal(target.kcal), target.proteinG === null ? lt.common.unknown : formatGrams(target.proteinG))}. ${lt.goals.currentSince(dateShort(target.validFrom))}`
               : lt.goals.noneYet}
           </Text>
           <TextField label={lt.goals.kcalLabel} value={kcal} onChangeText={setKcal} inputMode="numeric" maxLength={5} error={kcalError} />

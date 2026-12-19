@@ -82,12 +82,13 @@ for (const scheme of ['light', 'dark'] as const) {
           const visible = icons.filter((d) => d.parentElement?.parentElement?.style.opacity === '1');
           return visible.map((d) => d.textContent).join('');
         });
+      // The icons fade between layers, so wait until the glyph has settled instead of reading it once.
+      await expect.poll(() => glyph(lt.tabs.day)).not.toBe('');
       const activeDay = await glyph(lt.tabs.day);
       await page.getByRole('tab', { name: lt.tabs.log }).click();
       await expect(page.getByRole('heading', { name: lt.log.title, level: 1 })).toBeVisible();
-      const inactiveDay = await glyph(lt.tabs.day);
-      expect(activeDay).not.toBe('');
-      expect(activeDay).not.toBe(inactiveDay);
+      await expect.poll(() => glyph(lt.tabs.day)).not.toBe(activeDay);
+      expect(await glyph(lt.tabs.day)).not.toBe('');
     });
 
     test('bottom navigation opens every screen', async ({ page }) => {

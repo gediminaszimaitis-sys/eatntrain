@@ -11,3 +11,8 @@ export function dateLabel(iso: string): string {
 export function dayLabelWithRelative(iso: string, today: string): string {
   return daysBetween(iso, today) === 1 ? `${lt.day.yesterday} · ${dateLabel(iso).toLowerCase()}` : dateLabel(iso);
 }
+
+/** "gruodžio 16 d." (no weekday: where the day is only a date, not a day to look at) */
+export function dateShort(iso: string): string {
+  return `${lt.monthsGenitive[monthIndex(iso)]} ${dayOfMonth(iso)}\u00a0d.`;
+}

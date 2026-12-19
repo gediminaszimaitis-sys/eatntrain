@@ -77,13 +77,13 @@ test.describe('published build: login', () => {
     await fakeSupabase(page);
     await page.goto('/');
     await signIn(page);
-    for (const tab of [lt.tabs.trends, lt.tabs.profile]) {
+    for (const tab of [lt.tabs.trends]) {
       await page.getByRole('tab', { name: tab }).click();
       await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: tab }).toBe(1);
       await expect(page.getByText(lt.env.sampleData).last()).toBeVisible();
     }
-    // Diena, Įrašyti and Produktai show real data now, so they have no sample-data banner.
-    for (const tab of [lt.tabs.day, lt.tabs.log, lt.tabs.foods]) {
+    // Diena, Įrašyti, Produktai and Profilis show real data now, so they have no sample-data banner.
+    for (const tab of [lt.tabs.day, lt.tabs.log, lt.tabs.foods, lt.tabs.profile]) {
       await page.getByRole('tab', { name: tab }).click();
       await expect(page.getByRole('tab', { name: tab, selected: true })).toBeVisible();
       await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: tab }).toBe(0);

@@ -6,7 +6,7 @@ import { Text } from '@/components/text';
 import { firstOfMonth } from '@/domain/ai-usage';
 import { lt } from '@/i18n/lt';
 import { useToday } from '@/features/diary/describe';
-import { useLoad } from '@/features/diary/use-load';
+import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 import { useAccountApis } from './account-context';
 
 const MONTHS = ['sausis', 'vasaris', 'kovas', 'balandis', 'gegužė', 'birželis', 'liepa', 'rugpjūtis', 'rugsėjis', 'spalis', 'lapkritis', 'gruodis'];
@@ -19,7 +19,8 @@ export function UsageCard() {
   const today = useToday();
   const month = firstOfMonth(today);
   const fetchUsage = useCallback(() => (apis ? apis.usage.month(month) : Promise.resolve(null)), [apis, month]);
-  const { state: load, reload } = useLoad(fetchUsage, month);
+  const { state: load, reload } = useLoad(fetchUsage, month, { keepOnReload: true });
+  useRefreshOnFocus(reload); // the tab stays open: coming back shows photos taken meanwhile
   if (!apis) return null;
   const usage = load.kind === 'ready' ? load.data : null;
 

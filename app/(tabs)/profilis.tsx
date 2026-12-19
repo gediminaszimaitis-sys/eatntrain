@@ -42,7 +42,7 @@ export default function ProfileScreen() {
 
   return (
     <SketchGate title={lt.profile.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.profile.title} sampleData overlay={<Snackbar message={snack} onDismiss={dismiss} />}>
+      <Screen title={lt.profile.title} sampleData={!auth} overlay={<Snackbar message={snack} onDismiss={dismiss} />}>
         {auth ? (
           <Card>
             <Text variant="h2" role="heading" aria-level={2}>{lt.auth.account}</Text>
@@ -56,6 +56,7 @@ export default function ProfileScreen() {
           </Card>
         ) : null}
 
+        {auth ? null : (
         <Card>
           <Text variant="h2" role="heading" aria-level={2}>{lt.profile.about}</Text>
           <Row label={lt.profile.height} value={`${formatNumber(182)} ${lt.units.cm}`} />
@@ -63,6 +64,7 @@ export default function ProfileScreen() {
           <Row label={lt.profile.sex} value="vyras" />
           <Row label={lt.profile.activity} value="vidutinis" />
         </Card>
+        )}
 
         {auth ? <GoalsCard /> : null}
         {auth ? <UsageCard /> : null}
@@ -78,6 +80,7 @@ export default function ProfileScreen() {
         </Card>
         )}
 
+        {auth ? null : (
         <Card>
           <Text variant="h2" role="heading" aria-level={2}>{lt.profile.connections}</Text>
           <View style={styles.row}>
@@ -86,15 +89,16 @@ export default function ProfileScreen() {
           </View>
           <Button label={lt.profile.connect} variant="secondary" icon="link-outline" onPress={notice} />
         </Card>
+        )}
 
         <Card>
           <Text variant="h2" role="heading" aria-level={2}>{lt.profile.data}</Text>
           <Row label={lt.profile.language} value={lt.profile.languageValue} />
           <Row label={lt.profile.theme} value={lt.profile.themeValue} />
-          <Button label={lt.profile.export} variant="secondary" icon="download-outline" onPress={notice} />
+          {auth ? null : <Button label={lt.profile.export} variant="secondary" icon="download-outline" onPress={notice} />}
           {auth ? null : <Button label={lt.profile.signOut} variant="secondary" icon="log-out-outline" onPress={notice} />}
         </Card>
-        <Text variant="caption" tone="textMuted">{lt.sketch.fictional}</Text>
+        {auth ? null : <Text variant="caption" tone="textMuted">{lt.sketch.fictional}</Text>}
       </Screen>
     </SketchGate>
   );

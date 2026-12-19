@@ -75,6 +75,39 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(account.targets.find((t) => t.valid_from === TODAY)!.kcal).toBe(2000);
     });
 
+    test('Profilis stays open as a tab: coming back shows a photo taken meanwhile and a changed goal, but keeps numbers typed and not saved', async ({ page }) => {
+      const { account } = await start(page);
+      await expect(page.getByText(lt.aiUsage.none)).toBeVisible();
+      await page.getByLabel(lt.goals.kcalLabel).fill('1900'); // typed, not saved
+      await page.getByRole('tab', { name: lt.tabs.day }).click();
+      await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
+      // meanwhile: a photo was logged (a cost row) and the goal changed elsewhere
+      account.usage.push({ status: 'done', cost_usd: 0.0123, month_start: MONTH });
+      account.targets.push({ id: 'cccccccc-0000-4000-8000-0000000000aa', user_id: 'aaaaaaaa-0000-4000-8000-000000000001', valid_from: YESTERDAY, kcal: 2250, protein_g: 150, fat_g: 75, carbs_g: 250, water_ml: 2000, reason: null });
+      await page.getByRole('tab', { name: lt.tabs.profile }).click();
+      await expect(page.getByText(lt.aiUsage.none)).toHaveCount(0);
+      await expect(page.getByText(lt.aiUsage.photos(1))).toBeVisible();
+      await expect(page.getByText(/2\s?250\skcal/)).toBeVisible(); // the shown goal is fresh
+      await expect(page.getByLabel(lt.goals.kcalLabel)).toHaveValue('1900'); // the typed number stays
+      // an untouched field follows the fresh goal
+      await page.getByRole('tab', { name: lt.tabs.day }).click();
+      account.targets.find((t) => t.valid_from === YESTERDAY)!.protein_g = 140;
+      await page.getByRole('tab', { name: lt.tabs.profile }).click();
+      await expect(page.getByLabel(lt.goals.proteinLabel)).toHaveValue('140');
+      await expect(page.getByLabel(lt.goals.kcalLabel)).toHaveValue('1900');
+    });
+
+    test('Profilis (signed in) has no made-up data: no sample banner, no "About me", no dead Connect/Export buttons; the goal date has no weekday', async ({ page }) => {
+      await start(page);
+      await expect(page.getByLabel(lt.goals.kcalLabel)).toBeVisible();
+      await expect(page.getByText(lt.env.sampleData)).toHaveCount(0);
+      await expect(page.getByText(lt.sketch.fictional)).toHaveCount(0);
+      await expect(page.getByText(lt.profile.about, { exact: true })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: lt.profile.connect })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: lt.profile.export })).toHaveCount(0);
+      await expect(page.getByText('Galioja nuo sausio 1\u00a0d.')).toBeVisible();
+    });
+
     test('Profilis: a double tap saves once; wrong numbers are explained; no connection keeps what was typed', async ({ page }) => {
       const { account } = await start(page);
       await page.getByLabel(lt.goals.kcalLabel).fill('120');

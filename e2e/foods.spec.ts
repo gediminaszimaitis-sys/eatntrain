@@ -50,7 +50,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectFits(page);
       await expectTabLabelsNotClipped(page);
       await shot(page, 'produktai-live-pradzia', scheme);
-      // Diena and Įrašyti use real data now (no banner); Pokytis and Profilis are still fictional and say so.
+      // Diena and Įrašyti use real data now (no banner); Pokytis is still fictional and say so.
       await page.getByRole('tab', { name: lt.tabs.day }).click();
       await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
       await expect(page.getByText(lt.env.sampleData)).toHaveCount(0);

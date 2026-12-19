@@ -9,27 +9,32 @@ export type Load<T> = { kind: 'loading' } | { kind: 'ready'; data: T } | { kind:
  * Runs `load` when `key` changes (or after reload()). An answer is kept together with the request it belongs to,
  * so an older, slower answer can never replace a newer one. Pass a `load` that changes only when `key` does.
  */
-export function useLoad<T>(load: () => Promise<T>, key: string) {
+export function useLoad<T>(load: () => Promise<T>, key: string, options?: { keepOnReload?: boolean }) {
+  const keep = options?.keepOnReload === true;
   const [attempt, setAttempt] = useState(0);
   const full = `${attempt}:${key}`;
-  const [answer, setAnswer] = useState<{ key: string; state: Load<T> } | null>(null);
+  const [answer, setAnswer] = useState<{ key: string; base: string; state: Load<T> } | null>(null);
 
   useEffect(() => {
     let alive = true;
     load().then(
       (data) => {
-        if (alive) setAnswer({ key: full, state: { kind: 'ready', data } });
+        if (alive) setAnswer({ key: full, base: key, state: { kind: 'ready', data } });
       },
       (e: unknown) => {
-        if (alive) setAnswer({ key: full, state: { kind: 'error', reason: e instanceof DiaryError ? e.kind : 'failed' } });
+        if (!alive) return;
+        const failed: Load<T> = { kind: 'error', reason: e instanceof DiaryError ? e.kind : 'failed' };
+        // keepOnReload: a failed background refresh does not throw away what is on the screen
+        setAnswer((old) => (keep && old && old.base === key && old.state.kind === 'ready' ? { ...old, key: full } : { key: full, base: key, state: failed }));
       },
     );
     return () => {
       alive = false;
     };
-  }, [load, full]);
+  }, [load, full, key, keep]);
 
-  const state: Load<T> = answer?.key === full ? answer.state : { kind: 'loading' };
+  // keepOnReload: while the same request (same key) is asked again, the old answer stays visible instead of a loading state
+  const state: Load<T> = answer?.key === full || (keep && answer?.base === key) ? answer.state : { kind: 'loading' };
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   return { state, reload };
 }
