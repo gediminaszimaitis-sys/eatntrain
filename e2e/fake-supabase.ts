@@ -32,7 +32,18 @@ export type FoodsMode = 'ok' | 'offline' | 'expired' | 'error';
 /** What the product requests get: change `mode` during a test to switch the fake server's behaviour. */
 export const foodsBehaviour = (): { mode: FoodsMode; searches: string[] } => ({ mode: 'ok', searches: [] });
 
-export async function fakeSupabase(page: Page, foods = foodsBehaviour(), diary: DiaryBehaviour = diaryBehaviour()) {
+/** What the made-up "photo-log" server function does. `reply` is read at every call, so a test can change it on the way. */
+export type PhotoReply = { status: number; body: unknown } | 'offline';
+export type PhotoBehaviour = {
+  reply: PhotoReply;
+  /** Milliseconds the answer is held back (to press "Atšaukti" meanwhile). */
+  delayMs: number;
+  /** Every request the app sent: the body and the Origin header. */
+  requests: { body: { request_id: string; image_base64: string; media_type: string; note?: string | null }; auth: string | undefined }[];
+};
+export const photoBehaviour = (): PhotoBehaviour => ({ reply: { status: 200, body: { items: [] } }, delayMs: 0, requests: [] });
+
+export async function fakeSupabase(page: Page, foods = foodsBehaviour(), diary: DiaryBehaviour = diaryBehaviour(), photo: PhotoBehaviour = photoBehaviour()) {
   const calls: string[] = [];
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   const json = (route: Route, status: number, body: unknown) =>
@@ -43,6 +54,14 @@ export async function fakeSupabase(page: Page, foods = foodsBehaviour(), diary: 
     const url = new URL(req.url());
     calls.push(`${req.method()} ${url.pathname}`);
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (url.pathname === '/functions/v1/photo-log') {
+      const body = req.postDataJSON() as PhotoBehaviour['requests'][number]['body'];
+      photo.requests.push({ body, auth: req.headers()['authorization'] });
+      if (photo.delayMs > 0) await new Promise((r) => setTimeout(r, photo.delayMs));
+      const reply = photo.reply;
+      if (reply === 'offline') return route.abort('internetdisconnected');
+      return json(route, reply.status, reply.body);
+    }
     if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') {
       const { email, password } = req.postDataJSON() as { email: string; password: string };
       if (email.startsWith('pamesta')) return json(route, 503, { message: 'down' });

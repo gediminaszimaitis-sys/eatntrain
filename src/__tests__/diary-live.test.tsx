@@ -6,7 +6,7 @@ import FoodsScreen from '../../app/(tabs)/produktai';
 import TrendsScreen from '../../app/(tabs)/pokytis';
 import ProfileScreen from '../../app/(tabs)/profilis';
 import ProductScreen from '../../app/produktas/[id]';
-import { DiaryError, type DiaryApi } from '@/data/diary';
+import { DiaryError, type DiaryApi, type ProductLogItem } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
 import { toReferenceFood } from '@/domain/reference-food';
 import { DiaryProvider } from '@/features/diary/diary-context';
@@ -80,7 +80,7 @@ describe('logging a product (product screen)', () => {
     expect(screen.getByText(/^Bus įrašyta: 120 g → /)).toBeTruthy();
     expect(screen.queryByLabelText(lt.live.formCount)).toBeNull();
     await press(lt.live.formSubmit);
-    expect(d.api.logMeal.mock.calls[0][0].items[0].amount).toEqual({ kind: 'grams', grams: 120 });
+    expect((d.api.logMeal.mock.calls[0][0].items[0] as ProductLogItem).amount).toEqual({ kind: 'grams', grams: 120 });
   });
 
   it('a count of portions changes the grams shown', async () => {
@@ -224,7 +224,7 @@ describe('Įrašyti with real data', () => {
     await press(/^Įrašyti: Kiaušinis/);
     const req = d.api.logMeal.mock.calls[0][0];
     expect(req).toMatchObject({ localDate: '2026-12-16', meal: 'pusryciai' });
-    expect(req.items[0].amount).toMatchObject({ kind: 'portion', count: 2 });
+    expect((req.items[0] as ProductLogItem).amount).toMatchObject({ kind: 'portion', count: 2 });
     expect(screen.getByText('✓ Įrašyta: Kiaušinis (visas), žalias, 2 × kiaušinis, M dydis · 100 g → Pusryčiai, šiandien')).toBeTruthy();
   });
 
@@ -232,7 +232,7 @@ describe('Įrašyti with real data', () => {
     const d = fakeDiary([], { frequent: [recentFood({ lastGrams: 100, lastPortionLabel: 'senas dydis', lastPortionCount: 2 })] });
     await open(d);
     await press(/^Įrašyti: Kiaušinis/);
-    expect(d.api.logMeal.mock.calls[0][0].items[0].amount).toEqual({ kind: 'grams', grams: 100 });
+    expect((d.api.logMeal.mock.calls[0][0].items[0] as ProductLogItem).amount).toEqual({ kind: 'grams', grams: 100 });
   });
 
   it('"Atšaukti" removes what "+" made', async () => {

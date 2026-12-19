@@ -71,6 +71,7 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 - **Paskelbimas:** per GitHub Actions su apribotu Supabase raktu (žingsniai bus `docs/PASKELBIMAS.md`; šios taisyklės keitimas – 1.6b).
 - **iPhone:** Safari kamera, HEIC ir pasukta nuotrauka turi veikti; ko negalima patikrinti čia – bandymo žingsniai savininkui.
 - **Kaina:** vienos nuotraukos kainos įvertis prieš kodą, žetonai ir kaina registruojami `ai_usage`; modelių palyginimas su savininko pasvertais patiekalais.
+- **1.6c (ekranai) – padaryta šakoje `claude/pr-1-6c-photo-screens`, laukia savininko patvirtinimo:** mygtukas „Fotografuoti“ Dienoje ir Įrašyti; sutikimas (vieną kartą, naršyklėje); kamera ir galerija, pastaba neprivaloma; nuotrauka sumažinama, pasukama ir be EXIF/vietos; laukimas su „Atšaukti“; ryšio klaida – tas pats `request_id`, nauja nuotrauka – naujas; peržiūra su „Reikia pasirinkti“, įspėjimais, paslėptais riebalais, keitimu/pridėjimu/šalinimu; „Patikrinta“ tik su produktu + „Pasvėriau“ + gramais; vienas `log_meal` su vienu `batch_id`; „Atšaukti“ visam valgiui; būsenos (AI neįjungtas, kreditai, ribos, neatpažinta, per ilgai). Migracijos nėra.
 - **Baigta, kai:** nuotrauka telefone tampa teisingu įrašu po patvirtinimo; be rakto ar be kreditų – aiški klaida be programos lūžio; kito naudotojo duomenys nepasiekiami.
 
 ## 2 etapas. AI per prenumeratą

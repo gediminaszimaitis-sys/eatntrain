@@ -6,8 +6,8 @@ import { FAKE_FOODS } from './fake-foods';
  * A made-up diary behind the made-up Supabase address: it answers log_meal (same client_id = same row, other content =
  * 409), the day list and sums, corrections, deleting, and the recent / frequent foods. `rows` shows what is "in the database".
  */
-type Row = Record<string, unknown> & { id: string; client_id: string; local_date: string; meal: string; grams: number; reference_food_id: string; deleted_at: string | null };
-type Item = { client_id: string; reference_food_id: string; confidence: string; grams?: number; portion_id?: string; portion_count?: number };
+type Row = Record<string, unknown> & { id: string; client_id: string; local_date: string; meal: string; grams: number; reference_food_id: string | null; deleted_at: string | null };
+type Item = { client_id: string; reference_food_id?: string; name?: string; kcal_per100?: number | null; protein_g_per100?: number | null; fat_g_per100?: number | null; carbs_g_per100?: number | null; ai_grams_estimate?: number; confidence?: string; grams?: number; portion_id?: string; portion_count?: number };
 
 export const FAKE_PORTIONS = [
   { id: 'aaaaaaaa-0000-4000-8000-0000000000a0', reference_food_id: FAKE_FOODS[0].id as string, label: 'kiaušinis, S dydis', grams: '44.0' },
@@ -26,8 +26,10 @@ export type DiaryBehaviour = {
   /** 'down': the diary requests fail like with no internet, once. */
   failNextLog: boolean;
   logCalls: number;
+  /** What every log_meal call received (the whole body), for the tests. */
+  logBodies: Record<string, unknown>[];
 };
-export const diaryBehaviour = (): DiaryBehaviour => ({ rows: [], failNextLog: false, logCalls: 0 });
+export const diaryBehaviour = (): DiaryBehaviour => ({ rows: [], failNextLog: false, logCalls: 0, logBodies: [] });
 
 const food = (id: string) => FAKE_FOODS.find((f) => f.id === id)!;
 const per = (v: unknown, grams: number) => (v === null || v === undefined ? null : String((Number(v) * grams) / 100));
@@ -39,27 +41,30 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
 
   if (path === '/rest/v1/rpc/log_meal' && req.method() === 'POST') {
     state.logCalls += 1;
+    state.logBodies.push(body());
     if (state.failNextLog) {
       state.failNextLog = false;
       await route.abort('internetdisconnected');
       return true;
     }
-    const b = body() as { p_batch_id: string; p_local_date: string; p_meal: string; p_items: Item[] };
+    const b = body() as { p_batch_id: string; p_local_date: string; p_meal: string; p_method?: string; p_ai_model?: string; p_items: Item[] };
     const out: Row[] = [];
     for (const item of b.p_items) {
-      const f = food(item.reference_food_id);
+      const named = !item.reference_food_id;
+      const f = named ? ({ name: item.name, kcal_per100: item.kcal_per100 ?? null, protein_g_per100: item.protein_g_per100 ?? null, fat_g_per100: item.fat_g_per100 ?? null, carbs_g_per100: item.carbs_g_per100 ?? null } as Record<string, unknown>) : food(item.reference_food_id!);
       const portion = item.portion_id ? FAKE_PORTIONS.find((p) => p.id === item.portion_id) : undefined;
       const grams = portion ? Math.round(Number(portion.grams) * (item.portion_count ?? 1) * 10) / 10 : (item.grams as number);
       const old = state.rows.find((r) => r.client_id === item.client_id);
       if (old) {
-        const same = old.local_date === b.p_local_date && old.meal === b.p_meal && old.grams === grams && old.reference_food_id === item.reference_food_id;
+        const same = old.local_date === b.p_local_date && old.meal === b.p_meal && old.grams === grams && old.reference_food_id === (item.reference_food_id ?? null);
         if (!same) return json(route, 409, { code: 'PT409', message: 'client_id_conflict', details: JSON.stringify(old), hint: null }).then(() => true);
         out.push(old);
         continue;
       }
       const row: Row = {
         id: `bbbbbbbb-0000-4000-8000-${String(state.rows.length + 1).padStart(12, '0')}`, client_id: item.client_id, batch_id: b.p_batch_id, local_date: b.p_local_date,
-        meal: b.p_meal, name: f.name as string, reference_food_id: item.reference_food_id, confidence: item.confidence, note: null, grams,
+        meal: b.p_meal, name: f.name as string, reference_food_id: item.reference_food_id ?? null, confidence: named ? 'unclear' : (item.confidence ?? 'estimated'), note: null, grams,
+        method: b.p_method ?? 'manual', ai_model: b.p_ai_model ?? null, ai_grams_estimate: item.ai_grams_estimate ?? null,
         portion_label: portion?.label ?? null, portion_count: portion ? (item.portion_count ?? 1) : null,
         kcal: per(f.kcal_per100, grams), protein_g: per(f.protein_g_per100, grams), fat_g: per(f.fat_g_per100, grams), carbs_g: per(f.carbs_g_per100, grams),
         fiber_g: per(f.fiber_g_per100, grams), sugar_g: per(f.sugar_g_per100, grams), sat_fat_g: per(f.sat_fat_g_per100, grams), salt_g: per(f.salt_g_per100, grams),
@@ -90,7 +95,7 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
 
   if (path === '/rest/v1/rpc/recent_foods' || path === '/rest/v1/rpc/frequent_foods') {
     const seen = new Map<string, Row[]>();
-    for (const r of live()) seen.set(r.reference_food_id, [...(seen.get(r.reference_food_id) ?? []), r]);
+    for (const r of live().filter((x) => x.reference_food_id)) seen.set(r.reference_food_id as string, [...(seen.get(r.reference_food_id as string) ?? []), r]);
     const list = [...seen.entries()].map(([id, rs]) => {
       const last = rs[rs.length - 1];
       return {
@@ -128,7 +133,7 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
       }
       const change = body();
       Object.assign(row, change);
-      if ('grams' in change) {
+      if ('grams' in change && row.reference_food_id) {
         const f = food(row.reference_food_id);
         Object.assign(row, { kcal: per(f.kcal_per100, row.grams), protein_g: per(f.protein_g_per100, row.grams), fat_g: per(f.fat_g_per100, row.grams), carbs_g: per(f.carbs_g_per100, row.grams) });
       }
