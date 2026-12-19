@@ -21,7 +21,9 @@ import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
 import { MIN_TOUCH, SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
+import { DayGoals } from './day-goals';
 import { entryAmountText, useToday } from './describe';
+import { useAccountApis } from '@/features/profile/account-context';
 import { EntryEditor } from './entry-editor';
 import { useLoad, useRefreshOnFocus } from './use-load';
 
@@ -57,7 +59,6 @@ function Totals({ totals, entries }: { totals: DayTotals; entries: DiaryEntry[] 
       <SumRow label={lt.day.protein} sum={totals.protein} unit="g" />
       <SumRow label={lt.day.fat} sum={totals.fat} unit="g" />
       <SumRow label={lt.day.carbs} sum={totals.carbs} unit="g" />
-      <Text tone="textMuted">{`${lt.live.goalUnset}. ${lt.live.goalUnsetHint}`}</Text>
       <View style={styles.oneLine}>
         <Ionicons name={hasUnverified ? 'alert-circle-outline' : 'checkmark-circle-outline'} size={22} color={hasUnverified ? colors.warning : colors.primary} />
         <Text variant="strong" tone={hasUnverified ? 'warning' : 'primary'}>
@@ -93,7 +94,15 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
 
   const load = useCallback(() => api.day(date), [api, date]);
   const { state, reload } = useLoad(load, date);
-  useRefreshOnFocus(reload);
+  // the target that applies on this day (a target set later does not change earlier days)
+  const account = useAccountApis();
+  const loadTarget = useCallback(() => (account ? account.targets.forDay(date) : Promise.resolve(null)), [account, date]);
+  const { state: target, reload: reloadTarget } = useLoad(loadTarget, date);
+  const reloadAll = useCallback(() => {
+    reload();
+    reloadTarget();
+  }, [reload, reloadTarget]);
+  useRefreshOnFocus(reloadAll);
 
   const goDay = (iso: string) => {
     setEditing(null);
@@ -162,6 +171,8 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   return (
     <Screen title={lt.day.title}>
       {dateBar}
+
+      <DayGoals target={target} totals={totals} entries={entries} onRetry={reloadTarget} />
 
       {entries.length === 0 ? (
         <Card>

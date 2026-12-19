@@ -8,6 +8,8 @@ import { Screen } from '@/components/screen';
 import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
 import { Text } from '@/components/text';
 import { useAuth } from '@/features/auth/auth-context';
+import { GoalsCard } from '@/features/profile/goals-card';
+import { UsageCard } from '@/features/profile/usage-card';
 import { formatGrams, formatKcal, formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { TARGETS } from '@/mock/day';
@@ -62,6 +64,10 @@ export default function ProfileScreen() {
           <Row label={lt.profile.activity} value="vidutinis" />
         </Card>
 
+        {auth ? <GoalsCard /> : null}
+        {auth ? <UsageCard /> : null}
+
+        {auth ? null : (
         <Card>
           <Text variant="h2" role="heading" aria-level={2}>{lt.profile.goals}</Text>
           <Row label={lt.day.calories} value={formatKcal(TARGETS.kcal)} />
@@ -70,6 +76,7 @@ export default function ProfileScreen() {
           <Row label={lt.day.carbs} value={formatGrams(TARGETS.carbs)} />
           <Text variant="caption" tone="textMuted">{lt.profile.goalsHint}</Text>
         </Card>
+        )}
 
         <Card>
           <Text variant="h2" role="heading" aria-level={2}>{lt.profile.connections}</Text>

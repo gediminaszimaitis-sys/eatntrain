@@ -5,6 +5,8 @@ import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import type { AppMode } from '@/config/app-mode';
 import type { AuthClient } from '@/data/auth-client';
+import { createUsageApi, type UsageApi, type UsageClient } from '@/data/ai-usage';
+import { createTargetsApi, type TargetsApi, type TargetsClient } from '@/data/targets';
 import { createDiaryApi, type DiaryApi, type DiaryClient } from '@/data/diary';
 import { createPhotoApi, type PhotoApi } from '@/data/photo';
 import { createFoodsApi, type FoodsApi, type FoodsClient } from '@/data/foods';
@@ -12,6 +14,7 @@ import { asAuthClient, createBrowserClient } from '@/data/supabase';
 import { DiaryProvider } from '@/features/diary/diary-context';
 import { FoodsProvider } from '@/features/foods/foods-context';
 import { PhotoProvider } from '@/features/photo/photo-context';
+import { AccountProvider } from '@/features/profile/account-context';
 import { lt } from '@/i18n/lt';
 import { AuthProvider, useAuth } from './auth-context';
 import { ConfigErrorScreen } from './config-error-screen';
@@ -38,9 +41,9 @@ function SignedInOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-type LiveProps = { url: string; keyValue: string; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi };
+type LiveProps = { url: string; keyValue: string; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi; targetsApi?: TargetsApi; usageApi?: UsageApi };
 
-function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoApi }: LiveProps) {
+function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoApi, targetsApi, usageApi }: LiveProps) {
   // One browser client for login and product data. Tests give their own fakes instead.
   const browser = useMemo(() => (client && foodsApi && diaryApi ? null : createBrowserClient(url, keyValue)), [client, foodsApi, diaryApi, url, keyValue]);
   const auth = useMemo(() => client ?? asAuthClient(browser!), [client, browser]);
@@ -50,12 +53,20 @@ function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoAp
     () => photoApi ?? createPhotoApi({ url, getToken: async () => (await auth.getSession()).data.session?.access_token ?? null }),
     [photoApi, url, auth],
   );
+  const targets = useMemo(
+    () => targetsApi ?? createTargetsApi(browser as unknown as TargetsClient, async () => (await auth.getSession()).data.session?.user.id ?? null),
+    [targetsApi, browser, auth],
+  );
+  const usage = useMemo(() => usageApi ?? createUsageApi(browser as unknown as UsageClient), [usageApi, browser]);
+  const account = useMemo(() => ({ targets, usage }), [targets, usage]);
   return (
     <AuthProvider client={auth}>
       <FoodsProvider api={foods}>
         <DiaryProvider api={diary}>
           <PhotoProvider api={photo}>
-            <SignedInOnly>{children}</SignedInOnly>
+            <AccountProvider apis={account}>
+              <SignedInOnly>{children}</SignedInOnly>
+            </AccountProvider>
           </PhotoProvider>
         </DiaryProvider>
       </FoodsProvider>
@@ -67,11 +78,11 @@ function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoAp
  * Decides what the app shows: the sketches (no login), the real app behind a login, or a clear
  * configuration error. A broken configuration never turns into fictional data.
  */
-export function RootGate({ mode, children, client, foodsApi, diaryApi, photoApi }: { mode: AppMode; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi }) {
+export function RootGate({ mode, children, client, foodsApi, diaryApi, photoApi, targetsApi, usageApi }: { mode: AppMode; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi; targetsApi?: TargetsApi; usageApi?: UsageApi }) {
   if (mode.kind === 'sketch') return <>{children}</>;
   if (mode.kind === 'misconfigured') return <ConfigErrorScreen problems={mode.problems} />;
   return (
-    <LiveGate url={mode.url} keyValue={mode.key} client={client} foodsApi={foodsApi} diaryApi={diaryApi} photoApi={photoApi}>
+    <LiveGate url={mode.url} keyValue={mode.key} client={client} foodsApi={foodsApi} diaryApi={diaryApi} photoApi={photoApi} targetsApi={targetsApi} usageApi={usageApi}>
       {children}
     </LiveGate>
   );

@@ -392,6 +392,53 @@ for (const scheme of ['light', 'dark'] as const) {
       await shot(page, 'foto-siuloma', scheme);
     });
 
+    test('"Kiek suvalgiau": shares scale the AI lines, repeating one changes nothing, typed grams are what was eaten, the share is saved next to the AI estimate', async ({ page }) => {
+      const { diary } = await start(page);
+      await toReview(page);
+      await page.getByRole('button', { name: lt.photo.removeAria('virti ryžiai') }).click();
+      const egg = page.getByLabel(`${lt.photo.lineGrams}: kiaušinis`);
+      const half = page.getByRole('radio', { name: '½' });
+      await expect(page.getByRole('radio', { name: lt.photo.fractionLabel[1] })).toBeChecked();
+      await half.click();
+      await half.click(); // again: nothing changes
+      await expect(egg).toHaveValue('50');
+      await expect(page.getByLabel(`${lt.photo.lineGrams}: padažas`)).toHaveValue('20');
+      await shot(page, 'foto-kiek-suvalgiau', scheme);
+      await expectFits(page);
+      await egg.fill('60'); // 60 g eaten at 1/2: the whole portion was 120 g
+      await page.getByRole('radio', { name: lt.photo.fractionLabel[1] }).click();
+      await expect(egg).toHaveValue('120');
+      await page.getByRole('radio', { name: '¼' }).click();
+      await expect(egg).toHaveValue('30');
+      await half.click();
+      await expect(egg).toHaveValue('60');
+      await page.getByRole('button', { name: lt.photo.log }).click();
+      await expect(page).not.toHaveURL(/\/foto/);
+      expect(diary.rows.find((r) => r.name === 'Kiaušinis')).toMatchObject({ grams: 60, ai_grams_estimate: 100, ai_eaten_fraction: 0.5 });
+      expect(diary.rows.find((r) => r.name === 'padažas')).toMatchObject({ grams: 20, ai_grams_estimate: 40, ai_eaten_fraction: 0.5 });
+    });
+
+    test('"Viskas" is saved as share 1; a product added by hand has no share; weighed lines keep their grams and say so', async ({ page }) => {
+      const { diary } = await start(page);
+      await toReview(page);
+      await page.getByRole('button', { name: lt.photo.removeAria('virti ryžiai') }).click();
+      await page.getByRole('button', { name: lt.photo.addFood }).click();
+      await page.getByLabel(lt.photo.searchLabel).fill('krevet');
+      await page.getByRole('button', { name: 'Krevetės, virtos' }).click();
+      await page.getByLabel(new RegExp(`${lt.photo.lineGrams}: Krevetės`)).fill('90');
+      await page.getByRole('button', { name: lt.photo.check }).first().click(); // the egg
+      await page.getByRole('checkbox', { name: lt.photo.checkWeighed }).click();
+      await page.getByLabel(`${lt.photo.checkGrams}: kiaušinis`).fill('95');
+      await page.getByRole('radio', { name: '½' }).click();
+      await expect(page.getByText(lt.photo.fractionWeighed)).toBeVisible();
+      await expect(page.getByLabel(new RegExp(`${lt.photo.lineGrams}: Krevetės`))).toHaveValue('90'); // by hand: not scaled
+      await page.getByRole('radio', { name: lt.photo.fractionLabel[1] }).click();
+      await page.getByRole('button', { name: lt.photo.log }).click();
+      await expect(page).not.toHaveURL(/\/foto/);
+      expect(diary.rows.find((r) => r.name === 'Kiaušinis')).toMatchObject({ grams: 95, ai_grams_estimate: 100, ai_eaten_fraction: 1 });
+      expect(diary.rows.find((r) => r.name === 'Krevetės, virtos')).toMatchObject({ grams: 90, ai_grams_estimate: null, ai_eaten_fraction: null });
+    });
+
     test('logs the whole meal with ONE log_meal and one batch id; AI grams are kept; double click = one entry; "Atšaukti" takes back all', async ({ page }) => {
       const { diary } = await start(page);
       await toReview(page);

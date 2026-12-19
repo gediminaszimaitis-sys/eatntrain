@@ -37,11 +37,11 @@ export class DiaryError extends Error {
 
 /** The AI's per 100 g guess for something that is not in the product table (only ever stored as "Neaišku"). */
 export type GuessPer100 = { kcal: number; protein_g: number; fat_g: number; carbs_g: number };
-export type ProductLogItem = { clientId: string; referenceFoodId: string; amount: Amount; confidence?: Confidence; aiGramsEstimate?: number | null };
+export type ProductLogItem = { clientId: string; referenceFoodId: string; amount: Amount; confidence?: Confidence; aiGramsEstimate?: number | null; eatenFraction?: number | null };
 export type LogItem =
   | ProductLogItem
   // no product in the table: only a name, grams and (maybe) the AI's guess; the database always stores it as "unclear"
-  | { clientId: string; referenceFoodId: null; name: string; grams: number; aiGramsEstimate?: number | null; guess?: GuessPer100 | null };
+  | { clientId: string; referenceFoodId: null; name: string; grams: number; aiGramsEstimate?: number | null; eatenFraction?: number | null; guess?: GuessPer100 | null };
 export type LogRequest = { batchId: string; localDate: string; meal: Meal; items: LogItem[]; method?: 'manual' | 'photo'; aiModel?: string | null };
 
 export type DiaryApi = {
@@ -111,7 +111,10 @@ function parseExisting(details: string | undefined): DiaryEntry | null {
 }
 
 function itemJson(item: LogItem) {
-  const ai = item.aiGramsEstimate != null ? { ai_grams_estimate: item.aiGramsEstimate } : {};
+  const ai = {
+    ...(item.aiGramsEstimate != null ? { ai_grams_estimate: item.aiGramsEstimate } : {}),
+    ...(item.eatenFraction != null ? { eaten_fraction: item.eatenFraction } : {}),
+  };
   if (item.referenceFoodId === null) {
     const g = item.guess;
     return {
