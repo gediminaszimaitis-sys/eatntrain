@@ -45,6 +45,8 @@ type Props = {
   onSave: (input: OwnFoodInput, updateId: string | null) => Promise<void>;
   onBack: () => void;
   banner?: string | null;
+  /** A new product that is not saved yet and came from a paid label reading: leaving always asks. */
+  unsaved?: boolean;
 };
 
 const ORDER: ValueField[] = ['kcal', 'protein', 'fat', 'satFat', 'carbs', 'sugar', 'fiber', 'salt', 'alcohol'];
@@ -73,7 +75,7 @@ export const originText = (origin: Origin | null, verified: boolean): string =>
  * "Atgal" asks before throwing away typed data. The save button locks while it works, and the product id is made once by the
  * caller, so a double tap or a retry never makes two products.
  */
-export function OwnFoodForm({ title, start, notes = [], upper = [], converted = [], existing, editing, allowGuessOrigin, onSave, onBack, banner }: Props) {
+export function OwnFoodForm({ title, start, notes = [], upper = [], converted = [], existing, editing, allowGuessOrigin, onSave, onBack, banner, unsaved }: Props) {
   const [name, setName] = useState(start.name);
   const [brand, setBrand] = useState(start.brand);
   const [text, setText] = useState<FormText>(start.text);
@@ -87,6 +89,7 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
   const [same, setSame] = useState<OwnFood | null>(null);
 
   const dirty =
+    unsaved === true ||
     name !== start.name || brand !== start.brand || origin !== start.origin || (form === 'none' ? null : form) !== start.form || tick !== start.tick || VALUE_FIELDS.some((f) => text[f] !== start.text[f]);
 
   const live = useMemo(() => parseOwnFoodForm(name, brand, text), [name, brand, text]);

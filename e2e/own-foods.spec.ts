@@ -243,6 +243,28 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect.poll(() => own(diary)[0].deleted_at).toBeNull();
     });
 
+    test('search finds "Varškė" when typed "varske", and words in any order (the fake database does not fold accents, like the real one)', async ({ page }) => {
+      await start(page, '/mano-produktas?nuo=ranka');
+      await field(page, lt.own.name).fill('Graikiškas jogurtas');
+      await field(page, lt.own.fields.kcal).fill('90');
+      await page.getByRole('button', { name: lt.own.save }).click();
+      await expect(page.getByText(lt.own.statusManual)).toBeVisible();
+      await page.goto('/irasyti');
+      await page.getByLabel(lt.common.search, { exact: true }).fill('jogurtas graikiskas');
+      await expect(page.getByText('Graikiškas jogurtas')).toBeVisible();
+      await expect(page.getByText(lt.own.tag).first()).toBeVisible();
+    });
+
+    test('"Atgal" right after a label was read asks before dropping the reading', async ({ page }) => {
+      await start(page, '/mano-produktas?nuo=etikete');
+      await readLabel(page, { w: 1000, h: 800 });
+      await expect(field(page, lt.own.fields.kcal)).toHaveValue('60');
+      await page.getByRole('button', { name: lt.common.back }).click();
+      await expect(page.getByText(lt.own.leaveTitle)).toBeVisible();
+      await page.getByRole('button', { name: lt.own.leaveStay }).click();
+      await expect(field(page, lt.own.fields.kcal)).toHaveValue('60');
+    });
+
     test('an "Neaišku" entry becomes an own product with the AI guess; the entry stays as it was', async ({ page }) => {
       const diary = diaryBehaviour();
       const { photo } = await start(page, '/', { diary });

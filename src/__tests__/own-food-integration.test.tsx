@@ -132,6 +132,16 @@ describe('Įrašyti with own products', () => {
     expect(item).not.toHaveProperty('referenceFoodId');
   });
 
+  it.each([['verified', 'verified'], ['unverified', 'estimated']] as const)('"+" keeps the product\'s trust: %s product -> %s entry', async (verification, expected) => {
+    const { foods } = setup({ verification });
+    const d = fakeDiary([], { frequent: [recentFood({ kind: 'own', productId: OWN_ID, name: 'Mano jogurtas', lastGrams: 150 })] });
+    await render(ui(foods, d.api, <LogScreen />));
+    await settle();
+    await fireEvent.press(screen.getByRole('button', { name: /^Įrašyti: Mano jogurtas, 150 g/ }));
+    await settle();
+    expect(d.api.logMeal.mock.calls[0][0].items[0]).toMatchObject({ foodId: OWN_ID, confidence: expected });
+  });
+
   it('a deleted own product is not offered again', async () => {
     const { foods, own } = setup();
     own.list.mockResolvedValue([]); // not in the live list any more

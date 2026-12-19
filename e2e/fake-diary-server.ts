@@ -129,7 +129,8 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
   }
 
   if (path === '/rest/v1/foods') {
-    const fold = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    // like the real database: ilike ignores case only, it does NOT treat "s" and "š" alike
+    const fold = (t: string) => t.toLowerCase();
     if (req.method() === 'GET') {
       const id = url.searchParams.get('id')?.replace('eq.', '');
       const like = url.searchParams.get('name')?.replace('ilike.', '').replace(/\*/g, '').replace(/%/g, '');

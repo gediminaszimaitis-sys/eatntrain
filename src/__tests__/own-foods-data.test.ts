@@ -87,7 +87,7 @@ describe('own products: saving', () => {
   });
   it('a double tap (the same id again) gives the same product, not a second one', async () => {
     const { client } = fake([{ error: { code: '23505', message: 'duplicate key' } }, { data: row() }]);
-    const out = await api(client).create(ID, input());
+    const out = await api(client).create(ID, input({ values: values({ sugar: '4', satFat: '2', salt: '0,1' }) }));
     expect(out.id).toBe(ID);
   });
   it('an update sends the new values; a changed product is ticked again only when asked', async () => {
@@ -108,6 +108,71 @@ describe('own products: saving', () => {
     expect((await a.setDeleted(ID, true)).own.deleted).toBe(true);
     expect(((calls.find((c) => c.op === 'update')!.args[0]) as { deleted_at: string | null }).deleted_at).toEqual(expect.any(String));
     expect((await a.setDeleted(ID, false)).own.deleted).toBe(false);
+  });
+});
+
+describe('own products: a lost answer and a second save', () => {
+  const full = (over: Partial<Record<string, string>> = {}) => values({ sugar: '4', satFat: '2', salt: '0,1', ...over });
+  const ops = (calls: Call[]) => calls.filter((c) => c.op === 'insert' || c.op === 'update').map((c) => (c.op === 'insert' ? 'insert' : 'verification' in (c.args[0] as object) ? 'tick' : 'values'));
+  it('the first insert was stored but its answer lost; the person then CHANGED a value and ticked: the new value is saved first, then ticked', async () => {
+    const stored = row({ kcal_per100: '350' });
+    const { client, calls } = fake([
+      { error: { code: '23505', message: 'duplicate' } }, // insert: the id exists already
+      { data: stored }, // get: the OLD row (350)
+      { data: [row({ kcal_per100: '35' })] }, // update with the new values
+      { data: [row({ kcal_per100: '35', verification: 'verified' })] }, // tick
+    ]);
+    const out = await api(client).create(ID, input({ values: full({ kcal: '35' }), tick: true }));
+    expect(ops(calls)).toEqual(['insert', 'values', 'tick']);
+    const upd = calls.filter((c) => c.op === 'update');
+    expect(upd[0].args[0]).toMatchObject({ kcal_per100: 35 });
+    expect(out.per100.kcal).toBe(35);
+    expect(out.own.verified).toBe(true);
+  });
+  it('lost answer, nothing changed: no values are written again, only the tick', async () => {
+    const { client, calls } = fake([{ error: { code: '23505' } }, { data: row() }, { data: [row({ verification: 'verified' })] }]);
+    const out = await api(client).create(ID, input({ values: full(), tick: true }));
+    expect(ops(calls)).toEqual(['insert', 'tick']);
+    expect(out.own.verified).toBe(true);
+  });
+  it('a changed name, brand, origin or form also counts as a change', async () => {
+    for (const change of [{ name: 'Kitas' }, { brand: 'Pienas' }, { origin: 'manual' as const }, { form: 'dry' as const }]) {
+      const { client, calls } = fake([{ error: { code: '23505' } }, { data: row() }, { data: [row()] }]);
+      await api(client).create(ID, input({ values: full(), ...change }));
+      expect(ops(calls)).toEqual(['insert', 'values']);
+    }
+  });
+  it('the tick step failed: the product stays unchecked, and the retry only ticks (the values were saved before)', async () => {
+    const a = fake([{ data: [row()] }, { error: { message: 'boom', code: 'XX000' }, status: 500 }]);
+    await expect(api(a.client).create(ID, input({ values: full(), tick: true }))).rejects.toBeInstanceOf(OwnFoodsError);
+    const b = fake([{ error: { code: '23505' } }, { data: row() }, { data: [row({ verification: 'verified' })] }]);
+    const out = await api(b.client).create(ID, input({ values: full(), tick: true }));
+    expect(ops(b.calls)).toEqual(['insert', 'tick']);
+    expect(out.own.verified).toBe(true);
+  });
+  it('without a tick nothing is ticked after a second save', async () => {
+    const { client, calls } = fake([{ error: { code: '23505' } }, { data: row() }]);
+    await api(client).create(ID, input({ values: full(), tick: false }));
+    expect(ops(calls)).toEqual(['insert']);
+  });
+});
+
+describe('own products: search ignores accents and word order', () => {
+  const names = ['Varškė 5 %', 'Graikiškas jogurtas', 'Kefyras'];
+  const listFake = () => fake([{ data: names.map((n, i) => row({ id: `id${i}`, name: n })) }, { data: names.map((n, i) => row({ id: `id${i}`, name: n })) }]);
+  it('"varske" finds "Varškė"', async () => {
+    const { client, calls } = listFake();
+    expect((await api(client).search('varske')).map((f) => f.name)).toEqual(['Varškė 5 %']);
+    expect(calls.some((c) => c.op === 'select.ilike')).toBe(false); // the database does not tell š from s: it is not asked to
+  });
+  it('"jogurtas graikiškas" finds "Graikiškas jogurtas"; every word must match', async () => {
+    const a = listFake();
+    expect((await api(a.client).search('jogurtas graikiskas')).map((f) => f.name)).toEqual(['Graikiškas jogurtas']);
+    const b = listFake();
+    expect(await api(b.client).search('jogurtas varske')).toEqual([]);
+  });
+  it('an empty query finds nothing', async () => {
+    expect(await api(listFake().client).search('  ')).toEqual([]);
   });
 });
 

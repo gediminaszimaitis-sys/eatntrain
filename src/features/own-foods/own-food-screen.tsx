@@ -167,6 +167,7 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, title, goB
         editing={id ? one : null}
         allowGuessOrigin={draft.start.origin === 'ai_guess'}
         banner={current.banner}
+        unsaved={!id && draft.start.origin !== 'manual'}
         onSave={(input, updateId) => onSave(draft, drafts, index, input, updateId)}
         onBack={goBack}
       />

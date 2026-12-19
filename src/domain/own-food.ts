@@ -337,8 +337,10 @@ export const findSameName = <T extends { name: string; id: string }>(foods: read
   return foods.find((f) => f.id !== exceptId && nameKey(f.name) === k) ?? null;
 };
 
-/** Search by name among the person's own products (the same folding as nameKey). */
+/** Search by name among the person's own products: every word of the query is in the name (same folding as nameKey), any order. */
 export const matchesName = (name: string, query: string): boolean => {
-  const q = nameKey(query);
-  return q !== '' && nameKey(name).includes(q);
+  const words = nameKey(query).split(' ').filter(Boolean);
+  if (words.length === 0) return false;
+  const n = nameKey(name);
+  return words.every((w) => n.includes(w));
 };

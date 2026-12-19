@@ -98,6 +98,13 @@ describe('the product form', () => {
     expect(a.onBack).toHaveBeenCalledTimes(1);
   });
 
+  it('a new product from a label that is not saved yet: "Atgal" asks even before any edit (the reading was paid for)', async () => {
+    const { onBack } = await form({ unsaved: true });
+    await press(lt.common.back);
+    expect(onBack).not.toHaveBeenCalled();
+    expect(screen.getByText(lt.own.leaveTitle)).toBeTruthy();
+  });
+
   it('"Atgal" after typing does not throw the data away without asking', async () => {
     const { onBack } = await form();
     await typeInto(lt.own.name, 'Kitas');
@@ -189,6 +196,13 @@ describe('adding from a label photo', () => {
     expect((screen.getByLabelText(lt.own.fields.fat).props as { value: string }).value).toBe('0,5'); // "< 0,5 g" stays 0,5, not 0
     expect(screen.getByText('≤ ' + lt.own.upperLimit)).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: lt.own.tick }).props.accessibilityState.checked).toBe(false);
+  });
+
+  it('"Atgal" right after a label was read asks first, instead of dropping the paid reading', async () => {
+    await openLabel(LABEL);
+    await press(lt.common.back);
+    expect(router.back).not.toHaveBeenCalled();
+    expect(screen.getByText(lt.own.leaveTitle)).toBeTruthy();
   });
 
   it('a per 100 ml label asks how much 100 ml weighs and never silently uses it as 100 g', async () => {

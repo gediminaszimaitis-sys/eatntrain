@@ -186,3 +186,13 @@ describe('same name', () => {
     expect(findSameName(foods, 'Sūris')).toBeNull();
   });
 });
+
+describe('matchesName (own product search)', () => {
+  const { matchesName } = jest.requireActual('@/domain/own-food') as typeof import('@/domain/own-food');
+  it('ignores accents and case, and every word must be present in any order', () => {
+    expect(matchesName('Varškė 5 %', 'varske')).toBe(true);
+    expect(matchesName('Graikiškas jogurtas', 'JOGURTAS graikiskas')).toBe(true);
+    expect(matchesName('Graikiškas jogurtas', 'jogurtas varske')).toBe(false);
+    expect(matchesName('Kefyras', '  ')).toBe(false);
+  });
+});

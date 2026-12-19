@@ -4,7 +4,7 @@
 // too), so a changed product is saved first and ticked again as a separate step.
 // (Plain TypeScript without enums or constructor shortcuts, so the database test can run this file as it is.)
 import { classifyFailure } from './diary.ts';
-import { OWN_FOOD_COLUMNS, toOwnFood, valueColumns, type FoodForm, type Origin, type OwnFood, type OwnFoodRow, type Values } from '../domain/own-food.ts';
+import { matchesName, nameKey, OWN_FOOD_COLUMNS, toOwnFood, valueColumns, type FoodForm, type Origin, type OwnFood, type OwnFoodRow, type Values } from '../domain/own-food.ts';
 
 export type OwnFoodsErrorKind = 'offline' | 'auth' | 'failed';
 export class OwnFoodsError extends Error {
@@ -92,18 +92,31 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
     return toOwnFood(one);
   }
 
-  return {
+  const same = (a: number | null, b: number | null) => (a === null || b === null ? a === b : Math.abs(a - b) < 0.0005);
+  /** The stored row holds exactly what the form holds now (name, brand, values, origin, form). */
+  function sameAsInput(f: OwnFood, input: OwnFoodInput): boolean {
+    const v = input.values;
+    const p = f.per100;
+    return (
+      f.name === input.name && (f.own.brand ?? null) === (input.brand ?? null) && f.own.origin === input.origin && (f.own.form ?? null) === (input.form ?? null) &&
+      same(p.kcal, v.kcal) && same(p.protein, v.protein) && same(p.fat, v.fat) && same(p.carbs, v.carbs) && same(p.fiber, v.fiber) &&
+      same(p.sugar, v.sugar) && same(p.satFat, v.satFat) && same(p.salt, v.salt) && same(f.own.alcohol, v.alcohol)
+    );
+  }
+  const ensureTick = async (food: OwnFood, input: OwnFoodInput): Promise<OwnFood> =>
+    input.tick && input.origin === 'label' && !food.own.verified ? tick(food.id) : food;
+
+  const api: OwnFoodsApi = {
     async list() {
       const r = await run(() => client.from('foods').select(OWN_FOOD_COLUMNS).is('deleted_at', null).order('name', { ascending: true }).limit(OWN_FOODS_LIMIT).retry(false));
       if (r.error) return fail(r);
       return rows(r).map(toOwnFood);
     },
     async search(query) {
-      const q = query.trim().replace(/[%_\\,()]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (!q) return [];
-      const r = await run(() => client.from('foods').select(OWN_FOOD_COLUMNS).is('deleted_at', null).ilike('name', `%${q}%`).order('name', { ascending: true }).limit(30).retry(false));
-      if (r.error) return fail(r);
-      return rows(r).map(toOwnFood);
+      // Searched here, not by the database: its ilike tells "varske" from "Varškė". nameKey folds case, accents and punctuation,
+      // and every word of the query must be in the name (in any order).
+      if (!nameKey(query)) return [];
+      return (await api.list()).filter((f) => matchesName(f.name, query)).slice(0, 30);
     },
     get,
     async create(id, input) {
@@ -113,9 +126,12 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
       const r = await run(() => client.from('foods').insert({ id, user_id: userId, verification: 'unverified', ...columns(input) }).select(OWN_FOOD_COLUMNS));
       let food: OwnFood | null = null;
       if (r.error?.code === UNIQUE_VIOLATION) {
-        // the same id again (a second tap, a retry after a lost answer): that product is the one meant
-        food = await get(id);
-        if (!food) return fail(r);
+        // The same id again (a second tap, or a retry after a lost answer). The first insert may have stored OLD values:
+        // the person may have changed them in the form since. So the stored row is compared with what is in the form now;
+        // if anything differs it is updated first, and the tick is only ever put on values the person has just seen.
+        const old = await get(id);
+        if (!old) return fail(r);
+        return sameAsInput(old, input) ? ensureTick(old, input) : api.update(id, input);
       } else if (r.error) {
         return fail(r);
       } else {
@@ -123,7 +139,7 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
         if (!one) throw new OwnFoodsError('failed');
         food = toOwnFood(one);
       }
-      return input.tick && input.origin === 'label' && !food.own.verified ? tick(id) : food;
+      return ensureTick(food, input);
     },
     async update(id, input) {
       const r = await run(() => client.from('foods').update(columns(input)).eq('id', id).select(OWN_FOOD_COLUMNS));
@@ -149,4 +165,5 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
       return toOwnFood(one);
     },
   };
+  return api;
 }

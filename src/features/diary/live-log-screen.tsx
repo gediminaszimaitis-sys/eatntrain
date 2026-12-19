@@ -14,7 +14,8 @@ import { TextField } from '@/components/text-field';
 import { DiaryError, type DiaryApi, type DiaryErrorKind } from '@/data/diary';
 import { type FoodsApi } from '@/data/foods';
 import { localDate, localHour } from '@/domain/dates';
-import { repeatAmount, type DiaryEntry, type RecentFood } from '@/domain/diary';
+import { trustCap } from '@/domain/own-food';
+import { repeatAmount, type Confidence, type DiaryEntry, type RecentFood } from '@/domain/diary';
 import { defaultMealForHour, isMealId, type MealId } from '@/domain/meals';
 import { lt } from '@/i18n/lt';
 import { DayBanner } from '@/features/eat/day-banner';
@@ -60,9 +61,11 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
   // Own products that were deleted are not offered again (the old entries stay in the diary).
   const loadList = useCallback(async () => {
     const rows = await (mode === 'frequent' ? diary.frequent() : diary.recent());
-    if (!foods.own || !rows.some((r) => r.kind === 'own')) return rows;
-    const alive = new Set((await foods.own.list()).map((f) => f.id));
-    return rows.filter((r) => r.kind !== 'own' || alive.has(r.productId));
+    const trust: Record<string, Confidence> = {};
+    if (!foods.own || !rows.some((r) => r.kind === 'own')) return { rows, trust };
+    const mine = await foods.own.list();
+    for (const f of mine) trust[f.id] = trustCap(f); // what the product is trusted for (checked against its label or not)
+    return { rows: rows.filter((r) => r.kind !== 'own' || r.productId in trust), trust };
   }, [diary, foods, mode]);
   const list = useLoad(loadList, mode);
   useRefreshOnFocus(list.reload);
@@ -99,7 +102,7 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
       // an own product goes by food_id (grams), never as a reference product
       const item =
         own && amount.kind === 'grams'
-          ? { clientId: ids.clientId, foodId: food.productId, grams: amount.grams }
+          ? { clientId: ids.clientId, foodId: food.productId, grams: amount.grams, confidence: list.state.kind === 'ready' ? (list.state.data.trust[food.productId] ?? 'estimated') : 'estimated' }
           : { clientId: ids.clientId, referenceFoodId: food.productId, amount };
       const [entry] = await diary.logMeal({ batchId: ids.batchId, localDate: day, meal, items: [item] });
       pending.current.delete(key);
@@ -215,11 +218,11 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
                 titles={{ offline: lt.foods.search.offlineTitle, auth: lt.foods.search.authTitle, failed: lt.live.listFailed }}
               />
             ) : null}
-            {list.state.kind === 'ready' && list.state.data.length === 0 ? (
+            {list.state.kind === 'ready' && list.state.data.rows.length === 0 ? (
               <ScreenState kind="empty" title={lt.live.listEmptyTitle} hint={lt.live.listEmptyHint} />
             ) : null}
             {list.state.kind === 'ready'
-              ? list.state.data.map((f) => {
+              ? list.state.data.rows.map((f) => {
                   const line = lt.live.rowAmount(rowAmount(f), lt.meals[meal], dayWord(day, today));
                   const sending = busyKey?.startsWith(`${f.productId}|`) === true;
                   return (
