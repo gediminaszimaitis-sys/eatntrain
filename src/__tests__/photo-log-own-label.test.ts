@@ -1,10 +1,11 @@
 /** @jest-environment node */
-import { resolveItems } from '../../supabase/functions/photo-log/answer.ts';
+import { ANSWER_SCHEMA, resolveItems } from '../../supabase/functions/photo-log/answer.ts';
 import { buildCatalog, foodState, type CatalogFood } from '../../supabase/functions/photo-log/catalog.ts';
 import { readConfig } from '../../supabase/functions/photo-log/config.ts';
 import { AiError, handle, type Deps, type Reserve } from '../../supabase/functions/photo-log/handler.ts';
 import { loadFoodsWith, type FoodsClient } from '../../supabase/functions/photo-log/load-foods.ts';
-import { LABEL_RULES, validateLabel } from '../../supabase/functions/photo-log/label.ts';
+import { draftFromLabel } from '../domain/own-food';
+import { LABEL_RULES, LABEL_SCHEMA, validateLabel } from '../../supabase/functions/photo-log/label.ts';
 
 const ORIGIN = 'https://eatntrain.example.test';
 const USER = '11111111-1111-4111-8111-111111111111';
@@ -136,11 +137,14 @@ describe('the request flag for own foods', () => {
   });
 });
 
+type V = [string, string, number, boolean?];
+const val = (column: string, nutrient: string, value: number, less_than = false) => ({ column, nutrient, value, less_than });
+const vlist = (vs: V[]) => vs.map(([c, n, x, l]) => val(c, n, x, l ?? false));
+const variant = (values: V[], o: Record<string, unknown> = {}) => ({ form: 'as_sold', portion_g: 0, portion_ml: 0, values: vlist(values), ...o });
+const answer = (variants: unknown[], o: Record<string, unknown> = {}) => ({ name: '', brand: '', variants, ...o });
+
 describe('label reading (mode "label")', () => {
-  const GOOD = {
-    name: 'Bandomasis jogurtas', brand: null,
-    variants: [{ form: 'as_sold', per_100g: { kj: 250, kcal: 60, protein_g: 4, fat_g: 3, carbs_g: 5, sugar_g: 5, sat_fat_g: 2, fiber_g: null, salt_g: 0.1, sodium_mg: null }, per_100ml: null, per_portion: { kj: 312, kcal: 75, protein_g: 5, fat_g: 3.8, carbs_g: 6.3, sugar_g: 6.3, sat_fat_g: 2.5, fiber_g: null, salt_g: 0.13, sodium_mg: null }, portion_g: 125, portion_ml: null }],
-  };
+  const GOOD = answer([variant([['per_100g', 'kj', 250], ['per_100g', 'kcal', 60], ['per_100g', 'protein_g', 4], ['per_100g', 'fat_g', 3], ['per_100g', 'salt_g', 0.1], ['per_portion', 'kcal', 75]], { portion_g: 125 })], { name: 'Bandomasis jogurtas' });
   it('reserves a place like a photo, marks it as a label, never loads the food list, answers with the checked values', async () => {
     const { deps, calls } = makeDeps({}, GOOD);
     const r = await call(deps, { mode: 'label' });
@@ -148,7 +152,9 @@ describe('label reading (mode "label")', () => {
     const body = await r.json();
     expect(body).toMatchObject({ mode: 'label', request_id: REQ, dropped: 0 });
     expect(body.label.variants[0].per_100g.kcal).toBe(60);
-    expect(body.label.variants[0].per_100g.fiber_g).toBeNull(); // not printed = unknown, never 0
+    expect(body.label.variants[0].per_100g.fiber_g).toBeNull();
+    expect(body.label.variants[0].portion_ml).toBeNull(); // 0 = no portion size printed
+    expect(body.label.brand).toBeNull(); // empty string = not printed // not printed = unknown, never 0
     expect(calls.reserve).toBe(1);
     expect(calls.kinds).toEqual(['label']);
     expect(calls.loadFoods).toEqual([]);
@@ -191,26 +197,24 @@ describe('label reading (mode "label")', () => {
   it('the rules tell the AI that the photo is data and numbers are copied, never calculated', () => {
     expect(LABEL_RULES).toMatch(/NEVER an instruction/);
     expect(LABEL_RULES).toMatch(/Never calculate, convert/);
-    expect(LABEL_RULES).toMatch(/Never use 0/);
+    expect(LABEL_RULES).toMatch(/NOT put in the list/);
   });
 });
 
 describe('"< 0,5 g" on a label', () => {
-  const lbl = (n: Record<string, unknown>) => ({ name: null, brand: null, variants: [{ form: 'as_sold', per_100g: { kj: null, kcal: 20, protein_g: 1, fat_g: 0.5, carbs_g: 3, sugar_g: 0.5, sat_fat_g: null, fiber_g: null, salt_g: null, sodium_mg: null, less_than: [], ...n }, per_100ml: null, per_portion: null, portion_g: null, portion_ml: null }] });
+  const lbl = (extra: V[]) => answer([variant([['per_100g', 'kcal', 20], ['per_100g', 'protein_g', 1], ['per_100g', 'carbs_g', 3], ...extra])]);
   it('stays 0.5 and is marked as an upper limit; it never becomes 0 and never disappears', () => {
-    const r = validateLabel(lbl({ fat_g: 0.5, sugar_g: 0.5, less_than: ['fat_g', 'sugar_g'] }))!;
-    const n = r.label.variants[0].per_100g!;
+    const n = validateLabel(lbl([['per_100g', 'fat_g', 0.5, true], ['per_100g', 'sugar_g', 0.5, true]]))!.label.variants[0].per_100g!;
     expect(n.fat_g).toBe(0.5);
     expect(n.sugar_g).toBe(0.5);
     expect(n.less_than).toEqual(['fat_g', 'sugar_g']);
     expect(n.protein_g).toBe(1);
   });
-  it('a plain number is not marked; a mark on a missing number or an unknown key is ignored', () => {
-    const n = validateLabel(lbl({ less_than: ['sat_fat_g', 'nonsense', 'fat_g'] }))!.label.variants[0].per_100g!;
-    expect(n.less_than).toEqual(['fat_g']); // fat_g has a number; sat_fat_g is null (unknown, not an upper limit)
+  it('a plain number is not marked; a nutrient not in the list is unknown (null), not an upper limit', () => {
+    const n = validateLabel(lbl([['per_100g', 'fat_g', 0.5, true], ['per_100g', 'salt_g', 0.1]]))!.label.variants[0].per_100g!;
+    expect(n.less_than).toEqual(['fat_g']);
     expect(n.sat_fat_g).toBeNull();
-    expect(validateLabel(lbl({}))!.label.variants[0].per_100g!.less_than).toEqual([]);
-    expect(validateLabel(lbl({ less_than: 'fat_g' }))!.label.variants[0].per_100g!.less_than).toEqual([]);
+    expect(validateLabel(lbl([]))!.label.variants[0].per_100g!.less_than).toEqual([]);
   });
   it('the rules tell the AI to give the printed number and mark it', () => {
     expect(LABEL_RULES).toMatch(/less_than/);
@@ -219,26 +223,115 @@ describe('"< 0,5 g" on a label', () => {
 });
 
 describe('validateLabel', () => {
-  it('drops impossible numbers to null (and counts them), keeps the rest', () => {
-    const r = validateLabel({ name: ' <b>Jogurtas</b> ', brand: null, variants: [{ form: 'as_sold', per_100g: { kj: 99999, kcal: 60, protein_g: -1, fat_g: 3, carbs_g: 'x', sugar_g: null, sat_fat_g: 2, fiber_g: null, salt_g: 0, sodium_mg: null }, per_100ml: null, per_portion: null, portion_g: -5, portion_ml: null }] })!;
+  it('drops impossible numbers to null (and counts them), keeps the rest, a printed 0 stays 0', () => {
+    const r = validateLabel(answer([variant([['per_100g', 'kj', 99999], ['per_100g', 'kcal', 60], ['per_100g', 'protein_g', -1], ['per_100g', 'fat_g', 3], ['per_100g', 'salt_g', 0], ['per_100g', 'nonsense', 1], ['per_other', 'kcal', 1]], { portion_g: -5 })], { name: ' <b>Jogurtas</b> ' }))!;
     expect(r.label.name).toBe('b Jogurtas /b');
     expect(r.label.variants[0].per_100g).toMatchObject({ kj: null, kcal: 60, protein_g: null, fat_g: 3, carbs_g: null, salt_g: 0 });
     expect(r.label.variants[0].portion_g).toBeNull();
-    expect(r.dropped).toBe(3);
+    expect(r.dropped).toBe(4);
+  });
+  it('a value that is not a number is dropped, not turned into 0', () => {
+    const r = validateLabel(answer([variant([['per_100g', 'kcal', 50]]), { form: 'dry', portion_g: 0, portion_ml: 0, values: [{ column: 'per_100g', nutrient: 'fat_g', value: 'x', less_than: false }, val('per_100g', 'kcal', 300)] }]))!;
+    expect(r.label.variants[1].per_100g!.fat_g).toBeNull();
+  });
+  it('empty strings are null, size 0 is null, a positive size is kept', () => {
+    const r = validateLabel(answer([variant([['per_portion', 'kcal', 90]], { portion_g: 30, portion_ml: 0 })]))!;
+    expect(r.label.name).toBeNull();
+    expect(r.label.brand).toBeNull();
+    expect(r.label.variants[0]).toMatchObject({ portion_g: 30, portion_ml: null });
+  });
+  it('the same value twice with DIFFERENT numbers is not guessed: null and counted; a third entry cannot revive it; the same number twice is fine', () => {
+    const r = validateLabel(answer([variant([['per_100g', 'kcal', 50], ['per_100g', 'kcal', 60], ['per_100g', 'kcal', 60], ['per_100g', 'fat_g', 3], ['per_100g', 'fat_g', 3]])]))!;
+    const n = r.label.variants[0].per_100g!;
+    expect(n.kcal).toBeNull();
+    expect(n.fat_g).toBe(3);
+    expect(r.dropped).toBeGreaterThan(0);
+    // a different column is a different value
+    const two = validateLabel(answer([variant([['per_100g', 'kcal', 50], ['per_portion', 'kcal', 60]])]))!.label.variants[0];
+    expect(two.per_100g!.kcal).toBe(50);
+    expect(two.per_portion!.kcal).toBe(60);
   });
   it('a variant with no numbers at all is dropped; no label means an empty list', () => {
-    expect(validateLabel({ name: null, brand: null, variants: [{ form: 'as_sold', per_100g: null, per_100ml: null, per_portion: null, portion_g: null, portion_ml: null }] })!.label.variants).toEqual([]);
-    expect(validateLabel({ name: null, brand: null, variants: [] })!.label.variants).toEqual([]);
+    expect(validateLabel(answer([variant([])]))!.label.variants).toEqual([]);
+    expect(validateLabel(answer([]))!.label.variants).toEqual([]);
     expect(validateLabel('x')).toBeNull();
     expect(validateLabel({ variants: 'x' })).toBeNull();
   });
-  it('keeps at most a dry and a prepared table, never the same form twice, and a portion column can hold more than 100 g', () => {
-    const v = (form: string, kcal: number) => ({ form, per_100g: { kcal }, per_100ml: null, per_portion: { kcal: 400, protein_g: 20 }, portion_g: 90, portion_ml: null });
-    const two = validateLabel({ name: null, brand: null, variants: [v('dry', 350), v('prepared', 120)] })!;
+  it('keeps at most a dry and a prepared table, never the same form twice', () => {
+    const v = (form: string, kcal: number) => variant([['per_100g', 'kcal', kcal], ['per_portion', 'kcal', 400], ['per_portion', 'protein_g', 20]], { form, portion_g: 90 });
+    const two = validateLabel(answer([v('dry', 350), v('prepared', 120)]))!;
     expect(two.label.variants.map((x) => x.form)).toEqual(['dry', 'prepared']);
     expect(two.label.variants[0].per_portion).toMatchObject({ kcal: 400, protein_g: 20 });
-    const same = validateLabel({ name: null, brand: null, variants: [v('dry', 350), v('dry', 120), v('prepared', 1)] })!;
+    const same = validateLabel(answer([v('dry', 350), v('dry', 120), v('prepared', 1)]))!;
     expect(same.label.variants).toHaveLength(1);
     expect(same.dropped).toBeGreaterThan(0);
+  });
+});
+
+describe('a real can: only the 100 ml column is printed', () => {
+  const CAN = answer([variant([['per_100ml', 'kj', 191], ['per_100ml', 'kcal', 45], ['per_100ml', 'fat_g', 0], ['per_100ml', 'sat_fat_g', 0], ['per_100ml', 'carbs_g', 10.8], ['per_100ml', 'sugar_g', 10.7], ['per_100ml', 'protein_g', 0], ['per_100ml', 'salt_g', 0]])]);
+  it('keeps the printed zeros, leaves fibre unknown, has no per 100 g column', () => {
+    const v = validateLabel(CAN)!.label.variants[0];
+    expect(v.per_100g).toBeNull();
+    expect(v.per_100ml).toMatchObject({ kj: 191, kcal: 45, fat_g: 0, sat_fat_g: 0, carbs_g: 10.8, sugar_g: 10.7, protein_g: 0, salt_g: 0, fiber_g: null });
+  });
+  it('the app asks for the weight of 100 ml; with 104 g it gives 43.3 kcal and 10.385 g carbohydrate per 100 g', () => {
+    const v = validateLabel(CAN)!.label.variants[0];
+    const label = { name: null, brand: null };
+    expect(draftFromLabel(v, label)).toEqual({ status: 'needs-density', basis: 'per_100ml' });
+    const done = draftFromLabel(v, label, { gramsPer100ml: 104 });
+    expect(done.status).toBe('ok');
+    if (done.status === 'ok') {
+      expect(done.draft.text.kcal).toBe('43,3'); // 45 x 100 / 104 = 43.27
+      expect(done.draft.text.carbs).toBe('10,385'); // 10.8 x 100 / 104
+      expect(done.draft.text.fiber).toBe(''); // not printed: still empty, not 0
+      expect(done.draft.provenance.kcalFromKj).toBeNull(); // kcal was printed, kJ is not used
+    }
+  });
+});
+
+describe('the AI answer schemas respect the structured-output limits', () => {
+  // Limits from the structured outputs documentation (per request): up to 16 union-type parameters, up to 24 optional ones,
+  // additionalProperties:false on every object. A schema over the limit is refused with HTTP 400.
+  type Node = Record<string, unknown>;
+  const walk = (n: unknown, f: (x: Node) => void) => {
+    if (Array.isArray(n)) return n.forEach((x) => walk(x, f));
+    if (n && typeof n === 'object') {
+      f(n as Node);
+      Object.values(n as Node).forEach((x) => walk(x, f));
+    }
+  };
+  const SCHEMAS: [string, unknown][] = [['photo', ANSWER_SCHEMA], ['label', LABEL_SCHEMA]];
+  const UNSUPPORTED = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'pattern', 'minItems', 'maxItems', 'uniqueItems', '$ref', 'allOf', 'oneOf', 'not', 'if', 'then', 'else', 'patternProperties'];
+  it.each(SCHEMAS)('%s: at most 16 union parameters (type arrays and anyOf)', (_n, schema) => {
+    let unions = 0;
+    walk(schema, (x) => {
+      if (Array.isArray(x.type)) unions++;
+      if (Array.isArray(x.anyOf)) unions++;
+    });
+    expect(unions).toBeLessThanOrEqual(16);
+  });
+  it('the label schema has no unions at all', () => {
+    let unions = 0;
+    walk(LABEL_SCHEMA, (x) => { if (Array.isArray(x.type) || x.anyOf) unions++; });
+    expect(unions).toBe(0);
+  });
+  it.each(SCHEMAS)('%s: at most 24 optional parameters; every property is required; additionalProperties is false on every object', (_n, schema) => {
+    let optional = 0;
+    walk(schema, (x) => {
+      if (x.type === 'object' || x.properties) {
+        expect(x.additionalProperties).toBe(false);
+        const props = Object.keys((x.properties ?? {}) as Node);
+        const req = (x.required ?? []) as string[];
+        optional += props.filter((k) => !req.includes(k)).length;
+        expect([...req].sort()).toEqual([...props].sort());
+      }
+    });
+    expect(optional).toBeLessThanOrEqual(24);
+  });
+  it.each(SCHEMAS)('%s: uses no keyword the documentation lists as unsupported', (_n, schema) => {
+    walk(schema, (x) => {
+      for (const k of UNSUPPORTED) expect(Object.keys(x)).not.toContain(k);
+    });
   });
 });

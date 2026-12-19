@@ -39,6 +39,7 @@ describe('every answer of the function has its own kind', () => {
     [413, 'too_large', 'too_large'],
     [401, 'not_signed_in', 'auth'],
     [502, 'ai_failed', 'failed'],
+    [502, 'ai_rejected', 'rejected'],
     [500, 'whatever', 'failed'],
   ] as const)('%i %s → %s', async (status, error, kind) => {
     expect(classifyReply(status, { error })).toBe(kind);

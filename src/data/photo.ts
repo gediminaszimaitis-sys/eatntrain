@@ -16,6 +16,7 @@ export type PhotoErrorKind =
   | 'timeout'
   | 'refused'
   | 'bad_answer'
+  | 'rejected' // the AI service refused the request itself (HTTP 400): the same photo gives the same answer, so no retry
   | 'too_large'
   | 'failed'
   | 'cancelled';
@@ -56,6 +57,7 @@ const BY_CODE: Record<string, PhotoErrorKind> = {
   not_signed_in: 'auth',
   forbidden_origin: 'failed',
   ai_failed: 'failed',
+  ai_rejected: 'rejected',
 };
 
 /** Pure: the error the function's answer stands for. */

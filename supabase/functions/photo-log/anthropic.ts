@@ -2,19 +2,34 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import { ANSWER_SCHEMA } from './answer.ts';
-import { AiError } from './handler.ts';
+import { AiError, type AiErrorDetail } from './handler.ts';
 import { LABEL_RULES, LABEL_SCHEMA } from './label.ts';
 import { noteBlock, systemBlocks } from './prompt.ts';
 import type { Config } from './config.ts';
 
 /** What kind of failure an error from the AI SDK is. Our own 60 s stop arrives as APIUserAbortError, not as a time out. */
+/** The safe facts about an API error for the log: status, error type, request id. Never the message (it may echo the request). */
+function detailOf(e: unknown): AiErrorDetail | null {
+  if (!(e instanceof Anthropic.APIError)) return null;
+  const body = e.error as { error?: { type?: unknown } } | undefined;
+  const type = body?.error?.type;
+  return {
+    ai_status: typeof e.status === 'number' ? e.status : null,
+    ai_error_type: typeof type === 'string' ? type.slice(0, 60) : null,
+    ai_request_id: typeof e.requestID === 'string' ? e.requestID.slice(0, 80) : null,
+  };
+}
+
 export function classifyError(e: unknown, signal: AbortSignal): AiError {
-  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new AiError('bad_key');
-  if (e instanceof Anthropic.RateLimitError) return new AiError('busy');
-  if (e instanceof Anthropic.APIUserAbortError || e instanceof Anthropic.APIConnectionTimeoutError || signal.aborted || (e instanceof Error && e.name === 'AbortError')) return new AiError('timeout');
-  if (e instanceof Anthropic.APIError && (e.status === 402 || /credit|billing/i.test(e.message))) return new AiError('no_credit');
-  if (e instanceof Anthropic.APIError && e.status === 529) return new AiError('busy');
-  return new AiError('failed');
+  const d = detailOf(e);
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new AiError('bad_key', null, d);
+  if (e instanceof Anthropic.RateLimitError) return new AiError('busy', null, d);
+  if (e instanceof Anthropic.APIUserAbortError || e instanceof Anthropic.APIConnectionTimeoutError || signal.aborted || (e instanceof Error && e.name === 'AbortError')) return new AiError('timeout', null, d);
+  if (e instanceof Anthropic.APIError && (e.status === 402 || /credit|billing/i.test(e.message))) return new AiError('no_credit', null, d);
+  if (e instanceof Anthropic.APIError && e.status === 529) return new AiError('busy', null, d);
+  // 400 / 413 / 422: the request itself was refused. Sending the same photo again gives the same answer.
+  if (e instanceof Anthropic.APIError && (e.status === 400 || e.status === 413 || e.status === 422)) return new AiError('rejected', null, d);
+  return new AiError('failed', null, d);
 }
 
 /** One AI call with a picture; the answer is JSON in the given schema. Shared by the meal photo and the label photo. */
