@@ -316,3 +316,28 @@ describe('restore is exact', () => {
     }
   });
 });
+
+describe('the tests workflow saves minutes without weakening the gates', () => {
+  const check = read('.github/workflows/check.yml');
+  it('only a pull request run is cancelled by a newer push; a main run has its own group (its commit) and is never cancelled', () => {
+    expect(check).toMatch(/cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
+    expect(check).toMatch(/group: check-\$\{\{ github\.event_name == 'pull_request' && github\.head_ref \|\| github\.sha \}\}/);
+  });
+  it('"only docs/" is the only reason to skip: the e2e tests and the database job, nothing else', () => {
+    expect(check).toMatch(/grep -qvE '\^docs\/'/);
+    const skipped = check.split('\n').filter((l) => /docs_only != 'true'/.test(l));
+    expect(skipped.length).toBeGreaterThanOrEqual(6);
+    // npm run check and the dependency install always run
+    expect(check).toMatch(/- run: npm ci\n      - run: npm run check\n/);
+    // an unknown change (new branch, missing commit) is never "docs only"
+    expect(check).toMatch(/docs_only=false/);
+  });
+  it('the automatic migration and the function publishing still start only from a successful "check" of main', () => {
+    for (const f of ['db-auto-migrate.yml', 'functions-deploy.yml']) {
+      const wf = read(`.github/workflows/${f}`);
+      expect(wf).toMatch(/workflow_run:\s+workflows: \[check\]/);
+      expect(wf).toMatch(/workflow_run\.conclusion == 'success'/);
+      expect(wf).toMatch(/head_branch == 'main'/);
+    }
+  });
+});

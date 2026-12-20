@@ -5,8 +5,48 @@ on:
   push:
     branches: [main]
 
+# A new push to the same pull request cancels the older, now pointless run. A run for main is NEVER cancelled and is never
+# merged with another one (its group is its own commit): the automatic migration and the function publishing follow every one of
+# them, and a skipped main run would skip a migration or a function change with it.
+concurrency:
+  group: check-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Is this change ONLY under docs/? Then the e2e tests and the database job are not needed (npm run check still runs: some of its
+  # tests read the docs). Anything that cannot be worked out (new branch, missing commit, any other path) counts as "not only docs".
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: scope
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          docs_only=false
+          files=""
+          if [ "$EVENT" = "pull_request" ]; then
+            files="$(git diff --name-only "$PR_BASE...$PR_HEAD" 2>/dev/null)" || files=""
+          elif [ "$EVENT" = "push" ]; then
+            files="$(git diff --name-only "$PUSH_BEFORE" "$PUSH_AFTER" 2>/dev/null)" || files=""
+          fi
+          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '^docs/'; then docs_only=true; fi
+          echo "Changed files:"; printf '%s\n' "$files"
+          echo "docs_only=$docs_only"
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+
   check:
+    needs: scope
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -17,17 +57,34 @@ jobs:
       - run: npm ci
       - run: npm run check
       - name: Edge Function type check (the real Deno runtime)
+        if: needs.scope.outputs.docs_only != 'true'
         working-directory: supabase/functions/photo-log
         run: npx --yes deno@2.9.9 check --config deno.json index.ts
       - name: Edge Function type check, barcode-lookup (the real Deno runtime)
+        if: needs.scope.outputs.docs_only != 'true'
         working-directory: supabase/functions/barcode-lookup
         run: npx --yes deno@2.9.9 check --config deno.json index.ts
-      - run: npx playwright install --with-deps chromium
+      - name: Playwright version (the browser cache is kept per version)
+        id: pw
+        if: needs.scope.outputs.docs_only != 'true'
+        run: echo "version=$(npx playwright --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      - name: Playwright browser cache
+        id: pwcache
+        if: needs.scope.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install the browser (a cached one is not downloaded again; the system libraries always are installed)
+        if: needs.scope.outputs.docs_only != 'true'
+        run: |
+          if [ "${{ steps.pwcache.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
       - run: npm run test:e2e
+        if: needs.scope.outputs.docs_only != 'true'
         env:
           CI: 'true'
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: always() && needs.scope.outputs.docs_only != 'true'
         with:
           name: e2e-screenshots
           path: test-results/
@@ -36,6 +93,9 @@ jobs:
   # The database: migrations, the fictional seed, row level security and login, on Supabase's own
   # local stack inside this job (Docker). It never touches the real project and needs no secrets.
   database:
+    needs: scope
+    # docs only: skipped (a skipped job counts as passed; there is no migration or function in such a change)
+    if: needs.scope.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
