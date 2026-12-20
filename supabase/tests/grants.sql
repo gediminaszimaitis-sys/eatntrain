@@ -19,17 +19,27 @@ begin
   where n.nspname = 'public' and c.relkind in ('r', 'p', 'v') and has_table_privilege('authenticated', c.oid, p);
   if bad is not null then raise exception 'authenticated has rights: %', bad; end if;
 
-  -- 3. the server role (service_role) can touch DATA only in ai_usage, and only select, insert and update.
+  -- 3. the server role (service_role) can touch DATA only in ai_usage (select, insert, update), off_foods (select, insert, update: the
+  -- Open Food Facts copy) and off_calls (select, update: the ring that limits requests to OFF); never delete.
   -- (truncate/references/trigger are not checked: the local Supabase image gives them to service_role itself, not our migrations.)
   select string_agg(format('%s: service_role %s', c.relname, p), ', ') into bad
   from pg_class c join pg_namespace n on n.oid = c.relnamespace,
        unnest(array['select','insert','update','delete']) p
   where n.nspname = 'public' and c.relkind in ('r', 'p', 'v') and has_table_privilege('service_role', c.oid, p)
-    and not (c.relname = 'ai_usage' and p in ('select', 'insert', 'update'));
+    and not (c.relname = 'ai_usage' and p in ('select', 'insert', 'update'))
+    and not (c.relname = 'off_foods' and p in ('select', 'insert', 'update'))
+    and not (c.relname = 'off_calls' and p in ('select', 'update'));
   if bad is not null then raise exception 'service_role has unexpected rights: %', bad; end if;
   if not (has_table_privilege('service_role', 'public.ai_usage', 'select') and has_table_privilege('service_role', 'public.ai_usage', 'insert')
           and has_table_privilege('service_role', 'public.ai_usage', 'update')) then
     raise exception 'service_role cannot use ai_usage (select, insert, update)';
+  end if;
+
+  if not (has_table_privilege('service_role', 'public.off_foods', 'insert') and has_table_privilege('service_role', 'public.off_foods', 'update')) then
+    raise exception 'service_role cannot write off_foods';
+  end if;
+  if has_table_privilege('authenticated', 'public.off_foods', 'insert') or has_table_privilege('authenticated', 'public.off_foods', 'update') or has_table_privilege('authenticated', 'public.off_calls', 'select') then
+    raise exception 'off_foods must be read-only and off_calls closed for authenticated';
   end if;
 
   -- 4. signed-in people can only READ ai_usage
