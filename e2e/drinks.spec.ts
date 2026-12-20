@@ -101,8 +101,9 @@ for (const scheme of ['light', 'dark'] as const) {
 
       // corrected to 250 ml (only the ml column is written)
       await page.getByRole('button', { name: `${lt.live.editEntry}: Cola` }).click();
-      await expect(field(page, lt.live.mlLabel)).toHaveValue('330');
-      await field(page, lt.live.mlLabel).fill('250');
+      const editor = page.getByTestId('entry-editor');
+      await expect(editor.getByLabel(lt.live.mlLabel)).toHaveValue('330');
+      await editor.getByLabel(lt.live.mlLabel).fill('250');
       await shot(page, 'gerimai-taisymas', scheme);
       await page.getByRole('button', { name: lt.live.save }).click();
       await expect(page.getByText(text('250 ml · 105 kcal'))).toBeVisible();
