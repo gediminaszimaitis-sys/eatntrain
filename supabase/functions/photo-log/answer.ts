@@ -88,7 +88,8 @@ export function validateAnswer(raw: unknown): { items: RawItem[]; dropped: numbe
 
 /** 'reference' = a USDA food (log_meal reference_food_id), 'own' = the person's own food (log_meal food_id). */
 export type FoodSource = 'reference' | 'own';
-export type Candidate = { food_id: string; name: string; state: string; source: FoodSource };
+/** unit: what the food's values are per. The AI's grams are never ml: for an 'ml' food the amount must be typed by the person. */
+export type Candidate = { food_id: string; name: string; state: string; source: FoodSource; unit: 'g' | 'ml' };
 export type Match = 'matched' | 'choose' | 'none';
 export type ResolvedItem = {
   key: string;
@@ -130,7 +131,7 @@ export function resolveItems(items: RawItem[], catalog: Catalog): ResolvedItem[]
       .filter((f, k, a) => a.findIndex((x) => x.id === f.id) === k)
       .slice(0, 2);
     const src = (f: { own?: boolean }): FoodSource => (f.own ? 'own' : 'reference');
-    const cand = (f: CatalogFood): Candidate => ({ food_id: f.id, name: f.name, state: stateLabel(foodState(f)), source: src(f) });
+    const cand = (f: CatalogFood): Candidate => ({ food_id: f.id, name: f.name, state: stateLabel(foodState(f)), source: src(f), unit: f.basis === 'ml' ? 'ml' : 'g' });
     const base = { key: `i${i + 1}`, name: it.name, grams: it.grams, kind: it.kind, include_by_default: it.kind !== 'hidden_fat', prepared: it.prepared };
 
     if (!main && altFoods.length === 0) {

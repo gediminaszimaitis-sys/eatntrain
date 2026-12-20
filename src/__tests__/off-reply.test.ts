@@ -38,7 +38,7 @@ describe('real products', () => {
       const r = product(n, c);
       expect(r.liquid).not.toBeNull();
       expect(r.raw.basis).toBe('ml');
-      expect(offValues(r.raw).status).toBe('needs-label');
+      expect(offValues(r.raw)).toMatchObject({ status: 'ok', basis: 'ml' });
       expect(r.servingG).toBeNull();
     }
   });
@@ -211,7 +211,8 @@ describe('which numbers are taken', () => {
     for (const j of [a, b, c]) {
       const r = readOffReply(j, '8076800195057');
       if (r.kind !== 'product') throw new Error('x');
-      expect(r.raw.basis).toBe('ml');
+      expect(r.raw.basis).toBe('liquid'); // it looks like a drink but no usable per 100 ml set exists: label photo / typing
+      expect(offValues(r.raw)).toEqual({ status: 'needs-label', why: 'liquid' });
     }
     // ice cream: "500 ml" in the text, values per 100 g by the maker / packaging, nothing in ml -> a food, 100 g values are used
     for (const src of ['manufacturer', 'packaging']) {
@@ -231,14 +232,16 @@ describe('which numbers are taken', () => {
     f.product.nutrition.input_sets = f.product.nutrition.input_sets.filter((x: any) => x.source === 'estimate');
     const r3 = readOffReply(f, '8076800195057');
     if (r3.kind !== 'product') throw new Error('x');
-    expect(r3.raw.basis).toBe('ml');
+    expect(r3.raw.basis).toBe('liquid');
     const g = base();
     g.product.quantity = '500 ml';
     g.product.nutrition.input_sets = [];
-    expect((readOffReply(g, '8076800195057') as any).raw.basis).toBe('ml');
+    expect((readOffReply(g, '8076800195057') as any).raw.basis).toBe('liquid');
     // a set in ml from the maker beats everything, also next to a 100 g set
     const h = base();
-    h.product.nutrition.input_sets.push({ per: '100ml', per_unit: 'ml', preparation: 'as_sold', source: 'packaging' });
+    h.product.nutrition.input_sets.push({ per: '100ml', per_quantity: 100, per_unit: 'ml', preparation: 'as_sold', source: 'packaging' });
+    expect((readOffReply(h, '8076800195057') as any).raw.basis).toBe('liquid'); // a set with no numbers in it cannot be read
+    h.product.nutrition.input_sets[h.product.nutrition.input_sets.length - 1].nutrients = { 'energy-kcal': { unit: 'kcal', value: 40 } };
     expect((readOffReply(h, '8076800195057') as any).raw.basis).toBe('ml');
     const d = base();
     d.product.quantity = '500 g';

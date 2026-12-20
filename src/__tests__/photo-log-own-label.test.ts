@@ -79,6 +79,21 @@ describe('loading the list', () => {
     expect(out.find((f) => f.name === 'Paruošta košė')!.state).toBe('cooked');
     expect(out.find((f) => f.name.startsWith('Jogurtas'))!.name).not.toMatch(/[<>|\n]/);
   });
+  it('1.3b: an own drink per 100 ml is offered to the AI only when the app says it knows ml (the AI gives grams, which are never ml)', async () => {
+    const rows = [
+      { id: OWN.id, name: 'Jogurtas', form: null, basis: 'g' },
+      { id: 'a0000000-0000-4000-8000-0000000000d1', name: 'Mano kola', form: null, basis: 'ml' },
+    ];
+    const without = await loadFoodsWith(fakeClient(rows, []), refRows, USER, true);
+    expect(without.map((f) => f.name)).toEqual(['Ryžiai, balti, virti', 'Jogurtas']);
+    const withMl = await loadFoodsWith(fakeClient(rows, []), refRows, USER, true, true);
+    expect(withMl.map((f) => f.name)).toEqual(['Ryžiai, balti, virti', 'Jogurtas', 'Mano kola']);
+    expect(withMl.find((f) => f.name === 'Mano kola')!.basis).toBe('ml');
+    expect(withMl.find((f) => f.name === 'Jogurtas')!.basis).toBe('g');
+    // a row from before the column existed (no basis) is grams
+    const old = await loadFoodsWith(fakeClient([{ id: OWN.id, name: 'Senas', form: null }], []), refRows, USER, true);
+    expect(old.find((f) => f.name === 'Senas')!.basis).toBe('g');
+  });
   it('if the own foods cannot be read the photo is still recognised from the reference foods', async () => {
     const log = jest.spyOn(console, 'log').mockImplementation(() => {});
     const out = await loadFoodsWith(fakeClient(null, []), refRows, USER, true);
@@ -89,7 +104,7 @@ describe('loading the list', () => {
 });
 
 function makeDeps(over: Partial<Deps> = {}, labelAnswer: unknown = { name: null, brand: null, variants: [] }) {
-  const calls = { reserve: 0, finish: [] as unknown[], fail: [] as { kind: string; tokens: unknown }[], kinds: [] as string[], loadFoods: [] as boolean[], recognize: 0, label: 0 };
+  const calls = { reserve: 0, finish: [] as unknown[], fail: [] as { kind: string; tokens: unknown }[], kinds: [] as string[], loadFoods: [] as boolean[], acceptsMl: [] as boolean[], recognize: 0, label: 0 };
   const store = new Map<string, { status: string; response?: unknown }>();
   const deps: Deps = {
     config: readConfig((n) => ({ ALLOWED_ORIGINS: ORIGIN, ANTHROPIC_API_KEY: 'k' } as Record<string, string>)[n]),
@@ -106,7 +121,7 @@ function makeDeps(over: Partial<Deps> = {}, labelAnswer: unknown = { name: null,
       fail: async (_u, rid, p) => { calls.fail.push({ kind: p.kind, tokens: p.tokens }); store.delete(rid); },
       setKind: async (_u, _r, kind) => { calls.kinds.push(kind); },
     },
-    loadFoods: async (_t, _u, own) => { calls.loadFoods.push(own); return [REF]; },
+    loadFoods: async (_t, _u, own, ml) => { calls.loadFoods.push(own); calls.acceptsMl.push(ml); return [REF]; },
     recognize: async () => { calls.recognize++; return { raw: { items: [] }, tokens: { input: 10, output: 5 } }; },
     readLabel: async () => { calls.label++; return { raw: labelAnswer, tokens: { input: 1200, output: 300 } }; },
     log: () => {},
@@ -129,6 +144,13 @@ describe('the request flag for own foods', () => {
     const c = makeDeps();
     expect((await call(c.deps, { own_foods: 'yes' })).status).toBe(400);
     expect(c.calls.reserve).toBe(0);
+  });
+  it('1.3b: accepts_ml is passed on only when it is exactly true', async () => {
+    for (const [flag, expected] of [[undefined, false], [true, true], [false, false], ['true', false], [1, false]] as const) {
+      const a = makeDeps();
+      expect((await call(a.deps, flag === undefined ? { own_foods: true } : { own_foods: true, accepts_ml: flag })).status).toBe(200);
+      expect(a.calls.acceptsMl).toEqual([expected]);
+    }
   });
   it('an unknown mode is refused before anything is spent', async () => {
     const a = makeDeps();
