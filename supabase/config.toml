@@ -423,3 +423,9 @@ enabled = true
 enabled = true
 verify_jwt = false
 import_map = "./functions/photo-log/deno.json"
+
+# Barcode lookup (1.3). Like photo-log it checks the person's sign-in itself, so the gateway's own JWT check is switched off.
+[functions.barcode-lookup]
+enabled = true
+verify_jwt = false
+import_map = "./functions/barcode-lookup/deno.json"

@@ -50,7 +50,7 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 ### [~] 1.3 Brūkšninis kodas (R3) – pradėta 2026-12-26
 - Open Food Facts pagal API taisykles: savas User-Agent, užklausų ribos, vietinė kopija.
 - **Baigta, kai:** 10 savininko produktų nuskenuota telefonu; nerastas kodas leidžia sukurti savo produktą.
-- **Skaidymas (patvirtintas 2026-12-26), eiliškumas A → D → B → C → E → F:** A skaičiavimai ir testai (sujungta); **D skaitytuvas** (gyva kamera, kodo nuotrauka, skaičių įvedimas; ieško tik tarp mano produktų; kodas pridedamas savam produktui) – laukia savininko patvirtinimo; B migracija (`log_meal` priima `off_food_id`, `service_role` rašo į `off_foods`); C funkcija `barcode-lookup` (reikia OFF naudojimo formos, `OFF_CONTACT`); E paieška OFF ir įrašymas; F baigiamasis (10 produktų telefonu).
+- **Skaidymas (patvirtintas 2026-12-26), eiliškumas A → D → B → C → E → F:** A skaičiavimai ir testai (sujungta); **D skaitytuvas** (gyva kamera, kodo nuotrauka, skaičių įvedimas; ieško tik tarp mano produktų; kodas pridedamas savam produktui) – sujungta, išbandyta telefone; B migracija (`log_meal` priima `off_food_id`, `service_role` rašo į `off_foods`) – PR atidarytas, laukia patvirtinimo; C funkcija `barcode-lookup` (reikia OFF naudojimo formos, `OFF_CONTACT`) – PR atidarytas, skelbti tik po B pritaikymo; E paieška OFF ir įrašymas; F baigiamasis (10 produktų telefonu).
 - **Po 1.3 siūloma nauja užduotis:** 100 ml vertės ir įrašymas mililitrais be tankio (OFF ir etiketėms).
 
 ### [ ] 1.4 Tikslai, vanduo, svoris, eksportas ir kopija (A1, G3, G7)

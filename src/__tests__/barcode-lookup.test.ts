@@ -1,0 +1,322 @@
+/** @jest-environment node */
+// The Edge Function barcode-lookup: the whole request with fake sign-in, database and Open Food Facts.
+import { readFileSync } from 'fs';
+
+import { KCAL_PER_KJ as OFF_KJ, SALT_PER_SODIUM as OFF_SALT } from '../domain/off-values';
+import { KCAL_PER_KJ, SALT_PER_SODIUM } from '../domain/own-food';
+import { APP_VERSION, cleanContact, readConfig, userAgent } from '../../supabase/functions/barcode-lookup/config.ts';
+import { handle, LICENSE, type Deps, type OffFoodRow, type OffFoodWrite, type SlotAnswer } from '../../supabase/functions/barcode-lookup/handler.ts';
+import { fetchOff, offUrl, type FetchLike, type OffFetch } from '../../supabase/functions/barcode-lookup/off-client.ts';
+
+const ORIGIN = 'https://eatntrain.ntx-crm.workers.dev';
+const USER = '11111111-1111-4111-8111-111111111111';
+const CODE = '8076800195057';
+const NOW = Date.parse('2026-12-20T12:00:00Z');
+const fx = (n: string): any => JSON.parse(readFileSync(`src/__tests__/fixtures/off/${n}.json`, 'utf8'));
+const env = (o: Record<string, string>) => (n: string) => o[n];
+
+const stored = (over: Partial<OffFoodRow> = {}): OffFoodRow => ({
+  id: 'f0000000-0000-4000-8000-000000000009', barcode: CODE, name: 'Seno', brand: null, serving_g: null,
+  kcal_per100: 350, protein_g_per100: 12, fat_g_per100: 2, carbs_g_per100: 70, fiber_g_per100: null, sugar_g_per100: null, sat_fat_g_per100: null, salt_g_per100: null,
+  value_marks: {}, license: 'ODbL 1.0', source_url: 'https://world.openfoodfacts.org/product/' + CODE, source_version: 'api 3.6; product 1004',
+  imported_at: new Date(NOW - 5 * 86_400_000).toISOString(), ...over,
+});
+
+type Calls = { readStored: string[]; takeSlot: string[]; fetchOff: string[]; saved: OffFoodWrite[]; logs: Record<string, unknown>[] };
+function setup(over: Partial<Deps> = {}, cfgEnv: Record<string, string> = { OFF_CONTACT: 'owner@example.test' }, offAnswer: OffFetch = { kind: 'reply', httpStatus: 200, json: fx('barilla') }, row: OffFoodRow | null = null) {
+  const calls: Calls = { readStored: [], takeSlot: [], fetchOff: [], saved: [], logs: [] };
+  const deps: Deps = {
+    config: readConfig(env(cfgEnv)),
+    auth: async (t) => (t === 'good' ? { id: USER } : null),
+    readStored: async (c) => { calls.readStored.push(c); return row; },
+    saveStored: async (w) => { calls.saved.push(w); return { ...w, id: 'f0000000-0000-4000-8000-0000000000aa' } as OffFoodRow; },
+    takeSlot: async (u, c): Promise<SlotAnswer> => { calls.takeSlot.push(`${u}:${c}`); return { ok: true }; },
+    fetchOff: async (c) => { calls.fetchOff.push(c); return offAnswer; },
+    now: () => NOW,
+    newBatch: () => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    log: (e) => calls.logs.push(e),
+    ...over,
+  };
+  return { deps, calls };
+}
+const req = (body: unknown, h: Record<string, string> = {}, method = 'POST') =>
+  new Request('https://fn.example.test/barcode-lookup', {
+    method, headers: { origin: ORIGIN, authorization: 'Bearer good', 'content-type': 'application/json', ...h }, ...(method === 'POST' ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
+  });
+const run = async (r: Request, d: Deps) => {
+  const res = await handle(r, d);
+  return { status: res.status, body: res.status === 204 ? null : ((await res.json()) as any), headers: res.headers };
+};
+
+describe('who may ask', () => {
+  it('a foreign or missing Origin is refused (also the pre-flight)', async () => {
+    const { deps, calls } = setup();
+    expect((await run(req({ code: CODE }, { origin: 'https://evil.example.test' }), deps)).status).toBe(403);
+    const noOrigin = new Request('https://fn.example.test/x', { method: 'POST', headers: { authorization: 'Bearer good' }, body: '{}' });
+    expect((await run(noOrigin, deps)).status).toBe(403);
+    expect((await run(req(null, { origin: 'https://evil.example.test' }, 'OPTIONS'), deps)).status).toBe(403);
+    expect(calls.fetchOff).toEqual([]);
+  });
+  it('the pre-flight from our address is answered, other methods are not', async () => {
+    const { deps } = setup();
+    const o = await run(req(null, {}, 'OPTIONS'), deps);
+    expect(o.status).toBe(204);
+    expect(o.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+    expect((await run(req(null, {}, 'GET'), deps)).status).toBe(405);
+  });
+  it('no sign-in or a bad one is 401 and nothing else is touched', async () => {
+    const { deps, calls } = setup();
+    expect((await run(req({ code: CODE }, { authorization: '' }), deps)).status).toBe(401);
+    expect((await run(req({ code: CODE }, { authorization: 'Bearer bad' }), deps)).status).toBe(401);
+    expect((await run(req({ code: CODE }, { authorization: 'Basic abc' }), deps)).status).toBe(401);
+    const { deps: d2, calls: c2 } = setup({ auth: async () => { throw new Error('down'); } });
+    expect((await run(req({ code: CODE }), d2)).status).toBe(401);
+    expect(calls.readStored).toEqual([]);
+    expect(c2.readStored).toEqual([]);
+  });
+  it('a big body is refused', async () => {
+    const { deps } = setup();
+    expect((await run(req({ code: CODE, pad: 'x'.repeat(3000) }), deps)).status).toBe(413);
+    expect((await run(req({ code: CODE, pad: 'x'.repeat(3000) }, { 'content-length': '10' }), deps)).status).toBe(413);
+  });
+});
+
+describe('the code is checked here again', () => {
+  it('bad format, bad check digit, no body, wrong type: 400 and no request', async () => {
+    const { deps, calls } = setup();
+    for (const body of [{ code: '123' }, { code: '8076800195058' }, { code: 8076800195057 }, {}, '[]', 'not json', { code: '80768001950a7' }]) {
+      const r = await run(req(body), deps);
+      expect(r.status).toBe(400);
+      expect(r.body.status).toBe('invalid_code');
+    }
+    expect(calls.readStored).toEqual([]);
+    expect(calls.fetchOff).toEqual([]);
+  });
+  it('an in-store code is 422 and never goes out', async () => {
+    const { deps, calls } = setup();
+    const r = await run(req({ code: '2000000000008' }), deps);
+    expect(r.status).toBe(422);
+    expect(r.body.status).toBe('internal_code');
+    expect(calls.fetchOff).toEqual([]);
+  });
+});
+
+describe('the stored copy', () => {
+  it('a young copy is answered at once: no limit place, no request to OFF, no settings needed', async () => {
+    const { deps, calls } = setup({}, {}, undefined, stored());
+    const r = await run(req({ code: CODE }), deps);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ status: 'found', from: 'cache', stale: false, refresh: null });
+    expect(r.body.food.per100.kcal).toBe(350);
+    expect(r.body.food.per100.fiber).toBeNull();
+    expect(calls.takeSlot).toEqual([]);
+    expect(calls.fetchOff).toEqual([]);
+  });
+  it('an old copy is refreshed from OFF', async () => {
+    const old = stored({ imported_at: new Date(NOW - 31 * 86_400_000).toISOString() });
+    const { deps, calls } = setup({}, undefined, undefined, old);
+    const r = await run(req({ code: CODE }), deps);
+    expect(r.body).toMatchObject({ status: 'found', from: 'off', stale: false });
+    expect(calls.fetchOff).toEqual([CODE]);
+    expect(calls.saved).toHaveLength(1);
+  });
+  const old = () => stored({ imported_at: new Date(NOW - 40 * 86_400_000).toISOString() });
+  it.each([
+    ['OFF down', { kind: 'unavailable', reason: 'timeout', httpStatus: null } as OffFetch, 'off_unavailable'],
+    ['OFF reply not understood', { kind: 'reply', httpStatus: 200, json: { status: 'success', product: {} } } as OffFetch, 'bad_reply'],
+  ])('the old copy is shown with its date when refreshing fails: %s', async (_n, off, why) => {
+    const { deps } = setup({}, undefined, off, old());
+    const r = await run(req({ code: CODE }), deps);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ status: 'found', from: 'cache', stale: true, refresh: why });
+    expect(r.body.food.imported_at).toBe(old().imported_at);
+  });
+  it('an old copy is shown when the limit is full or the contact is not set; OFF is not called', async () => {
+    const full = setup({ takeSlot: async () => ({ ok: false, reason: 'global', retryAfter: 12 }) }, undefined, undefined, old());
+    expect((await run(req({ code: CODE }), full.deps)).body).toMatchObject({ status: 'found', stale: true, refresh: 'rate_limited' });
+    const none = setup({}, {}, undefined, old());
+    expect((await run(req({ code: CODE }), none.deps)).body).toMatchObject({ status: 'found', stale: true, refresh: 'not_configured' });
+    expect(none.calls.fetchOff).toEqual([]);
+  });
+  it('a read failure is 500', async () => {
+    const { deps } = setup({ readStored: async () => { throw new Error('db'); } });
+    expect((await run(req({ code: CODE }), deps)).status).toBe(500);
+  });
+});
+
+describe('settings and limits', () => {
+  it('without OFF_CONTACT OFF is not asked: "not_configured"', async () => {
+    const { deps, calls } = setup({}, {});
+    const r = await run(req({ code: CODE }), deps);
+    expect(r.status).toBe(503);
+    expect(r.body.status).toBe('not_configured');
+    expect(calls.fetchOff).toEqual([]);
+    expect(calls.takeSlot).toEqual([]);
+  });
+  it.each(['global', 'user', 'repeat'] as const)('limit "%s" is 429 with the wait and no request', async (scope) => {
+    const { deps, calls } = setup({ takeSlot: async () => ({ ok: false, reason: scope, retryAfter: 7 }) });
+    const r = await run(req({ code: CODE }), deps);
+    expect(r.status).toBe(429);
+    expect(r.body).toEqual({ status: 'rate_limited', scope, retry_after: 7 });
+    expect(calls.fetchOff).toEqual([]);
+  });
+  it('a failing limit check is 500, not a free request', async () => {
+    const { deps, calls } = setup({ takeSlot: async () => { throw new Error('db'); } });
+    expect((await run(req({ code: CODE }), deps)).status).toBe(500);
+    expect(calls.fetchOff).toEqual([]);
+  });
+  it('the settings are read with bounds', () => {
+    const c = readConfig(env({ OFF_GLOBAL_PER_MIN: '99', OFF_USER_PER_MIN: '0', OFF_REPEAT_SECONDS: 'x' }));
+    expect(c).toMatchObject({ globalPerMin: 10, userPerMin: 4, repeatSeconds: 5, timeoutMs: 8000, cacheDays: 30 });
+    expect(readConfig(env({ OFF_GLOBAL_PER_MIN: '12' })).globalPerMin).toBe(12);
+    expect(readConfig(env({})).allowedOrigins).toEqual([ORIGIN]);
+  });
+  it('the contact must be an e-mail or an https address and is never in the code', () => {
+    expect(cleanContact('a@b.lt')).toBe('a@b.lt');
+    expect(cleanContact(' https://example.test/c ')).toBe('https://example.test/c');
+    for (const bad of ['', undefined, 'a b@c.lt', 'a@b', 'x\r\nY: z', '<a@b.lt>', 'http://x.test', 'a'.repeat(120) + '@b.lt']) expect(cleanContact(bad as string | undefined)).toBe('');
+    expect(userAgent(readConfig(env({ OFF_CONTACT: 'a@b.lt' })))).toBe(`EATnTRAIN/${APP_VERSION} (a@b.lt)`);
+  });
+});
+
+describe('OFF failures are told apart', () => {
+  it.each(['timeout', 'network', 'server_error', 'off_limit', 'blocked', 'redirect', 'too_big', 'not_json', 'http_other'] as const)('%s: 502 off_unavailable, once, no retry', async (reason) => {
+    const { deps, calls } = setup({}, undefined, { kind: 'unavailable', reason, httpStatus: null });
+    const r = await run(req({ code: CODE }), deps);
+    expect(r.status).toBe(502);
+    expect(r.body).toEqual({ status: 'off_unavailable', reason });
+    expect(calls.fetchOff).toHaveLength(1);
+    expect(calls.saved).toEqual([]);
+  });
+  it('a reply that is not understood is 502 bad_reply and nothing is stored', async () => {
+    const j = fx('barilla');
+    j.product.schema_version = 2000;
+    const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: j });
+    const r = await run(req({ code: CODE }), deps);
+    expect(r.status).toBe(502);
+    expect(r.body.status).toBe('bad_reply');
+    expect(calls.saved).toEqual([]);
+  });
+  it('"not found" is 200, is not stored, and the next scan asks again', async () => {
+    const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 404, json: fx('notfound') });
+    expect((await run(req({ code: '4770000000015' }), deps)).body).toEqual({ status: 'not_found' });
+    expect((await run(req({ code: '4770000000015' }), deps)).body).toEqual({ status: 'not_found' });
+    expect(calls.fetchOff).toHaveLength(2);
+    expect(calls.saved).toEqual([]);
+  });
+  it('a drink is "needs_label" with names, not numbers, and is not stored', async () => {
+    const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx('cola') });
+    const r = await run(req({ code: '5449000000996' }), deps);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ status: 'needs_label', why: expect.any(String), name: 'Gazuotas kolos skonio gaivusis gėrimas' });
+    expect(JSON.stringify(r.body)).not.toMatch(/kcal|per100/);
+    expect(calls.saved).toEqual([]);
+  });
+  it('no numbers at all is "no_values"; conflicting numbers are "conflict"; neither is stored', async () => {
+    const empty = fx('barilla');
+    empty.product.nutrition.aggregated_set.nutrients = {};
+    const a = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: empty });
+    expect((await run(req({ code: CODE }), a.deps)).body).toMatchObject({ status: 'no_values' });
+    const bad = fx('barilla');
+    const n = bad.product.nutrition.aggregated_set.nutrients;
+    n.sugars.value = 99;
+    n.carbohydrates.value = 10;
+    const b = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: bad });
+    expect((await run(req({ code: CODE }), b.deps)).body).toMatchObject({ status: 'conflict' });
+    expect(a.calls.saved).toEqual([]);
+    expect(b.calls.saved).toEqual([]);
+  });
+  it('a product without a name is "needs_label" (no_name)', async () => {
+    const j = fx('barilla');
+    for (const k of ['product_name_lt', 'product_name', 'product_name_en', 'generic_name']) delete j.product[k];
+    const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: j });
+    expect((await run(req({ code: CODE }), deps)).body).toMatchObject({ status: 'needs_label', why: 'no_name' });
+    expect(calls.saved).toEqual([]);
+  });
+});
+
+describe('a product that is found', () => {
+  it('is stored with source, licence and marks, and answered with the stored row', async () => {
+    const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx('nutella') });
+    const r = await run(req({ code: '3017620422003' }), deps);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ status: 'found', from: 'off', stale: false, refresh: null });
+    const w = calls.saved[0];
+    expect(w).toMatchObject({ barcode: '3017620422003', license: LICENSE, source_url: 'https://world.openfoodfacts.org/product/3017620422003', import_batch: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', imported_at: new Date(NOW).toISOString() });
+    expect(w.kcal_per100).toBe(539);
+    expect(w.name).toBe('Nutella');
+    expect(Object.values(w.value_marks).every((m) => ['<', '<=', '~', '>=', '>', 'from_kj', 'from_sodium'].includes(m))).toBe(true);
+    expect(r.body.food.marks).toEqual(w.value_marks);
+    expect(calls.takeSlot).toEqual([`${USER}:3017620422003`]);
+  });
+  it('a failed save keeps nothing and is 500', async () => {
+    const { deps } = setup({ saveStored: async () => { throw new Error('db'); } });
+    expect((await run(req({ code: CODE }), deps)).status).toBe(500);
+  });
+  it('the log never holds the code, the name or the person', async () => {
+    const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx('nutella') });
+    await run(req({ code: '3017620422003' }), deps);
+    await run(req({ code: '8076800195058' }), deps);
+    const all = JSON.stringify(calls.logs);
+    expect(all).not.toContain('3017620422003');
+    expect(all).not.toContain('8076800195058');
+    expect(all).not.toContain('Nutella');
+    expect(all).not.toContain(USER);
+    expect(all).not.toContain('owner@example.test');
+  });
+});
+
+describe('the request to Open Food Facts', () => {
+  const cfg = readConfig(env({ OFF_CONTACT: 'owner@example.test' }));
+  const okRes = (body: string, status = 200, headers: Record<string, string> = {}) => new Response(body, { status, headers });
+
+  it('the address is fixed and only digits get in', () => {
+    expect(offUrl('8076800195057')).toMatch(/^https:\/\/world\.openfoodfacts\.org\/api\/v3\.6\/product\/8076800195057\.json\?fields=[a-z_,]+$/);
+    for (const bad of ['../x', '8076800195057/../1', '80768001950a7', '123', '', '8076800195057?x=1', 'a.evil.test#']) expect(() => offUrl(bad)).toThrow();
+  });
+  it('sends the User-Agent with the contact, does not follow redirects, asks once', async () => {
+    const f = jest.fn<ReturnType<FetchLike>, Parameters<FetchLike>>(async () => okRes('{"a":1}'));
+    const r = await fetchOff(CODE, cfg, f);
+    expect(r).toEqual({ kind: 'reply', httpStatus: 200, json: { a: 1 } });
+    expect(f).toHaveBeenCalledTimes(1);
+    const init = f.mock.calls[0][1];
+    expect(init.headers['user-agent']).toBe(`EATnTRAIN/${APP_VERSION} (owner@example.test)`);
+    expect(init.redirect).toBe('manual');
+  });
+  it('a 404 with a body is a reply (not found); other codes are told apart', async () => {
+    const one = (status: number, body = '{}') => fetchOff(CODE, cfg, async () => okRes(body, status));
+    expect((await one(404)).kind).toBe('reply');
+    expect(await one(429)).toMatchObject({ kind: 'unavailable', reason: 'off_limit' });
+    expect(await one(403)).toMatchObject({ reason: 'blocked' });
+    expect(await one(401)).toMatchObject({ reason: 'blocked' });
+    expect(await one(503)).toMatchObject({ reason: 'server_error' });
+    expect(await one(302)).toMatchObject({ reason: 'redirect' });
+    expect(await one(418)).toMatchObject({ reason: 'http_other' });
+    expect(await one(200, 'oops')).toMatchObject({ reason: 'not_json' });
+  });
+  it('an answer that is too big is not read', async () => {
+    const big = JSON.stringify({ x: 'a'.repeat(cfg.maxReplyBytes + 10) });
+    expect(await fetchOff(CODE, cfg, async () => okRes(big))).toMatchObject({ reason: 'too_big' });
+    expect(await fetchOff(CODE, cfg, async () => okRes('{}', 200, { 'content-length': String(cfg.maxReplyBytes + 1) }))).toMatchObject({ reason: 'too_big' });
+  });
+  it('a network error and a time out are told apart', async () => {
+    expect(await fetchOff(CODE, cfg, async () => { throw new TypeError('fail'); })).toMatchObject({ reason: 'network' });
+    const slow: FetchLike = (_u, init) => new Promise((_res, rej) => init.signal.addEventListener('abort', () => rej(Object.assign(new Error('a'), { name: 'AbortError' }))));
+    expect(await fetchOff(CODE, { ...cfg, timeoutMs: 20 }, slow)).toMatchObject({ reason: 'timeout' });
+  });
+});
+
+describe('copies of domain files', () => {
+  it.each(['barcode', 'nutrient-input', 'off-values'])('the function copy of %s is byte-identical to src/domain', (name) => {
+    expect(readFileSync(`supabase/functions/barcode-lookup/${name}.ts`, 'utf8')).toBe(readFileSync(`src/domain/${name}.ts`, 'utf8'));
+  });
+  it('the conversion constants equal the label ones', () => {
+    expect(OFF_KJ).toBe(KCAL_PER_KJ);
+    expect(OFF_SALT).toBe(SALT_PER_SODIUM);
+  });
+  it('the contact address is nowhere in the function code', () => {
+    for (const f of ['config', 'handler', 'index', 'off-client', 'off-reply']) {
+      expect(readFileSync(`supabase/functions/barcode-lookup/${f}.ts`, 'utf8')).not.toMatch(/[\w.+-]+@(?!example)[\w-]+\.[a-z]{2,}/i);
+    }
+  });
+});
