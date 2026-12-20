@@ -33,7 +33,9 @@ export type ReferenceFood = {
   sourceVersion: string;
   note: string | null;
   doubtful: boolean;
-  /** All values per 100 g. Unknown is null, never 0. Carbohydrates are without fibre. */
+  /** The product's one unit: values per 100 g ('g', also all of USDA) or per 100 ml ('ml'). Missing = 'g'. */
+  basis?: 'g' | 'ml';
+  /** All values per 100 g (per 100 ml when basis is 'ml'). Unknown is null, never 0. Carbohydrates are without fibre. */
   per100: {
     kcal: Nullable;
     protein: Nullable;
@@ -52,6 +54,9 @@ export function toNumberOrNull(v: number | string | null | undefined): number | 
   const n = typeof v === 'number' ? v : Number(v);
   return Number.isFinite(n) ? n : null;
 }
+
+/** The unit of a product (grams when not said). */
+export const foodBasis = (f: { basis?: 'g' | 'ml' }): 'g' | 'ml' => (f.basis === 'ml' ? 'ml' : 'g');
 
 export function toReferenceFood(row: ReferenceFoodRow): ReferenceFood {
   const note = row.note?.trim();

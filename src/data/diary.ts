@@ -22,32 +22,39 @@ import {
 
 /** Why a request failed. The screen shows a different message for each. */
 export type DiaryErrorKind = 'offline' | 'auth' | 'failed' | 'conflict';
+/** Why a 'failed' request failed, when the database said so: an amount in the wrong unit, or a change of an entry's unit. */
+export type DiaryErrorReason = 'unit_mismatch' | 'unit_cannot_change';
 
 export class DiaryError extends Error {
   kind: DiaryErrorKind;
   /** The entry that already exists, for 'conflict' (the same client_id was used for something else). */
   existing: DiaryEntry | null;
-  constructor(kind: DiaryErrorKind, existing: DiaryEntry | null = null) {
+  reason: DiaryErrorReason | null;
+  constructor(kind: DiaryErrorKind, existing: DiaryEntry | null = null, reason: DiaryErrorReason | null = null) {
     super(kind);
     this.name = 'DiaryError';
     this.kind = kind;
     this.existing = existing;
+    this.reason = reason;
   }
 }
 
 /** The AI's per 100 g guess for something that is not in the product table (only ever stored as "Neaišku"). */
 export type GuessPer100 = { kcal: number; protein_g: number; fat_g: number; carbs_g: number };
 export type ProductLogItem = { clientId: string; referenceFoodId: string; amount: Amount; confidence?: Confidence; aiGramsEstimate?: number | null; eatenFraction?: number | null };
-/** One of the person's OWN products (foods.id): goes to log_meal as food_id, never as reference_food_id. Grams only. */
-export type OwnLogItem = { clientId: string; foodId: string; grams: number; confidence?: Confidence; aiGramsEstimate?: number | null; eatenFraction?: number | null };
-/** A product copied from Open Food Facts (off_foods.id): grams only; the server copies the values and caps the status at "Įvertinta". */
-export type OffLogItem = { clientId: string; offFoodId: string; grams: number; confidence?: Confidence; eatenFraction?: number | null };
+/** The amount of a product that has its own unit: grams for food, ml for a drink. Never both; 1 ml is not 1 g. */
+export type Quantity = { grams: number; ml?: undefined } | { ml: number; grams?: undefined };
+const qty = (q: Quantity) => (q.ml !== undefined ? { ml: q.ml } : { grams: q.grams });
+/** One of the person's OWN products (foods.id): goes to log_meal as food_id, never as reference_food_id. */
+export type OwnLogItem = Quantity & { clientId: string; foodId: string; confidence?: Confidence; aiGramsEstimate?: number | null; eatenFraction?: number | null };
+/** A product copied from Open Food Facts (off_foods.id): grams or ml (by the product's unit); the server copies the values and caps the status at "Įvertinta". */
+export type OffLogItem = Quantity & { clientId: string; offFoodId: string; confidence?: Confidence; eatenFraction?: number | null };
 export type LogItem =
   | ProductLogItem
   | OwnLogItem
   | OffLogItem
   // no product in the table: only a name, grams and (maybe) the AI's guess; the database always stores it as "unclear"
-  | { clientId: string; referenceFoodId: null; name: string; grams: number; aiGramsEstimate?: number | null; eatenFraction?: number | null; guess?: GuessPer100 | null };
+  | (Quantity & { clientId: string; referenceFoodId: null; name: string; aiGramsEstimate?: number | null; eatenFraction?: number | null; guess?: GuessPer100 | null });
 export type LogRequest = { batchId: string; localDate: string; meal: Meal; items: LogItem[]; method?: 'manual' | 'photo' | 'barcode'; aiModel?: string | null };
 
 export type DiaryApi = {
@@ -119,13 +126,13 @@ function parseExisting(details: string | undefined): DiaryEntry | null {
 function itemJson(item: LogItem) {
   if ('offFoodId' in item) {
     return {
-      client_id: item.clientId, off_food_id: item.offFoodId, confidence: item.confidence ?? 'estimated', grams: item.grams,
+      client_id: item.clientId, off_food_id: item.offFoodId, confidence: item.confidence ?? 'estimated', ...qty(item),
       ...(item.eatenFraction != null ? { eaten_fraction: item.eatenFraction } : {}),
     };
   }
   if ('foodId' in item) {
     return {
-      client_id: item.clientId, food_id: item.foodId, confidence: item.confidence ?? 'estimated', grams: item.grams,
+      client_id: item.clientId, food_id: item.foodId, confidence: item.confidence ?? 'estimated', ...qty(item),
       ...(item.aiGramsEstimate != null ? { ai_grams_estimate: item.aiGramsEstimate } : {}),
       ...(item.eatenFraction != null ? { eaten_fraction: item.eatenFraction } : {}),
     };
@@ -137,11 +144,12 @@ function itemJson(item: LogItem) {
   if (item.referenceFoodId === null) {
     const g = item.guess;
     return {
-      client_id: item.clientId, name: item.name, grams: item.grams, ...ai,
+      client_id: item.clientId, name: item.name, ...qty(item), ...ai,
       ...(g ? { kcal_per100: g.kcal, protein_g_per100: g.protein_g, fat_g_per100: g.fat_g, carbs_g_per100: g.carbs_g } : {}),
     };
   }
   const base = { client_id: item.clientId, reference_food_id: item.referenceFoodId, confidence: item.confidence ?? 'verified', ...ai };
+  if (item.amount.kind === 'ml') return { ...base, ml: item.amount.ml }; // the server refuses it for a reference product (unit_mismatch)
   return item.amount.kind === 'grams'
     ? { ...base, grams: item.amount.grams }
     : { ...base, portion_id: item.amount.portion.id, portion_count: item.amount.count };
@@ -153,6 +161,9 @@ export function createDiaryApi(client: DiaryClient): DiaryApi {
       const { data, error, status } = await run();
       if (error) {
         if (error.code === 'PT409' || /client_id_conflict/.test(error.message ?? '')) throw new DiaryError('conflict', parseExisting(error.details));
+        // The database refused an amount in the wrong unit (g for a drink, ml for food) or a change of an entry's unit.
+        if (/unit_cannot_change/.test(error.message ?? '')) throw new DiaryError('failed', null, 'unit_cannot_change');
+        if (/unit_mismatch|ml_required|grams_and_ml_together/.test(error.message ?? '')) throw new DiaryError('failed', null, 'unit_mismatch');
         throw new DiaryError(classifyFailure(error, status));
       }
       return pick(data);
@@ -161,8 +172,11 @@ export function createDiaryApi(client: DiaryClient): DiaryApi {
     }
   }
   const rows = (data: unknown) => (Array.isArray(data) ? data : []);
+  // A change only ever writes the amount column of the entry's own unit (never the basis; the database refuses that).
   const amountColumns = (amount: Amount) =>
-    amount.kind === 'grams'
+    amount.kind === 'ml'
+      ? { ml: amount.ml }
+      : amount.kind === 'grams'
       ? { grams: amount.grams, portion_label: null, portion_count: null }
       : { grams: Math.round(amount.portion.grams * amount.count * 10) / 10, portion_label: amount.portion.label, portion_count: amount.count };
 

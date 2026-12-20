@@ -4,9 +4,10 @@
 // too), so a changed product is saved first and ticked again as a separate step.
 // (Plain TypeScript without enums or constructor shortcuts, so the database test can run this file as it is.)
 import { classifyFailure } from './diary.ts';
+import type { Basis } from '../domain/diary.ts';
 import { matchesName, nameKey, OWN_FOOD_COLUMNS, toOwnFood, valueColumns, type FoodForm, type Origin, type OwnFood, type OwnFoodRow, type Values } from '../domain/own-food.ts';
 
-export type OwnFoodsErrorKind = 'offline' | 'auth' | 'failed' | 'barcode-taken';
+export type OwnFoodsErrorKind = 'offline' | 'auth' | 'failed' | 'barcode-taken' | 'no-barcode-to-move' | 'unit-cannot-change';
 export class OwnFoodsError extends Error {
   kind: OwnFoodsErrorKind;
   /** For 'barcode-taken': the product that already has the code (null if it could not be found out). */
@@ -24,6 +25,11 @@ export type OwnFoodInput = {
   name: string; brand: string | null; values: Values; origin: Origin; form: FoodForm | null; tick: boolean;
   /** A new product may be saved with its barcode; undefined = leave the stored code alone (a change of values never touches it). */
   barcode?: string | null;
+  /** The product's ONE unit, chosen when it is made (default 'g'). It never changes: a product in the other unit is a new product. */
+  basis?: Basis;
+  /** Drinks: whole package / one serving in ml. */
+  packageMl?: number | null;
+  servingMl?: number | null;
 };
 
 export type OwnFoodsApi = {
@@ -46,6 +52,12 @@ export type OwnFoodsApi = {
    * 'barcode-taken'; `clearBarcode` brings it back without its code instead.
    */
   setDeleted(id: string, deleted: boolean, options?: { clearBarcode?: boolean }): Promise<OwnFood>;
+  /**
+   * "Sukurti 100 ml versiją": makes the new product WITHOUT a code and then moves the old product's code to it with the database
+   * function move_food_barcode (one transaction: the code is never on both and never lost). If the move fails the code stays with the
+   * old product (the new one, without a code, exists and the same call can be repeated: same id = same product).
+   */
+  createWithMovedBarcode(id: string, input: OwnFoodInput, fromId: string): Promise<OwnFood>;
 };
 
 type Reply<T> = { data: T | null; error: { message?: string; code?: string } | null; status?: number };
@@ -60,6 +72,7 @@ type Query = PromiseLike<Reply<unknown>> & {
   maybeSingle(): PromiseLike<Reply<unknown>>;
 };
 export type OwnFoodsClient = {
+  rpc(name: string, args?: Record<string, unknown>): PromiseLike<Reply<unknown>>;
   from(table: 'foods'): {
     select(columns: string): Query;
     insert(values: Record<string, unknown>): Query;
@@ -95,9 +108,13 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
     return r.data ? toOwnFood(r.data as OwnFoodRow) : null;
   }
 
-  const columns = (input: OwnFoodInput) => ({
+  // The unit (basis) is written ONLY when a product is made; a change never carries it (the database refuses it too).
+  const columns = (input: OwnFoodInput, making = false) => ({
     name: input.name, brand: input.brand, value_origin: input.origin, form: input.form, ...valueColumns(input.values),
     ...(input.barcode === undefined ? {} : { barcode: input.barcode }),
+    ...(making ? { basis: input.basis ?? 'g' } : {}),
+    ...(input.packageMl === undefined ? {} : { package_ml: input.packageMl }),
+    ...(input.servingMl === undefined ? {} : { serving_ml: input.servingMl }),
   });
 
   async function byBarcode(code: string): Promise<OwnFood | null> {
@@ -157,7 +174,7 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
       const userId = await getUserId();
       if (!userId) throw new OwnFoodsError('auth');
       // created unchecked; the tick is a second step (so "verified" is never claimed together with the values)
-      const r = await run(() => client.from('foods').insert({ id, user_id: userId, verification: 'unverified', ...columns(input) }).select(OWN_FOOD_COLUMNS));
+      const r = await run(() => client.from('foods').insert({ id, user_id: userId, verification: 'unverified', ...columns(input, true) }).select(OWN_FOOD_COLUMNS));
       let food: OwnFood | null = null;
       if (isBarcodeClash(r.error)) return clash(input.barcode);
       if (r.error?.code === UNIQUE_VIOLATION) {
@@ -192,6 +209,19 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
         return row ? toOwnFood(row) : food;
       }
       return food;
+    },
+    async createWithMovedBarcode(id, input, fromId) {
+      const made = await api.create(id, { ...input, barcode: undefined });
+      const r = await run(() => client.rpc('move_food_barcode', { p_from: fromId, p_to: id }));
+      if (r.error) {
+        const msg = r.error.message ?? '';
+        // the new product already has the code: the move was done earlier (a repeated call), nothing more to do
+        if (msg.includes('target_has_barcode')) return (await get(id)) ?? made;
+        // the old product has no code (any more): the new product stays, without a code
+        if (msg.includes('no_barcode_to_move')) throw new OwnFoodsError('no-barcode-to-move');
+        return fail(r);
+      }
+      return (await get(id)) ?? made;
     },
     findByBarcode: byBarcode,
     async setBarcode(id, code) {

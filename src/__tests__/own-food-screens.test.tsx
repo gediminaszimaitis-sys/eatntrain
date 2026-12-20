@@ -171,6 +171,7 @@ function fakeOwn(existing: OwnFood[] = []) {
     create: jest.fn(async (id, input) => { created.push({ id, name: input.name, form: input.form }); return toOwnFood(row({ id, name: input.name, form: input.form })); }),
     update: jest.fn(async (id, input) => toOwnFood(row({ id, name: input.name }))),
     setDeleted: jest.fn(),
+    createWithMovedBarcode: jest.fn(),
   };
   return { api, created };
 }
@@ -434,7 +435,7 @@ describe('saving an unclear entry as an own product', () => {
     const diary = fakeDiary();
     const existing = toOwnFood(row({ name: 'Domašnis padažas' }));
     const own = fakeOwn([existing]);
-    const entry = { id: 'e9', clientId: 'c', batchId: null, localDate: '2026-12-16', meal: 'pietus' as const, name: 'Domašnis padažas', referenceFoodId: null, foodId: null, confidence: 'unclear' as const, note: null, grams: 40, portionLabel: null, portionCount: null, kcal: 80, protein: 0.4, fat: 4, carbs: 8, fiber: null, sugar: null, satFat: null, salt: null, deleted: false };
+    const entry = { id: 'e9', clientId: 'c', batchId: null, localDate: '2026-12-16', meal: 'pietus' as const, name: 'Domašnis padažas', referenceFoodId: null, foodId: null, confidence: 'unclear' as const, note: null, basis: 'g' as const, grams: 40, ml: null, portionLabel: null, portionCount: null, kcal: 80, protein: 0.4, fat: 4, carbs: 8, fiber: null, sugar: null, satFat: null, salt: null, deleted: false };
     jest.spyOn(diary.api, 'entry').mockResolvedValue(entry);
     setParams({ irasas: 'e9' });
     await render(<OwnFoodScreen api={own.api} diary={diary.api} photo={null} />);

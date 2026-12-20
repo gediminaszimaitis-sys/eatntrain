@@ -95,7 +95,7 @@ describe('createOffApi', () => {
     expect(await make(f as unknown as typeof fetch).lookup(CODE)).toEqual({ status: 'not_found' });
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://p.example.test/functions/v1/barcode-lookup');
-    expect(init.body).toBe(JSON.stringify({ code: CODE }));
+    expect(init.body).toBe(JSON.stringify({ code: CODE, accepts_ml: true })); // the app says it knows drinks in ml
     expect((init.headers as Record<string, string>).authorization).toBe('Bearer tok');
   });
   it('no token: "auth" and nothing is sent; a bad code is never sent', async () => {

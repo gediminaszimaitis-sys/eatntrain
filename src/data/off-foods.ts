@@ -53,7 +53,8 @@ export function createOffApi({ url, client, getToken, fetchImpl, waitMs = LOOKUP
           res = await (fetchImpl ?? fetch)(endpoint, {
             method: 'POST',
             headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-            body: JSON.stringify({ code }),
+            // accepts_ml: this app knows drinks in ml; without it the function answers "needs_label" for a 100 ml product
+            body: JSON.stringify({ code, accepts_ml: true }),
             signal: ctl.signal,
           });
         } catch (e) {

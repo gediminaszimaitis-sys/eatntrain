@@ -31,6 +31,7 @@ function setup(over: Partial<OwnFoodRow> = {}) {
     create: jest.fn(),
     update: jest.fn(),
     setDeleted: jest.fn(async (_id: string, deleted: boolean) => toOwnFood(row({ ...over, deleted_at: deleted ? '2026-12-16T10:00:00Z' : null }))),
+    createWithMovedBarcode: jest.fn(),
   };
   const foods: FoodsApi = { search: jest.fn(async () => [food]), get: jest.fn(async (id: string) => (id === food.id ? food : null)), own };
   return { food, own, foods };

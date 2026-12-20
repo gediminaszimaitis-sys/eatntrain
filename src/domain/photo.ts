@@ -11,7 +11,8 @@ export type Warning = 'state_mismatch' | 'state_unclear';
 export type Estimate = { kcal: number; protein_g: number; fat_g: number; carbs_g: number };
 /** 'own' = the person's own product (log_meal food_id); 'reference' = the product table (reference_food_id). */
 export type FoodSource = 'reference' | 'own';
-export type Candidate = { food_id: string; name: string; state: string; source: FoodSource };
+/** unit = what the product's values are per. The AI's grams are NEVER ml: an 'ml' product's amount is typed by the person. */
+export type Candidate = { food_id: string; name: string; state: string; source: FoodSource; unit?: 'g' | 'ml' };
 
 export type PhotoItem = {
   key: string;
@@ -51,7 +52,7 @@ export function parsePhotoResponse(raw: unknown): PhotoResponse | null {
     const kind = it.kind === 'hidden_fat' ? 'hidden_fat' : 'food';
     const prepared = PREPARED.includes(it.prepared as string) ? (it.prepared as Prepared) : 'unknown';
     const candidates: Candidate[] = Array.isArray(it.candidates)
-      ? it.candidates.flatMap((c) => (isObj(c) && str(c.food_id) && str(c.name) ? [{ food_id: c.food_id as string, name: c.name as string, state: typeof c.state === 'string' ? c.state : '', source: (c.source === 'own' ? 'own' : 'reference') as FoodSource }] : []))
+      ? it.candidates.flatMap((c) => (isObj(c) && str(c.food_id) && str(c.name) ? [{ food_id: c.food_id as string, name: c.name as string, state: typeof c.state === 'string' ? c.state : '', source: (c.source === 'own' ? 'own' : 'reference') as FoodSource, unit: (c.unit === 'ml' ? 'ml' : 'g') as 'g' | 'ml' }] : []))
       : [];
     let match: Match = it.match === 'matched' || it.match === 'choose' ? it.match : 'none';
     const foodId = str(it.food_id);
@@ -98,6 +99,10 @@ export type Line = {
   /** Where foodId lives: the product table or the person's own products. */
   foodSource: FoodSource;
   foodName: string | null;
+  /** The unit of the chosen product: 'ml' = a drink, whose amount is the `ml` field (the AI's grams are only a hint). */
+  foodUnit: 'g' | 'ml';
+  /** The ml field as typed (drinks only). Starts EMPTY: nothing is carried over from the AI's grams. */
+  ml: string;
   /** The AI's per 100 g guess: only for a line with no product; gone as soon as a product is chosen. */
   estimate: Estimate | null;
   /** The AI's first gram estimate. Never changes (it is saved with the entry to measure the AI). */
@@ -122,7 +127,7 @@ export const FRACTIONS = [1, 0.75, 0.5, 0.25] as const;
 export type Fraction = (typeof FRACTIONS)[number];
 
 /** Share applies to a line the AI made (also a hidden fat added later) that was not weighed. Not to a product added by hand. */
-const takesFraction = (l: Line): boolean => l.origin === 'ai' && l.portion !== null && !l.weighed;
+const takesFraction = (l: Line): boolean => l.origin === 'ai' && l.portion !== null && !l.weighed && l.foodUnit === 'g';
 
 /** The line's eaten grams for a share, from the whole portion (never from the current grams, so repeating a share changes nothing). */
 export const withFraction = (l: Line, f: number): Line => (takesFraction(l) ? { ...l, grams: gramsText(l.portion! * f) } : l);
@@ -157,6 +162,8 @@ export function linesFromResponse(resp: PhotoResponse, newId: Ids): Line[] {
     foodId: it.match === 'matched' ? it.food_id : null,
     foodSource: it.food_source ?? 'reference',
     foodName: it.match === 'matched' ? (it.candidates.find((c) => c.food_id === it.food_id)?.name ?? null) : null,
+    foodUnit: it.match === 'matched' ? (it.candidates.find((c) => c.food_id === it.food_id)?.unit ?? 'g') : 'g',
+    ml: '',
     estimate: it.match === 'none' ? it.estimate : null,
     aiGrams: it.grams,
     portion: it.grams,
@@ -168,18 +175,20 @@ export function linesFromResponse(resp: PhotoResponse, newId: Ids): Line[] {
 }
 
 /** A product added by hand: no AI guess, grams still to be typed. */
-export function manualLine(food: { id: string; name: string; source?: 'usda' | 'own' | 'off' }, key: string, clientId: string): Line {
+export function manualLine(food: { id: string; name: string; source?: 'usda' | 'own' | 'off'; basis?: 'g' | 'ml' }, key: string, clientId: string): Line {
   return {
     key, clientId, origin: 'manual', name: food.name, kind: 'food', included: true, removed: false, prepared: 'unknown', match: 'matched', warning: null,
-    candidates: [], suggestedFoodId: null, foodId: food.id, foodSource: food.source === 'own' ? 'own' : 'reference', foodName: food.name, estimate: null, aiGrams: null, portion: null, grams: '', confirmed: true, weighed: false, weighedGrams: '',
+    candidates: [], suggestedFoodId: null, foodId: food.id, foodSource: food.source === 'own' ? 'own' : 'reference', foodName: food.name, foodUnit: food.basis === 'ml' ? 'ml' : 'g', ml: '', estimate: null, aiGrams: null, portion: null, grams: '', confirmed: true, weighed: false, weighedGrams: '',
   };
 }
 
 /** The person picked a product (from the candidates or from the search). The old AI values and the warning are gone. */
-export function chooseFood(line: Line, food: { id: string; name: string; source?: 'usda' | 'own' | 'off' | FoodSource }): Line {
+export function chooseFood(line: Line, food: { id: string; name: string; source?: 'usda' | 'own' | 'off' | FoodSource; basis?: 'g' | 'ml'; unit?: 'g' | 'ml' }): Line {
   const changed = line.foodId !== food.id;
   return {
-    ...line, foodId: food.id, foodSource: food.source === 'own' ? 'own' : 'reference', foodName: food.name, confirmed: true, warning: null, estimate: null, match: 'matched',
+    ...line, foodId: food.id, foodSource: food.source === 'own' ? 'own' : 'reference', foodName: food.name, confirmed: true,
+    // a drink starts with an EMPTY ml field (the AI's grams are not ml); another product never inherits the old ml
+    foodUnit: (food.basis ?? food.unit) === 'ml' ? 'ml' : 'g', ml: changed ? '' : line.ml, warning: null, estimate: null, match: 'matched',
     // another product: a weighing made for the old one is not carried over
     weighed: changed ? false : line.weighed, weighedGrams: changed ? '' : line.weighedGrams,
   };
@@ -190,30 +199,42 @@ export const parseGrams = (text: string): number | null => {
   return n !== null && n > 0 && n <= GRAMS_MAX ? n : null;
 };
 
+export const parseMl = (text: string): number | null => {
+  const n = parseDecimal(text);
+  return n !== null && n > 0 && n <= ML_MAX ? n : null;
+};
+export const ML_MAX = 5000;
+
 /** The grams the entry gets: the weighed grams when "Pasvėriau" is on, else the grams field. */
-export const lineGrams = (line: Line): number | null => parseGrams(line.weighed ? line.weighedGrams : line.grams);
+export const lineGrams = (line: Line): number | null => (line.foodUnit === 'ml' ? null : parseGrams(line.weighed ? line.weighedGrams : line.grams));
+/** The ml of a drink line (null for food, and for a drink whose ml is not typed yet). */
+export const lineMl = (line: Line): number | null => (line.foodUnit === 'ml' ? parseMl(line.ml) : null);
+/** The amount of the line in its own unit. */
+export const lineAmount = (line: Line): number | null => (line.foodUnit === 'ml' ? lineMl(line) : lineGrams(line));
 
 export type EntryStatus = 'verified' | 'estimated' | 'unclear';
 
 /** "Patikrinta" only: product confirmed + "Pasvėriau" + typed grams. A guess by eye stays "Įvertinta"; no product is "Neaišku". */
 export function lineStatus(line: Line): EntryStatus {
   if (!line.foodId) return 'unclear';
+  if (line.foodUnit === 'ml') return 'estimated'; // a drink's amount is typed, not weighed
   return line.confirmed && line.weighed && parseGrams(line.weighedGrams) !== null ? 'verified' : 'estimated';
 }
 
-export type Readiness = 'ok' | 'needs_choice' | 'needs_grams';
+export type Readiness = 'ok' | 'needs_choice' | 'needs_grams' | 'needs_ml';
 /** Whether the line may be logged. A "choose" line without a pick can only be removed. */
 export function readiness(line: Line): Readiness {
   if (line.foodId === null && line.match === 'choose') return 'needs_choice';
+  if (line.foodUnit === 'ml') return lineMl(line) === null ? 'needs_ml' : 'ok';
   if (lineGrams(line) === null) return 'needs_grams';
   return 'ok';
 }
 
 export const activeLines = (lines: Line[]): Line[] => lines.filter((l) => l.included && !l.removed);
 export const hiddenFatLines = (lines: Line[]): Line[] => lines.filter((l) => !l.included && !l.removed && l.kind === 'hidden_fat');
-export const blockers = (lines: Line[]): { choice: number; grams: number } => {
+export const blockers = (lines: Line[]): { choice: number; grams: number; ml: number } => {
   const active = activeLines(lines);
-  return { choice: active.filter((l) => readiness(l) === 'needs_choice').length, grams: active.filter((l) => readiness(l) === 'needs_grams').length };
+  return { choice: active.filter((l) => readiness(l) === 'needs_choice').length, grams: active.filter((l) => readiness(l) === 'needs_grams').length, ml: active.filter((l) => readiness(l) === 'needs_ml').length };
 };
 export const canLog = (lines: Line[]): boolean => activeLines(lines).length > 0 && activeLines(lines).every((l) => readiness(l) === 'ok');
 
@@ -222,7 +243,7 @@ const NONE: LineValues = { kcal: null, protein: null, fat: null, carbs: null, fr
 
 /** The values of one line for its grams: from the product table; the AI's guess only for a line with no product. */
 export function lineValues(line: Line, food: ReferenceFood | null): LineValues {
-  const g = lineGrams(line);
+  const g = lineAmount(line); // grams for food, ml for a drink (values are per 100 of the product's own unit)
   if (g === null) return NONE;
   if (line.foodId) {
     if (!food || food.id !== line.foodId) return NONE;
@@ -251,13 +272,17 @@ export function mealSums(lines: Line[], foods: Record<string, ReferenceFood | un
 /** What log_meal gets for one line. With a product only the product, grams and confidence go; the values come from the table. */
 export type PhotoLogItem =
   | { clientId: string; foodId: string; grams: number; confidence: 'verified' | 'estimated'; aiGramsEstimate: number | null; eatenFraction: number | null }
+  | { clientId: string; foodId: string; ml: number; confidence: 'estimated'; aiGramsEstimate: null; eatenFraction: null }
   | { clientId: string; referenceFoodId: string; grams: number; confidence: 'verified' | 'estimated'; aiGramsEstimate: number | null; eatenFraction: number | null }
   | { clientId: string; referenceFoodId: null; name: string; grams: number; confidence: 'unclear'; aiGramsEstimate: number | null; eatenFraction: number | null; estimate: Estimate | null };
 
 export function logItems(lines: Line[], fraction: number = 1): PhotoLogItem[] {
   return activeLines(lines).map((l) => {
+    if (readiness(l) !== 'ok') throw new Error('line_not_ready');
+    // a drink: its own ml. The AI's grams are not ml, so no AI estimate is saved with it.
+    if (l.foodUnit === 'ml') return { clientId: l.clientId, foodId: l.foodId as string, ml: lineMl(l) as number, confidence: 'estimated', aiGramsEstimate: null, eatenFraction: null };
     const grams = lineGrams(l);
-    if (grams === null || readiness(l) !== 'ok') throw new Error('line_not_ready');
+    if (grams === null) throw new Error('line_not_ready');
     const aiGramsEstimate = l.aiGrams;
     // the share is kept next to the AI's whole-portion estimate (also "Viskas" = 1), so the AI can be judged fairly later
     const eatenFraction = aiGramsEstimate !== null && l.origin === 'ai' ? fraction : null;

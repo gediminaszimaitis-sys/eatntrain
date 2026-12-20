@@ -125,7 +125,7 @@ export function createPhotoApi({ url, getToken, fetchImpl, waitMs = PHOTO_WAIT_M
     recognize: (request) =>
       send(
         request,
-        { request_id: request.requestId, image_base64: request.imageBase64, media_type: request.mediaType, own_foods: true, ...(request.note ? { note: request.note } : {}) },
+        { request_id: request.requestId, image_base64: request.imageBase64, media_type: request.mediaType, own_foods: true, accepts_ml: true, ...(request.note ? { note: request.note } : {}) },
         parsePhotoResponse,
       ),
     readLabel: (request) =>
