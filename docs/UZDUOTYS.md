@@ -51,7 +51,11 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - Open Food Facts pagal API taisykles: savas User-Agent, užklausų ribos, vietinė kopija.
 - **Baigta, kai:** 10 savininko produktų nuskenuota telefonu; nerastas kodas leidžia sukurti savo produktą.
 - **Skaidymas (patvirtintas 2026-12-26), eiliškumas A → D → B → C → E → F:** A skaičiavimai ir testai (sujungta); **D skaitytuvas** (gyva kamera, kodo nuotrauka, skaičių įvedimas; ieško tik tarp mano produktų; kodas pridedamas savam produktui) – sujungta, išbandyta telefone; B migracija (`log_meal` priima `off_food_id`, `service_role` rašo į `off_foods`) – PR atidarytas, laukia patvirtinimo; C funkcija `barcode-lookup` (reikia OFF naudojimo formos, `OFF_CONTACT`) – PR atidarytas, skelbti tik po B pritaikymo; E paieška OFF ir įrašymas; F baigiamasis (10 produktų telefonu).
-- **Po 1.3 siūloma nauja užduotis:** 100 ml vertės ir įrašymas mililitrais be tankio (OFF ir etiketėms).
+
+### [x] 1.3b Gėrimai mililitrais – sujungta 2026-12-20
+- Kiekvienas produktas turi vieną vienetą (100 g arba 100 ml), įrašas – tą patį; tankio nėra, 1 ml ≠ 1 g. Gėrimai rodomi ir įrašomi ml, maistas g.
+- Padaryta: #34 ir #35 (migracijos, pritaikytos), #36 (funkcijos `barcode-lookup` ir `photo-log`, paskelbtos), #37 (migracija `move_food_barcode`, pritaikyta), #38 (programos duomenų sluoksnis), #39 (ekranai).
+- **Būsena:** tikro telefono bandymą daro savininkas (etiketė 100 ml → įrašyta 330 ml → Diena → pataisyta 250 ml → ištrinta; gėrimo brūkšninis kodas; nuotrauka su gėrimu).
 
 ### [ ] 1.4 Tikslai, vanduo, svoris, eksportas ir kopija (A1, G3, G7)
 - **Baigta, kai:** CSV eksportas atitinka bazę, o duomenų atkūrimas iš kopijos išbandytas.
