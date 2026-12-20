@@ -48,6 +48,19 @@ begin
     raise exception 'ai_usage must be read-only for authenticated';
   end if;
 
+  -- 4b. millilitres: the amount (ml) and the pack sizes may be corrected, the unit (basis) never, anywhere
+  if not (has_column_privilege('authenticated', 'public.log_entries', 'ml', 'update')
+          and has_column_privilege('authenticated', 'public.foods', 'package_ml', 'update')
+          and has_column_privilege('authenticated', 'public.foods', 'serving_ml', 'update')) then
+    raise exception 'authenticated cannot correct ml / package_ml / serving_ml';
+  end if;
+  if has_column_privilege('authenticated', 'public.log_entries', 'basis', 'update')
+     or has_column_privilege('authenticated', 'public.foods', 'basis', 'update')
+     or has_column_privilege('authenticated', 'public.off_foods', 'basis', 'update')
+     or has_column_privilege('authenticated', 'public.log_entries', 'basis', 'insert') is not true then
+    raise exception 'the unit (basis) must be settable at insert and never changeable by signed-in people';
+  end if;
+
   -- 5. no table without row level security (also future tables)
   select string_agg(c.relname, ', ') into bad from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity;
