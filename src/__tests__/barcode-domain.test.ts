@@ -1,5 +1,7 @@
 import { checkDigit, parseBarcode, productCode, showBarcode } from '../domain/barcode';
-import { offValues, type OffRaw } from '../domain/off-values';
+import { KCAL_PER_KJ, offValues, SALT_PER_SODIUM, type OffRaw } from '../domain/off-values';
+import { offWarnings } from '../domain/off-warnings';
+import * as own from '../domain/own-food';
 
 // Invented but valid codes (the last digit is the check digit).
 const EAN13 = '5901234123457';
@@ -126,8 +128,21 @@ describe('offValues: Open Food Facts numbers -> per 100 g', () => {
   });
   it('softer checks only warn: kcal far from protein, fat and carbohydrate', () => {
     const r = offValues({ ...base, kcal: 900 });
-    expect(r.status === 'ok' && r.warnings.map((w) => w.kind)).toEqual(['kcal-mismatch']);
+    expect(r.status === 'ok' && offWarnings(r.values).map((w) => w.kind)).toEqual(['kcal-mismatch']);
     const ok = offValues(base);
-    expect(ok.status === 'ok' && ok.warnings).toEqual([]);
+    expect(ok.status === 'ok' && offWarnings(ok.values)).toEqual([]);
+  });
+  it('the conversion constants are the ones of own products', () => {
+    expect(KCAL_PER_KJ).toBe(own.KCAL_PER_KJ);
+    expect(SALT_PER_SODIUM).toBe(own.SALT_PER_SODIUM);
+  });
+  it('OFF qualifiers ("<", "~") are kept for the fields that have a value; stand-ins are marked as such; unknown qualifiers are dropped', () => {
+    const r = offValues({ ...base, marks: { salt: '<', protein: '~', fiber: '>=', sugar: 'weird' as never } });
+    expect(r).toMatchObject({ status: 'ok', marks: { salt: '<', protein: '~', fiber: '>=' } });
+    expect(r.status === 'ok' && Object.keys(r.marks).sort()).toEqual(['fiber', 'protein', 'salt']);
+    const stand = offValues({ basis: 'g', kj: 1046, sodiumG: 0.4, protein: 5, fat: 10, carbs: 30, marks: { kj: '~', sodium: '~', fat: '<' } });
+    expect(stand).toMatchObject({ status: 'ok', marks: { kcal: 'from_kj', salt: 'from_sodium', fat: '<' } });
+    // a qualifier of a field with no value is not kept
+    expect(offValues({ basis: 'g', kcal: 10, marks: { fiber: '<' } })).toMatchObject({ marks: {} });
   });
 });

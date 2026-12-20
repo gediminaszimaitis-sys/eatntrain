@@ -36,6 +36,13 @@ begin
   update public.off_foods set name = 'Bandomasis sausainis (naujas)', kcal_per100 = 481 where barcode = '4770000100016';
   perform test_helpers.ok((select kcal_per100 from public.off_foods where barcode = '4770000100016') = 481, 'the server role can refresh a row');
   perform test_helpers.expect_error($q$delete from public.off_foods where barcode = '4770000100016'$q$, array['42501']);
+  -- value_marks: an object, small
+  perform test_helpers.ok((select value_marks from public.off_foods where barcode = '4770000100016') = '{}'::jsonb, 'marks start empty');
+  update public.off_foods set value_marks = '{"salt": "<", "kcal": "from_kj"}' where barcode = '4770000100016';
+  perform test_helpers.ok((select value_marks ->> 'salt' from public.off_foods where barcode = '4770000100016') = '<', 'marks are kept');
+  perform test_helpers.expect_error($q$update public.off_foods set value_marks = '["<"]' where barcode = '4770000100016'$q$, array['23514']);
+  perform test_helpers.expect_error($q$update public.off_foods set value_marks = null where barcode = '4770000100016'$q$, array['23502']);
+  perform test_helpers.expect_error(format($q$update public.off_foods set value_marks = '{"salt": "%s"}' where barcode = '4770000100016'$q$, repeat('x', 400)), array['23514']);
   -- a row the database would refuse is refused for the server role as well
   perform test_helpers.expect_error($q$insert into public.off_foods (barcode, name, sugar_g_per100, carbs_g_per100, license, source_url, source_version, import_batch) values ('4770000100023', 'x', 50, 10, 'ODbL 1.0', 'u', 'v', gen_random_uuid())$q$, array['23514']);
 end $$;

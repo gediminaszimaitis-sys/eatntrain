@@ -11,7 +11,19 @@
 --    off_calls is a ring of 14 fixed places that are overwritten, so nothing is ever deleted and the table never grows.
 --    It is closed to the app (RLS on, no policy, no rights); only the server role may read and overwrite its places.
 --
--- Only additive: new table and function, log_meal replaced (same name, same rights, every old branch unchanged), three rights.
+-- 4. off_foods.value_marks: how Open Food Facts qualified a number ("<", "<=", "~", ">=", ">") and which numbers were worked out
+--    from kJ or sodium. Nothing OFF says about a number is thrown away; the app shows it next to the number.
+--
+-- Only additive: one new column, a new table and function, log_meal replaced (same name, same rights, every old branch unchanged),
+-- three rights.
+
+-- ---------------------------------------------------------------------------------------------
+-- 4. value_marks
+-- ---------------------------------------------------------------------------------------------
+-- A small JSON object like {"salt": "<", "kcal": "from_kj"}. The database only checks that it is an object and small; WHICH fields and
+-- marks are allowed is decided by the server function that writes it (src/domain/off-values.ts) and its tests. (A custom check
+-- function on an existing table would make this migration "unclear" for the automatic safety check, so it is not used.)
+alter table public.off_foods add column value_marks jsonb not null default '{}' check (jsonb_typeof(value_marks) = 'object' and length(value_marks::text) <= 300);
 
 -- ---------------------------------------------------------------------------------------------
 -- 2. who may write off_foods
