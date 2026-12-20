@@ -19,6 +19,9 @@ jobs:
       - name: Edge Function type check (the real Deno runtime)
         working-directory: supabase/functions/photo-log
         run: npx --yes deno@2.9.9 check --config deno.json index.ts
+      - name: Edge Function type check, barcode-lookup (the real Deno runtime)
+        working-directory: supabase/functions/barcode-lookup
+        run: npx --yes deno@2.9.9 check --config deno.json index.ts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
         env:

@@ -1,4 +1,4 @@
-# Publishes the Edge Function "photo-log" to the REAL Supabase project, after the tests of main are green.
+# Publishes the Edge Functions "photo-log" and "barcode-lookup" to the REAL Supabase project, after the tests of main are green.
 #
 # When it runs: after the workflow "check" has FINISHED SUCCESSFULLY for a push to main of THIS repository, and only
 # when that push changed something under supabase/functions/ (or when started by hand). Pull requests, other branches
@@ -11,7 +11,7 @@
 #
 # After publishing, a harmless request without a web address must be refused with 403 by the function itself:
 # that proves the new version is live and reachable.
-name: Edge Function į tikrą projektą
+name: Edge Functions į tikrą projektą
 
 on:
   workflow_run:
@@ -77,7 +77,7 @@ jobs:
         with:
           version: 2.122.1
 
-      - name: Publish photo-log
+      - name: Publish the functions (photo-log, barcode-lookup)
         if: steps.ready.outputs.go == 'true'
         shell: bash
         env:
@@ -85,19 +85,24 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_FUNCTIONS_TOKEN }}
         run: |
           set -euo pipefail
-          supabase functions deploy photo-log --project-ref "$SUPABASE_PROJECT_REF" --use-api --no-verify-jwt --yes
+          for fn in photo-log barcode-lookup; do
+            supabase functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_REF" --use-api --no-verify-jwt --yes
+          done
 
-      - name: Check that the new version answers
+      - name: Check that the new versions answer
         if: steps.ready.outputs.go == 'true'
         shell: bash
         run: |
           set -euo pipefail
           # no web address and no sign-in: our own code must refuse with 403 (not the platform with 404 / 5xx)
-          for i in 1 2 3 4 5 6; do
-            code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/photo-log" -H 'content-type: application/json' -d '{}' || true)"
-            echo "bandymas $i: HTTP $code"
-            if [ "$code" = "403" ]; then echo "Funkcija paskelbta ir atsako."; exit 0; fi
-            sleep 10
+          for fn in photo-log barcode-lookup; do
+            ok=false
+            for i in 1 2 3 4 5 6; do
+              code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/${fn}" -H 'content-type: application/json' -d '{}' || true)"
+              echo "${fn}, bandymas $i: HTTP $code"
+              if [ "$code" = "403" ]; then ok=true; break; fi
+              sleep 10
+            done
+            if [ "$ok" != "true" ]; then echo "::error::Funkcija ${fn} neatsakė 403 po paskelbimo."; exit 1; fi
+            echo "Funkcija ${fn} paskelbta ir atsako."
           done
-          echo "::error::Funkcija neatsakė 403 po paskelbimo."
-          exit 1
