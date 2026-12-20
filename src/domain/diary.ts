@@ -4,6 +4,9 @@
 export const MEAL_VALUES = ['pusryciai', 'pietus', 'vakariene', 'uzkandziai'] as const;
 export type Meal = (typeof MEAL_VALUES)[number];
 export type Confidence = 'verified' | 'estimated' | 'unclear';
+/** The one unit of a product and of its diary entries: values per 100 g or per 100 ml. 1 ml is never 1 g. */
+export type Basis = 'g' | 'ml';
+export const toBasis = (v: string | null | undefined): Basis => (v === 'ml' ? 'ml' : 'g');
 
 type Num = number | string | null | undefined;
 
@@ -21,6 +24,9 @@ export type DiaryEntryRow = {
   method?: string;
   note: string | null;
   grams: Num;
+  /** 'g' (default) or 'ml': the unit of the entry; an amount in ml lives in `ml`, never in `grams`. */
+  basis?: string | null;
+  ml?: Num;
   portion_label: string | null;
   portion_count: Num;
   kcal: Num;
@@ -36,7 +42,7 @@ export type DiaryEntryRow = {
 
 /** The columns the app asks for. */
 export const DIARY_ENTRY_COLUMNS =
-  'id,client_id,batch_id,local_date,meal,name,reference_food_id,food_id,confidence,note,grams,portion_label,portion_count,kcal,protein_g,fat_g,carbs_g,fiber_g,sugar_g,sat_fat_g,salt_g,deleted_at';
+  'id,client_id,batch_id,local_date,meal,name,reference_food_id,food_id,confidence,note,grams,basis,ml,portion_label,portion_count,kcal,protein_g,fat_g,carbs_g,fiber_g,sugar_g,sat_fat_g,salt_g,deleted_at';
 
 export type DiaryEntry = {
   id: string;
@@ -50,7 +56,12 @@ export type DiaryEntry = {
   foodId: string | null;
   confidence: Confidence;
   note: string | null;
+  /** The unit of this entry: 'g' (food) or 'ml' (drink). Never changes after the entry is made. */
+  basis: Basis;
+  /** Amount eaten when basis is 'g' (null for a drink). */
   grams: number | null;
+  /** Amount drunk when basis is 'ml' (null for food). */
+  ml: number | null;
   portionLabel: string | null;
   portionCount: number | null;
   /** Values of the whole amount eaten. Unknown is null, never 0. */
@@ -87,7 +98,9 @@ export function toDiaryEntry(r: DiaryEntryRow): DiaryEntry {
     foodId: r.food_id ?? null,
     confidence: toConfidence(r.confidence),
     note: r.note,
+    basis: toBasis(r.basis),
     grams: num(r.grams),
+    ml: num(r.ml),
     portionLabel: r.portion_label,
     portionCount: num(r.portion_count),
     kcal: num(r.kcal),
@@ -167,6 +180,10 @@ export type RecentFoodRow = {
   product_id: string;
   name: string;
   last_grams: Num;
+  /** Added by migration B; an older answer lacks them (then the food counts as grams). */
+  last_ml?: Num;
+  last_basis?: string | null;
+  product_basis?: string | null;
   last_portion_label: string | null;
   last_portion_count: Num;
   last_meal: string | null;
@@ -179,6 +196,11 @@ export type RecentFood = {
   productId: string;
   name: string;
   lastGrams: number | null;
+  /** The amount of the last entry when it was in ml. */
+  lastMl: number | null;
+  /** Unit of the LAST ENTRY and unit of the product NOW; "+" repeats only when they are the same. */
+  lastBasis: Basis;
+  productBasis: Basis;
   lastPortionLabel: string | null;
   lastPortionCount: number | null;
   timesLogged: number;
@@ -189,6 +211,9 @@ export const toRecentFood = (r: RecentFoodRow): RecentFood => ({
   productId: r.product_id,
   name: r.name,
   lastGrams: num(r.last_grams),
+  lastMl: num(r.last_ml),
+  lastBasis: toBasis(r.last_basis),
+  productBasis: toBasis(r.product_basis),
   lastPortionLabel: r.last_portion_label,
   lastPortionCount: num(r.last_portion_count),
   timesLogged: r.times_logged ?? 0,
@@ -204,9 +229,12 @@ export const toPortion = (r: PortionRow): Portion => ({ id: r.id, label: r.label
 // ---------------------------------------------------------------------------------------------
 
 /** How much: grams typed by hand, or a portion times a count. */
-export type Amount = { kind: 'grams'; grams: number } | { kind: 'portion'; portion: Portion; count: number };
+export type Amount = { kind: 'grams'; grams: number } | { kind: 'portion'; portion: Portion; count: number } | { kind: 'ml'; ml: number };
 
-export const amountGrams = (a: Amount): number => (a.kind === 'grams' ? a.grams : Math.round(a.portion.grams * a.count * 10) / 10);
+/** Grams of a grams / portion amount. A drink amount has NO grams (1 ml is not 1 g): use amountMl. */
+export const amountGrams = (a: Amount): number => (a.kind === 'ml' ? Number.NaN : a.kind === 'grams' ? a.grams : Math.round(a.portion.grams * a.count * 10) / 10);
+export const amountMl = (a: Amount): number | null => (a.kind === 'ml' ? a.ml : null);
+export const amountUnit = (a: Amount): Basis => (a.kind === 'ml' ? 'ml' : 'g');
 
 /**
  * The amount "+" logs for a recent / frequent food: the same portion (and count) if that portion still exists with
@@ -214,6 +242,10 @@ export const amountGrams = (a: Amount): number => (a.kind === 'grams' ? a.grams 
  * Null when the last entry had no grams (then the form opens instead).
  */
 export function repeatAmount(food: RecentFood, portions: readonly Portion[]): Amount | null {
+  // The product's unit changed since the last entry (or the last entry was in the other unit): never carry the
+  // number over, the amount form opens instead and nothing is written.
+  if (food.lastBasis !== food.productBasis) return null;
+  if (food.productBasis === 'ml') return food.lastMl === null ? null : { kind: 'ml', ml: food.lastMl };
   if (food.lastGrams === null) return null;
   if (food.lastPortionLabel !== null && food.lastPortionCount !== null) {
     const p = portions.find((x) => x.label === food.lastPortionLabel);
@@ -235,6 +267,7 @@ export function parseAmountInput(text: string, max: number, decimals: number): n
 }
 
 export const GRAMS_MAX = 20000;
+export const ML_MAX = 20000;
 export const COUNT_MAX = 1000;
 
 /**

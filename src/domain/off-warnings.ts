@@ -3,6 +3,7 @@
 import type { OffPer100 } from './off-values.ts';
 import { warnings, type Warning } from './own-food.ts';
 
-export function offWarnings(values: OffPer100): Warning[] {
-  return warnings({ ...values, alcohol: null });
+/** `alcoholG` = grams of alcohol per 100 ml of a drink (7 kcal per g counts toward the expected kcal). */
+export function offWarnings(values: OffPer100, alcoholG: number | null = null): Warning[] {
+  return warnings({ ...values, alcohol: alcoholG });
 }

@@ -20,6 +20,10 @@ export type OffMeta = {
   stale: boolean;
   refresh: string | null;
   servingG: number | null;
+  /** Drinks: whole package and one serving in ml, and alcohol in g per 100 ml (null = not known / none). */
+  packageMl: number | null;
+  servingMl: number | null;
+  alcoholG: number | null;
 };
 
 export type OffFood = ReferenceFood & { source: 'off'; off: OffMeta };
@@ -31,6 +35,10 @@ export type OffFoodRow = {
   name: string;
   brand: string | null;
   serving_g: number | string | null;
+  basis?: string | null;
+  package_ml?: number | string | null;
+  serving_ml?: number | string | null;
+  extra_nutrients?: unknown;
   kcal_per100: number | string | null;
   protein_g_per100: number | string | null;
   fat_g_per100: number | string | null;
@@ -47,7 +55,7 @@ export type OffFoodRow = {
 };
 
 export const OFF_FOOD_COLUMNS =
-  'id,barcode,name,brand,serving_g,kcal_per100,protein_g_per100,fat_g_per100,carbs_g_per100,fiber_g_per100,sugar_g_per100,sat_fat_g_per100,salt_g_per100,value_marks,license,source_url,source_version,imported_at';
+  'id,barcode,name,brand,serving_g,basis,package_ml,serving_ml,extra_nutrients,kcal_per100,protein_g_per100,fat_g_per100,carbs_g_per100,fiber_g_per100,sugar_g_per100,sat_fat_g_per100,salt_g_per100,value_marks,license,source_url,source_version,imported_at';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -73,12 +81,15 @@ export function isOldCopy(importedAt: string, now: number = Date.now()): boolean
   return Number.isNaN(t) || now - t >= OFF_CACHE_DAYS * 86_400_000;
 }
 
+const alcoholOf = (v: unknown): number | null => (isObj(v) ? toNumberOrNull(v.alcohol_g as number | string | null | undefined) : null);
+
 /** `stale` comes from the function when it just tried to refresh; when the product is read by its id (the product page, the recent list) it is worked out from the date. */
 export function toOffFood(r: OffFoodRow, state: { stale?: boolean; refresh?: string | null } = {}): OffFood {
   return {
     id: r.id,
     name: r.name,
     source: 'off',
+    basis: r.basis === 'ml' ? 'ml' : 'g',
     sourceVersion: r.source_version,
     note: null,
     doubtful: false,
@@ -103,6 +114,9 @@ export function toOffFood(r: OffFoodRow, state: { stale?: boolean; refresh?: str
       stale: state.stale ?? isOldCopy(r.imported_at),
       refresh: state.refresh ?? null,
       servingG: toNumberOrNull(r.serving_g),
+      packageMl: toNumberOrNull(r.package_ml),
+      servingMl: toNumberOrNull(r.serving_ml),
+      alcoholG: alcoholOf(r.extra_nutrients),
     },
   };
 }
@@ -161,7 +175,8 @@ function foodFromAnswer(v: unknown, stale: boolean, refresh: string | null): Off
   const p = v.per100;
   return toOffFood(
     {
-      id, barcode, name, brand: text(v.brand, 200), serving_g: v.serving_g as number | null,
+      id, barcode, name, brand: text(v.brand, 200), serving_g: v.serving_g as number | null, basis: typeof v.basis === 'string' ? v.basis : null, package_ml: v.package_ml as number | null, serving_ml: v.serving_ml as number | null,
+      extra_nutrients: typeof v.alcohol_g === 'number' ? { alcohol_g: v.alcohol_g } : null,
       kcal_per100: p.kcal as number | null, protein_g_per100: p.protein as number | null, fat_g_per100: p.fat as number | null, carbs_g_per100: p.carbs as number | null,
       fiber_g_per100: p.fiber as number | null, sugar_g_per100: p.sugar as number | null, sat_fat_g_per100: p.satFat as number | null, salt_g_per100: p.salt as number | null,
       value_marks: v.marks, license: text(v.license, 40) ?? 'ODbL 1.0', source_url: String(v.source_url ?? ''), source_version: text(v.source_version, 80) ?? '', imported_at: importedAt,

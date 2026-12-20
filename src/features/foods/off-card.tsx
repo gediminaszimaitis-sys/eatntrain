@@ -27,7 +27,7 @@ const reasonText = (r: string | null): string => {
 export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, string> }) {
   const router = useRouter();
   const meta = food.off;
-  const warns = offWarnings({ ...food.per100 });
+  const warns = offWarnings({ ...food.per100 }, food.off.alcoholG);
   return (
     <>
       {warns.length > 0 ? (

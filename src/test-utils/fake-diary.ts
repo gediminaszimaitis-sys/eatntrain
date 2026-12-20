@@ -9,7 +9,7 @@ export const EGG_PORTIONS: Portion[] = [
 
 export const entry = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
   id: 'e1', clientId: 'c1', batchId: null, localDate: '2026-12-16', meal: 'pusryciai', name: 'Kiaušinis (visas), žalias', referenceFoodId: EGG_ID, foodId: null,
-  confidence: 'verified', note: null, grams: 100, portionLabel: null, portionCount: null, kcal: 143, protein: 12.6, fat: 9.5, carbs: 0.7,
+  confidence: 'verified', note: null, basis: 'g', grams: 100, ml: null, portionLabel: null, portionCount: null, kcal: 143, protein: 12.6, fat: 9.5, carbs: 0.7,
   fiber: null, sugar: 0.4, satFat: 3.1, salt: 0.3, deleted: false, ...over,
 });
 
@@ -26,21 +26,23 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
         const named = !own && (item as { referenceFoodId: string | null }).referenceFoodId === null;
         const amt = 'amount' in item ? item.amount : null;
         const conf = 'confidence' in item ? item.confidence : undefined;
-        const grams = amt ? amountGrams(amt) : (item as { grams: number }).grams;
+        const mlAmount = amt ? (amt.kind === 'ml' ? amt.ml : null) : ((item as { ml?: number }).ml ?? null);
+        const grams = mlAmount !== null ? null : amt ? amountGrams(amt) : (item as { grams: number }).grams;
+        const qtyKey = mlAmount !== null ? mlAmount : grams;
         const old = rows.find((e) => e.clientId === item.clientId);
         if (old) {
-          const same = old.localDate === r.localDate && old.meal === r.meal && old.grams === grams && (off ? old.note === (item as { offFoodId: string }).offFoodId : 'foodId' in item ? old.foodId === item.foodId : old.referenceFoodId === (item as { referenceFoodId: string | null }).referenceFoodId);
+          const same = old.localDate === r.localDate && old.meal === r.meal && (old.basis === 'ml' ? old.ml : old.grams) === qtyKey && (off ? old.note === (item as { offFoodId: string }).offFoodId : 'foodId' in item ? old.foodId === item.foodId : old.referenceFoodId === (item as { referenceFoodId: string | null }).referenceFoodId);
           if (!same) throw new DiaryError('conflict', old);
           out.push(old);
           continue;
         }
         const e = entry({
-          id: `e${++n}`, clientId: item.clientId, batchId: r.batchId, localDate: r.localDate, meal: r.meal as Meal, grams,
+          id: `e${++n}`, clientId: item.clientId, batchId: r.batchId, localDate: r.localDate, meal: r.meal as Meal, grams, ml: mlAmount, basis: mlAmount !== null ? 'ml' : 'g',
           ...(named ? { name: (item as { name: string }).name } : {}), referenceFoodId: own || named ? null : (item as { referenceFoodId: string }).referenceFoodId, foodId: 'foodId' in item ? item.foodId : null,
           ...(off ? { note: (item as { offFoodId: string }).offFoodId } : {}),
           confidence: named ? 'unclear' : (conf ?? 'verified'),
           portionLabel: amt?.kind === 'portion' ? amt.portion.label : null, portionCount: amt?.kind === 'portion' ? amt.count : null,
-          kcal: Math.round(grams * 1.43 * 10) / 10,
+          kcal: Math.round((qtyKey ?? 0) * 1.43 * 10) / 10,
         });
         rows.push(e);
         out.push(e);
@@ -67,7 +69,12 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
     entry: jest.fn(async (id: string) => rows.find((e) => e.id === id) ?? null),
     updateEntry: jest.fn(async (id, change) => {
       const e = rows.find((x) => x.id === id)!;
-      if (change.amount) {
+      if (change.amount?.kind === 'ml') {
+        if (e.basis !== 'ml') throw new DiaryError('failed'); // unit_mismatch: the database refuses it
+        e.ml = change.amount.ml;
+        e.kcal = Math.round(e.ml * 1.43 * 10) / 10;
+      } else if (change.amount) {
+        if (e.basis === 'ml') throw new DiaryError('failed');
         e.grams = amountGrams(change.amount);
         e.portionLabel = change.amount.kind === 'portion' ? change.amount.portion.label : null;
         e.portionCount = change.amount.kind === 'portion' ? change.amount.count : null;
@@ -94,5 +101,5 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
 }
 
 export const recentFood = (over: Partial<RecentFood> = {}): RecentFood => ({
-  kind: 'reference', productId: EGG_ID, name: 'Kiaušinis (visas), žalias', lastGrams: 100, lastPortionLabel: null, lastPortionCount: null, timesLogged: 3, ...over,
+  kind: 'reference', productId: EGG_ID, name: 'Kiaušinis (visas), žalias', lastGrams: 100, lastMl: null, lastBasis: 'g', productBasis: 'g', lastPortionLabel: null, lastPortionCount: null, timesLogged: 3, ...over,
 });

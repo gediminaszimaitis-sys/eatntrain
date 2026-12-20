@@ -76,7 +76,7 @@ describe('review lines', () => {
     expect(l.foodId).toBeNull();
     expect(readiness(l)).toBe('needs_choice');
     expect(canLog([l])).toBe(false);
-    expect(blockers([l])).toEqual({ choice: 1, grams: 0 });
+    expect(blockers([l])).toEqual({ choice: 1, grams: 0, ml: 0 });
     const picked = chooseFood(l, { id: RICE_COOKED, name: 'Ryžiai, virti' });
     expect(picked).toMatchObject({ foodId: RICE_COOKED, confirmed: true, warning: null, estimate: null });
     expect(canLog([picked])).toBe(true);

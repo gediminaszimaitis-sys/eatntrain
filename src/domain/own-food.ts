@@ -3,6 +3,7 @@
 // Rules (CLAUDE.md): unknown is null, never 0; the AI only copies label numbers - every conversion below is ours and is shown.
 import { parseNutrientInput } from './nutrient-input.ts';
 import type { Nullable } from './nutrition.ts';
+import type { Basis } from './diary.ts';
 import type { ReferenceFood } from './reference-food.ts';
 import { toNumberOrNull } from './reference-food.ts';
 
@@ -157,6 +158,10 @@ export type Provenance = {
   saltFromSodium: number | null;
   /** The label printed "< x": the number is an upper limit. */
   upper: ValueField[];
+  /** Set by draftFromLabelUnit: the unit the values are per (100 g or 100 ml). */
+  unit?: Basis;
+  /** Per portion: values were multiplied by 100 / portion size (x k), shown as "iš porcijos X (×k)". */
+  portionFactor?: number | null;
 };
 
 export type Draft = { text: FormText; provenance: Provenance; name: string | null; brand: string | null };
@@ -230,6 +235,73 @@ export function draftFromLabel(variant: LabelVariant, label: { name: string | nu
   };
 }
 
+/** Mass of 1 ml of pure ethanol (g): the same number the barcode function uses for OFF drinks. */
+export const ETHANOL_G_PER_ML = 0.789;
+/** Alcohol label % vol -> grams of alcohol per 100 ml: % x 0.789 (density of ethanol). Shown with its formula, never hidden. */
+export const alcoholGPer100ml = (abvPercent: number): number => round(abvPercent * ETHANOL_G_PER_ML, 3);
+
+export type UnitDraftResult =
+  | { status: 'ok'; unit: Basis; draft: Draft }
+  /** The label gives both a per 100 g and a per 100 ml (or portion) column: one tap decides which. */
+  | { status: 'choose-unit'; units: Basis[] }
+  | { status: 'none' };
+
+/**
+ * Label variant -> form values per 100 g OR per 100 ml, whichever unit the label has. NO density: 1 ml is never 1 g, so a
+ * per 100 ml column is saved as 100 ml. A portion given only in ml is scaled to 100 ml (x 100 / ml) and the provenance says so.
+ * Both a gram and a ml column -> `choose-unit` unless `opts.unit` says which one.
+ */
+export function draftFromLabelUnit(variant: LabelVariant, label: { name: string | null; brand: string | null }, opts: { unit?: Basis } = {}): UnitDraftResult {
+  const hasG = variant.per_100g !== null || (variant.per_portion !== null && variant.portion_g !== null);
+  const hasMl = variant.per_100ml !== null || (variant.per_portion !== null && variant.portion_ml !== null);
+  if (!hasG && !hasMl) return { status: 'none' };
+  const units: Basis[] = [...(hasG ? (['g'] as const) : []), ...(hasMl ? (['ml'] as const) : [])];
+  const unit: Basis | null = opts.unit && units.includes(opts.unit) ? opts.unit : units.length === 1 ? units[0] : null;
+  if (unit === null) return { status: 'choose-unit', units };
+  let n: LabelNutrients;
+  let column: Column;
+  let factor = 1;
+  let portionG: number | null = null;
+  let portionMl: number | null = null;
+  let portionFactor: number | null = null;
+  if (unit === 'g') {
+    if (variant.per_100g) {
+      n = variant.per_100g; column = 'per_100g';
+    } else {
+      n = variant.per_portion as LabelNutrients; column = 'per_portion'; portionG = variant.portion_g as number; factor = 100 / portionG; portionFactor = factor;
+    }
+  } else if (variant.per_100ml) {
+    n = variant.per_100ml; column = 'per_100ml';
+  } else {
+    n = variant.per_portion as LabelNutrients; column = 'per_portion'; portionMl = variant.portion_ml as number; factor = 100 / portionMl; portionFactor = factor;
+  }
+  const text = emptyText();
+  const upper: ValueField[] = [];
+  for (const k of LABEL_KEYS) {
+    const f = FIELD_OF[k];
+    const v = n[k];
+    if (!f || v === null) continue;
+    text[f] = fmt(v * factor, f === 'kcal' ? 1 : 3);
+    if (n.less_than.includes(k)) upper.push(f);
+  }
+  let kcalFromKj: number | null = null;
+  if (n.kcal === null && n.kj !== null) {
+    kcalFromKj = n.kj * factor;
+    text.kcal = fmt(kcalFromKj * KCAL_PER_KJ, 1);
+  }
+  let saltFromSodium: number | null = null;
+  if (n.salt_g === null && n.sodium_mg !== null) {
+    saltFromSodium = n.sodium_mg * factor;
+    text.salt = fmt((saltFromSodium / 1000) * SALT_PER_SODIUM, 3);
+    if (n.less_than.includes('sodium_mg')) upper.push('salt');
+  }
+  return {
+    status: 'ok',
+    unit,
+    draft: { text, name: label.name, brand: label.brand, provenance: { column, portionG, gramsPer100ml: null, portionMl, kcalFromKj, saltFromSodium, upper, unit, portionFactor } },
+  };
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // The stored product
 
@@ -241,6 +313,10 @@ export type OwnFoodRow = {
   value_origin: string | null;
   form: string | null;
   barcode?: string | null;
+  /** Added by migration A; an older answer lacks them (then the product is in grams). */
+  basis?: string | null;
+  package_ml?: number | string | null;
+  serving_ml?: number | string | null;
   label_checked_at: string | null;
   kcal_per100: number | string | null;
   protein_g_per100: number | string | null;
@@ -255,7 +331,7 @@ export type OwnFoodRow = {
 };
 
 export const OWN_FOOD_COLUMNS =
-  'id,name,brand,barcode,verification,value_origin,form,label_checked_at,kcal_per100,protein_g_per100,fat_g_per100,carbs_g_per100,fiber_g_per100,sugar_g_per100,sat_fat_g_per100,salt_g_per100,extra_nutrients,deleted_at';
+  'id,name,brand,barcode,basis,package_ml,serving_ml,verification,value_origin,form,label_checked_at,kcal_per100,protein_g_per100,fat_g_per100,carbs_g_per100,fiber_g_per100,sugar_g_per100,sat_fat_g_per100,salt_g_per100,extra_nutrients,deleted_at';
 
 export type OwnMeta = {
   brand: string | null;
@@ -267,6 +343,9 @@ export type OwnMeta = {
   deleted: boolean;
   /** The product's barcode as stored (EAN-8, or 13 digits), or null. */
   barcode: string | null;
+  /** Whole package / one serving in ml (drinks only). */
+  packageMl: number | null;
+  servingMl: number | null;
 };
 
 export function toOwnFood(r: OwnFoodRow): ReferenceFood & { own: OwnMeta } {
@@ -289,7 +368,8 @@ export function toOwnFood(r: OwnFoodRow): ReferenceFood & { own: OwnMeta } {
       satFat: toNumberOrNull(r.sat_fat_g_per100),
       salt: toNumberOrNull(r.salt_g_per100),
     },
-    own: { brand: r.brand, origin, form: r.form === 'dry' || r.form === 'prepared' ? r.form : null, verified: r.verification === 'verified', alcohol, deleted: r.deleted_at !== null && r.deleted_at !== undefined, barcode: r.barcode ?? null },
+    basis: r.basis === 'ml' ? 'ml' : 'g',
+    own: { brand: r.brand, packageMl: toNumberOrNull(r.package_ml), servingMl: toNumberOrNull(r.serving_ml), origin, form: r.form === 'dry' || r.form === 'prepared' ? r.form : null, verified: r.verification === 'verified', alcohol, deleted: r.deleted_at !== null && r.deleted_at !== undefined, barcode: r.barcode ?? null },
   };
 }
 
