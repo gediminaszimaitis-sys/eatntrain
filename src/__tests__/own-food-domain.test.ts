@@ -85,19 +85,19 @@ describe('a label turned into form values', () => {
     expect(d.provenance).toMatchObject({ column: 'per_portion', portionG: 125 });
     expect(d.text.fat).toBe('3');
   });
-  it('per 100 ml is never taken as 100 g: the weight of 100 ml is asked for', () => {
+  it('per 100 ml is kept as 100 ml: no density, nothing converted to grams', () => {
     const v = V({ per_100ml: N({ kcal: 40, protein_g: 3.4 }) });
-    expect(draftFromLabel(v, LBL)).toEqual({ status: 'needs-density', basis: 'per_100ml' });
-    const d = ok(draftFromLabel(v, LBL, { gramsPer100ml: 103 }));
-    expect(d.text.kcal).toBe('38,8'); // 40 x 100 / 103
-    expect(d.provenance).toMatchObject({ column: 'per_100ml', gramsPer100ml: 103 });
-  });
-  it('a portion in ml needs the weight of 100 ml too', () => {
-    const v = V({ per_portion: N({ kcal: 100 }), portion_ml: 250 });
-    expect(draftFromLabel(v, LBL)).toEqual({ status: 'needs-density', basis: 'per_portion_ml' });
-    const d = ok(draftFromLabel(v, LBL, { gramsPer100ml: 100 }));
+    const r = draftFromLabel(v, LBL);
+    expect(r).toMatchObject({ status: 'ok', unit: 'ml' });
+    const d = ok(r);
     expect(d.text.kcal).toBe('40');
-    expect(d.provenance).toMatchObject({ portionMl: 250, portionG: 250 });
+    expect(d.provenance).toMatchObject({ column: 'per_100ml', unit: 'ml' });
+  });
+  it('a portion in ml is scaled to 100 ml (x 100 / ml), never to grams', () => {
+    const v = V({ per_portion: N({ kcal: 100 }), portion_ml: 250 });
+    const d = ok(draftFromLabel(v, LBL));
+    expect(d.text.kcal).toBe('40');
+    expect(d.provenance).toMatchObject({ portionMl: 250, portionG: null, unit: 'ml', portionFactor: 0.4 });
   });
   it('a portion without any weight cannot be used', () => {
     expect(draftFromLabel(V({ per_portion: N({ kcal: 75 }) }), LBL)).toEqual({ status: 'none' });

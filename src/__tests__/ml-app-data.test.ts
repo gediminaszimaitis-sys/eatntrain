@@ -3,7 +3,8 @@ import { createOwnFoodsApi, OwnFoodsError, type OwnFoodsClient } from '@/data/ow
 import { amountUnit, DIARY_ENTRY_COLUMNS, repeatAmount, toDiaryEntry, toRecentFood, type DiaryEntryRow, type RecentFood, type RecentFoodRow } from '@/domain/diary';
 import { draftFromLabelUnit, alcoholGPer100ml, toOwnFood, valueColumns, emptyText, parseOwnFoodForm, type LabelNutrients, type LabelVariant, type OwnFoodRow, OWN_FOOD_COLUMNS } from '@/domain/own-food';
 import { OFF_FOOD_COLUMNS, toOffFood, type OffFoodRow } from '@/domain/off-food';
-import { foodBasis } from '@/domain/reference-food';
+import { foodBasis, toReferenceFood } from '@/domain/reference-food';
+import { blockers, canLog, chooseFood, lineValues, linesFromResponse, logItems, parsePhotoResponse, readiness, withFraction, type PhotoResponse } from '@/domain/photo';
 
 type Call = { kind: string; args: unknown[] };
 type Reply = { data?: unknown; error?: { message?: string; code?: string } | null; status?: number };
@@ -53,7 +54,7 @@ describe('diary entry in ml', () => {
         { clientId: 'd', referenceFoodId: null, name: 'Sultys', ml: 200 },
       ],
     });
-    const items = (calls[0].args[0] as { p_items: Array<Record<string, unknown>> }).p_items;
+    const items = (calls[0].args[0] as { p_items: Record<string, unknown>[] }).p_items;
     expect(items[0]).toEqual({ client_id: 'a', food_id: 'f1', confidence: 'estimated', ml: 330 });
     expect(items[1]).toEqual({ client_id: 'b', off_food_id: 'o1', confidence: 'estimated', ml: 250 });
     expect(items[2]).toEqual({ client_id: 'c', food_id: 'f2', confidence: 'estimated', grams: 40 });
@@ -139,13 +140,18 @@ describe('own products in ml', () => {
     expect(calls.find((c) => c.kind === 'rpc.move_food_barcode')!.args[0]).toEqual({ p_from: 'old', p_to: 'new' });
     expect(food.id).toBe('new');
   });
-  it('when the move fails the old product keeps its code and the error is reported', async () => {
-    const { client, calls } = fake([{ data: [{ ...OWN, id: 'new', barcode: null }] }, { error: { message: 'no_barcode_to_move', code: 'PT409' } }]);
+  it('when the move fails the old product keeps its code and the error is reported (the same call can be repeated)', async () => {
+    const { client, calls } = fake([{ data: [{ ...OWN, id: 'new', barcode: null }] }, { error: { message: 'boom', code: 'XX000' }, status: 500 }]);
     const err = await createOwnFoodsApi(client as unknown as OwnFoodsClient, async () => 'u').createWithMovedBarcode('new', input({ basis: 'ml' }), 'old').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(OwnFoodsError);
-    expect((err as OwnFoodsError).kind).toBe('no-barcode-to-move');
+    expect((err as OwnFoodsError).kind).toBe('failed');
     // nothing changed the old product
     expect(calls.some((c) => c.kind === 'foods.update')).toBe(false);
+  });
+  it('an old product without a code (any more): nothing to move, the new product stays', async () => {
+    const { client } = fake([{ data: [{ ...OWN, id: 'new', barcode: null }] }, { error: { message: 'no_barcode_to_move', code: 'PT409' } }, { data: { ...OWN, id: 'new', barcode: null } }]);
+    const food = await createOwnFoodsApi(client as unknown as OwnFoodsClient, async () => 'u').createWithMovedBarcode('new', input({ basis: 'ml' }), 'old');
+    expect(food.id).toBe('new');
   });
   it('writes alcohol into extra_nutrients and package size only when given', () => {
     const p = parseOwnFoodForm('Alus', '', { ...emptyText(), kcal: '43', alcohol: '3.9' });
@@ -181,7 +187,8 @@ describe('label -> draft per 100 g or 100 ml (no density)', () => {
     if (r.status !== 'ok') return;
     expect(r.draft.text.kcal).toBe('42');
     expect(r.draft.text.carbs).toBe('10,6');
-    expect(r.draft.provenance).toMatchObject({ column: 'per_100ml', unit: 'ml', gramsPer100ml: null });
+    expect(r.draft.provenance).toMatchObject({ column: 'per_100ml', unit: 'ml' });
+    expect(r.draft.provenance).not.toHaveProperty('gramsPer100ml');
   });
   it('a portion given only in ml is scaled to 100 ml and says so', () => {
     const r = draftFromLabelUnit(V({ per_portion: N({ kcal: 139, carbs_g: 35 }), portion_ml: 330 }), LBL);
@@ -215,8 +222,6 @@ describe('label -> draft per 100 g or 100 ml (no density)', () => {
   });
 });
 
-import { blockers, canLog, chooseFood, lineValues, linesFromResponse, logItems, parsePhotoResponse, readiness, withFraction, type PhotoResponse } from '@/domain/photo';
-import { toReferenceFood } from '@/domain/reference-food';
 
 describe('photo review with a drink', () => {
   const resp = (): PhotoResponse => ({

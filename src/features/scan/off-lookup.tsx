@@ -100,7 +100,7 @@ export function OffLookup({ off, code, carry, onAddToExisting }: { off: OffApi; 
     case 'internal_code':
       return card(s.notFoundAllTitle, s.notFoundAllHint, null, { photo: true });
     case 'needs_label':
-      return card(s.needsLabelTitle, a.why === 'liquid' ? s.needsLabelLiquid : a.why === 'no_name' ? s.needsLabelNoName : s.needsLabelUnknown, a, { photo: true });
+      return card(s.needsLabelTitle, a.why === 'liquid' ? s.needsLabelLiquid : a.why === 'liquid-sets-differ' ? s.needsLabelSetsDiffer : a.why === 'no_name' ? s.needsLabelNoName : s.needsLabelUnknown, a, { photo: true });
     case 'no_values':
       return card(s.noValuesTitle, s.noValuesHint, a, { photo: true });
     case 'conflict':

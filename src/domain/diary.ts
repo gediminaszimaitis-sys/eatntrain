@@ -256,6 +256,10 @@ export function repeatAmount(food: RecentFood, portions: readonly Portion[]): Am
   return { kind: 'grams', grams: food.lastGrams };
 }
 
+/** "+" may write at once only when the last amount is in the product's CURRENT unit and is known; otherwise the form opens. */
+export const canRepeat = (food: RecentFood): boolean =>
+  food.lastBasis === food.productBasis && (food.productBasis === 'ml' ? food.lastMl !== null : food.lastGrams !== null);
+
 /** Grams or a portion count typed in a form: a positive number with at most `decimals` decimals (never rounded quietly). */
 export function parseAmountInput(text: string, max: number, decimals: number): number | null {
   const t = text.trim().replace(',', '.');

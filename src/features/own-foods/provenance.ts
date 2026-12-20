@@ -1,4 +1,5 @@
-import { draftFromLabel, type Draft, type FoodForm, type LabelResult, type LabelVariant, type ValueField } from '@/domain/own-food';
+import { draftFromLabelUnit, type Draft, type FoodForm, type LabelResult, type LabelVariant, type ValueField } from '@/domain/own-food';
+import type { Basis } from '@/domain/diary';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import type { FormStart } from './own-food-form';
@@ -11,8 +12,8 @@ export function provenanceNotes(d: Draft): { notes: string[]; converted: ValueFi
   const notes: string[] = [];
   const converted: ValueField[] = [];
   if (p.column === 'per_100g') notes.push(o.column100g);
-  else if (p.column === 'per_100ml') notes.push(o.column100ml(n(p.gramsPer100ml ?? 0)));
-  else if (p.portionMl !== null) notes.push(o.columnPortionMl(n(p.portionMl), n(p.portionG ?? 0), n(p.gramsPer100ml ?? 0)));
+  else if (p.column === 'per_100ml') notes.push(o.column100ml);
+  else if (p.portionMl !== null) notes.push(o.columnPortionMl(n(p.portionMl), n(p.portionFactor ?? 0, 3)));
   else notes.push(o.columnPortion(n(p.portionG ?? 0)));
   if (p.kcalFromKj !== null) {
     notes.push(o.fromKj(n(p.kcalFromKj, 0), d.text.kcal));
@@ -22,7 +23,7 @@ export function provenanceNotes(d: Draft): { notes: string[]; converted: ValueFi
     notes.push(o.fromSodium(n(p.saltFromSodium, 0), d.text.salt));
     converted.push('salt');
   }
-  if (p.column !== 'per_100g') converted.push('kcal', 'protein', 'fat', 'carbs', 'fiber', 'sugar', 'satFat', 'salt');
+  if (p.column === 'per_portion') converted.push('kcal', 'protein', 'fat', 'carbs', 'fiber', 'sugar', 'satFat', 'salt');
   return { notes, converted: [...new Set(converted)] };
 }
 
@@ -30,13 +31,13 @@ export type FormDraft = { saveId: string; start: FormStart; notes: string[]; upp
 
 const SUFFIX = { dry: lt.own.suffixDry, prepared: lt.own.suffixPrepared } as const;
 
-/** One label variant -> a form to show, or what is still missing (the weight of 100 ml). */
-export function toFormDraft(variant: LabelVariant, label: LabelResult, gramsPer100ml: number | null, saveId: string):
+/** One label variant -> a form to show, or what is still missing (the person's choice of 100 g or 100 ml when the label has both). */
+export function toFormDraft(variant: LabelVariant, label: LabelResult, unit: Basis | null, saveId: string):
   | { status: 'ok'; draft: FormDraft }
-  | { status: 'needs-density' }
+  | { status: 'choose-unit'; units: Basis[] }
   | { status: 'none' } {
-  const r = draftFromLabel(variant, label, { gramsPer100ml });
-  if (r.status === 'needs-density') return { status: 'needs-density' };
+  const r = draftFromLabelUnit(variant, label, unit ? { unit } : {});
+  if (r.status === 'choose-unit') return { status: 'choose-unit', units: r.units };
   if (r.status === 'none') return { status: 'none' };
   const form: FoodForm | null = variant.form === 'as_sold' ? null : variant.form;
   const base = (r.draft.name ?? '').trim();
@@ -44,6 +45,6 @@ export function toFormDraft(variant: LabelVariant, label: LabelResult, gramsPer1
   const { notes, converted } = provenanceNotes(r.draft);
   return {
     status: 'ok',
-    draft: { saveId, start: { name, brand: r.draft.brand ?? '', text: r.draft.text, origin: 'label', form, tick: false }, notes, upper: r.draft.provenance.upper, converted },
+    draft: { saveId, start: { name, brand: r.draft.brand ?? '', text: r.draft.text, origin: 'label', form, tick: false, unit: r.unit }, notes, upper: r.draft.provenance.upper, converted },
   };
 }

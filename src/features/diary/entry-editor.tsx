@@ -6,7 +6,7 @@ import { Button } from '@/components/button';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { DiaryError, type DiaryApi } from '@/data/diary';
-import { GRAMS_MAX, parseAmountInput, type DiaryEntry } from '@/domain/diary';
+import { GRAMS_MAX, ML_MAX, parseAmountInput, type DiaryEntry } from '@/domain/diary';
 import type { MealId } from '@/domain/meals';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
@@ -21,13 +21,25 @@ type Props = {
   onDeleted: (entry: DiaryEntry) => void;
 };
 
+/** The text for a failed save: offline, a refused unit (own words), or the general one. */
+export function failText(e: unknown): string {
+  if (e instanceof DiaryError) {
+    if (e.kind === 'offline') return lt.foods.search.offlineTitle;
+    if (e.reason === 'unit_mismatch') return lt.live.unitMismatch;
+    if (e.reason === 'unit_cannot_change') return lt.live.unitCannotChange;
+  }
+  return lt.live.savingFailed;
+}
+
 /**
  * Corrects one entry: grams by hand (then the portion is not used any more) and/or the meal, or deletes it.
  * While a request is on its way the buttons are locked, so a double tap sends nothing twice.
  */
 export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props) {
   const router = useRouter();
-  const startText = entry.grams === null ? '' : formatNumber(entry.grams, 1);
+  const isMl = entry.basis === 'ml'; // the unit of an entry never changes: a drink is corrected in ml, food in grams
+  const startValue = isMl ? entry.ml : entry.grams;
+  const startText = startValue === null ? '' : formatNumber(startValue, 1);
   const [gramsText, setGramsText] = useState(startText);
   const [meal, setMeal] = useState<MealId>(entry.meal);
   const [busy, setBusy] = useState(false);
@@ -37,9 +49,9 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
   const save = async () => {
     if (busy) return;
     const gramsChanged = gramsText.trim() !== startText;
-    const grams = gramsChanged ? parseAmountInput(gramsText, GRAMS_MAX, 1) : null;
+    const grams = gramsChanged ? parseAmountInput(gramsText, isMl ? ML_MAX : GRAMS_MAX, 1) : null;
     if (gramsChanged && grams === null) {
-      setGramsError(lt.live.gramsInvalid);
+      setGramsError(isMl ? lt.live.mlInvalid : lt.live.gramsInvalid);
       return;
     }
     setGramsError(undefined);
@@ -51,12 +63,12 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
     setError(undefined);
     try {
       const next = await api.updateEntry(entry.id, {
-        ...(grams === null ? {} : { amount: { kind: 'grams' as const, grams } }),
+        ...(grams === null ? {} : { amount: isMl ? { kind: 'ml' as const, ml: grams } : { kind: 'grams' as const, grams } }),
         ...(meal === entry.meal ? {} : { meal }),
       });
       onChanged(next);
     } catch (e) {
-      setError(e instanceof DiaryError && e.kind === 'offline' ? lt.foods.search.offlineTitle : lt.live.savingFailed);
+      setError(failText(e));
       setBusy(false);
     }
   };
@@ -68,7 +80,7 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
     try {
       onDeleted(await api.setDeleted(entry.id, true));
     } catch (e) {
-      setError(e instanceof DiaryError && e.kind === 'offline' ? lt.foods.search.offlineTitle : lt.live.savingFailed);
+      setError(failText(e));
       setBusy(false);
     }
   };
@@ -79,7 +91,7 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
         {`${lt.live.editEntry}: ${entry.name}`}
       </Text>
       <TextField
-        label={lt.live.gramsLabel}
+        label={isMl ? lt.live.mlLabel : lt.live.gramsLabel}
         value={gramsText}
         onChangeText={(t) => {
           setGramsText(t);

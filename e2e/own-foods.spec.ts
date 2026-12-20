@@ -171,16 +171,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('checkbox', { name: lt.own.tick })).not.toBeChecked();
     });
 
-    test('a per 100 ml label asks for the weight of 100 ml', async ({ page }) => {
+    test('a per 100 ml label is saved as 100 ml (no density question)', async ({ page }) => {
       await start(page, '/mano-produktas?nuo=etikete', { label: labelBody('Sultys', [variant({ per_100ml: nutrients({ kcal: 46, protein_g: 0.5, fat_g: 0, carbs_g: 10.5, sugar_g: 10.5 }) })]) });
       await readLabel(page, { w: 1000, h: 800 });
-      await expect(page.getByText(lt.own.densityTitle)).toBeVisible();
-      await expectFits(page);
-      await shot(page, 'mano-tankis', scheme);
-      await field(page, lt.own.densityLabel).fill('104');
-      await page.getByRole('button', { name: lt.own.densityApply }).click();
-      await expect(field(page, lt.own.fields.kcal)).toHaveValue('44,2');
+      await expect(field(page, lt.own.fields.kcal)).toHaveValue('46');
+      await expect(page.getByText(lt.own.valuesTitleMl)).toBeVisible();
       await expect(page.getByText(/Paimtas stulpelis: „100 ml“/)).toBeVisible();
+      await expectFits(page);
+      await shot(page, 'mano-100ml', scheme);
     });
 
     test('dry and prepared on one label: choose one, or save both as separate products', async ({ page }) => {

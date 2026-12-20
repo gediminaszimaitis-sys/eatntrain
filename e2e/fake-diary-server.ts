@@ -6,8 +6,8 @@ import { FAKE_FOODS } from './fake-foods';
  * A made-up diary behind the made-up Supabase address: it answers log_meal (same client_id = same row, other content =
  * 409), the day list and sums, corrections, deleting, and the recent / frequent foods. `rows` shows what is "in the database".
  */
-type Row = Record<string, unknown> & { id: string; client_id: string; local_date: string; meal: string; grams: number; reference_food_id: string | null; deleted_at: string | null };
-type Item = { client_id: string; reference_food_id?: string; food_id?: string; off_food_id?: string; name?: string; kcal_per100?: number | null; protein_g_per100?: number | null; fat_g_per100?: number | null; carbs_g_per100?: number | null; ai_grams_estimate?: number; eaten_fraction?: number; confidence?: string; grams?: number; portion_id?: string; portion_count?: number };
+type Row = Record<string, unknown> & { id: string; client_id: string; local_date: string; meal: string; grams: number | null; reference_food_id: string | null; deleted_at: string | null };
+type Item = { client_id: string; reference_food_id?: string; food_id?: string; off_food_id?: string; name?: string; kcal_per100?: number | null; protein_g_per100?: number | null; fat_g_per100?: number | null; carbs_g_per100?: number | null; ai_grams_estimate?: number; eaten_fraction?: number; confidence?: string; grams?: number; ml?: number; portion_id?: string; portion_count?: number };
 
 export const FAKE_PORTIONS = [
   { id: 'aaaaaaaa-0000-4000-8000-0000000000a0', reference_food_id: FAKE_FOODS[0].id as string, label: 'kiaušinis, S dydis', grams: '44.0' },
@@ -64,10 +64,17 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
       const named = !item.reference_food_id && !item.food_id && !item.off_food_id;
       const f = named ? ({ name: item.name, kcal_per100: item.kcal_per100 ?? null, protein_g_per100: item.protein_g_per100 ?? null, fat_g_per100: item.fat_g_per100 ?? null, carbs_g_per100: item.carbs_g_per100 ?? null } as Record<string, unknown>) : pick(state, item)!;
       const portion = item.portion_id ? FAKE_PORTIONS.find((p) => p.id === item.portion_id) : undefined;
-      const grams = portion ? Math.round(Number(portion.grams) * (item.portion_count ?? 1) * 10) / 10 : (item.grams as number);
+      // the unit: a drink (values per 100 ml) takes ml only, food takes grams only; anything else is refused like the database does (unit_mismatch)
+      const basis = named ? (item.ml !== undefined ? 'ml' : 'g') : ((f.basis as string | undefined) ?? 'g');
+      if (!named && ((basis === 'ml' && item.ml === undefined) || (basis === 'g' && (item.ml !== undefined || item.grams === undefined) && !portion))) {
+        return json(route, 400, { code: 'PT400', message: 'unit_mismatch', details: null, hint: null }).then(() => true);
+      }
+      const grams = basis === 'ml' ? null : portion ? Math.round(Number(portion.grams) * (item.portion_count ?? 1) * 10) / 10 : (item.grams as number);
+      const ml = basis === 'ml' ? (item.ml as number) : null;
+      const amount = (basis === 'ml' ? ml : grams) as number;
       const old = state.rows.find((r) => r.client_id === item.client_id);
       if (old) {
-        const same = old.local_date === b.p_local_date && old.meal === b.p_meal && old.grams === grams && old.reference_food_id === (item.reference_food_id ?? null) && (old.food_id ?? null) === (item.food_id ?? null) && (old.off_food_id ?? null) === (item.off_food_id ?? null);
+        const same = old.local_date === b.p_local_date && old.meal === b.p_meal && old.grams === grams && (old.ml ?? null) === ml && old.reference_food_id === (item.reference_food_id ?? null) && (old.food_id ?? null) === (item.food_id ?? null) && (old.off_food_id ?? null) === (item.off_food_id ?? null);
         if (!same) return json(route, 409, { code: 'PT409', message: 'client_id_conflict', details: JSON.stringify(old), hint: null }).then(() => true);
         out.push(old);
         continue;
@@ -76,11 +83,11 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
         id: `bbbbbbbb-0000-4000-8000-${String(state.rows.length + 1).padStart(12, '0')}`, client_id: item.client_id, batch_id: b.p_batch_id, local_date: b.p_local_date,
         meal: b.p_meal, name: f.name as string, reference_food_id: item.reference_food_id ?? null, food_id: item.food_id ?? null, off_food_id: item.off_food_id ?? null,
         // like the server: an own product that is not checked against its label is never "verified"
-        confidence: named ? 'unclear' : item.off_food_id ? 'estimated' : item.food_id ? (f.verification === 'verified' ? (item.confidence ?? 'estimated') : item.confidence === 'unclear' ? 'unclear' : 'estimated') : (item.confidence ?? 'estimated'), note: null, grams,
+        confidence: named ? 'unclear' : item.off_food_id ? 'estimated' : item.food_id ? (f.verification === 'verified' ? (item.confidence ?? 'estimated') : item.confidence === 'unclear' ? 'unclear' : 'estimated') : (item.confidence ?? 'estimated'), note: null, basis, grams, ml,
         method: b.p_method ?? 'manual', ai_model: b.p_ai_model ?? null, ai_grams_estimate: item.ai_grams_estimate ?? null, ai_eaten_fraction: item.eaten_fraction ?? null,
         portion_label: portion?.label ?? null, portion_count: portion ? (item.portion_count ?? 1) : null,
-        kcal: per(f.kcal_per100, grams), protein_g: per(f.protein_g_per100, grams), fat_g: per(f.fat_g_per100, grams), carbs_g: per(f.carbs_g_per100, grams),
-        fiber_g: per(f.fiber_g_per100, grams), sugar_g: per(f.sugar_g_per100, grams), sat_fat_g: per(f.sat_fat_g_per100, grams), salt_g: per(f.salt_g_per100, grams),
+        kcal: per(f.kcal_per100, amount), protein_g: per(f.protein_g_per100, amount), fat_g: per(f.fat_g_per100, amount), carbs_g: per(f.carbs_g_per100, amount),
+        fiber_g: per(f.fiber_g_per100, amount), sugar_g: per(f.sugar_g_per100, amount), sat_fat_g: per(f.sat_fat_g_per100, amount), salt_g: per(f.salt_g_per100, amount),
         deleted_at: null,
       };
       state.rows.push(row);
@@ -121,8 +128,10 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
     const list = [...seen.entries()].map(([key, rs]) => {
       const last = rs[rs.length - 1];
       const [kind, id] = key.split('|');
+      const nowBasis = (pick(state, { food_id: kind === 'own' ? id : undefined, off_food_id: kind === 'off' ? id : undefined, reference_food_id: kind === 'reference' ? id : undefined })?.basis as string | undefined) ?? 'g';
       return {
-        kind, product_id: id, name: last.name, last_grams: String(last.grams), last_portion_label: last.portion_label, last_portion_count: last.portion_count,
+        kind, product_id: id, name: last.name, last_grams: last.grams === null ? null : String(last.grams), last_ml: last.ml === null || last.ml === undefined ? null : String(last.ml),
+        last_basis: (last.basis as string | undefined) ?? 'g', product_basis: nowBasis, last_portion_label: last.portion_label, last_portion_count: last.portion_count,
         last_meal: last.meal, last_local_date: last.local_date, last_logged_at: '2026-12-16T10:00:00Z', times_logged: rs.length,
       };
     });
@@ -161,7 +170,7 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
         await json(route, 409, { code: '23505', message: 'duplicate key value violates unique constraint "foods_user_barcode_idx"', details: null, hint: null });
         return true;
       }
-      const row = { brand: null, barcode: null, value_origin: null, form: null, label_checked_at: null, extra_nutrients: {}, deleted_at: null, fiber_g_per100: null, ...b };
+      const row = { brand: null, barcode: null, basis: 'g', package_ml: null, serving_ml: null, value_origin: null, form: null, label_checked_at: null, extra_nutrients: {}, deleted_at: null, fiber_g_per100: null, ...b };
       state.foods.push(row);
       await json(route, 201, [row]);
       return true;
@@ -231,10 +240,18 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
         return true;
       }
       const change = body();
+      if (('ml' in change && row.basis !== 'ml') || ('grams' in change && row.basis === 'ml')) {
+        await json(route, 400, { code: 'PT400', message: 'unit_mismatch', details: null, hint: null });
+        return true;
+      }
       Object.assign(row, change);
+      if ('ml' in change) {
+        const f = pick(state, { food_id: row.food_id as string | undefined, off_food_id: row.off_food_id as string | undefined }) as Record<string, unknown>;
+        Object.assign(row, { kcal: per(f.kcal_per100, row.ml as number), protein_g: per(f.protein_g_per100, row.ml as number), fat_g: per(f.fat_g_per100, row.ml as number), carbs_g: per(f.carbs_g_per100, row.ml as number) });
+      }
       if ('grams' in change && row.reference_food_id) {
         const f = food(row.reference_food_id);
-        Object.assign(row, { kcal: per(f.kcal_per100, row.grams), protein_g: per(f.protein_g_per100, row.grams), fat_g: per(f.fat_g_per100, row.grams), carbs_g: per(f.carbs_g_per100, row.grams) });
+        Object.assign(row, { kcal: per(f.kcal_per100, row.grams as number), protein_g: per(f.protein_g_per100, row.grams as number), fat_g: per(f.fat_g_per100, row.grams as number), carbs_g: per(f.carbs_g_per100, row.grams as number) });
       }
       await reply([row]);
       return true;

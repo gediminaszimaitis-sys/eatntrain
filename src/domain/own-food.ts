@@ -148,92 +148,25 @@ export type Column = 'per_100g' | 'per_portion' | 'per_100ml';
 /** How the form values came out of the label: which column, what was converted. Shown to the person next to the values. */
 export type Provenance = {
   column: Column;
-  /** per_portion: the portion's weight the values were scaled from (x 100 / grams). */
+  /** per_portion in grams: the portion's weight the values were scaled from (x 100 / grams). */
   portionG: number | null;
-  /** per_100ml / a portion given in ml: the weight of 100 ml the person gave. */
-  gramsPer100ml: number | null;
-  /** Portion given in ml and turned into grams with `gramsPer100ml`. */
+  /** per_portion in ml: the volume the values were scaled from (x 100 / ml). Never turned into grams: there is no density. */
   portionMl: number | null;
   kcalFromKj: number | null;
   saltFromSodium: number | null;
   /** The label printed "< x": the number is an upper limit. */
   upper: ValueField[];
-  /** Set by draftFromLabelUnit: the unit the values are per (100 g or 100 ml). */
-  unit?: Basis;
+  /** The unit the values are per (100 g or 100 ml). */
+  unit: Basis;
   /** Per portion: values were multiplied by 100 / portion size (x k), shown as "iš porcijos X (×k)". */
-  portionFactor?: number | null;
+  portionFactor: number | null;
 };
 
 export type Draft = { text: FormText; provenance: Provenance; name: string | null; brand: string | null };
-export type DraftResult =
-  | { status: 'ok'; draft: Draft }
-  /** Only a per 100 ml (or ml portion) column: the person must say how much 100 ml weighs. */
-  | { status: 'needs-density'; basis: 'per_100ml' | 'per_portion_ml' }
-  | { status: 'none' };
 
 const FIELD_OF: Partial<Record<LabelKey, ValueField>> = { kcal: 'kcal', protein_g: 'protein', fat_g: 'fat', carbs_g: 'carbs', fiber_g: 'fiber', sugar_g: 'sugar', sat_fat_g: 'satFat', salt_g: 'salt' };
 
 const fmt = (n: number, d: number) => String(round(n, d)).replace('.', ',');
-
-/**
- * Label variant -> form values per 100 g. Preference: the 100 g column; else the portion column when its weight in grams is known
- * (x 100 / grams); a per 100 ml column is never taken as 100 g - the weight of 100 ml is needed (`gramsPer100ml`).
- * Only kJ -> kcal (/ 4.184) and sodium -> salt (x 2.5), and only when the label did not print kcal / salt itself.
- */
-export function draftFromLabel(variant: LabelVariant, label: { name: string | null; brand: string | null }, opts: { gramsPer100ml?: number | null } = {}): DraftResult {
-  let n: LabelNutrients | null = null;
-  let column: Column = 'per_100g';
-  let factor = 1;
-  let portionG: number | null = null;
-  let portionMl: number | null = null;
-  const g100ml = opts.gramsPer100ml && opts.gramsPer100ml > 0 ? opts.gramsPer100ml : null;
-  if (variant.per_100g) {
-    n = variant.per_100g;
-  } else if (variant.per_portion && variant.portion_g) {
-    n = variant.per_portion;
-    column = 'per_portion';
-    portionG = variant.portion_g;
-    factor = 100 / variant.portion_g;
-  } else if (variant.per_100ml) {
-    if (!g100ml) return { status: 'needs-density', basis: 'per_100ml' };
-    n = variant.per_100ml;
-    column = 'per_100ml';
-    factor = 100 / g100ml; // per 100 ml -> per 100 g: x 100 / (grams in 100 ml)
-  } else if (variant.per_portion && variant.portion_ml) {
-    if (!g100ml) return { status: 'needs-density', basis: 'per_portion_ml' };
-    n = variant.per_portion;
-    column = 'per_portion';
-    portionMl = variant.portion_ml;
-    portionG = (variant.portion_ml * g100ml) / 100;
-    factor = 100 / portionG;
-  } else {
-    return { status: 'none' };
-  }
-  const text = emptyText();
-  const upper: ValueField[] = [];
-  for (const k of LABEL_KEYS) {
-    const f = FIELD_OF[k];
-    const v = n[k];
-    if (!f || v === null) continue;
-    text[f] = fmt(v * factor, f === 'kcal' ? 1 : 3);
-    if (n.less_than.includes(k)) upper.push(f);
-  }
-  let kcalFromKj: number | null = null;
-  if (n.kcal === null && n.kj !== null) {
-    kcalFromKj = n.kj * factor;
-    text.kcal = fmt(kcalFromKj * KCAL_PER_KJ, 1);
-  }
-  let saltFromSodium: number | null = null;
-  if (n.salt_g === null && n.sodium_mg !== null) {
-    saltFromSodium = n.sodium_mg * factor;
-    text.salt = fmt((saltFromSodium / 1000) * SALT_PER_SODIUM, 3);
-    if (n.less_than.includes('sodium_mg')) upper.push('salt');
-  }
-  return {
-    status: 'ok',
-    draft: { text, name: label.name, brand: label.brand, provenance: { column, portionG, gramsPer100ml: column === 'per_100g' ? null : g100ml, portionMl, kcalFromKj, saltFromSodium, upper } },
-  };
-}
 
 /** Mass of 1 ml of pure ethanol (g): the same number the barcode function uses for OFF drinks. */
 export const ETHANOL_G_PER_ML = 0.789;
@@ -251,6 +184,8 @@ export type UnitDraftResult =
  * per 100 ml column is saved as 100 ml. A portion given only in ml is scaled to 100 ml (x 100 / ml) and the provenance says so.
  * Both a gram and a ml column -> `choose-unit` unless `opts.unit` says which one.
  */
+export const draftFromLabel = draftFromLabelUnit;
+
 export function draftFromLabelUnit(variant: LabelVariant, label: { name: string | null; brand: string | null }, opts: { unit?: Basis } = {}): UnitDraftResult {
   const hasG = variant.per_100g !== null || (variant.per_portion !== null && variant.portion_g !== null);
   const hasMl = variant.per_100ml !== null || (variant.per_portion !== null && variant.portion_ml !== null);
@@ -298,7 +233,7 @@ export function draftFromLabelUnit(variant: LabelVariant, label: { name: string 
   return {
     status: 'ok',
     unit,
-    draft: { text, name: label.name, brand: label.brand, provenance: { column, portionG, gramsPer100ml: null, portionMl, kcalFromKj, saltFromSodium, upper, unit, portionFactor } },
+    draft: { text, name: label.name, brand: label.brand, provenance: { column, portionG, portionMl, kcalFromKj, saltFromSodium, upper, unit, portionFactor } },
   };
 }
 

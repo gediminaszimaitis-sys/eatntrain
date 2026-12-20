@@ -7,7 +7,7 @@ import { classifyFailure } from './diary.ts';
 import type { Basis } from '../domain/diary.ts';
 import { matchesName, nameKey, OWN_FOOD_COLUMNS, toOwnFood, valueColumns, type FoodForm, type Origin, type OwnFood, type OwnFoodRow, type Values } from '../domain/own-food.ts';
 
-export type OwnFoodsErrorKind = 'offline' | 'auth' | 'failed' | 'barcode-taken' | 'no-barcode-to-move' | 'unit-cannot-change';
+export type OwnFoodsErrorKind = 'offline' | 'auth' | 'failed' | 'barcode-taken';
 export class OwnFoodsError extends Error {
   kind: OwnFoodsErrorKind;
   /** For 'barcode-taken': the product that already has the code (null if it could not be found out). */
@@ -217,8 +217,8 @@ export function createOwnFoodsApi(client: OwnFoodsClient, getUserId: () => Promi
         const msg = r.error.message ?? '';
         // the new product already has the code: the move was done earlier (a repeated call), nothing more to do
         if (msg.includes('target_has_barcode')) return (await get(id)) ?? made;
-        // the old product has no code (any more): the new product stays, without a code
-        if (msg.includes('no_barcode_to_move')) throw new OwnFoodsError('no-barcode-to-move');
+        // the old product has no code (any more): there is nothing to move, the new product (without a code) is the wanted result
+        if (msg.includes('no_barcode_to_move')) return (await get(id)) ?? made;
         return fail(r);
       }
       return (await get(id)) ?? made;
