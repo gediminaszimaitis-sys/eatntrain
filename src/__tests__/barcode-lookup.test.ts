@@ -16,7 +16,7 @@ const fx = (n: string): any => JSON.parse(readFileSync(`src/__tests__/fixtures/o
 const env = (o: Record<string, string>) => (n: string) => o[n];
 
 const stored = (over: Partial<OffFoodRow> = {}): OffFoodRow => ({
-  id: 'f0000000-0000-4000-8000-000000000009', barcode: CODE, name: 'Seno', brand: null, serving_g: null,
+  id: 'f0000000-0000-4000-8000-000000000009', barcode: CODE, name: 'Seno', brand: null, serving_g: null, basis: 'g', package_ml: null, serving_ml: null, extra_nutrients: {},
   kcal_per100: 350, protein_g_per100: 12, fat_g_per100: 2, carbs_g_per100: 70, fiber_g_per100: null, sugar_g_per100: null, sat_fat_g_per100: null, salt_g_per100: null,
   value_marks: {}, license: 'ODbL 1.0', source_url: 'https://world.openfoodfacts.org/product/' + CODE, source_version: 'api 3.6; product 1004',
   imported_at: new Date(NOW - 5 * 86_400_000).toISOString(), ...over,
@@ -204,13 +204,17 @@ describe('OFF failures are told apart', () => {
     expect(calls.fetchOff).toHaveLength(2);
     expect(calls.saved).toEqual([]);
   });
-  it('a drink is "needs_label" with names, not numbers, and is not stored', async () => {
-    const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx('cola') });
-    const r = await run(req({ code: '5449000000996' }), deps);
-    expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ status: 'needs_label', why: expect.any(String), name: 'Gazuotas kolos skonio gaivusis gėrimas' });
-    expect(JSON.stringify(r.body)).not.toMatch(/kcal|per100/);
-    expect(calls.saved).toEqual([]);
+  it('a drink without a per 100 ml set is "needs_label" with names, not numbers, and is not stored (any app)', async () => {
+    for (const [n, c] of [['cola-serving', '5000112637922'], ['heineken', '8712000900045'], ['corona', '75041670']] as const) {
+      for (const accepts of [false, true]) {
+        const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx(n) });
+        const r = await run(req(accepts ? { code: c, accepts_ml: true } : { code: c }), deps);
+        expect(r.status).toBe(200);
+        expect(r.body).toMatchObject({ status: 'needs_label', why: expect.any(String), name: expect.any(String) });
+        expect(JSON.stringify(r.body)).not.toMatch(/kcal|per100|per_100/);
+        expect(calls.saved).toEqual([]);
+      }
+    }
   });
   it('no numbers at all is "no_values"; conflicting numbers are "conflict"; neither is stored', async () => {
     const empty = fx('barilla');
@@ -265,16 +269,17 @@ describe('known product without numbers, and warnings', () => {
       expect(calls.saved).toEqual([]);
     }
   });
-  it('ice cream with "500 ml" in the text is stored from its 100 g values; the cola and the almond drink stay drinks', async () => {
+  it('ice cream with "500 ml" in the text is stored from its 100 g values; the cola and the almond drink are drinks (found only for an app that knows ml)', async () => {
     const ice = fx('barilla');
     ice.product.quantity = '500 ml';
     ice.product.nutrition.input_sets = ice.product.nutrition.input_sets.filter((x: any) => x.per === '100g');
     const a = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: ice });
-    expect((await run(req({ code: CODE }), a.deps)).body).toMatchObject({ status: 'found' });
+    expect((await run(req({ code: CODE }), a.deps)).body).toMatchObject({ status: 'found', food: { basis: 'g' } });
     for (const [n, c] of [['cola', '5449000000996'], ['almond', '5411188112709']]) {
       const b = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx(n) });
-      expect((await run(req({ code: c }), b.deps)).body).toMatchObject({ status: 'needs_label' });
-      expect(b.calls.saved).toEqual([]);
+      expect((await run(req({ code: c }), b.deps)).body).toMatchObject({ status: 'needs_label', why: 'liquid' });
+      const c2 = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx(n) });
+      expect((await run(req({ code: c, accepts_ml: true }), c2.deps)).body).toMatchObject({ status: 'found', food: { basis: 'ml' } });
     }
   });
   it('kJ and sodium with "~": the derived marks and the qualifiers are both stored', async () => {
@@ -363,7 +368,7 @@ describe('the request to Open Food Facts', () => {
 });
 
 describe('copies of domain files', () => {
-  it.each(['barcode', 'nutrient-input', 'off-values'])('the function copy of %s is byte-identical to src/domain', (name) => {
+  it.each(['barcode', 'nutrient-input', 'off-values', 'volume'])('the function copy of %s is byte-identical to src/domain', (name) => {
     expect(readFileSync(`supabase/functions/barcode-lookup/${name}.ts`, 'utf8')).toBe(readFileSync(`src/domain/${name}.ts`, 'utf8'));
   });
   it('the conversion constants equal the label ones', () => {
@@ -373,6 +378,94 @@ describe('copies of domain files', () => {
   it('the contact address is nowhere in the function code', () => {
     for (const f of ['config', 'handler', 'index', 'off-client', 'off-reply']) {
       expect(readFileSync(`supabase/functions/barcode-lookup/${f}.ts`, 'utf8')).not.toMatch(/[\w.+-]+@(?!example)[\w-]+\.[a-z]{2,}/i);
+    }
+  });
+});
+
+describe('1.3b: a drink in ml is given only to an app that says it knows ml', () => {
+  const REDBULL = '9002490100070';
+  const drinkRow = (over: Partial<OffFoodRow> = {}) => stored({ barcode: REDBULL, name: 'Red Bull', basis: 'ml', package_ml: 250, serving_ml: 250, kcal_per100: 46, carbs_g_per100: 11, protein_g_per100: 0, fat_g_per100: 0, ...over });
+  const fresh = (accepts: unknown) => {
+    const t = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx('redbull') });
+    return { ...t, ask: () => run(req(accepts === undefined ? { code: REDBULL } : { code: REDBULL, accepts_ml: accepts }), t.deps) };
+  };
+
+  it('the new app gets the 100 ml values, the pack and the unit', async () => {
+    const t = fresh(true);
+    const r = await t.ask();
+    expect(r.body).toMatchObject({ status: 'found', from: 'off', food: { basis: 'ml', package_ml: 250, serving_ml: 250, per100: { kcal: 46, carbs: 11 }, serving_g: null } });
+    expect(t.calls.saved).toHaveLength(1);
+    expect(t.calls.saved[0]).toMatchObject({ basis: 'ml', package_ml: 250, serving_ml: 250, serving_g: null, kcal_per100: 46, extra_nutrients: {} });
+  });
+  it('an old app (no flag, or anything but the boolean true) gets "needs_label" with names only; the drink is still stored for later', async () => {
+    for (const flag of [undefined, false, 'true', 1, null, 'yes']) {
+      const t = fresh(flag);
+      const r = await t.ask();
+      expect(r.status).toBe(200);
+      expect(r.body).toEqual({ status: 'needs_label', why: 'liquid', name: 'red bull 250cl', brand: 'Red Bull' });
+      expect(JSON.stringify(r.body)).not.toMatch(/kcal|per100|basis|46/);
+      expect(t.calls.saved).toHaveLength(1);
+      expect(t.calls.logs.at(-1)).toMatchObject({ outcome: 'needs_label', why: 'liquid', old_app: true });
+    }
+  });
+  it('an OLD app with a drink already stored (a young copy): needs_label, no numbers, no request to OFF', async () => {
+    const { deps, calls } = setup({}, undefined, undefined, drinkRow());
+    const r = await run(req({ code: REDBULL }), deps);
+    expect(r.body).toEqual({ status: 'needs_label', why: 'liquid', name: 'Red Bull', brand: null });
+    expect(calls.fetchOff).toEqual([]);
+    expect(calls.takeSlot).toEqual([]);
+  });
+  it('the new app gets the same stored drink as found, from the cache', async () => {
+    const { deps, calls } = setup({}, undefined, undefined, drinkRow());
+    const r = await run(req({ code: REDBULL, accepts_ml: true }), deps);
+    expect(r.body).toMatchObject({ status: 'found', from: 'cache', stale: false, food: { basis: 'ml', package_ml: 250 } });
+    expect(calls.fetchOff).toEqual([]);
+  });
+  it('a drink whose copy is too old and cannot be refreshed: an old app still gets needs_label, a new app the old copy with its date', async () => {
+    const old = drinkRow({ imported_at: new Date(NOW - 45 * 86_400_000).toISOString() });
+    const a = setup({}, { OFF_CONTACT: '' }, undefined, old);
+    expect((await run(req({ code: REDBULL }), a.deps)).body).toMatchObject({ status: 'needs_label', why: 'liquid' });
+    const b = setup({}, { OFF_CONTACT: '' }, undefined, old);
+    expect((await run(req({ code: REDBULL, accepts_ml: true }), b.deps)).body).toMatchObject({ status: 'found', stale: true, refresh: 'not_configured', food: { basis: 'ml' } });
+  });
+  it('food is unchanged for every app (grams, serving in grams, no ml fields filled)', async () => {
+    for (const body of [{ code: CODE }, { code: CODE, accepts_ml: true }]) {
+      const { deps, calls } = setup();
+      const r = await run(req(body), deps);
+      expect(r.body).toMatchObject({ status: 'found', food: { basis: 'g', package_ml: null, serving_ml: null } });
+      expect(calls.saved[0]).toMatchObject({ basis: 'g', package_ml: null, serving_ml: null, extra_nutrients: {} });
+    }
+  });
+  it('a drink with alcohol is stored with the ethanol and the marks', async () => {
+    const t = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx('absolut') });
+    const r = await run(req({ code: '7312040017072', accepts_ml: true }), t.deps);
+    expect(r.body).toMatchObject({ status: 'found', food: { basis: 'ml', alcohol_g: 31.56, package_ml: 500 } });
+    expect(t.calls.saved[0]).toMatchObject({ extra_nutrients: { alcohol_g: 31.56 }, value_marks: { alcohol: 'from_abv' } });
+  });
+  it('a product that was a food and is now read as a drink is written whole (unit, all values, pack) in one write', async () => {
+    const t = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx('redbull') }, stored({ barcode: REDBULL, imported_at: new Date(NOW - 45 * 86_400_000).toISOString(), serving_g: 250 }));
+    await run(req({ code: REDBULL, accepts_ml: true }), t.deps);
+    expect(t.calls.saved).toHaveLength(1);
+    const w = t.calls.saved[0] as any;
+    expect(w).toMatchObject({ basis: 'ml', serving_g: null, package_ml: 250, kcal_per100: 46 });
+    for (const k of ['kcal_per100', 'protein_g_per100', 'fat_g_per100', 'carbs_g_per100', 'fiber_g_per100', 'sugar_g_per100', 'sat_fat_g_per100', 'salt_g_per100', 'value_marks', 'extra_nutrients', 'package_ml', 'serving_ml', 'serving_g']) {
+      expect(k in w).toBe(true);
+    }
+  });
+  it('Corona (the two sets disagree) and Heineken are needs_label for every app, and nothing is stored', async () => {
+    for (const [n, c] of [['corona', '75041670'], ['heineken', '8712000900045']]) {
+      const t = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx(n) });
+      const r = await run(req({ code: c, accepts_ml: true }), t.deps);
+      expect(r.body).toMatchObject({ status: 'needs_label' });
+      expect(t.calls.saved).toEqual([]);
+    }
+  });
+  it('the cocoa powder is a food for every app', async () => {
+    for (const body of [{ code: '8445290133403' }, { code: '8445290133403', accepts_ml: true }]) {
+      const t = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx('nesquik') });
+      const r = await run(req(body), t.deps);
+      expect(r.body.status).not.toBe('found');
+      expect(JSON.stringify(r.body)).not.toMatch(/"basis":"ml"/);
     }
   });
 });

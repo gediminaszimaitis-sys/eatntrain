@@ -48,12 +48,12 @@ const deps: Deps = {
       });
     },
   },
-  loadFoods: async (token, userId, includeOwn) => {
+  loadFoods: async (token, userId, includeOwn, acceptsMl) => {
     // with the person's own sign-in: row level security decides what may be read
     const c = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data, error } = await c.from('reference_foods').select('id, name, name_en, source_id').order('name').limit(2000);
     if (error) throw new Error('foods');
-    return loadFoodsWith(c as unknown as FoodsClient, data ?? [], userId, includeOwn);
+    return loadFoodsWith(c as unknown as FoodsClient, data ?? [], userId, includeOwn, acceptsMl);
   },
   readLabel: config.hasKey ? makeReadLabel(config, env('ANTHROPIC_API_KEY')!) : undefined,
   recognize: config.hasKey ? makeRecognize(config, env('ANTHROPIC_API_KEY')!) : async () => { throw new Error('no key'); },

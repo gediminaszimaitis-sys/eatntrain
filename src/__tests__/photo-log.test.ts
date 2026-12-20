@@ -515,3 +515,24 @@ describe('settings and cost', () => {
     expect(costUsd('some-new-model', { input: 1, output: 1 })).toBeNull();
   });
 });
+
+describe('1.3b: an own drink per 100 ml in the AI answer', () => {
+  const cat = buildCatalog([
+    { id: 'f0000000-0000-4000-8000-0000000000a1', name: 'Mano kola', nameEn: null, own: true, basis: 'ml' },
+    { id: 'f0000000-0000-4000-8000-0000000000a2', name: 'Mano duona', nameEn: null, own: true, basis: 'g' },
+    { id: 'f0000000-0000-4000-8000-0000000000a3', name: 'Ryžiai', nameEn: null },
+  ]);
+  const nOf = (name: string) => cat.byNumber(1 + [...Array(cat.size).keys()].findIndex((i) => cat.byNumber(i + 1)?.name === name))!;
+  const num = (name: string) => [...Array(cat.size).keys()].map((i) => i + 1).find((i) => cat.byNumber(i)?.name === name)!;
+  const resolve = (name: string, grams = 330) =>
+    resolveItems(validateAnswer({ items: [{ name: 'gėrimas', grams, catalog_number: num(name), alternatives: [], estimate_per_100g: null, prepared: 'unknown', kind: 'food' }] })!.items, cat)[0];
+  it('the candidate says its unit; the AI grams stay grams (never turned into ml)', () => {
+    expect(nOf('Mano kola').id).toBe('f0000000-0000-4000-8000-0000000000a1');
+    const r = resolve('Mano kola', 330);
+    expect(r.grams).toBe(330);
+    expect(r.candidates[0]).toMatchObject({ unit: 'ml', source: 'own' });
+    expect(JSON.stringify(r)).not.toMatch(/"ml":/);
+    expect(resolve('Mano duona').candidates[0].unit).toBe('g');
+    expect(resolve('Ryžiai').candidates[0].unit).toBe('g');
+  });
+});

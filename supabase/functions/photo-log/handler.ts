@@ -27,7 +27,7 @@ export type Deps = {
     setKind?: (userId: string, requestId: string, kind: 'photo' | 'label') => Promise<void>;
   };
   /** Reference (USDA) foods, and with includeOwn also the person's own, not deleted foods. */
-  loadFoods: (token: string, userId: string, includeOwn: boolean) => Promise<CatalogFood[]>;
+  loadFoods: (token: string, userId: string, includeOwn: boolean, acceptsMl: boolean) => Promise<CatalogFood[]>;
   readLabel?: (input: { imageBase64: string; mediaType: string; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
   recognize: (input: { imageBase64: string; mediaType: string; note: string | null; catalogText: string; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
   /** Pause between two tries to save the result (tests pass a no-op). */
@@ -114,6 +114,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const isLabel = mode === 'label';
   if (body.own_foods !== undefined && typeof body.own_foods !== 'boolean') return reply(400, { error: 'bad_request', field: 'own_foods' }, 'bad_request');
   const includeOwn = body.own_foods === true;
+  // only an app that says it can show a drink in ml is offered the drinks that are per 100 ml (the AI gives grams, which are never ml)
+  const acceptsMl = body.accepts_ml === true;
   let note: string | null = null;
   if (body.note !== undefined && body.note !== null) {
     if (typeof body.note !== 'string' || body.note.length > NOTE_MAX) return reply(400, { error: 'bad_request', field: 'note' }, 'bad_request');
@@ -212,7 +214,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
   let foods: CatalogFood[];
   try {
-    foods = await deps.loadFoods(token, user.id, includeOwn);
+    foods = await deps.loadFoods(token, user.id, includeOwn, acceptsMl);
   } catch {
     await failWith('foods_unavailable', null);
     return reply(503, { error: 'foods_unavailable' }, 'foods_unavailable');
