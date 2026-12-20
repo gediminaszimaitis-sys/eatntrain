@@ -205,3 +205,59 @@ describe('the review of a photo', () => {
     expect(items[1]).toMatchObject({ aiGramsEstimate: 40, eatenFraction: 0.5, grams: 20 });
   });
 });
+
+describe('a drink in the photo (unit ml)', () => {
+  const COLA = '55555555-5555-4555-8555-555555555555';
+  const cola = { ...f(COLA, 'Cola', 42), basis: 'ml' as const };
+  const DRINKS: PhotoResponse = {
+    request_id: 'req', model: 'claude-test', dropped: 0,
+    items: [
+      { ...base, key: 'd1', name: 'cola', grams: 330, kind: 'food', match: 'matched', food_id: COLA, food_source: 'own', candidates: [{ food_id: COLA, name: 'Cola', state: '', source: 'own', unit: 'ml' }] },
+      { ...base, key: 'd2', name: 'kiaušinis', grams: 100, kind: 'food', match: 'matched', food_id: EGG, candidates: [{ food_id: EGG, name: 'Kiaušinis', state: '', source: 'reference', unit: 'g' }] },
+    ],
+  };
+  async function openDrinks() {
+    const diary = fakeDiary();
+    const foods: FoodsApi = { search: jest.fn().mockResolvedValue([]), get: jest.fn(async (id: string) => (id === COLA ? cola : TABLE.find((x) => x.id === id) ?? null)) };
+    await render(
+      <>
+        <PhotoReview response={DRINKS} session={newSession('req', DRINKS)} onSession={jest.fn()} foods={foods} diary={diary.api} day="2026-12-16" today="2026-12-16" meal="pietus" onMealChange={jest.fn()} onBack={jest.fn()} />
+        <Confirmation />
+      </>,
+    );
+    await settle();
+    return { diary };
+  }
+
+  it('starts with an EMPTY ml field, says what the AI guessed (not as ml), and names the line that waits for an amount', async () => {
+    const { diary } = await openDrinks();
+    expect(screen.getByLabelText(`${lt.photo.lineMl}: cola`).props.value).toBe('');
+    expect(screen.queryByLabelText(`${lt.photo.lineGrams}: cola`)).toBeNull();
+    expect(screen.getByText(lt.photo.aiGuessMl('330 g'))).toBeTruthy();
+    expect(screen.getByText(lt.photo.blockedMl(1))).toBeTruthy();
+    expect(screen.getByText(lt.photo.waitingLine('Cola'))).toBeTruthy();
+    const log = screen.getByRole('button', { name: lt.photo.log });
+    expect(log.props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(log);
+    expect(diary.api.logMeal).not.toHaveBeenCalled(); // nothing is written and nothing silently disappears
+  });
+
+  it('the person can remove the waiting line, or fill it in; a filled drink is logged in ml', async () => {
+    const { diary } = await openDrinks();
+    await fireEvent.changeText(screen.getByLabelText(`${lt.photo.lineMl}: cola`), '330');
+    await settle();
+    expect(screen.getByText(/≈.*139.*kcal/)).toBeTruthy(); // 330 ml of 42 kcal per 100 ml
+    expect(screen.queryByText(lt.photo.waitingTitle)).toBeNull();
+    await press(lt.photo.log);
+    const items = diary.api.logMeal.mock.calls[0][0].items;
+    expect(items[0]).toEqual({ clientId: expect.any(String), foodId: COLA, ml: 330, confidence: 'estimated' });
+    expect(items[1]).toMatchObject({ referenceFoodId: EGG, amount: { kind: 'grams', grams: 100 } });
+    expect(diary.rows[0]).toMatchObject({ basis: 'ml', ml: 330, grams: null });
+  });
+
+  it('removing the waiting drink line leaves the food line loggable', async () => {
+    await openDrinks();
+    await press(lt.photo.removeAria('cola'));
+    expect(screen.getByRole('button', { name: lt.photo.log }).props.accessibilityState.disabled).toBe(false);
+  });
+});

@@ -3,7 +3,8 @@ import { createOwnFoodsApi, OwnFoodsError, type OwnFoodsClient } from '@/data/ow
 import { amountUnit, DIARY_ENTRY_COLUMNS, repeatAmount, toDiaryEntry, toRecentFood, type DiaryEntryRow, type RecentFood, type RecentFoodRow } from '@/domain/diary';
 import { draftFromLabelUnit, alcoholGPer100ml, toOwnFood, valueColumns, emptyText, parseOwnFoodForm, type LabelNutrients, type LabelVariant, type OwnFoodRow, OWN_FOOD_COLUMNS } from '@/domain/own-food';
 import { OFF_FOOD_COLUMNS, toOffFood, type OffFoodRow } from '@/domain/off-food';
-import { foodBasis } from '@/domain/reference-food';
+import { foodBasis, toReferenceFood } from '@/domain/reference-food';
+import { blockers, canLog, chooseFood, lineValues, linesFromResponse, logItems, parsePhotoResponse, readiness, withFraction, type PhotoResponse } from '@/domain/photo';
 
 type Call = { kind: string; args: unknown[] };
 type Reply = { data?: unknown; error?: { message?: string; code?: string } | null; status?: number };
@@ -53,7 +54,7 @@ describe('diary entry in ml', () => {
         { clientId: 'd', referenceFoodId: null, name: 'Sultys', ml: 200 },
       ],
     });
-    const items = (calls[0].args[0] as { p_items: Array<Record<string, unknown>> }).p_items;
+    const items = (calls[0].args[0] as { p_items: Record<string, unknown>[] }).p_items;
     expect(items[0]).toEqual({ client_id: 'a', food_id: 'f1', confidence: 'estimated', ml: 330 });
     expect(items[1]).toEqual({ client_id: 'b', off_food_id: 'o1', confidence: 'estimated', ml: 250 });
     expect(items[2]).toEqual({ client_id: 'c', food_id: 'f2', confidence: 'estimated', grams: 40 });
@@ -221,8 +222,6 @@ describe('label -> draft per 100 g or 100 ml (no density)', () => {
   });
 });
 
-import { blockers, canLog, chooseFood, lineValues, linesFromResponse, logItems, parsePhotoResponse, readiness, withFraction, type PhotoResponse } from '@/domain/photo';
-import { toReferenceFood } from '@/domain/reference-food';
 
 describe('photo review with a drink', () => {
   const resp = (): PhotoResponse => ({

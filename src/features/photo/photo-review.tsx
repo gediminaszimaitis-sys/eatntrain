@@ -11,6 +11,7 @@ import { ScreenState } from '@/components/screen-state';
 import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { failText } from '@/features/diary/entry-editor';
 import { DiaryError, type DiaryApi, type DiaryErrorKind, type LogItem } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
 import {
@@ -67,6 +68,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
   const [checking, setChecking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<DiaryErrorKind | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
   const batchId = useRef(session.batchId);
   const first = useRef(true);
   useEffect(() => {
@@ -99,6 +101,8 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
   const hidden = hiddenFatLines(lines);
   const sums = mealSums(lines, values.foods);
   const block = blockers(lines);
+  // drink lines without an amount: never dropped quietly, they are named here until filled in or removed
+  const waiting = active.filter((l) => readiness(l) === 'needs_ml');
   const ready = canLog(lines) && !values.loading && values.error === null;
 
   const log = async () => {
@@ -106,6 +110,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
     sending.current = true;
     setBusy(true);
     setProblem(null);
+    setRefused(null);
     try {
       const items: LogItem[] = logItems(lines, fraction).map((i) =>
         'foodId' in i && 'ml' in i
@@ -130,6 +135,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
       done.current = true;
       router.replace({ pathname: '/', params: day === today ? {} : { diena: day } });
     } catch (e) {
+      if (e instanceof DiaryError && e.reason) setRefused(failText(e));
       setProblem(e instanceof DiaryError ? e.kind : 'failed');
     } finally {
       sending.current = false;
@@ -141,8 +147,16 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
     <View style={styles.footer}>
       {!ready && active.length > 0 && !values.loading ? (
         <Text variant="caption" tone="warning" role="alert">
-          {[block.choice > 0 ? lt.photo.blockedChoice(block.choice) : null, block.grams > 0 ? lt.photo.blockedGrams(block.grams) : null].filter(Boolean).join(' · ')}
+          {[block.choice > 0 ? lt.photo.blockedChoice(block.choice) : null, block.grams > 0 ? lt.photo.blockedGrams(block.grams) : null, block.ml > 0 ? lt.photo.blockedMl(block.ml) : null].filter(Boolean).join(' · ')}
         </Text>
+      ) : null}
+      {waiting.length > 0 && !values.loading ? (
+        <View accessibilityRole="alert">
+          <Text variant="captionStrong" tone="warning">{lt.photo.waitingTitle}</Text>
+          {waiting.map((l) => (
+            <Text key={l.key} variant="caption" tone="warning">{lt.photo.waitingLine(l.foodName ?? l.name)}</Text>
+          ))}
+        </View>
       ) : null}
       <Button label={busy ? lt.photo.logging : lt.photo.log} onPress={() => void log()} disabled={!ready || busy} fullWidth />
     </View>
@@ -153,6 +167,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
       <Text tone="textMuted">{lt.photo.reviewHint}</Text>
       {response.dropped > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.droppedHint(response.dropped)}</Text> : null}
       {values.error ? <FoodsFailure reason={values.error} onRetry={values.retry} titles={{ offline: lt.photo.foodsFailedTitle, auth: lt.photo.foodsFailedTitle, failed: lt.photo.foodsFailedTitle }} /> : null}
+      {refused ? <Text tone="danger" role="alert">{'⚠ ' + refused}</Text> : null}
       {problem ? (
         <ScreenState
           kind="empty"
@@ -302,6 +317,8 @@ function LineCard({ line, food, foods, searching, checking, fraction, onSearch, 
   const v = lineValues(line, food);
   const kcalText = v.kcal === null ? lt.photo.lineKcalUnknown : v.fromGuess ? lt.photo.lineKcalGuess(formatKcal(Math.round(v.kcal))) : lt.photo.lineKcal(formatKcal(Math.round(v.kcal)));
   const gramsBad = need === 'needs_grams';
+  const isMl = line.foodUnit === 'ml';
+  const mlBad = need === 'needs_ml';
   const choosing = line.foodId === null && line.match === 'choose';
   const first = line.candidates[0];
 
@@ -336,11 +353,12 @@ function LineCard({ line, food, foods, searching, checking, fraction, onSearch, 
               accessibilityRole="radio"
               accessibilityState={{ checked: false }}
               accessibilityLabel={lt.photo.candidateLabel(c.name, c.state) + (c.food_id === line.suggestedFoodId ? `, ${lt.photo.suggested}` : '')}
-              onPress={() => onChange((l) => chooseFood(l, { id: c.food_id, name: c.name, source: c.source }))}
+              onPress={() => onChange((l) => chooseFood(l, { id: c.food_id, name: c.name, source: c.source, unit: c.unit }))}
               style={[styles.option, { borderColor: colors.border, backgroundColor: colors.surface }]}
             >
               <Text style={styles.flex}>{lt.photo.candidateLabel(c.name, c.state)}</Text>
               {c.source === 'own' ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
+              {c.unit === 'ml' ? <Tag label={lt.photo.drinkTag} icon="water-outline" /> : null}
               {c.food_id === line.suggestedFoodId ? <Tag label={lt.photo.suggested} icon="sparkles-outline" /> : null}
             </Pressable>
           ))}
@@ -363,17 +381,32 @@ function LineCard({ line, food, foods, searching, checking, fraction, onSearch, 
 
       {!choosing ? (
         <>
-          <TextField
-            label={`${lt.photo.lineGrams}: ${line.name}`}
-            value={line.grams}
-            onChangeText={(t) => onChange((l) => typeGrams(l, t, fraction))}
-            inputMode="decimal"
-            maxLength={8}
-            error={gramsBad ? lt.photo.lineGramsError : undefined}
-          />
+          {isMl ? (
+            // a drink: the amount is typed in ml and starts EMPTY. The AI's grams are only a hint, never ml.
+            <TextField
+              label={`${lt.photo.lineMl}: ${line.name}`}
+              value={line.ml}
+              onChangeText={(t) => onChange((l) => ({ ...l, ml: t }))}
+              inputMode="decimal"
+              maxLength={8}
+              placeholder="330"
+              error={mlBad ? lt.photo.lineMlError : undefined}
+            />
+          ) : (
+            <TextField
+              label={`${lt.photo.lineGrams}: ${line.name}`}
+              value={line.grams}
+              onChangeText={(t) => onChange((l) => typeGrams(l, t, fraction))}
+              inputMode="decimal"
+              maxLength={8}
+              error={gramsBad ? lt.photo.lineGramsError : undefined}
+            />
+          )}
           <View style={styles.valueRow}>
             <Text variant="strong">{kcalText}</Text>
-            {line.aiGrams !== null ? <Text variant="caption" tone="textMuted">{lt.photo.aiGrams(formatGrams(line.aiGrams, 1))}</Text> : null}
+            {line.aiGrams !== null ? (
+              <Text variant="caption" tone="textMuted">{isMl ? lt.photo.aiGuessMl(formatGrams(line.aiGrams, 1)) : lt.photo.aiGrams(formatGrams(line.aiGrams, 1))}</Text>
+            ) : null}
           </View>
           {line.weighed && line.origin === 'ai' && fraction < 1 ? (
             <Text variant="caption" tone="textMuted">
@@ -383,7 +416,7 @@ function LineCard({ line, food, foods, searching, checking, fraction, onSearch, 
         </>
       ) : null}
 
-      {checking && !choosing ? (
+      {checking && !choosing && !isMl ? (
         <View style={[styles.check, { borderColor: colors.border }]}>
           {line.foodId ? <Checkbox label={lt.photo.checkProduct} checked={line.confirmed} onChange={(c) => onChange((l) => ({ ...l, confirmed: c }))} /> : null}
           <Checkbox label={lt.photo.checkWeighed} checked={line.weighed} disabled={!line.foodId} onChange={(c) => onChange((l) => ({ ...l, weighed: c }))} />
@@ -409,7 +442,7 @@ function LineCard({ line, food, foods, searching, checking, fraction, onSearch, 
           title={lt.photo.changeFood}
           onClose={() => onSearch(false)}
           onPick={(f) => {
-            onChange((l) => chooseFood(l, { id: f.id, name: f.name, source: f.source }));
+            onChange((l) => chooseFood(l, { id: f.id, name: f.name, source: f.source, basis: f.basis }));
             onSearch(false);
           }}
         />
@@ -417,7 +450,7 @@ function LineCard({ line, food, foods, searching, checking, fraction, onSearch, 
 
       <View style={styles.actions}>
         {!searching ? <Button label={choosing || line.foodId === null ? lt.photo.searchOther : lt.photo.changeFood} variant="secondary" onPress={() => onSearch(true)} /> : null}
-        {!choosing ? <Button label={checking ? lt.photo.checkClose : lt.photo.check} variant="secondary" onPress={() => onCheck(!checking)} /> : null}
+        {!choosing && !isMl ? <Button label={checking ? lt.photo.checkClose : lt.photo.check} variant="secondary" onPress={() => onCheck(!checking)} /> : null}
         <Button label={lt.photo.remove} accessibilityLabel={lt.photo.removeAria(line.name)} variant="secondary" onPress={onRemove} />
       </View>
     </Card>
