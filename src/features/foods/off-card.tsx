@@ -53,7 +53,7 @@ export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, 
         <Text tone="textMuted">{lt.off.takenOn(day(meta.importedAt))}</Text>
         {meta.stale ? (
           <Text role="alert" tone="warning">
-            {'⚠ ' + lt.off.stale(day(meta.importedAt)) + ' ' + reasonText(meta.refresh)}
+            {'⚠ ' + (meta.refresh ? lt.off.stale(day(meta.importedAt)) + ' ' + reasonText(meta.refresh) : lt.off.oldCopy(day(meta.importedAt)))}
           </Text>
         ) : null}
         <Text variant="caption" tone="textMuted">{lt.off.license}</Text>

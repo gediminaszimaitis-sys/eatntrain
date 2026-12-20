@@ -64,6 +64,16 @@ export function safeSourceUrl(url: unknown, barcode: string): string {
   return typeof url === 'string' && url === `https://world.openfoodfacts.org/product/${barcode}` ? url : `https://world.openfoodfacts.org/product/${barcode}`;
 }
 
+/** A copy older than this is shown as old (the function keeps the same number). */
+export const OFF_CACHE_DAYS = 30;
+
+/** Old = taken more than 30 days ago. A date that cannot be read counts as old (nothing is claimed about it). */
+export function isOldCopy(importedAt: string, now: number = Date.now()): boolean {
+  const t = Date.parse(importedAt);
+  return Number.isNaN(t) || now - t >= OFF_CACHE_DAYS * 86_400_000;
+}
+
+/** `stale` comes from the function when it just tried to refresh; when the product is read by its id (the product page, the recent list) it is worked out from the date. */
 export function toOffFood(r: OffFoodRow, state: { stale?: boolean; refresh?: string | null } = {}): OffFood {
   return {
     id: r.id,
@@ -90,7 +100,7 @@ export function toOffFood(r: OffFoodRow, state: { stale?: boolean; refresh?: str
       sourceVersion: r.source_version,
       importedAt: r.imported_at,
       marks: cleanMarks(r.value_marks),
-      stale: state.stale === true,
+      stale: state.stale ?? isOldCopy(r.imported_at),
       refresh: state.refresh ?? null,
       servingG: toNumberOrNull(r.serving_g),
     },

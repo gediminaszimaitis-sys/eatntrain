@@ -751,6 +751,7 @@ export const lt = {
     estimated: 'Skaičius įvedė kiti žmonės Open Food Facts bazėje. Įrašas bus pažymėtas „Įvertinta“, ne „Patikrinta“.',
     takenOn: (date: string) => `Kopija paimta ${date}.`,
     stale: (date: string) => `Open Food Facts dabar neatsakė, rodoma ${date} kopija.`,
+    oldCopy: (date: string) => `Ši kopija paimta ${date}, daugiau nei prieš 30 d., todėl gali būti pasenusi. Patikrinkite su pakuote.`,
     staleReason: {
       rate_limited: 'Per daug užklausų.',
       off_unavailable: 'Open Food Facts neveikia.',

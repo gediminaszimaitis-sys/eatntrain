@@ -29,11 +29,13 @@ export function OffLookup({ off, code, carry, onAddToExisting }: { off: OffApi; 
 
   // A product that was found goes on to its page (grams field, meal and day kept, method = barcode).
   const foundId = answer?.status === 'found' ? answer.food.id : null;
+  // an old copy that could not be refreshed: the reason goes on, so the product page can say it (the page reads the product again by its id)
+  const oldBecause = answer?.status === 'found' && answer.stale ? (answer.refresh ?? 'other') : null;
   useEffect(() => {
-    if (foundId) router.replace({ pathname: `/produktas/${foundId}`, params: { ...carry, budas: 'kodas' } });
+    if (foundId) router.replace({ pathname: `/produktas/${foundId}`, params: { ...carry, budas: 'kodas', ...(oldBecause ? { senas: oldBecause } : {}) } });
     // carry is a new object on every draw: only the product decides
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [foundId, router]);
+  }, [foundId, oldBecause, router]);
 
   const own = (names: Names | null, nuo: 'etikete' | 'ranka') =>
     router.replace({

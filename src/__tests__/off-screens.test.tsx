@@ -1,15 +1,18 @@
+import LogScreen from '../../app/(tabs)/irasyti';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { OffError, type OffApi } from '@/data/off-foods';
 import type { FoodsApi } from '@/data/foods';
 import type { OwnFoodsApi } from '@/data/own-foods';
-import { toOffFood, type LookupAnswer, type OffFood, type OffFoodRow } from '@/domain/off-food';
+import { isOldCopy, toOffFood, type LookupAnswer, type OffFood, type OffFoodRow } from '@/domain/off-food';
+import { DiaryProvider } from '@/features/diary/diary-context';
+import { FoodsProvider } from '@/features/foods/foods-context';
 import { LiveProductScreen } from '@/features/foods/live-product-screen';
 import type { Decoder } from '@/features/scan/decoder';
 import { ScanScreen } from '@/features/scan/scan-screen';
 import { OwnFoodScreen } from '@/features/own-foods/own-food-screen';
 import { lt } from '@/i18n/lt';
-import { fakeDiary } from '@/test-utils/fake-diary';
+import { fakeDiary, recentFood } from '@/test-utils/fake-diary';
 import { Confirmation, resetTestWorld, router, setParams } from '@/test-utils/helpers';
 
 const CODE = '5901234123457';
@@ -214,6 +217,47 @@ describe('product page: Open Food Facts', () => {
   });
 });
 
+describe('an old copy: scan -> product page', () => {
+  const OLD = { imported_at: '2026-10-01T08:00:00Z' }; // more than 30 days before the (faked) 2026-12-16
+
+  it('the whole way: the scanner finds an old copy, the page reads the product again by id and still warns, with the reason', async () => {
+    setParams({ valgis: 'pietus' });
+    const answer = parseLookupFor(food(OLD, { stale: true, refresh: 'off_unavailable' }), true, 'off_unavailable');
+    await scan(fakeOff(answer));
+    const [call] = (router.replace as jest.Mock).mock.calls.find((c) => String(c[0].pathname).startsWith('/produktas/')) as [{ pathname: string; params: Record<string, string> }];
+    expect(call.params).toEqual({ valgis: 'pietus', budas: 'kodas', senas: 'off_unavailable' });
+    // the product page: its own read of the stored row carries no state from the function
+    jest.clearAllMocks();
+    await openProduct(toOffFood(offRow(OLD)), call.params);
+    expect(screen.getByText('⚠ ' + lt.off.stale('2026-10-01') + ' ' + lt.off.staleReason.off_unavailable)).toBeTruthy();
+    expect(screen.getByText(lt.off.takenOn('2026-10-01'))).toBeTruthy();
+  });
+  it('an old copy opened without the reason (the recent list) says it is old, and does not claim a failed refresh', async () => {
+    await openProduct(toOffFood(offRow(OLD)));
+    expect(screen.getByText('⚠ ' + lt.off.oldCopy('2026-10-01'))).toBeTruthy();
+    expect(screen.queryByText(new RegExp(lt.off.stale('2026-10-01').slice(0, 20)))).toBeNull();
+  });
+  it('a young copy shows no warning; a reason in the link of a young copy, or an unknown reason, is ignored', async () => {
+    await openProduct(toOffFood(offRow()), { senas: 'off_unavailable' });
+    expect(screen.queryByText(/⚠ Ši kopija|⚠ Open Food Facts dabar/)).toBeNull();
+  });
+  it('an unknown reason in the link is not shown as text', async () => {
+    await openProduct(toOffFood(offRow(OLD)), { senas: '<b>x</b>' });
+    expect(screen.queryByText(/<b>/)).toBeNull();
+    expect(screen.getByText('⚠ ' + lt.off.oldCopy('2026-10-01'))).toBeTruthy();
+  });
+  it('the age is counted from the date: 29 days is young, 31 days is old', () => {
+    const now = Date.parse('2026-12-16T10:00:00Z');
+    expect(isOldCopy('2026-11-17T10:00:01Z', now)).toBe(false);
+    expect(isOldCopy('2026-11-15T10:00:00Z', now)).toBe(true);
+    expect(isOldCopy('rubbish', now)).toBe(true);
+  });
+});
+
+function parseLookupFor(f: OffFood, stale: boolean, refresh: string | null): LookupAnswer {
+  return { status: 'found', food: f, from: 'cache', stale, refresh };
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // The own-product form: name, maker and code come in advance, numbers never
 
@@ -241,10 +285,6 @@ describe('own product from an Open Food Facts product', () => {
 // ---------------------------------------------------------------------------------------------------------------------
 // The recent / frequent list
 
-import LogScreen from '../../app/(tabs)/irasyti';
-import { DiaryProvider } from '@/features/diary/diary-context';
-import { FoodsProvider } from '@/features/foods/foods-context';
-import { recentFood } from '@/test-utils/fake-diary';
 
 describe('recent and frequent: Open Food Facts products', () => {
   const run = async (lastGrams: number | null = 80) => {

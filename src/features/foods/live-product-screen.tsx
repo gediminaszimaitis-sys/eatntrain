@@ -32,6 +32,11 @@ type State =
   | { kind: 'missing' }
   | { kind: 'error'; reason: FoodsErrorKind };
 
+/** Why the scanner could not refresh an old copy (a known reason only; anything else in the link is ignored). */
+const REFRESH_REASONS = ['rate_limited', 'off_unavailable', 'bad_reply', 'not_configured', 'other'];
+const withRefresh = (food: OffFood, reason: unknown): OffFood =>
+  typeof reason === 'string' && REFRESH_REASONS.includes(reason) && food.off.stale ? { ...food, off: { ...food.off, refresh: reason } } : food;
+
 function Row({ label, hint, value, unit, decimals, indent, prefix = '' }: { label: string; hint?: string; value: number | null; unit: string; decimals: number; indent?: boolean; prefix?: string }) {
   return (
     <View style={styles.row}>
@@ -51,7 +56,7 @@ function Row({ label, hint, value, unit, decimals, indent, prefix = '' }: { labe
 /** One USDA product with all eight values per 100 g and, when signed in, the form that logs it to the diary. */
 export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: DiaryApi | null }) {
   const router = useRouter();
-  const { id, valgis, diena } = useLocalSearchParams<{ id: string; valgis?: string; diena?: string }>();
+  const { id, valgis, diena, senas } = useLocalSearchParams<{ id: string; valgis?: string; diena?: string; senas?: string }>();
   // meal and day are kept when the person goes on to make their own product from the label
   const carry: Record<string, string> = { ...(typeof valgis === 'string' ? { valgis } : {}), ...(typeof diena === 'string' ? { diena } : {}) };
   const [attempt, setAttempt] = useState(0);
@@ -216,7 +221,7 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
           <Text>{food.note}</Text>
         </Card>
       ) : null}
-      {food.source === 'off' && food.off ? <OffCard food={food as OffFood} carry={carry} /> : null}
+      {food.source === 'off' && food.off ? <OffCard food={withRefresh(food as OffFood, senas)} carry={carry} /> : null}
       {food.source === 'own' || food.source === 'off' ? null : (
         <Card>
           <Text variant="captionStrong" tone="textMuted">
