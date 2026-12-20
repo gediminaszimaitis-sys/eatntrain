@@ -28,7 +28,7 @@ pg_restore --list "$work/data.dump" >/dev/null
 nonempty="$(psql "$url" -X -At -c "
   select string_agg(t, ', ') from (
     select format('%I.%I', schemaname, tablename) as t from pg_tables
-    where schemaname = 'public' and tablename not in ('reference_foods', 'off_foods', 'portions')
+    where schemaname = 'public' and tablename not in ('reference_foods', 'off_foods', 'portions', 'off_calls')
     union all select 'auth.users' union all select 'auth.identities'
   ) s
   where (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %s', t), false, true, '')))[1]::text <> '0'")"
@@ -49,7 +49,8 @@ echo "Restoring (old rows are put back exactly as they were, nothing is recalcul
 {
   echo "set local eatntrain.restore = 'on';"
   # shared reference foods: only the ones put there by migrations; the backup brings them back with their old ids
-  echo "delete from public.portions where user_id is null; delete from public.reference_foods; delete from public.off_foods;"
+  # (off_calls is the ring of 14 places that limits requests to Open Food Facts: it is filled by a migration, so it is emptied first)
+  echo "delete from public.portions where user_id is null; delete from public.reference_foods; delete from public.off_foods; delete from public.off_calls;"
   pg_restore --data-only --no-owner --no-privileges -f - "$work/data.dump"
 } | psql "$url" -X -q -1 -v ON_ERROR_STOP=1 -f - >/dev/null
 

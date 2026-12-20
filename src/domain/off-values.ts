@@ -3,8 +3,17 @@
 // against the API version in use); it takes plain numbers and decides what they may become. No React, no Supabase.
 // Rules (CLAUDE.md): a missing value is null, never 0; a printed 0 stays 0; 100 ml is never taken for 100 g; the same checks
 // as the database (a row the database would refuse is not stored); OFF values never become our "verified".
-import { KCAL_PER_KJ, SALT_PER_SODIUM, warnings, type Values, type Warning } from './own-food.ts';
+// Self-contained on purpose (imports only nutrient-input.ts): the Edge Function barcode-lookup keeps byte-identical copies of this file,
+// nutrient-input.ts and barcode.ts (a test compares them). The softer kcal-against-macros warnings are shown by the app (off-warnings.ts).
 import { parseNutrientInput } from './nutrient-input.ts';
+
+/** Same numbers as in own-food.ts (a test compares them). */
+export const KCAL_PER_KJ = 1 / 4.184;
+export const SALT_PER_SODIUM = 2.5;
+
+/** How OFF qualified a number ("<0.1", "~12"). Kept next to the stored number, never dropped. */
+export type OffMark = '<' | '<=' | '~' | '>=' | '>';
+export const OFF_MARKS: readonly OffMark[] = ['<', '<=', '~', '>=', '>'];
 
 /** What the numbers are "per": 100 g, 100 ml, or the product says nothing / says something else (a serving). */
 export type OffBasis = 'g' | 'ml' | 'unknown';
@@ -22,6 +31,8 @@ export type OffRaw = {
   salt?: number | null;
   /** Sodium in GRAMS per 100 g (as OFF gives it). */
   sodiumG?: number | null;
+  /** The qualifier OFF gave to a number, by field. */
+  marks?: Partial<Record<keyof OffPer100 | 'kj' | 'sodium', OffMark>>;
 };
 
 export type OffPer100 = {
@@ -35,6 +46,10 @@ export type OffPer100 = {
   salt: number | null;
 };
 
+/** What is known about a stored number: OFF's qualifier, or that it was worked out from kJ / sodium. */
+export type ValueMark = OffMark | 'from_kj' | 'from_sodium';
+export type OffMarks = Partial<Record<keyof OffPer100, ValueMark>>;
+
 export type OffProblem =
   | { field: keyof OffPer100 | 'kj' | 'sodium'; kind: 'invalid' | 'range' }
   | { field: 'sugar' | 'satFat' | 'macros'; kind: 'inconsistent' };
@@ -45,8 +60,8 @@ export type OffResult =
       values: OffPer100;
       /** kcal came from kJ (÷ 4.184) / salt came from sodium (× 2.5), because the product has no kcal / salt of its own. */
       derived: { kcalFromKj: boolean; saltFromSodium: boolean };
-      /** Softer checks (kcal against protein, fat, carbohydrate): the person is told, the row is still kept. */
-      warnings: Warning[];
+      /** Qualifiers of the stored numbers ("<", "~" ...), and which ones were worked out from kJ / sodium. Only fields that have a value. */
+      marks: OffMarks;
     }
   /** Liquids (per 100 ml) and products with an unclear basis are not 100 g values: label photo or typing by hand. */
   | { status: 'needs-label'; why: 'liquid' | 'unknown-basis' }
@@ -109,6 +124,12 @@ export function offValues(raw: OffRaw): OffResult {
 
   if (FIELDS.every((f) => values[f] === null)) return { status: 'empty' };
 
-  const asValues: Values = { ...values, alcohol: null };
-  return { status: 'ok', values, derived, warnings: warnings(asValues) };
+  const marks: OffMarks = {};
+  for (const f of FIELDS) {
+    const m = raw.marks?.[f];
+    if (values[f] !== null && m && (OFF_MARKS as readonly string[]).includes(m)) marks[f] = m;
+  }
+  if (derived.kcalFromKj) marks.kcal = 'from_kj';
+  if (derived.saltFromSodium) marks.salt = 'from_sodium';
+  return { status: 'ok', values, derived, marks };
 }
