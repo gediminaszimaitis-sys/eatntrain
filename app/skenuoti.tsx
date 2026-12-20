@@ -11,7 +11,7 @@ import { ScanScreen } from '@/features/scan/scan-screen';
 export default function ScanRoute() {
   const router = useRouter();
   const foods = useFoodsApi();
-  if (foods?.own) return <ScanScreen api={foods.own} />;
+  if (foods?.own) return <ScanScreen api={foods.own} off={foods.off} />;
   return (
     <Screen title={lt.scan.title} top={<BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/produktai'))} />}>
       <ScreenState kind="empty" title={lt.photo.sketchTitle} hint={lt.photo.sketchHint} />

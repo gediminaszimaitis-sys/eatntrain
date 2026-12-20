@@ -82,13 +82,12 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectFits(page);
       await shot(page, 'skenuoti-pradzia', scheme);
       await photoOf(page, await barcodePng(CODE));
-      await expect(page.getByText(lt.scan.notFoundTitle)).toBeVisible();
+      await expect(page.getByText(lt.scan.notFoundAllTitle)).toBeVisible();
       await expect(page.getByText('5 901234 123457')).toBeVisible();
       expect(wasmHosts).toEqual(['localhost:8082']); // never a CDN
       await expectFits(page);
       await shot(page, 'skenuoti-nerasta', scheme);
-      await page.getByRole('button', { name: lt.scan.newWithCode }).click();
-      await page.getByRole('button', { name: lt.own.pathHand }).click();
+      await page.getByRole('button', { name: lt.scan.handButton }).click();
       await expect(page.getByText(lt.scan.willSaveCode('5 901234 123457'))).toBeVisible();
       await field(page, lt.own.name).fill('Mano jogurtas');
       await field(page, lt.own.fields.kcal).fill('60');
@@ -121,10 +120,10 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText(lt.scan.problem.notDigits)).toBeVisible();
       await type(withCheck(INTERNAL.slice(0, 12)));
       await expect(page.getByText('⚠ ' + lt.scan.internalTitle)).toBeVisible();
-      await expect(page.getByText(lt.scan.notFoundTitle)).toHaveCount(0); // it is not even looked up
+      await expect(page.getByText(lt.scan.notFoundAllTitle)).toHaveCount(0); // it is not even looked up
       await shot(page, 'skenuoti-svarstykliu', scheme);
       await type('590 1234-123457');
-      await expect(page.getByText(lt.scan.notFoundTitle)).toBeVisible();
+      await expect(page.getByText(lt.scan.notFoundAllTitle)).toBeVisible();
     });
 
     test('a photo with no code in it says so; the person can type instead', async ({ page }) => {
@@ -136,7 +135,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await shot(page, 'skenuoti-nuotrauka-be-kodo', scheme);
       await field(page, lt.scan.manualLabel).fill(CODE);
       await page.getByRole('button', { name: lt.scan.manualButton }).click();
-      await expect(page.getByText(lt.scan.notFoundTitle)).toBeVisible();
+      await expect(page.getByText(lt.scan.notFoundAllTitle)).toBeVisible();
     });
 
     test('the code goes onto an existing product; another product that has it is named, and nothing is moved', async ({ page }) => {
@@ -232,8 +231,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const { diary } = await start(page, '/skenuoti?valgis=pietus&diena=2026-12-15');
       await field(page, lt.scan.manualLabel).fill(CODE);
       await page.getByRole('button', { name: lt.scan.manualButton }).click();
-      await page.getByRole('button', { name: lt.scan.newWithCode }).click();
-      await page.getByRole('button', { name: lt.own.pathHand }).click();
+      await page.getByRole('button', { name: lt.scan.handButton }).click();
       await field(page, lt.own.name).fill('Mano pietūs');
       await field(page, lt.own.fields.kcal).fill('100');
       await page.getByRole('button', { name: lt.own.save }).click();
@@ -296,7 +294,7 @@ test.describe('camera', () => {
     await expectFits(page);
     await shot(page, 'skenuoti-kamera-neleista', 'light');
     await photoOf(page, await barcodePng(CODE));
-    await expect(page.getByText(lt.scan.notFoundTitle)).toBeVisible();
+    await expect(page.getByText(lt.scan.notFoundAllTitle)).toBeVisible();
   });
 
   test('no camera at all: the same', async ({ page }) => {
@@ -389,7 +387,7 @@ test.describe('live camera (a fake camera plays a picture of a code)', () => {
     const { b, page } = await cameraPage(file);
     await start(page, '/skenuoti');
     await expect(page.getByText('5 901234 123457')).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(lt.scan.notFoundTitle)).toBeVisible();
+    await expect(page.getByText(lt.scan.notFoundAllTitle)).toBeVisible();
     await shot(page, 'skenuoti-kamera-rasta', 'light');
     // switched off: no video track is live any more after the screen changed
     const live = await page.evaluate(() => document.querySelectorAll('video').length);

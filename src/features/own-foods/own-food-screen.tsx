@@ -33,7 +33,9 @@ type Step =
 
 const round1 = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 
-const blankDraft = (): FormDraft => ({ saveId: newId(), start: { name: '', brand: '', text: emptyText(), origin: 'manual', form: null, tick: false }, notes: [], upper: [], converted: [] });
+const shortText = (v: unknown): string => (typeof v === 'string' ? Array.from(v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim()).slice(0, 200).join('') : '');
+
+const blankDraft = (prefill: Prefill = { name: '', brand: '' }): FormDraft => ({ saveId: newId(), start: { name: prefill.name, brand: prefill.brand, text: emptyText(), origin: 'manual', form: null, tick: false }, notes: [], upper: [], converted: [] });
 
 /** The values of a whole entry as "per 100 g" text, or null when the entry's grams are not known. */
 function textFromEntry(e: { grams: number | null; kcal: number | null; protein: number | null; fat: number | null; carbs: number | null; fiber: number | null; sugar: number | null; satFat: number | null; salt: number | null }): FormText | null {
@@ -52,7 +54,7 @@ function textFromEntry(e: { grams: number | null; kcal: number | null; protein: 
  */
 export function OwnFoodScreen({ api, diary, photo }: { api: OwnFoodsApi; diary: DiaryApi | null; photo: PhotoApi | null }) {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string; irasas?: string; nuo?: string; kodas?: string; valgis?: string; diena?: string }>();
+  const params = useLocalSearchParams<{ id?: string; irasas?: string; nuo?: string; kodas?: string; vardas?: string; gamintojas?: string; valgis?: string; diena?: string }>();
   const id = typeof params.id === 'string' ? params.id : null;
   const entryId = typeof params.irasas === 'string' ? params.irasas : null;
 
@@ -89,12 +91,15 @@ export function OwnFoodScreen({ api, diary, photo }: { api: OwnFoodsApi; diary: 
       </Screen>
     );
   }
-  return <OwnFoodFlow api={api} photo={photo} all={all} one={one} entry={entry} id={id} entryId={entryId} nuo={params.nuo} code={productCode(params.kodas)} carry={{ ...(typeof params.valgis === 'string' ? { valgis: params.valgis } : {}), ...(typeof params.diena === 'string' ? { diena: params.diena } : {}) }} title={title} goBack={goBack} />;
+  return <OwnFoodFlow api={api} photo={photo} all={all} one={one} entry={entry} id={id} entryId={entryId} nuo={params.nuo} code={productCode(params.kodas)} prefill={{ name: shortText(params.vardas), brand: shortText(params.gamintojas) }} carry={{ ...(typeof params.valgis === 'string' ? { valgis: params.valgis } : {}), ...(typeof params.diena === 'string' ? { diena: params.diena } : {}) }} title={title} goBack={goBack} />;
 }
 
-type FlowProps = { api: OwnFoodsApi; photo: PhotoApi | null; all: OwnFood[]; one: OwnFood | null; entry: DiaryEntry | null; id: string | null; entryId: string | null; nuo: string | undefined; code: string | null; carry: Record<string, string>; title: string; goBack: () => void };
+/** Name and maker that are written in the form in advance (from an Open Food Facts product that has no usable numbers). Never numbers. */
+type Prefill = { name: string; brand: string };
 
-function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, carry, title, goBack }: FlowProps) {
+type FlowProps = { api: OwnFoodsApi; photo: PhotoApi | null; all: OwnFood[]; one: OwnFood | null; entry: DiaryEntry | null; id: string | null; entryId: string | null; nuo: string | undefined; code: string | null; prefill: Prefill; carry: Record<string, string>; title: string; goBack: () => void };
+
+function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, prefill, carry, title, goBack }: FlowProps) {
   const router = useRouter();
   const o = lt.own;
   const back = <BackButton onPress={goBack} />;
@@ -107,7 +112,7 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, carr
       const text = textFromEntry(entry);
       return { k: 'form', index: 0, banner: text ? o.entryGuessNote : o.entryNoValues, drafts: [{ saveId: newId(), start: { name: entry.name, brand: '', text: text ?? emptyText(), origin: 'ai_guess', form: null, tick: false }, notes: [], upper: [], converted: [] }] };
     }
-    if (nuo === 'ranka') return { k: 'form', drafts: [blankDraft()], index: 0, banner: null };
+    if (nuo === 'ranka') return { k: 'form', drafts: [blankDraft(prefill)], index: 0, banner: null };
     if (nuo === 'etikete' && photo) return { k: 'label' };
     return { k: 'choose' };
   });
@@ -128,7 +133,8 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, carr
         setStep({ k: 'density', label, variants, dropped });
         return false;
       }
-      if (r.status === 'ok') drafts.push(r.draft);
+      // a name or maker the label did not give is the one that was known already (never a number)
+      if (r.status === 'ok') drafts.push({ ...r.draft, start: { ...r.draft.start, name: r.draft.start.name || prefill.name, brand: r.draft.start.brand || prefill.brand } });
     }
     if (drafts.length === 0) {
       setStep({ k: 'choose' });
@@ -172,7 +178,7 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, carr
         existing={all}
         editing={id ? one : null}
         allowGuessOrigin={draft.start.origin === 'ai_guess'}
-        banner={current.banner ?? (code && !id && index === 0 ? lt.scan.willSaveCode(showBarcode(code)) : null)}
+        banner={current.banner ?? (code && !id && index === 0 ? lt.scan.willSaveCode(showBarcode(code)) + (prefill.name ? ' ' + lt.scan.prefillHint : '') : null)}
         unsaved={!id && draft.start.origin !== 'manual'}
         scannedCode={code && !id && index === 0 ? code : null}
         onSave={(input, updateId, useCode) => onSave(draft, drafts, index, input, updateId, useCode)}
@@ -196,13 +202,13 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, carr
           <Card>
             <Text variant="h2">{o.pathHand}</Text>
             <Text tone="textMuted">{o.pathHandHint}</Text>
-            <Button label={o.pathHand} icon="create-outline" variant={photo ? 'secondary' : 'primary'} onPress={() => setStep({ k: 'form', drafts: [blankDraft()], index: 0, banner: null })} fullWidth />
+            <Button label={o.pathHand} icon="create-outline" variant={photo ? 'secondary' : 'primary'} onPress={() => setStep({ k: 'form', drafts: [blankDraft(prefill)], index: 0, banner: null })} fullWidth />
           </Card>
         </>
       ) : null}
 
       {current.k === 'label' && photo ? (
-        <LabelReader photo={photo} onRead={onRead} onHand={() => setStep({ k: 'form', drafts: [blankDraft()], index: 0, banner: null })} onBack={goBack} />
+        <LabelReader photo={photo} onRead={onRead} onHand={() => setStep({ k: 'form', drafts: [blankDraft(prefill)], index: 0, banner: null })} onBack={goBack} />
       ) : null}
 
       {current.k === 'variants' ? (
@@ -251,7 +257,7 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, carr
             }}
             fullWidth
           />
-          <Button label={o.handInstead} variant="secondary" onPress={() => setStep({ k: 'form', drafts: [blankDraft()], index: 0, banner: null })} fullWidth />
+          <Button label={o.handInstead} variant="secondary" onPress={() => setStep({ k: 'form', drafts: [blankDraft(prefill)], index: 0, banner: null })} fullWidth />
         </Card>
       ) : null}
     </Screen>
