@@ -1,6 +1,7 @@
-import { execSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync, execSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 
 const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -313,6 +314,107 @@ describe('restore is exact', () => {
     expect(check).toMatch(/disable trigger log_entries_compute_totals/);
     for (const table of ['profiles', 'targets', 'foods', 'reference_foods', 'off_foods', 'portions', 'recipes', 'recipe_items', 'log_entries', 'auth.users', 'auth.identities']) {
       expect(check).toContain(table);
+    }
+  });
+});
+
+describe('the tests workflow saves minutes without weakening the gates', () => {
+  const check = read('.github/workflows/check.yml');
+  it('only a pull request run is cancelled by a newer push; a main run has its own group (its commit) and is never cancelled', () => {
+    expect(check).toMatch(/cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
+    expect(check).toMatch(/group: check-\$\{\{ github\.event_name == 'pull_request' && github\.head_ref \|\| github\.sha \}\}/);
+  });
+  it('"only docs/" is the only reason to skip: the e2e tests and the database job, nothing else', () => {
+    const skipped = check.split('\n').filter((l) => /docs_only != 'true'/.test(l));
+    expect(skipped.length).toBeGreaterThanOrEqual(6);
+    // npm run check and the dependency install always run
+    expect(check).toMatch(/- run: npm ci\n      - run: npm run check\n/);
+  });
+  it('the scope job asks only the pull request; a push gets no commit range at all', () => {
+    expect(check).toMatch(/scripts\/ci-scope\.sh "\$EVENT" "\$PR_BASE" "\$PR_HEAD"/);
+    expect(check).not.toMatch(/github\.event\.before/);
+    const script = read('scripts/ci-scope.sh');
+    expect(script).toMatch(/"\$event" = "pull_request"/);
+    expect(script).not.toMatch(/PUSH_/);
+    expect(script).toMatch(/git diff --name-only --no-renames /);
+    expect(script).not.toMatch(/git diff --name-only "/);
+  });
+  describe('the scope script in a real temporary git repository', () => {
+    const script = join(root, 'scripts/ci-scope.sh');
+    const dir = mkdtempSync(join(tmpdir(), 'scope-'));
+    const git = (cmd: string) =>
+      execSync(`git ${cmd}`, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const put = (f: string, text: string) => {
+      mkdirSync(join(dir, dirname(f)), { recursive: true });
+      writeFileSync(join(dir, f), text);
+    };
+    const commit = (msg: string) => {
+      git('add -A');
+      git(`-c user.name=t -c user.email=t@example.com commit -qm ${msg}`);
+      return git('rev-parse HEAD');
+    };
+    let base = '';
+    beforeAll(() => {
+      git('init -q -b main');
+      put('docs/a.md', 'a\n'.repeat(30));
+      put('supabase/migrations/1.sql', 'select 1;\n'.repeat(30));
+      put('src/x.ts', 'export const x = 1;\n'.repeat(30));
+      base = commit('base');
+    });
+    afterAll(() => rmSync(dir, { recursive: true, force: true }));
+    const run = (event: string, b: string, h: string) =>
+      execFileSync('bash', [script, event, b, h], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const reset = () => git(`reset -q --hard ${base}`);
+
+    it('a pull request that changes only docs/ is docs only', () => {
+      put('docs/a.md', 'changed\n');
+      put('docs/new/b.md', 'new\n');
+      const head = commit('docs');
+      expect(run('pull_request', base, head)).toBe('docs_only=true');
+      reset();
+    });
+    it('the same docs-only change as a PUSH (main) still runs everything', () => {
+      put('docs/a.md', 'changed\n');
+      const head = commit('docs');
+      expect(run('push', base, head)).toBe('docs_only=false');
+      expect(run('push', '', head)).toBe('docs_only=false');
+      reset();
+    });
+    it('a file moved from supabase/ or src/ into docs/ is not "only docs" (rename detection is off)', () => {
+      git('mv supabase/migrations/1.sql docs/1.sql');
+      const head = commit('move');
+      expect(run('pull_request', base, head)).toBe('docs_only=false');
+      reset();
+      git('mv src/x.ts docs/x.ts');
+      expect(run('pull_request', base, commit('move2'))).toBe('docs_only=false');
+      reset();
+    });
+    it('deleting a file outside docs/ is not "only docs"', () => {
+      git('rm -q src/x.ts');
+      expect(run('pull_request', base, commit('del'))).toBe('docs_only=false');
+      reset();
+    });
+    it('a mixed change (docs and code) is not "only docs"', () => {
+      put('docs/a.md', 'changed\n');
+      put('src/y.ts', 'export const y = 1;\n');
+      expect(run('pull_request', base, commit('mixed'))).toBe('docs_only=false');
+      reset();
+    });
+    it('a missing commit, empty values or no change at all are not "only docs"', () => {
+      const head = git('rev-parse HEAD');
+      expect(run('pull_request', '0'.repeat(40), head)).toBe('docs_only=false');
+      expect(run('pull_request', '', head)).toBe('docs_only=false');
+      expect(run('pull_request', base, '')).toBe('docs_only=false');
+      expect(run('pull_request', base, head)).toBe('docs_only=false');
+      expect(run('', base, head)).toBe('docs_only=false');
+    });
+  });
+  it('the automatic migration and the function publishing still start only from a successful "check" of main', () => {
+    for (const f of ['db-auto-migrate.yml', 'functions-deploy.yml']) {
+      const wf = read(`.github/workflows/${f}`);
+      expect(wf).toMatch(/workflow_run:\s+workflows: \[check\]/);
+      expect(wf).toMatch(/workflow_run\.conclusion == 'success'/);
+      expect(wf).toMatch(/head_branch == 'main'/);
     }
   });
 });
