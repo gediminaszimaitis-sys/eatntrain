@@ -40,9 +40,12 @@ export type GuessPer100 = { kcal: number; protein_g: number; fat_g: number; carb
 export type ProductLogItem = { clientId: string; referenceFoodId: string; amount: Amount; confidence?: Confidence; aiGramsEstimate?: number | null; eatenFraction?: number | null };
 /** One of the person's OWN products (foods.id): goes to log_meal as food_id, never as reference_food_id. Grams only. */
 export type OwnLogItem = { clientId: string; foodId: string; grams: number; confidence?: Confidence; aiGramsEstimate?: number | null; eatenFraction?: number | null };
+/** A product copied from Open Food Facts (off_foods.id): grams only; the server copies the values and caps the status at "Įvertinta". */
+export type OffLogItem = { clientId: string; offFoodId: string; grams: number; confidence?: Confidence; eatenFraction?: number | null };
 export type LogItem =
   | ProductLogItem
   | OwnLogItem
+  | OffLogItem
   // no product in the table: only a name, grams and (maybe) the AI's guess; the database always stores it as "unclear"
   | { clientId: string; referenceFoodId: null; name: string; grams: number; aiGramsEstimate?: number | null; eatenFraction?: number | null; guess?: GuessPer100 | null };
 export type LogRequest = { batchId: string; localDate: string; meal: Meal; items: LogItem[]; method?: 'manual' | 'photo' | 'barcode'; aiModel?: string | null };
@@ -114,6 +117,12 @@ function parseExisting(details: string | undefined): DiaryEntry | null {
 }
 
 function itemJson(item: LogItem) {
+  if ('offFoodId' in item) {
+    return {
+      client_id: item.clientId, off_food_id: item.offFoodId, confidence: item.confidence ?? 'estimated', grams: item.grams,
+      ...(item.eatenFraction != null ? { eaten_fraction: item.eatenFraction } : {}),
+    };
+  }
   if ('foodId' in item) {
     return {
       client_id: item.clientId, food_id: item.foodId, confidence: item.confidence ?? 'estimated', grams: item.grams,
@@ -215,13 +224,13 @@ export function createDiaryApi(client: DiaryClient): DiaryApi {
     recent(limit = 20) {
       return call(
         () => client.rpc('recent_foods', { p_limit: limit }),
-        (data) => rows(data).map((r) => toRecentFood(r as RecentFoodRow)).filter((f) => f.kind === 'reference' || f.kind === 'own'),
+        (data) => rows(data).map((r) => toRecentFood(r as RecentFoodRow)).filter((f) => f.kind === 'reference' || f.kind === 'own' || f.kind === 'off'),
       );
     },
     frequent(limit = 20) {
       return call(
         () => client.rpc('frequent_foods', { p_days: 60, p_limit: limit }),
-        (data) => rows(data).map((r) => toRecentFood(r as RecentFoodRow)).filter((f) => f.kind === 'reference' || f.kind === 'own'),
+        (data) => rows(data).map((r) => toRecentFood(r as RecentFoodRow)).filter((f) => f.kind === 'reference' || f.kind === 'own' || f.kind === 'off'),
       );
     },
     portions(referenceFoodId) {

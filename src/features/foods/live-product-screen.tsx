@@ -17,7 +17,10 @@ import { LogForm } from '@/features/diary/log-form';
 import { store } from '@/mock/store';
 import { originText } from '@/features/own-foods/own-food-form';
 import type { ReferenceFood } from '@/domain/reference-food';
+import type { OffFood } from '@/domain/off-food';
 import { formatNumber } from '@/i18n/format';
+import { markOf } from '@/domain/off-food';
+import { OffCard } from './off-card';
 import { lt } from '@/i18n/lt';
 import { SPACING } from '@/theme/layout';
 import { useRefreshOnFocus } from '@/features/diary/use-load';
@@ -29,7 +32,7 @@ type State =
   | { kind: 'missing' }
   | { kind: 'error'; reason: FoodsErrorKind };
 
-function Row({ label, hint, value, unit, decimals, indent }: { label: string; hint?: string; value: number | null; unit: string; decimals: number; indent?: boolean }) {
+function Row({ label, hint, value, unit, decimals, indent, prefix = '' }: { label: string; hint?: string; value: number | null; unit: string; decimals: number; indent?: boolean; prefix?: string }) {
   return (
     <View style={styles.row}>
       <View style={[styles.flex, indent ? styles.indent : null]}>
@@ -40,7 +43,7 @@ function Row({ label, hint, value, unit, decimals, indent }: { label: string; hi
           </Text>
         ) : null}
       </View>
-      <Text variant="strong">{value === null ? lt.common.unknown : `${formatNumber(value, decimals)} ${unit}`}</Text>
+      <Text variant="strong">{value === null ? lt.common.unknown : `${prefix}${formatNumber(value, decimals)} ${unit}`}</Text>
     </View>
   );
 }
@@ -48,7 +51,9 @@ function Row({ label, hint, value, unit, decimals, indent }: { label: string; hi
 /** One USDA product with all eight values per 100 g and, when signed in, the form that logs it to the diary. */
 export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: DiaryApi | null }) {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, valgis, diena } = useLocalSearchParams<{ id: string; valgis?: string; diena?: string }>();
+  // meal and day are kept when the person goes on to make their own product from the label
+  const carry: Record<string, string> = { ...(typeof valgis === 'string' ? { valgis } : {}), ...(typeof diena === 'string' ? { diena } : {}) };
   const [attempt, setAttempt] = useState(0);
   const key = `${attempt}:${id}`;
   const [answer, setAnswer] = useState<{ key: string; state: State } | null>(null);
@@ -148,19 +153,25 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
     );
   }
   const v = food.per100;
+  // Open Food Facts marks ("<", "~", worked out from kJ / sodium) are shown next to the number, never dropped
+  const mk = (field: Parameters<typeof markOf>[1]): { prefix: string; hint?: string } => {
+    if (!food.off) return { prefix: '' };
+    const m = markOf(food.off, field);
+    return { prefix: m.prefix, ...(m.derived ? { hint: m.derived === 'from_kj' ? lt.off.fromKj : lt.off.fromSodium } : {}) };
+  };
   const anyUnknown = Object.values(v).some((x) => x === null);
   return (
     <Screen title={food.name} top={back} bottomSafeArea>
       <Card>
         <Text variant="h2">{p.live.per100Title}</Text>
-        <Row label={p.kcal} value={v.kcal} unit={lt.units.kcal} decimals={0} />
-        <Row label={p.live.protein} value={v.protein} unit={lt.units.g} decimals={1} />
-        <Row label={p.live.fat} value={v.fat} unit={lt.units.g} decimals={1} />
-        <Row label={p.live.satFat} value={v.satFat} unit={lt.units.g} decimals={1} indent />
-        <Row label={p.live.carbs} hint={p.live.withoutFibre} value={v.carbs} unit={lt.units.g} decimals={1} />
-        <Row label={p.live.sugar} value={v.sugar} unit={lt.units.g} decimals={1} indent />
-        <Row label={p.live.fiber} value={v.fiber} unit={lt.units.g} decimals={1} />
-        <Row label={p.live.salt} value={v.salt} unit={lt.units.g} decimals={2} />
+        <Row label={p.kcal} value={v.kcal} unit={lt.units.kcal} decimals={0} {...mk('kcal')} />
+        <Row label={p.live.protein} value={v.protein} unit={lt.units.g} decimals={1} {...mk('protein')} />
+        <Row label={p.live.fat} value={v.fat} unit={lt.units.g} decimals={1} {...mk('fat')} />
+        <Row label={p.live.satFat} value={v.satFat} unit={lt.units.g} decimals={1} indent {...mk('sat_fat')} />
+        <Row label={p.live.carbs} hint={mk('carbs').hint ?? p.live.withoutFibre} value={v.carbs} unit={lt.units.g} decimals={1} prefix={mk('carbs').prefix} />
+        <Row label={p.live.sugar} value={v.sugar} unit={lt.units.g} decimals={1} indent {...mk('sugar')} />
+        <Row label={p.live.fiber} value={v.fiber} unit={lt.units.g} decimals={1} {...mk('fiber')} />
+        <Row label={p.live.salt} value={v.salt} unit={lt.units.g} decimals={2} {...mk('salt')} />
         {food.source === 'own' ? <Row label={lt.own.fields.alcohol.replace(' (g)', '')} value={food.own?.alcohol ?? null} unit={lt.units.g} decimals={1} /> : null}
         {anyUnknown ? (
           <Text variant="caption" tone="textMuted">
@@ -205,7 +216,8 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
           <Text>{food.note}</Text>
         </Card>
       ) : null}
-      {food.source === 'own' ? null : (
+      {food.source === 'off' && food.off ? <OffCard food={food as OffFood} carry={carry} /> : null}
+      {food.source === 'own' || food.source === 'off' ? null : (
         <Card>
           <Text variant="captionStrong" tone="textMuted">
             {p.source}

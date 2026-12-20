@@ -44,7 +44,12 @@ export type PhotoBehaviour = {
 };
 export const photoBehaviour = (): PhotoBehaviour => ({ reply: { status: 200, body: { items: [] } }, delayMs: 0, requests: [] });
 
-export async function fakeSupabase(page: Page, foods = foodsBehaviour(), diary: DiaryBehaviour = diaryBehaviour(), photo: PhotoBehaviour = photoBehaviour(), account: AccountBehaviour = accountBehaviour()) {
+/** What the made-up "barcode-lookup" server function does. `reply` is read at every call; `store` puts a product in the made-up off_foods table. */
+export type LookupReply = { status: number; body: unknown } | 'offline';
+export type LookupBehaviour = { reply: LookupReply; requests: { code: string; auth: string | undefined }[]; delayMs: number };
+export const lookupBehaviour = (): LookupBehaviour => ({ reply: { status: 200, body: { status: 'not_found' } }, requests: [], delayMs: 0 });
+
+export async function fakeSupabase(page: Page, foods = foodsBehaviour(), diary: DiaryBehaviour = diaryBehaviour(), photo: PhotoBehaviour = photoBehaviour(), account: AccountBehaviour = accountBehaviour(), lookup: LookupBehaviour = lookupBehaviour()) {
   const calls: string[] = [];
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   const json = (route: Route, status: number, body: unknown) =>
@@ -60,6 +65,14 @@ export async function fakeSupabase(page: Page, foods = foodsBehaviour(), diary: 
       photo.requests.push({ body, auth: req.headers()['authorization'] });
       if (photo.delayMs > 0) await new Promise((r) => setTimeout(r, photo.delayMs));
       const reply = photo.reply;
+      if (reply === 'offline') return route.abort('internetdisconnected');
+      return json(route, reply.status, reply.body);
+    }
+    if (url.pathname === '/functions/v1/barcode-lookup') {
+      const { code } = req.postDataJSON() as { code: string };
+      lookup.requests.push({ code, auth: req.headers()['authorization'] });
+      if (lookup.delayMs > 0) await new Promise((r) => setTimeout(r, lookup.delayMs));
+      const reply = lookup.reply;
       if (reply === 'offline') return route.abort('internetdisconnected');
       return json(route, reply.status, reply.body);
     }

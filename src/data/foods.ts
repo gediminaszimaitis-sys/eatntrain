@@ -1,3 +1,4 @@
+import type { OffApi } from './off-foods';
 import type { OwnFoodsApi } from './own-foods';
 import { REFERENCE_FOOD_COLUMNS, toReferenceFood, type ReferenceFood, type ReferenceFoodRow } from '@/domain/reference-food';
 
@@ -18,6 +19,8 @@ export type FoodsApi = {
   get(id: string): Promise<ReferenceFood | null>;
   /** The person's own products, when the app has them (a live, signed-in app). Search and get above then include them. */
   own?: OwnFoodsApi;
+  /** Open Food Facts (barcode lookup, stored copies). `get` above then also finds those; search never includes them. */
+  off?: OffApi;
 };
 
 type Reply<T> = { data: T | null; error: { message?: string; code?: string } | null; status?: number };

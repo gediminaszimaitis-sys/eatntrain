@@ -53,8 +53,9 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
   const submit = useRef({ clientId: newId(), batchId: newId() });
 
   const isOwn = food.source === 'own';
-  // an own product has no shared portions: grams only
-  const loadPortions = useCallback(() => (isOwn ? Promise.resolve([] as Portion[]) : api.portions(food.id)), [api, food.id, isOwn]);
+  const isOff = food.source === 'off';
+  // an own product and an Open Food Facts product have no shared portions: grams only
+  const loadPortions = useCallback(() => (isOwn || isOff ? Promise.resolve([] as Portion[]) : api.portions(food.id)), [api, food.id, isOwn, isOff]);
   const portionsLoad = useLoad(loadPortions, food.id);
   const portions: Portion[] = portionsLoad.state.kind === 'ready' ? portionsLoad.state.data : [];
 
@@ -108,10 +109,13 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
         meal,
         method,
         // an own product goes by food_id (grams only), never as a reference product
+        // an Open Food Facts product goes by off_food_id (grams only; the server copies the values and caps the status at "Įvertinta")
         items: [
-          isOwn && amount.kind === 'grams'
-            ? { clientId: submit.current.clientId, foodId: food.id, grams: amount.grams, confidence: trustCap(food) }
-            : { clientId: submit.current.clientId, referenceFoodId: food.id, amount },
+          isOff && amount.kind === 'grams'
+            ? { clientId: submit.current.clientId, offFoodId: food.id, grams: amount.grams, confidence: trustCap(food) }
+            : isOwn && amount.kind === 'grams'
+              ? { clientId: submit.current.clientId, foodId: food.id, grams: amount.grams, confidence: trustCap(food) }
+              : { clientId: submit.current.clientId, referenceFoodId: food.id, amount },
         ],
       });
       if (!entry) throw new DiaryError('failed');

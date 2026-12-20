@@ -93,15 +93,18 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
     pending.current.set(key, ids);
     try {
       const own = food.kind === 'own';
-      const portions = food.lastPortionLabel && !own ? await diary.portions(food.productId) : [];
-      const amount = own && food.lastGrams !== null ? ({ kind: 'grams', grams: food.lastGrams } as const) : repeatAmount(food, portions);
+      const off = food.kind === 'off';
+      const portions = food.lastPortionLabel && !own && !off ? await diary.portions(food.productId) : [];
+      const amount = (own || off) && food.lastGrams !== null ? ({ kind: 'grams', grams: food.lastGrams } as const) : repeatAmount(food, portions);
       if (!amount) {
         open(food);
         return;
       }
       // an own product goes by food_id (grams), never as a reference product
       const item =
-        own && amount.kind === 'grams'
+        off && amount.kind === 'grams'
+          ? { clientId: ids.clientId, offFoodId: food.productId, grams: amount.grams, confidence: 'estimated' as const }
+          : own && amount.kind === 'grams'
           ? { clientId: ids.clientId, foodId: food.productId, grams: amount.grams, confidence: list.state.kind === 'ready' ? (list.state.data.trust[food.productId] ?? 'estimated') : 'estimated' }
           : { clientId: ids.clientId, referenceFoodId: food.productId, amount };
       const [entry] = await diary.logMeal({ batchId: ids.batchId, localDate: day, meal, items: [item] });
@@ -231,6 +234,7 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
                       <Pressable accessibilityRole="link" accessibilityLabel={lt.live.rowOpen(f.name)} onPress={() => open(f)} style={styles.main}>
                         <Text variant="strong">{f.name}</Text>
                         {f.kind === 'own' ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
+                        {f.kind === 'off' ? <Tag label={lt.off.tag} icon="globe-outline" /> : null}
                         <Text variant="caption" tone="textMuted">
                           {sending ? lt.live.rowSending : line}
                         </Text>

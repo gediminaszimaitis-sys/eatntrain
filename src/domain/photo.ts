@@ -168,7 +168,7 @@ export function linesFromResponse(resp: PhotoResponse, newId: Ids): Line[] {
 }
 
 /** A product added by hand: no AI guess, grams still to be typed. */
-export function manualLine(food: { id: string; name: string; source?: 'usda' | 'own' }, key: string, clientId: string): Line {
+export function manualLine(food: { id: string; name: string; source?: 'usda' | 'own' | 'off' }, key: string, clientId: string): Line {
   return {
     key, clientId, origin: 'manual', name: food.name, kind: 'food', included: true, removed: false, prepared: 'unknown', match: 'matched', warning: null,
     candidates: [], suggestedFoodId: null, foodId: food.id, foodSource: food.source === 'own' ? 'own' : 'reference', foodName: food.name, estimate: null, aiGrams: null, portion: null, grams: '', confirmed: true, weighed: false, weighedGrams: '',
@@ -176,7 +176,7 @@ export function manualLine(food: { id: string; name: string; source?: 'usda' | '
 }
 
 /** The person picked a product (from the candidates or from the search). The old AI values and the warning are gone. */
-export function chooseFood(line: Line, food: { id: string; name: string; source?: 'usda' | 'own' | FoodSource }): Line {
+export function chooseFood(line: Line, food: { id: string; name: string; source?: 'usda' | 'own' | 'off' | FoodSource }): Line {
   const changed = line.foodId !== food.id;
   return {
     ...line, foodId: food.id, foodSource: food.source === 'own' ? 'own' : 'reference', foodName: food.name, confirmed: true, warning: null, estimate: null, match: 'matched',
