@@ -208,17 +208,14 @@ describe('adding from a label photo', () => {
     expect(screen.getByText(lt.own.leaveTitle)).toBeTruthy();
   });
 
-  it('a per 100 ml label asks how much 100 ml weighs and never silently uses it as 100 g', async () => {
-    await openLabel(MLONLY);
-    expect(screen.getByText(lt.own.densityTitle)).toBeTruthy();
-    expect(screen.queryByLabelText(lt.own.fields.kcal)).toBeNull();
-    await typeInto(lt.own.densityLabel, '0');
-    await press(lt.own.densityApply);
-    expect(screen.getByText(lt.own.densityInvalid, { exact: false })).toBeTruthy();
-    await typeInto(lt.own.densityLabel, '104');
-    await press(lt.own.densityApply);
-    expect((screen.getByLabelText(lt.own.fields.kcal).props as { value: string }).value).toBe('44,2'); // 46 x 100 / 104
+  it('a per 100 ml label is saved as 100 ml: no density question, the values stay as printed', async () => {
+    const { own } = await openLabel(MLONLY);
+    expect(screen.queryByText(/sveria 100 ml/)).toBeNull();
+    expect((screen.getByLabelText(lt.own.fields.kcal).props as { value: string }).value).toBe('46');
     expect(screen.getByText(/Paimtas stulpelis: „100 ml“/)).toBeTruthy();
+    expect(screen.getByText(lt.own.valuesTitleMl)).toBeTruthy();
+    await press(lt.own.save);
+    expect(own.api.create).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ basis: 'ml' }));
   });
 
   it('dry and prepared on one label: the person picks one', async () => {

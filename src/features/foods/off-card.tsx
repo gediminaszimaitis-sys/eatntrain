@@ -27,9 +27,24 @@ const reasonText = (r: string | null): string => {
 export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, string> }) {
   const router = useRouter();
   const meta = food.off;
+  // no kcal: the label photo is the main button here, and the text says the day's total will be incomplete without it
+  const noKcal = food.per100.kcal === null;
   const warns = offWarnings({ ...food.per100 }, food.off.alcoholG);
+  const goLabel = () =>
+    router.push({
+      pathname: '/mano-produktas',
+      // only the name, the maker and the code go on: never a number from Open Food Facts
+      params: { kodas: meta.barcode, nuo: 'etikete', vardas: food.name, ...(meta.brand ? { gamintojas: meta.brand } : {}), ...carry },
+    });
   return (
     <>
+      {noKcal ? (
+        <Card>
+          <Text variant="h2" role="alert">{'⚠ ' + lt.off.noKcalTitle}</Text>
+          <Text>{lt.off.noKcalHint}</Text>
+          <Button label={lt.off.wrongButton} icon="camera-outline" onPress={() => goLabel()} fullWidth />
+        </Card>
+      ) : null}
       {warns.length > 0 ? (
         <Card>
           <Text variant="h2" role="alert">{'⚠ ' + lt.off.warnTitle}</Text>
@@ -63,19 +78,7 @@ export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, 
       </Card>
       <Card>
         <Text tone="textMuted">{lt.off.wrongHint}</Text>
-        <Button
-          label={lt.off.wrongButton}
-          icon="camera-outline"
-          variant="secondary"
-          onPress={() =>
-            router.push({
-              pathname: '/mano-produktas',
-              // only the name, the maker and the code go on: never a number from Open Food Facts
-              params: { kodas: meta.barcode, nuo: 'etikete', vardas: food.name, ...(meta.brand ? { gamintojas: meta.brand } : {}), ...carry },
-            })
-          }
-          fullWidth
-        />
+        <Button label={lt.off.wrongButton} icon="camera-outline" variant="secondary" onPress={() => goLabel()} fullWidth />
       </Card>
     </>
   );

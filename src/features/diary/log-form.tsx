@@ -14,6 +14,7 @@ import {
   COUNT_MAX,
   defaultPortion,
   GRAMS_MAX,
+  ML_MAX,
   parseAmountInput,
   type Amount,
   type DiaryEntry,
@@ -21,8 +22,9 @@ import {
 } from '@/domain/diary';
 import { defaultMealForHour, isMealId, type MealId } from '@/domain/meals';
 import { trustCap } from '@/domain/own-food';
-import type { ReferenceFood } from '@/domain/reference-food';
+import { foodBasis, type ReferenceFood } from '@/domain/reference-food';
 import { formatGrams, formatNumber } from '@/i18n/format';
+import { failText } from './entry-editor';
 import { lt } from '@/i18n/lt';
 import { DayBanner } from '@/features/eat/day-banner';
 import { MealPicker } from '@/features/eat/meal-picker';
@@ -31,10 +33,13 @@ import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
 import { SPACING } from '@/theme/layout';
 import { ConflictCard } from './conflict-card';
-import { amountText, dayWord, newId, useOpenDay, useToday } from './describe';
+import { amountText, dayWord, entryAmountText, formatMl1, newId, useOpenDay, useToday } from './describe';
 import { useLoad } from './use-load';
 
-type Choice = { kind: 'grams'; text: string } | { kind: 'portion'; portionId: string; countText: string };
+type Choice = { kind: 'grams'; text: string } | { kind: 'ml'; text: string } | { kind: 'portion'; portionId: string; countText: string };
+
+/** Quick ml buttons that every drink has (the package and the serving come from the product). */
+const QUICK_ML = [250, 200];
 
 /**
  * "Įrašyti į dienoraštį" for one product: grams or a portion and count, a meal and a day.
@@ -54,18 +59,21 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
 
   const isOwn = food.source === 'own';
   const isOff = food.source === 'off';
+  // a drink (values per 100 ml): amount in ml, no portions, never grams
+  const isMl = foodBasis(food) === 'ml';
   // an own product and an Open Food Facts product have no shared portions: grams only
-  const loadPortions = useCallback(() => (isOwn || isOff ? Promise.resolve([] as Portion[]) : api.portions(food.id)), [api, food.id, isOwn, isOff]);
+  const loadPortions = useCallback(() => (isOwn || isOff || isMl ? Promise.resolve([] as Portion[]) : api.portions(food.id)), [api, food.id, isOwn, isOff, isMl]);
   const portionsLoad = useLoad(loadPortions, food.id);
   const portions: Portion[] = portionsLoad.state.kind === 'ready' ? portionsLoad.state.data : [];
 
   // The person's own choice; until there is one, the first portion (when the product has any) or empty grams.
   const [picked, setPicked] = useState<Choice | null>(null);
   const usual = defaultPortion(portions);
-  const choice: Choice = picked ?? (usual ? { kind: 'portion', portionId: usual.id, countText: '1' } : { kind: 'grams', text: '' });
+  const choice: Choice = isMl ? (picked?.kind === 'ml' ? picked : { kind: 'ml', text: '' }) : picked ?? (usual ? { kind: 'portion', portionId: usual.id, countText: '1' } : { kind: 'grams', text: '' });
 
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<DiaryErrorKind | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{ existing: DiaryEntry | null } | null>(null);
   const [deletedEntry, setDeletedEntry] = useState<DiaryEntry | null>(null);
   const [needAmount, setNeedAmount] = useState(false);
@@ -73,9 +81,22 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
   const portion = choice.kind === 'portion' ? portions.find((p) => p.id === choice.portionId) : undefined;
   const count = choice.kind === 'portion' ? parseAmountInput(choice.countText, COUNT_MAX, 2) : null;
   const gramsValue = choice.kind === 'grams' ? parseAmountInput(choice.text, GRAMS_MAX, 1) : null;
+  const mlValue = choice.kind === 'ml' ? parseAmountInput(choice.text, ML_MAX, 1) : null;
   const amount: Amount | null =
-    choice.kind === 'portion' ? (portion && count !== null ? { kind: 'portion', portion, count } : null) : gramsValue !== null ? { kind: 'grams', grams: gramsValue } : null;
-  const shownGrams = amount ? amountGrams(amount) : null;
+    choice.kind === 'ml' ? (mlValue !== null ? { kind: 'ml', ml: mlValue } : null) : choice.kind === 'portion' ? (portion && count !== null ? { kind: 'portion', portion, count } : null) : gramsValue !== null ? { kind: 'grams', grams: gramsValue } : null;
+  const shownGrams = amount && amount.kind !== 'ml' ? amountGrams(amount) : null;
+
+  const typeMl = (text: string) => {
+    setPicked({ kind: 'ml', text });
+    setNeedAmount(false);
+  };
+  const pkgMl = food.off?.packageMl ?? food.own?.packageMl ?? null;
+  const servMl = food.off?.servingMl ?? food.own?.servingMl ?? null;
+  const quickMl = [
+    ...(pkgMl !== null ? [{ ml: pkgMl, label: lt.live.formPackage(formatMl1(pkgMl)) }] : []),
+    ...(servMl !== null && servMl !== pkgMl ? [{ ml: servMl, label: lt.live.formServing(formatMl1(servMl)) }] : []),
+    ...QUICK_ML.filter((m) => m !== pkgMl && m !== servMl).map((m) => ({ ml: m, label: formatMl1(m) })),
+  ];
 
   const typeGrams = (text: string) => {
     // grams typed by hand: the portion is not used any more
@@ -101,6 +122,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
     }
     setBusy(true);
     setFailure(null);
+    setRefused(null);
     setConflict(null);
     try {
       const [entry] = await api.logMeal({
@@ -111,11 +133,15 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
         // an own product goes by food_id (grams only), never as a reference product
         // an Open Food Facts product goes by off_food_id (grams only; the server copies the values and caps the status at "Įvertinta")
         items: [
-          isOff && amount.kind === 'grams'
-            ? { clientId: submit.current.clientId, offFoodId: food.id, grams: amount.grams, confidence: trustCap(food) }
-            : isOwn && amount.kind === 'grams'
-              ? { clientId: submit.current.clientId, foodId: food.id, grams: amount.grams, confidence: trustCap(food) }
-              : { clientId: submit.current.clientId, referenceFoodId: food.id, amount },
+          isOff && amount.kind === 'ml'
+            ? { clientId: submit.current.clientId, offFoodId: food.id, ml: amount.ml, confidence: trustCap(food) }
+            : isOwn && amount.kind === 'ml'
+              ? { clientId: submit.current.clientId, foodId: food.id, ml: amount.ml, confidence: trustCap(food) }
+              : isOff && amount.kind === 'grams'
+                ? { clientId: submit.current.clientId, offFoodId: food.id, grams: amount.grams, confidence: trustCap(food) }
+                : isOwn && amount.kind === 'grams'
+                  ? { clientId: submit.current.clientId, foodId: food.id, grams: amount.grams, confidence: trustCap(food) }
+                  : { clientId: submit.current.clientId, referenceFoodId: food.id, amount },
         ],
       });
       if (!entry) throw new DiaryError('failed');
@@ -126,7 +152,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
       }
       submit.current = { clientId: newId(), batchId: newId() };
       store.showNotice({
-        text: lt.live.logged(entry.name, amountText(entry.grams, entry.portionLabel, entry.portionCount), lt.meals[entry.meal], dayWord(entry.localDate, today)),
+        text: lt.live.logged(entry.name, entryAmountText(entry), lt.meals[entry.meal], dayWord(entry.localDate, today)),
         onUndo: () => {
           api.setDeleted(entry.id, true).then(
             () => store.showNotice({ text: lt.live.undone }),
@@ -137,6 +163,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
       router.navigate({ pathname: '/', params: entry.localDate === localDate(new Date()) ? {} : { diena: entry.localDate } });
     } catch (e) {
       if (e instanceof DiaryError && e.kind === 'conflict') setConflict({ existing: e.existing });
+      else if (e instanceof DiaryError && e.reason) setRefused(failText(e));
       else setFailure(e instanceof DiaryError ? e.kind : 'failed');
     } finally {
       setBusy(false);
@@ -144,7 +171,9 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
   };
 
   const summary =
-    amount && shownGrams !== null
+    amount && amount.kind === 'ml'
+      ? lt.live.formSummary(formatMl1(amount.ml), lt.meals[meal], dayWord(day, today))
+      : amount && shownGrams !== null
       ? lt.live.formSummary(amountText(shownGrams, choice.kind === 'portion' && portion ? portion.label : null, choice.kind === 'portion' ? count : null), lt.meals[meal], dayWord(day, today))
       : null;
 
@@ -154,6 +183,19 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
         {lt.live.formTitle}
       </Text>
       <DayBanner label={lt.live.formDayLabel} day={day} today={today} onToday={() => setDay(today)} />
+
+      {isMl ? (
+        <View style={styles.block}>
+          <Text variant="caption" tone="textMuted">
+            {lt.live.formUnitNote}
+          </Text>
+          <View style={styles.chips}>
+            {quickMl.map((q) => (
+              <Chip key={q.ml} label={q.label} selected={choice.kind === 'ml' && mlValue === q.ml} onPress={() => typeMl(formatNumber(q.ml, 1))} />
+            ))}
+          </View>
+        </View>
+      ) : null}
 
       {portions.length > 0 ? (
         <View style={styles.block}>
@@ -182,6 +224,16 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
           error={choice.countText.trim() !== '' && count === null ? lt.live.countInvalid : undefined}
         />
       ) : null}
+      {isMl ? (
+        <TextField
+          label={lt.live.formMlLabel}
+          value={choice.kind === 'ml' ? choice.text : ''}
+          onChangeText={typeMl}
+          inputMode="decimal"
+          placeholder="330"
+          error={needAmount ? lt.live.formNeedAmount : choice.kind === 'ml' && choice.text.trim() !== '' && mlValue === null ? lt.live.mlInvalid : undefined}
+        />
+      ) : (
       <TextField
         label={lt.live.formGramsLabel}
         value={choice.kind === 'grams' ? choice.text : shownGrams === null ? '' : formatNumber(shownGrams, 1)}
@@ -190,6 +242,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
         placeholder="100"
         error={needAmount ? lt.live.formNeedAmount : choice.kind === 'grams' && choice.text.trim() !== '' && gramsValue === null ? lt.live.gramsInvalid : undefined}
       />
+      )}
 
       <MealPicker value={meal} onChange={setMeal} />
 
@@ -215,6 +268,11 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
           </Text>
           <Button label={lt.live.logAgain} variant="secondary" onPress={() => void send(true)} disabled={busy} fullWidth />
         </View>
+      ) : null}
+      {refused ? (
+        <Text tone="danger" role="alert">
+          {'⚠ ' + refused}
+        </Text>
       ) : null}
       {failure ? <FoodsFailure reason={failure === 'conflict' ? 'failed' : failure} onRetry={() => void send(false)} /> : null}
       {conflict ? (

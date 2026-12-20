@@ -15,7 +15,7 @@ import { DiaryError, type DiaryApi, type DiaryErrorKind } from '@/data/diary';
 import { type FoodsApi } from '@/data/foods';
 import { localDate, localHour } from '@/domain/dates';
 import { trustCap } from '@/domain/own-food';
-import { repeatAmount, type Confidence, type DiaryEntry, type RecentFood } from '@/domain/diary';
+import { canRepeat, repeatAmount, type Confidence, type DiaryEntry, type RecentFood } from '@/domain/diary';
 import { defaultMealForHour, isMealId, type MealId } from '@/domain/meals';
 import { lt } from '@/i18n/lt';
 import { DayBanner } from '@/features/eat/day-banner';
@@ -27,7 +27,8 @@ import { store } from '@/mock/store';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
 import { ConflictCard } from './conflict-card';
-import { amountText, dayWord, newId, useOpenDay, useToday } from './describe';
+import { amountText, dayWord, entryAmountText, formatMl1, newId, useOpenDay, useToday } from './describe';
+import { failText } from './entry-editor';
 import { useLoad, useRefreshOnFocus } from './use-load';
 
 type Mode = 'frequent' | 'recent';
@@ -80,11 +81,13 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
   const open = (food: RecentFood) => router.push({ pathname: `/produktas/${food.productId}`, params: productParams });
 
   const add = async (food: RecentFood) => {
-    if (food.lastGrams === null) {
+    // The last entry was in the other unit than the product has now (or has no amount): the number is NOT carried over,
+    // the amount form opens and nothing is written.
+    if (!canRepeat(food)) {
       open(food);
       return;
     }
-    const key = [food.productId, meal, day, food.lastGrams, food.lastPortionLabel, food.lastPortionCount].join('|');
+    const key = [food.productId, meal, day, food.lastBasis, food.lastGrams, food.lastMl, food.lastPortionLabel, food.lastPortionCount].join('|');
     if (busyKey !== null) return; // a request is on its way: a second tap sends nothing
     setBusyKey(key);
     setProblem(null);
@@ -95,14 +98,21 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
       const own = food.kind === 'own';
       const off = food.kind === 'off';
       const portions = food.lastPortionLabel && !own && !off ? await diary.portions(food.productId) : [];
-      const amount = (own || off) && food.lastGrams !== null ? ({ kind: 'grams', grams: food.lastGrams } as const) : repeatAmount(food, portions);
+      const amount =
+        food.productBasis === 'ml' && food.lastMl !== null
+          ? ({ kind: 'ml', ml: food.lastMl } as const)
+          : (own || off) && food.lastGrams !== null ? ({ kind: 'grams', grams: food.lastGrams } as const) : repeatAmount(food, portions);
       if (!amount) {
         open(food);
         return;
       }
       // an own product goes by food_id (grams), never as a reference product
       const item =
-        off && amount.kind === 'grams'
+        off && amount.kind === 'ml'
+          ? { clientId: ids.clientId, offFoodId: food.productId, ml: amount.ml, confidence: 'estimated' as const }
+          : own && amount.kind === 'ml'
+          ? { clientId: ids.clientId, foodId: food.productId, ml: amount.ml, confidence: list.state.kind === 'ready' ? (list.state.data.trust[food.productId] ?? 'estimated') : 'estimated' }
+          : off && amount.kind === 'grams'
           ? { clientId: ids.clientId, offFoodId: food.productId, grams: amount.grams, confidence: 'estimated' as const }
           : own && amount.kind === 'grams'
           ? { clientId: ids.clientId, foodId: food.productId, grams: amount.grams, confidence: list.state.kind === 'ready' ? (list.state.data.trust[food.productId] ?? 'estimated') : 'estimated' }
@@ -114,7 +124,7 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
         store.showNotice({ text: lt.live.wasDeleted(entry.name) });
       } else {
         store.showNotice({
-          text: lt.live.logged(entry.name, amountText(entry.grams, entry.portionLabel, entry.portionCount), lt.meals[entry.meal], dayWord(entry.localDate, today)),
+          text: lt.live.logged(entry.name, entryAmountText(entry), lt.meals[entry.meal], dayWord(entry.localDate, today)),
           onUndo: () => {
             diary.setDeleted(entry.id, true).then(
               () => {
@@ -132,6 +142,10 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
         pending.current.delete(key);
         setConflict({ existing: e.existing });
       } else {
+        if (e instanceof DiaryError && e.reason) {
+          store.showNotice({ text: failText(e) });
+          return;
+        }
         setProblem({ reason: e instanceof DiaryError ? e.kind : 'failed', retry: () => void add(food) });
       }
     } finally {
@@ -140,7 +154,7 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
   };
 
   const rowAmount = (f: RecentFood) =>
-    f.lastGrams === null ? lt.live.rowAmountUnknown : amountText(f.lastGrams, f.lastPortionLabel, f.lastPortionCount);
+    !canRepeat(f) ? lt.live.rowAmountUnknown : f.productBasis === 'ml' ? formatMl1(f.lastMl as number) : amountText(f.lastGrams, f.lastPortionLabel, f.lastPortionCount);
 
   return (
     <Screen title={lt.log.title} hideTitle>
@@ -241,7 +255,7 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
                       </Pressable>
                       <IconButton
                         icon="add"
-                        label={f.lastGrams === null ? lt.live.rowAddOpensForm(f.name) : lt.live.rowAdd(f.name, rowAmount(f), lt.meals[meal], dayWord(day, today))}
+                        label={!canRepeat(f) ? lt.live.rowAddOpensForm(f.name) : lt.live.rowAdd(f.name, rowAmount(f), lt.meals[meal], dayWord(day, today))}
                         onPress={() => void add(f)}
                         disabled={busyKey !== null}
                         filled

@@ -10,7 +10,9 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { OwnFoodsError, type OwnFoodInput } from '@/data/own-foods';
+import { ML_MAX, parseAmountInput, type Basis } from '@/domain/diary';
 import {
+  alcoholGPer100ml,
   findSameName,
   parseOwnFoodForm,
   VALUE_FIELDS,
@@ -23,11 +25,12 @@ import {
   type ValueField,
 } from '@/domain/own-food';
 import { showBarcode } from '@/domain/barcode';
-import { formatNumber } from '@/i18n/format';
+import { formatNumber, parseDecimal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { SPACING } from '@/theme/layout';
 
-export type FormStart = { name: string; brand: string; text: FormText; origin: Origin; form: FoodForm | null; tick: boolean };
+/** `unit` = what the values are per: 100 g (food, the default) or 100 ml (drink). Fixed when the product is made. */
+export type FormStart = { name: string; brand: string; text: FormText; origin: Origin; form: FoodForm | null; tick: boolean; unit?: Basis };
 
 type Props = {
   title: string;
@@ -44,7 +47,8 @@ type Props = {
   /** The ai_guess origin can only be kept, not chosen. */
   allowGuessOrigin: boolean;
   /** `useCode` false = save without the scanned code (the person chose to keep the old one, or the code belongs to another product). */
-  onSave: (input: OwnFoodInput, updateId: string | null, useCode: boolean) => Promise<void>;
+  /** `moveCodeFrom`: a new product in the other unit takes the barcode of this product (done in one step by the database). */
+  onSave: (input: OwnFoodInput, updateId: string | null, useCode: boolean, moveCodeFrom?: string | null) => Promise<void>;
   /** A code that came from the scanner and goes with this save (not for a product that is only being changed). */
   scannedCode?: string | null;
   onBack: () => void;
@@ -86,6 +90,14 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
   const [origin, setOrigin] = useState<Origin>(start.origin);
   const [form, setForm] = useState<FoodForm | 'none'>(start.form ?? 'none');
   const [tick, setTick] = useState(start.tick);
+  // the unit never changes for a saved product
+  const unit: Basis = editing ? editing.basis ?? 'g' : start.unit ?? 'g';
+  const startPackage = editing?.own.packageMl != null ? formatNumber(editing.own.packageMl, 1) : '';
+  const [packageText, setPackageText] = useState(startPackage);
+  const [packageError, setPackageError] = useState(false);
+  const [abv, setAbv] = useState('');
+  const [abvError, setAbvError] = useState(false);
+  const [moveAsk, setMoveAsk] = useState<OwnFood | null>(null);
   const [problems, setProblems] = useState<FormProblems | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -98,7 +110,7 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
 
   const dirty =
     unsaved === true ||
-    name !== start.name || brand !== start.brand || origin !== start.origin || (form === 'none' ? null : form) !== start.form || tick !== start.tick || VALUE_FIELDS.some((f) => text[f] !== start.text[f]);
+    packageText !== startPackage || name !== start.name || brand !== start.brand || origin !== start.origin || (form === 'none' ? null : form) !== start.form || tick !== start.tick || VALUE_FIELDS.some((f) => text[f] !== start.text[f]);
 
   const live = useMemo(() => parseOwnFoodForm(name, brand, text), [name, brand, text]);
   const warns = live.ok ? warnings(live.values) : [];
@@ -112,8 +124,14 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
     setTaken(null);
   };
 
-  const save = async (updateId: string | null, useCode = true, confirmed = false) => {
+  const save = async (updateId: string | null, useCode = true, confirmed = false, moveFrom: string | null = null) => {
     if (busy) return;
+    const pkg = unit === 'ml' && packageText.trim() !== '' ? parseAmountInput(packageText, ML_MAX, 1) : null;
+    if (unit === 'ml' && packageText.trim() !== '' && pkg === null) {
+      setPackageError(true);
+      return;
+    }
+    setPackageError(false);
     const parsed = parseOwnFoodForm(name, brand, text);
     if (!parsed.ok) {
       setProblems(parsed.problems);
@@ -134,11 +152,23 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
     setFailure(null);
     setTaken(null);
     setCodeAsk(null);
+    setMoveAsk(null);
     try {
-      await onSave({ name: parsed.name, brand: parsed.brand, values: parsed.values, origin, form: form === 'none' ? null : form, tick: tick && origin === 'label' }, updateId ?? editing?.id ?? null, useCode);
+      const input: OwnFoodInput = {
+        name: parsed.name, brand: parsed.brand, values: parsed.values, origin, form: form === 'none' ? null : form, tick: tick && origin === 'label',
+        basis: unit, ...(unit === 'ml' ? { packageMl: pkg } : {}),
+      };
+      if (moveFrom) await onSave(input, updateId ?? editing?.id ?? null, useCode, moveFrom);
+      else await onSave(input, updateId ?? editing?.id ?? null, useCode);
     } catch (e) {
       if (e instanceof OwnFoodsError && e.kind === 'barcode-taken') {
         setTaken({ holder: e.holder, updateId });
+        setBusy(false);
+        return;
+      }
+      if (moveFrom) {
+        // the new product exists (without a code); the code stayed with the old one. Pressing again repeats the move.
+        setFailure(lt.own.moveCodeFailed);
         setBusy(false);
         return;
       }
@@ -160,6 +190,21 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
     { value: 'dry' as const, label: lt.own.form.dry },
     { value: 'prepared' as const, label: lt.own.form.prepared },
   ];
+
+  const typeAbv = (t: string) => {
+    setAbv(t);
+    const v = t.trim() === '' ? null : parseDecimal(t);
+    setAbvError(t.trim() !== '' && (v === null || v > 100));
+    if (v !== null && v <= 100) changeValues(() => setText((old) => ({ ...old, alcohol: String(alcoholGPer100ml(v)).replace('.', ',') })));
+  };
+  const abvValue = abv.trim() === '' ? null : parseDecimal(abv);
+
+  // A same-name product of the OTHER unit: the unit never changes, so "update the existing one" is not offered; a new product is made
+  const otherUnit = same !== null && (same.basis ?? 'g') !== unit;
+  const unitWord = (b: Basis | undefined) => (b === 'ml' ? '100 ml' : '100 g');
+  // the old product's code may move to the new one when the scanned code IS that code, or when nothing was scanned
+  const canMoveCode = (old: OwnFood) => old.own.barcode !== null && (scannedCode === null || scannedCode === old.own.barcode);
+  const createVersion = (old: OwnFood) => (canMoveCode(old) ? setMoveAsk(old) : void save(null));
 
   return (
     <Screen title={title} top={<BackButton onPress={back} />} bottomSafeArea>
@@ -190,8 +235,13 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
       ) : null}
 
       <Text variant="h2" role="heading" aria-level={2}>
-        {lt.own.valuesTitle}
+        {unit === 'ml' ? lt.own.valuesTitleMl : lt.own.valuesTitle}
       </Text>
+      {unit === 'ml' ? (
+        <Text variant="caption" tone="textMuted">
+          {lt.own.unitNoteMl}
+        </Text>
+      ) : null}
       <Text variant="caption" tone="textMuted">
         {lt.own.valuesHint}
       </Text>
@@ -216,6 +266,23 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
           ) : null}
         </View>
       ))}
+      {unit === 'ml' ? (
+        <>
+          <TextField label={lt.own.abvLabel} value={abv} onChangeText={typeAbv} inputMode="decimal" error={abvError ? lt.own.abvInvalid : undefined} />
+          {abvValue !== null && !abvError ? (
+            <Text variant="caption" tone="textMuted">
+              {lt.own.abvFormula(formatNumber(abvValue, 2), formatNumber(alcoholGPer100ml(abvValue), 3))}
+            </Text>
+          ) : null}
+          <TextField
+            label={lt.own.packageMlLabel}
+            value={packageText}
+            onChangeText={(t) => { setPackageText(t); setPackageError(false); }}
+            inputMode="decimal"
+            error={packageError ? lt.own.packageMlInvalid : undefined}
+          />
+        </>
+      ) : null}
       {problems?.sum ? (
         <Text tone="danger" role="alert">
           {'⚠ ' + problemText(problems.sum)}
@@ -279,7 +346,30 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
         </Card>
       ) : null}
 
-      {same && !codeAsk ? (
+      {same && otherUnit && !codeAsk && !moveAsk ? (
+        <Card>
+          <Text variant="h2" role="alert">
+            {lt.own.versionTitle(same.name, unitWord(same.basis))}
+          </Text>
+          <Text>{lt.own.versionHint}</Text>
+          <Button label={unit === 'ml' ? lt.own.versionCreateMl : lt.own.versionCreateG} onPress={() => createVersion(same)} disabled={busy} fullWidth />
+          <Button label={lt.own.sameBack} variant="secondary" onPress={() => setSame(null)} disabled={busy} fullWidth />
+        </Card>
+      ) : null}
+
+      {moveAsk ? (
+        <Card>
+          <Text variant="h2" role="alert">
+            {lt.own.moveCodeTitle(showBarcode(moveAsk.own.barcode ?? ''))}
+          </Text>
+          <Text>{lt.own.moveCodeHint}</Text>
+          <Button label={lt.own.moveCodeYes} onPress={() => void save(null, true, true, moveAsk.id)} disabled={busy} fullWidth />
+          <Button label={lt.own.moveCodeNo} variant="secondary" onPress={() => void save(null, false, true)} disabled={busy} fullWidth />
+          <Button label={lt.own.sameBack} variant="secondary" onPress={() => setMoveAsk(null)} disabled={busy} fullWidth />
+        </Card>
+      ) : null}
+
+      {same && !otherUnit && !codeAsk ? (
         <Card>
           <Text variant="h2" role="alert">
             {lt.own.sameTitle}
@@ -301,7 +391,7 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
           {'⚠ ' + failure}
         </Text>
       ) : null}
-      <Button label={busy ? lt.own.saving : lt.own.save} onPress={() => void save(null)} disabled={busy || same !== null || codeAsk !== null} fullWidth />
+      <Button label={busy ? lt.own.saving : lt.own.save} onPress={() => void save(null)} disabled={busy || same !== null || codeAsk !== null || moveAsk !== null} fullWidth />
     </Screen>
   );
 }

@@ -139,13 +139,18 @@ describe('own products in ml', () => {
     expect(calls.find((c) => c.kind === 'rpc.move_food_barcode')!.args[0]).toEqual({ p_from: 'old', p_to: 'new' });
     expect(food.id).toBe('new');
   });
-  it('when the move fails the old product keeps its code and the error is reported', async () => {
-    const { client, calls } = fake([{ data: [{ ...OWN, id: 'new', barcode: null }] }, { error: { message: 'no_barcode_to_move', code: 'PT409' } }]);
+  it('when the move fails the old product keeps its code and the error is reported (the same call can be repeated)', async () => {
+    const { client, calls } = fake([{ data: [{ ...OWN, id: 'new', barcode: null }] }, { error: { message: 'boom', code: 'XX000' }, status: 500 }]);
     const err = await createOwnFoodsApi(client as unknown as OwnFoodsClient, async () => 'u').createWithMovedBarcode('new', input({ basis: 'ml' }), 'old').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(OwnFoodsError);
-    expect((err as OwnFoodsError).kind).toBe('no-barcode-to-move');
+    expect((err as OwnFoodsError).kind).toBe('failed');
     // nothing changed the old product
     expect(calls.some((c) => c.kind === 'foods.update')).toBe(false);
+  });
+  it('an old product without a code (any more): nothing to move, the new product stays', async () => {
+    const { client } = fake([{ data: [{ ...OWN, id: 'new', barcode: null }] }, { error: { message: 'no_barcode_to_move', code: 'PT409' } }, { data: { ...OWN, id: 'new', barcode: null } }]);
+    const food = await createOwnFoodsApi(client as unknown as OwnFoodsClient, async () => 'u').createWithMovedBarcode('new', input({ basis: 'ml' }), 'old');
+    expect(food.id).toBe('new');
   });
   it('writes alcohol into extra_nutrients and package size only when given', () => {
     const p = parseOwnFoodForm('Alus', '', { ...emptyText(), kcal: '43', alcohol: '3.9' });
@@ -181,7 +186,8 @@ describe('label -> draft per 100 g or 100 ml (no density)', () => {
     if (r.status !== 'ok') return;
     expect(r.draft.text.kcal).toBe('42');
     expect(r.draft.text.carbs).toBe('10,6');
-    expect(r.draft.provenance).toMatchObject({ column: 'per_100ml', unit: 'ml', gramsPer100ml: null });
+    expect(r.draft.provenance).toMatchObject({ column: 'per_100ml', unit: 'ml' });
+    expect(r.draft.provenance).not.toHaveProperty('gramsPer100ml');
   });
   it('a portion given only in ml is scaled to 100 ml and says so', () => {
     const r = draftFromLabelUnit(V({ per_portion: N({ kcal: 139, carbs_g: 35 }), portion_ml: 330 }), LBL);

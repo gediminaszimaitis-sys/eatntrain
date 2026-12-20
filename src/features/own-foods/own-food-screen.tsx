@@ -7,14 +7,12 @@ import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
-import { TextField } from '@/components/text-field';
 import type { DiaryApi } from '@/data/diary';
-import type { DiaryEntry } from '@/domain/diary';
+import type { Basis, DiaryEntry } from '@/domain/diary';
 import type { OwnFoodInput, OwnFoodsApi } from '@/data/own-foods';
 import type { PhotoApi } from '@/data/photo';
 import { emptyText, textFromFood, type FormText, type LabelResult, type LabelVariant, type OwnFood } from '@/domain/own-food';
 import { productCode, showBarcode } from '@/domain/barcode';
-import { parseDecimal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { newId } from '@/features/diary/describe';
 import { useLoad } from '@/features/diary/use-load';
@@ -28,7 +26,7 @@ type Step =
   | { k: 'choose' }
   | { k: 'label' }
   | { k: 'variants'; label: LabelResult; dropped: number }
-  | { k: 'density'; label: LabelResult; variants: LabelVariant[]; dropped: number }
+  | { k: 'unit'; label: LabelResult; variants: LabelVariant[]; dropped: number }
   | { k: 'form'; drafts: FormDraft[]; index: number; banner: string | null };
 
 const round1 = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -37,12 +35,13 @@ const shortText = (v: unknown): string => (typeof v === 'string' ? Array.from(v.
 
 const blankDraft = (prefill: Prefill = { name: '', brand: '' }): FormDraft => ({ saveId: newId(), start: { name: prefill.name, brand: prefill.brand, text: emptyText(), origin: 'manual', form: null, tick: false }, notes: [], upper: [], converted: [] });
 
-/** The values of a whole entry as "per 100 g" text, or null when the entry's grams are not known. */
-function textFromEntry(e: { grams: number | null; kcal: number | null; protein: number | null; fat: number | null; carbs: number | null; fiber: number | null; sugar: number | null; satFat: number | null; salt: number | null }): FormText | null {
-  if (!e.grams || e.grams <= 0) return null;
-  const per = (v: number | null) => (v === null ? '' : String(Math.round(((v * 100) / (e.grams as number)) * 1000) / 1000).replace('.', ','));
+/** The values of a whole entry as "per 100 g" (or "per 100 ml" for a drink) text, or null when the amount is not known. */
+function textFromEntry(e: { basis: Basis; grams: number | null; ml: number | null; kcal: number | null; protein: number | null; fat: number | null; carbs: number | null; fiber: number | null; sugar: number | null; satFat: number | null; salt: number | null }): FormText | null {
+  const amount = e.basis === 'ml' ? e.ml : e.grams;
+  if (!amount || amount <= 0) return null;
+  const per = (v: number | null) => (v === null ? '' : String(Math.round(((v * 100) / amount) * 1000) / 1000).replace('.', ','));
   const t = emptyText();
-  t.kcal = e.kcal === null ? '' : round1((e.kcal * 100) / e.grams);
+  t.kcal = e.kcal === null ? '' : round1((e.kcal * 100) / amount);
   t.protein = per(e.protein); t.fat = per(e.fat); t.carbs = per(e.carbs); t.fiber = per(e.fiber);
   t.sugar = per(e.sugar); t.satFat = per(e.satFat); t.salt = per(e.salt);
   return t;
@@ -103,14 +102,12 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, pref
   const router = useRouter();
   const o = lt.own;
   const back = <BackButton onPress={goBack} />;
-  const [density, setDensity] = useState('');
-  const [densityError, setDensityError] = useState(false);
   // the step the link asks for, made once (its product id must not change on every draw)
   const [step, setStep] = useState<Step>(() => {
-    if (id && one) return { k: 'form', index: 0, banner: null, drafts: [{ saveId: one.id, start: { name: one.name, brand: one.own.brand ?? '', text: textFromFood(one), origin: one.own.origin ?? 'manual', form: one.own.form, tick: one.own.verified }, notes: [], upper: [], converted: [] }] };
+    if (id && one) return { k: 'form', index: 0, banner: null, drafts: [{ saveId: one.id, start: { name: one.name, brand: one.own.brand ?? '', text: textFromFood(one), origin: one.own.origin ?? 'manual', form: one.own.form, tick: one.own.verified, unit: one.basis === 'ml' ? 'ml' : 'g' }, notes: [], upper: [], converted: [] }] };
     if (entryId && entry) {
       const text = textFromEntry(entry);
-      return { k: 'form', index: 0, banner: text ? o.entryGuessNote : o.entryNoValues, drafts: [{ saveId: newId(), start: { name: entry.name, brand: '', text: text ?? emptyText(), origin: 'ai_guess', form: null, tick: false }, notes: [], upper: [], converted: [] }] };
+      return { k: 'form', index: 0, banner: text ? o.entryGuessNote : o.entryNoValues, drafts: [{ saveId: newId(), start: { name: entry.name, brand: '', text: text ?? emptyText(), origin: 'ai_guess', form: null, tick: false, unit: entry.basis }, notes: [], upper: [], converted: [] }] };
     }
     if (nuo === 'ranka') return { k: 'form', drafts: [blankDraft(prefill)], index: 0, banner: null };
     if (nuo === 'etikete' && photo) return { k: 'label' };
@@ -125,12 +122,13 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, pref
   };
 
   // ---- label steps -----------------------------------------------------------------------------------------
-  const openForms = (variants: LabelVariant[], label: LabelResult, dropped: number, g100ml: number | null): boolean => {
+  const openForms = (variants: LabelVariant[], label: LabelResult, dropped: number, unit: Basis | null): boolean => {
     const drafts: FormDraft[] = [];
     for (const v of variants) {
-      const r = toFormDraft(v, label, g100ml, newId());
-      if (r.status === 'needs-density') {
-        setStep({ k: 'density', label, variants, dropped });
+      const r = toFormDraft(v, label, unit, newId());
+      if (r.status === 'choose-unit') {
+        // the label has both a 100 g and a 100 ml column: one tap decides (nothing is guessed, no density is asked)
+        setStep({ k: 'unit', label, variants, dropped });
         return false;
       }
       // a name or maker the label did not give is the one that was known already (never a number)
@@ -148,12 +146,17 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, pref
     else openForms(label.variants, label, dropped, null);
   };
 
-  const onSave = async (draft: FormDraft, drafts: FormDraft[], index: number, input: OwnFoodInput, updateId: string | null, useCode: boolean) => {
+  const onSave = async (draft: FormDraft, drafts: FormDraft[], index: number, input: OwnFoodInput, updateId: string | null, useCode: boolean, moveCodeFrom: string | null = null) => {
     // A code that came from the scanner goes with the first product (a label with a dry and a prepared table makes two products and
     // a code belongs to one product only). It also goes to an existing product that was chosen instead of a new one ("Atnaujinti
     // esamą"); the form has already asked when that product has another code.
     const withCode = code && useCode && !id && index === 0 ? { ...input, barcode: code } : input;
-    const food = updateId ? await api.update(updateId, withCode) : await api.create(draft.saveId, withCode);
+    // "Sukurti 100 ml versiją" with the old product's code: the new product is made WITHOUT the code and the database moves it in one step
+    const food = updateId
+      ? await api.update(updateId, withCode)
+      : moveCodeFrom
+      ? await api.createWithMovedBarcode(draft.saveId, { ...input, barcode: undefined }, moveCodeFrom)
+      : await api.create(draft.saveId, withCode);
     if (index + 1 < drafts.length) {
       store.showNotice({ text: o.saved(food.name) });
       setStep({ k: 'form', drafts, index: index + 1, banner: null });
@@ -181,7 +184,7 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, pref
         banner={current.banner ?? (code && !id && index === 0 ? lt.scan.willSaveCode(showBarcode(code)) + (prefill.name ? ' ' + lt.scan.prefillHint : '') : null)}
         unsaved={!id && draft.start.origin !== 'manual'}
         scannedCode={code && !id && index === 0 ? code : null}
-        onSave={(input, updateId, useCode) => onSave(draft, drafts, index, input, updateId, useCode)}
+        onSave={(input, updateId, useCode, moveCodeFrom) => onSave(draft, drafts, index, input, updateId, useCode, moveCodeFrom)}
         onBack={goBack}
       />
     );
@@ -231,32 +234,16 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, pref
         </Card>
       ) : null}
 
-      {current.k === 'density' ? (
+      {current.k === 'unit' ? (
         <Card>
           <Text variant="h2" role="heading" aria-level={2}>
-            {o.densityTitle}
+            {o.unitChooseTitle}
           </Text>
-          <Text>{o.densityHint}</Text>
-          <TextField
-            label={o.densityLabel}
-            value={density}
-            onChangeText={(t) => { setDensity(t); setDensityError(false); }}
-            inputMode="decimal"
-            error={densityError ? o.densityInvalid : undefined}
-          />
-          <Button
-            label={o.densityApply}
-            onPress={() => {
-              const g = parseDecimal(density);
-              const cur = current as Extract<Step, { k: 'density' }>;
-              if (g === null || !(g >= 10 && g <= 300)) {
-                setDensityError(true);
-                return;
-              }
-              openForms(cur.variants, cur.label, cur.dropped, g);
-            }}
-            fullWidth
-          />
+          <Text>{o.unitChooseHint}</Text>
+          {(['g', 'ml'] as const).map((u) => {
+            const cur = current as Extract<Step, { k: 'unit' }>;
+            return <Button key={u} label={u === 'g' ? o.unitG : o.unitMl} onPress={() => openForms(cur.variants, cur.label, cur.dropped, u)} fullWidth />;
+          })}
           <Button label={o.handInstead} variant="secondary" onPress={() => setStep({ k: 'form', drafts: [blankDraft(prefill)], index: 0, banner: null })} fullWidth />
         </Card>
       ) : null}

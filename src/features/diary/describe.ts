@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 
 import { daysBetween, isIsoDate, localDate } from '@/domain/dates';
 import type { DiaryEntry } from '@/domain/diary';
-import { formatGrams, formatNumber } from '@/i18n/format';
+import { formatGrams, formatMl, formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { dateLabel } from '@/features/eat/day-label';
 
@@ -51,4 +51,10 @@ export function amountText(grams: number | null, label: string | null, count: nu
   return lt.live.entryAmount(formatGrams(grams, 1), label, count === null ? null : formatNumber(count, 2));
 }
 
-export const entryAmountText = (e: DiaryEntry) => amountText(e.grams, e.portionLabel, e.portionCount);
+/** "330 ml" for a drink, "120 g" / "2 × M dydis · 100 g" for food: the unit of the entry, never mixed. */
+export const entryAmountText = (e: Pick<DiaryEntry, 'basis' | 'grams' | 'ml' | 'portionLabel' | 'portionCount'>) =>
+  e.basis === 'ml' ? (e.ml === null ? lt.live.rowAmountUnknown : formatMl1(e.ml)) : amountText(e.grams, e.portionLabel, e.portionCount);
+
+/** ml with at most one decimal ("330 ml", "37,5 ml"). */
+export const formatMl1 = (ml: number): string => `${formatNumber(ml, 1)}\u00A0ml`;
+export { formatMl };

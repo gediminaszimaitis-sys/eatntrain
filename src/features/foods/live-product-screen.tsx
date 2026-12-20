@@ -16,7 +16,7 @@ import { showBarcode } from '@/domain/barcode';
 import { LogForm } from '@/features/diary/log-form';
 import { store } from '@/mock/store';
 import { originText } from '@/features/own-foods/own-food-form';
-import type { ReferenceFood } from '@/domain/reference-food';
+import { foodBasis, type ReferenceFood } from '@/domain/reference-food';
 import type { OffFood } from '@/domain/off-food';
 import { formatNumber } from '@/i18n/format';
 import { markOf } from '@/domain/off-food';
@@ -168,7 +168,7 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
   return (
     <Screen title={food.name} top={back} bottomSafeArea>
       <Card>
-        <Text variant="h2">{p.live.per100Title}</Text>
+        <Text variant="h2">{foodBasis(food) === 'ml' ? p.live.per100TitleMl : p.live.per100Title}</Text>
         <Row label={p.kcal} value={v.kcal} unit={lt.units.kcal} decimals={0} {...mk('kcal')} />
         <Row label={p.live.protein} value={v.protein} unit={lt.units.g} decimals={1} {...mk('protein')} />
         <Row label={p.live.fat} value={v.fat} unit={lt.units.g} decimals={1} {...mk('fat')} />

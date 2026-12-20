@@ -297,15 +297,15 @@ describe('a real can: only the 100 ml column is printed', () => {
     expect(v.per_100g).toBeNull();
     expect(v.per_100ml).toMatchObject({ kj: 191, kcal: 45, fat_g: 0, sat_fat_g: 0, carbs_g: 10.8, sugar_g: 10.7, protein_g: 0, salt_g: 0, fiber_g: null });
   });
-  it('the app asks for the weight of 100 ml; with 104 g it gives 43.3 kcal and 10.385 g carbohydrate per 100 g', () => {
+  it('the app keeps the can per 100 ml (no density asked): 45 kcal and 10.8 g carbohydrate per 100 ml', () => {
     const v = validateLabel(CAN)!.label.variants[0];
     const label = { name: null, brand: null };
-    expect(draftFromLabel(v, label)).toEqual({ status: 'needs-density', basis: 'per_100ml' });
-    const done = draftFromLabel(v, label, { gramsPer100ml: 104 });
+    const done = draftFromLabel(v, label);
     expect(done.status).toBe('ok');
     if (done.status === 'ok') {
-      expect(done.draft.text.kcal).toBe('43,3'); // 45 x 100 / 104 = 43.27
-      expect(done.draft.text.carbs).toBe('10,385'); // 10.8 x 100 / 104
+      expect(done.unit).toBe('ml');
+      expect(done.draft.text.kcal).toBe('45');
+      expect(done.draft.text.carbs).toBe('10,8');
       expect(done.draft.text.fiber).toBe(''); // not printed: still empty, not 0
       expect(done.draft.provenance.kcalFromKj).toBeNull(); // kcal was printed, kJ is not used
     }
