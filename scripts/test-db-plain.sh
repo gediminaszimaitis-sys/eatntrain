@@ -31,6 +31,7 @@ psql_ -f "$ROOT/supabase/tests/own_foods.sql"
 psql_ -f "$ROOT/supabase/tests/off_foods.sql"
 psql_ -f "$ROOT/supabase/tests/move_barcode.sql"
 psql_ -f "$ROOT/supabase/tests/ml_unit.sql"
+psql_ -f "$ROOT/supabase/tests/ml_log_meal.sql"
 psql_ -f "$ROOT/supabase/tests/grants.sql"
 # The fictional seed must load on top of the migrations (the real check of it is on Supabase's own stack in CI).
 psql_ -f "$ROOT/supabase/seed.sql"

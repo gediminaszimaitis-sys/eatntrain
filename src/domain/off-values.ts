@@ -1,7 +1,8 @@
 // Open Food Facts nutrition values -> the numbers per 100 g that our `off_foods` table can hold (R3).
 // This file knows nothing about the shape of the OFF reply (that is read in the server function, after it has been checked
 // against the API version in use); it takes plain numbers and decides what they may become. No React, no Supabase.
-// Rules (CLAUDE.md): a missing value is null, never 0; a printed 0 stays 0; 100 ml is never taken for 100 g; the same checks
+// Rules (CLAUDE.md): a missing value is null, never 0; a printed 0 stays 0; 100 ml is never taken for 100 g (and 100 g never for 100 ml:
+// a drink is read ONLY from its own "as sold, per 100 ml" set, nothing is converted, there is no density); the same checks
 // as the database (a row the database would refuse is not stored); OFF values never become our "verified".
 // Self-contained on purpose (imports only nutrient-input.ts): the Edge Function barcode-lookup keeps byte-identical copies of this file,
 // nutrient-input.ts and barcode.ts (a test compares them). The softer kcal-against-macros warnings are shown by the app (off-warnings.ts).
@@ -15,8 +16,18 @@ export const SALT_PER_SODIUM = 2.5;
 export type OffMark = '<' | '<=' | '~' | '>=' | '>';
 export const OFF_MARKS: readonly OffMark[] = ['<', '<=', '~', '>=', '>'];
 
-/** What the numbers are "per": 100 g, 100 ml, or the product says nothing / says something else (a serving). */
-export type OffBasis = 'g' | 'ml' | 'unknown';
+/**
+ * What the numbers are "per": 100 g; 100 ml (read from a maker's / packaging "as sold, per 100 ml" set); 'liquid' (it looks like a drink but
+ * there is no such set to read); or the product says nothing / says something else (a serving).
+ */
+export type OffBasis = 'g' | 'ml' | 'liquid' | 'unknown';
+
+/** Ethanol per 100 ml of a drink with the given % by volume (0.789 g/ml). */
+export const ETHANOL_G_PER_ML = 0.789;
+/** Two sets of one drink (per 100 ml and per 100 g) disagree about kcal: more than this share AND more than this many kcal. */
+export const SETS_DIFFER_RATIO = 0.1;
+export const SETS_DIFFER_KCAL = 3;
+export const setsDiffer = (a: number, b: number): boolean => Math.abs(a - b) > SETS_DIFFER_KCAL && Math.abs(a - b) > SETS_DIFFER_RATIO * Math.max(a, b);
 
 export type OffRaw = {
   basis: OffBasis;
@@ -31,8 +42,12 @@ export type OffRaw = {
   salt?: number | null;
   /** Sodium in GRAMS per 100 g (as OFF gives it). */
   sodiumG?: number | null;
+  /** A drink only: alcohol as OFF gives it, in % by volume. */
+  alcoholVol?: number | null;
+  /** A drink only: kcal of the maker's / packaging per 100 g set of the same product, if there is one (only to compare the two sets). */
+  otherSetKcal?: number | null;
   /** The qualifier OFF gave to a number, by field. */
-  marks?: Partial<Record<keyof OffPer100 | 'kj' | 'sodium', OffMark>>;
+  marks?: Partial<Record<keyof OffPer100 | 'kj' | 'sodium' | 'alcohol', OffMark>>;
 };
 
 export type OffPer100 = {
@@ -47,28 +62,35 @@ export type OffPer100 = {
 };
 
 /** What is known about a stored number: OFF's qualifier, or that it was worked out from kJ / sodium. */
-export type ValueMark = OffMark | 'from_kj' | 'from_sodium';
+export type ValueMark = OffMark | 'from_kj' | 'from_sodium' | 'from_abv';
 export type OffMarks = Partial<Record<keyof OffPer100, ValueMark>> & {
   /** The qualifier OFF gave to the kJ / sodium number a derived kcal / salt was worked out from ("~" stays with the result). */
   kcal_qualifier?: OffMark;
   salt_qualifier?: OffMark;
+  /** Ethanol (g per 100 ml) worked out from % by volume: 'from_abv' (with the qualifier OFF gave to the %). */
+  alcohol?: 'from_abv';
+  alcohol_qualifier?: OffMark;
 };
 
 export type OffProblem =
-  | { field: keyof OffPer100 | 'kj' | 'sodium'; kind: 'invalid' | 'range' }
+  | { field: keyof OffPer100 | 'kj' | 'sodium' | 'alcohol'; kind: 'invalid' | 'range' }
   | { field: 'sugar' | 'satFat' | 'macros'; kind: 'inconsistent' };
 
 export type OffResult =
   | {
       status: 'ok';
+      /** What `values` are per: 100 g or 100 ml. */
+      basis: 'g' | 'ml';
       values: OffPer100;
+      /** Ethanol, g per 100 ml (drinks with alcohol only), worked out from % by volume. */
+      alcoholG: number | null;
       /** kcal came from kJ (÷ 4.184) / salt came from sodium (× 2.5), because the product has no kcal / salt of its own. */
       derived: { kcalFromKj: boolean; saltFromSodium: boolean };
       /** Qualifiers of the stored numbers ("<", "~" ...), and which ones were worked out from kJ / sodium. Only fields that have a value. */
       marks: OffMarks;
     }
-  /** Liquids (per 100 ml) and products with an unclear basis are not 100 g values: label photo or typing by hand. */
-  | { status: 'needs-label'; why: 'liquid' | 'unknown-basis' }
+  /** A drink without a usable per 100 ml set, a drink whose two sets disagree, and products with an unclear basis: label photo or typing by hand. */
+  | { status: 'needs-label'; why: 'liquid' | 'liquid-sets-differ' | 'unknown-basis' }
   /** The numbers contradict each other or the database limits: not stored, the person is offered a label photo / typing. */
   | { status: 'conflict'; problems: OffProblem[] }
   /** Not a single value: the product is known by name only. */
@@ -84,8 +106,8 @@ const num = (v: unknown): number | null | 'bad' => {
 };
 
 export function offValues(raw: OffRaw): OffResult {
-  if (raw.basis === 'ml') return { status: 'needs-label', why: 'liquid' };
-  if (raw.basis !== 'g') return { status: 'needs-label', why: 'unknown-basis' };
+  if (raw.basis === 'liquid') return { status: 'needs-label', why: 'liquid' };
+  if (raw.basis !== 'g' && raw.basis !== 'ml') return { status: 'needs-label', why: 'unknown-basis' };
 
   const problems: OffProblem[] = [];
   const read = (field: keyof OffPer100 | 'kj' | 'sodium', value: unknown, max: number, decimals: number): number | null => {
@@ -124,9 +146,22 @@ export function offValues(raw: OffRaw): OffResult {
   if (values.sugar !== null && values.carbs !== null && values.sugar > values.carbs + 0.5) problems.push({ field: 'sugar', kind: 'inconsistent' });
   if (values.satFat !== null && values.fat !== null && values.satFat > values.fat + 0.5) problems.push({ field: 'satFat', kind: 'inconsistent' });
   if ((values.protein ?? 0) + (values.fat ?? 0) + (values.carbs ?? 0) > 100.5) problems.push({ field: 'macros', kind: 'inconsistent' });
+  // alcohol (a drink only): % by volume -> g of ethanol per 100 ml
+  let alcoholG: number | null = null;
+  const abv = raw.basis === 'ml' ? num(raw.alcoholVol) : null;
+  if (abv === 'bad') problems.push({ field: 'alcohol', kind: 'invalid' });
+  else if (abv !== null) {
+    if (abv < 0 || abv > 100) problems.push({ field: 'alcohol', kind: 'range' });
+    else alcoholG = Math.round(abv * ETHANOL_G_PER_ML * 1000) / 1000;
+  }
   if (problems.length > 0) return { status: 'conflict', problems };
 
-  if (FIELDS.every((f) => values[f] === null)) return { status: 'empty' };
+  if (FIELDS.every((f) => values[f] === null) && alcoholG === null) return { status: 'empty' };
+
+  // a drink: its two sets must tell the same story (relative AND absolute limit: a 1 and a 2 kcal drink are not "far apart")
+  if (raw.basis === 'ml' && values.kcal !== null && typeof raw.otherSetKcal === 'number' && Number.isFinite(raw.otherSetKcal) && setsDiffer(values.kcal, raw.otherSetKcal)) {
+    return { status: 'needs-label', why: 'liquid-sets-differ' };
+  }
 
   const marks: OffMarks = {};
   for (const f of FIELDS) {
@@ -142,5 +177,9 @@ export function offValues(raw: OffRaw): OffResult {
     marks.salt = 'from_sodium';
     if (okMark(raw.marks?.sodium)) marks.salt_qualifier = raw.marks.sodium;
   }
-  return { status: 'ok', values, derived, marks };
+  if (alcoholG !== null) {
+    marks.alcohol = 'from_abv';
+    if (okMark(raw.marks?.alcohol)) marks.alcohol_qualifier = raw.marks.alcohol;
+  }
+  return { status: 'ok', basis: raw.basis, values, alcoholG, derived, marks };
 }

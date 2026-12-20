@@ -6,6 +6,7 @@
 //   product.nutrition.input_sets     = [ { per: "100g" | "100ml" | "serving", per_unit, preparation, source, ... } ]
 // An unknown schema_version or a missing / odd structure is "not understood" (never empty values).
 import { OFF_MARKS, type OffMark, type OffRaw } from './off-values.ts';
+import { volumeMl } from './volume.ts';
 
 export const KNOWN_SCHEMA_VERSIONS: readonly number[] = [1004];
 
@@ -19,6 +20,9 @@ export type OffRead =
       name: string | null;
       brand: string | null;
       servingG: number | null;
+      /** A drink read from its per 100 ml set: the pack and the serving in ml, when the text says them. */
+      packageMl: number | null;
+      servingMl: number | null;
       raw: OffRaw;
       /** Why the numbers are not per 100 g, when they are not (the aggregated set says 100g even for a drink: see below). */
       liquid: string | null;
@@ -67,21 +71,51 @@ function pickBrand(p: Record<string, unknown>): string | null {
 const VOLUME = /(?:^|[^a-z])\d+(?:[.,]\d+)?\s*(?:ml|cl|dl|l|ltr|litre|litres|liter|liters|litras|litrai)s?(?![a-z])/i;
 
 function liquidReason(p: Record<string, unknown>, aggregated: Record<string, unknown>, inputSets: unknown[]): string | null {
-  // OFF normalises a drink to "per 100g" in the aggregated set (checked with a cola and an almond drink), so that set cannot tell.
-  if (aggregated.per === '100ml') return 'aggregated per 100ml';
-  // A set in ml that the maker or the packaging gave is the strongest sign of a drink (the cola and the almond drink both have one,
+  // Only what the product is AS SOLD says whether it is a drink. A "prepared" per 100 ml set (cocoa, protein or soup powder: "100 ml of the
+  // finished drink") says nothing about the powder in the tub, whose own set is "as sold, per 100 g".
+  const sold = (s: unknown): s is Record<string, unknown> => isObj(s) && s.preparation === 'as_sold';
+  // OFF normalises a drink to "per 100g" in the aggregated set (checked with a cola and an almond drink), so that set cannot tell;
+  // when it says 100 ml AND as sold, it can.
+  if (aggregated.per === '100ml' && aggregated.preparation === 'as_sold') return 'aggregated per 100ml';
+  // A set in ml that the maker or the packaging gave, as sold, is the strongest sign of a drink (the cola and the almond drink both have one,
   // next to a "100g" set OFF added itself, so the existence of a 100 g set tells nothing).
-  const real = inputSets.filter((s): s is Record<string, unknown> => isObj(s) && SOURCES.has(String(s.source)));
-  for (const s of inputSets) {
-    if (isObj(s) && s.source !== 'estimate' && (s.per === '100ml' || s.per_unit === 'ml')) return 'a per 100 ml set exists';
+  const real = inputSets.filter((s): s is Record<string, unknown> => sold(s) && SOURCES.has(String(s.source)));
+  for (const s of real) {
+    // (a "serving" set whose unit is ml is no sign: powders have one for the finished drink)
+    if (s.per === '100ml') return 'a per 100 ml set exists';
   }
   const volumeText = typeof p.quantity === 'string' && VOLUME.test(p.quantity) ? 'quantity in ml / l'
     : typeof p.serving_size === 'string' && VOLUME.test(p.serving_size) ? 'serving in ml / l' : null;
   if (!volumeText) return null;
   // A volume only in the text (ice cream "500 ml", a serving in ml) does not make a food a drink when the maker or the packaging
   // plainly gave values per 100 g, as sold, and nothing at all in ml.
-  if (real.some((s) => s.per === '100g' && s.preparation === 'as_sold')) return null;
+  // ... unless a set of the maker or the packaging has an alcohol content in % vol (beer with only a "per 100 g" set): that is a drink.
+  const alcoholic = real.some((s) => isObj(s.nutrients) && isObj(s.nutrients.alcohol) && s.nutrients.alcohol.unit === '% vol'
+    && typeof s.nutrients.alcohol.value === 'number' && s.nutrients.alcohol.value > 0);
+  if (!alcoholic && real.some((s) => s.per === '100g')) return null;
   return volumeText;
+}
+
+/** The set a drink is read from: the maker's (first) or the packaging's, as sold, per 100 ml. Estimates and "prepared" sets never. */
+function pickMlSet(inputSets: unknown[]): Record<string, unknown> | null {
+  const ok = (s: unknown, source: string): s is Record<string, unknown> =>
+    isObj(s) && s.source === source && s.preparation === 'as_sold' && s.per === '100ml' && (s.per_quantity === undefined || s.per_quantity === 100) && (s.per_unit === undefined || s.per_unit === 'ml');
+  return inputSets.find((s) => ok(s, 'manufacturer')) as Record<string, unknown> | undefined
+    ?? inputSets.find((s) => ok(s, 'packaging')) as Record<string, unknown> | undefined ?? null;
+}
+
+/** kcal of the maker's / packaging's as sold per 100 g set, if it has one (to compare with the per 100 ml set of a drink). */
+function otherSetKcal(inputSets: unknown[]): number | null {
+  for (const source of ['manufacturer', 'packaging']) {
+    const s = inputSets.find((x) => isObj(x) && x.source === source && x.preparation === 'as_sold' && x.per === '100g');
+    const nutrients = isObj(s) && isObj(s.nutrients) ? s.nutrients : null;
+    if (!nutrients) continue;
+    const kcal = isObj(nutrients['energy-kcal']) && typeof nutrients['energy-kcal'].value === 'number' ? nutrients['energy-kcal'].value : null;
+    if (kcal !== null && Number.isFinite(kcal)) return kcal;
+    const kj = isObj(nutrients['energy-kj']) && typeof nutrients['energy-kj'].value === 'number' ? nutrients['energy-kj'].value : null;
+    if (kj !== null && Number.isFinite(kj)) return Math.round((kj / 4.184) * 10) / 10;
+  }
+  return null;
 }
 
 const SOURCES = new Set(['manufacturer', 'packaging']);
@@ -106,7 +140,7 @@ export function readOffReply(json: unknown, requestedCode: string): OffRead {
   // with an unexpected type means the format is not what we know: not understood.
   const absent = (v: unknown): boolean => v === undefined || v === null || (isObj(v) && Object.keys(v).length === 0);
   const nutrition = p.nutrition;
-  const noValues = (): OffRead => ({ kind: 'product', name: pickName(p), brand: pickBrand(p), servingG: null, raw: { basis: 'unknown' }, liquid: null, noNutrition: true, ignored: { estimated: 0, per: 0, unit: 0, source: 0, modifier: 0 }, replyStatus, warnings });
+  const noValues = (): OffRead => ({ kind: 'product', name: pickName(p), brand: pickBrand(p), servingG: null, packageMl: null, servingMl: null, raw: { basis: 'unknown' }, liquid: null, noNutrition: true, ignored: { estimated: 0, per: 0, unit: 0, source: 0, modifier: 0 }, replyStatus, warnings });
   if (absent(nutrition)) return noValues();
   if (!isObj(nutrition)) return { kind: 'bad_reply', why: 'nutrition structure' };
   if (absent(nutrition.aggregated_set)) return noValues();
@@ -120,11 +154,15 @@ export function readOffReply(json: unknown, requestedCode: string): OffRead {
   const ignored: Ignored = { estimated: 0, per: 0, unit: 0, source: 0, modifier: 0 };
 
   const liquid = liquidReason(p, agg, inputSets);
-  const basis: OffRaw['basis'] = liquid ? 'ml' : agg.per === '100g' && agg.preparation === 'as_sold' ? 'g' : 'unknown';
+  // A drink is read ONLY from its own as sold, per 100 ml set. If it looks like a drink and there is none: 'liquid' (label photo / typing).
+  const mlSet = liquid ? pickMlSet(inputSets) : null;
+  const mlNutrients = mlSet && isObj(mlSet.nutrients) ? mlSet.nutrients : null;
+  const basis: OffRaw['basis'] = liquid ? (mlNutrients ? 'ml' : 'liquid') : agg.per === '100g' && agg.preparation === 'as_sold' ? 'g' : 'unknown';
 
   const marks: NonNullable<OffRaw['marks']> = {};
   /** One number: only what the product's maker or its packaging says, per 100 g, in the unit we expect. Estimates are never used. */
   const grab = (key: string, unit: string, field: keyof NonNullable<OffRaw['marks']>): Grab => {
+    if (basis === 'ml') return grabMl(key, unit, field);
     const n = nutrients[key];
     if (n === undefined || n === null) return null;
     if (!isObj(n)) {
@@ -158,6 +196,26 @@ export function readOffReply(json: unknown, requestedCode: string): OffRead {
     if (mark) marks[field] = mark;
     return { value: n.value, mark };
   };
+  /** A drink: one number of the per 100 ml set. Only a TYPED value counts (a value OFF computed itself is not the maker's number). */
+  const grabMl = (key: string, unit: string, field: keyof NonNullable<OffRaw['marks']>): Grab => {
+    const n = mlNutrients?.[key];
+    if (n === undefined || n === null) return null;
+    if (!isObj(n) || n.unit !== unit || typeof n.value !== 'number' || !Number.isFinite(n.value)) {
+      if (isObj(n) && n.value === undefined && n.unit === unit) return null; // nothing typed (only a computed value): unknown
+      ignored.unit++;
+      return null;
+    }
+    let mark: OffMark | null = null;
+    if (n.modifier !== undefined && n.modifier !== null) {
+      if (typeof n.modifier !== 'string' || !(OFF_MARKS as readonly string[]).includes(n.modifier)) {
+        ignored.modifier++;
+        return null;
+      }
+      mark = n.modifier as OffMark;
+    }
+    if (mark) marks[field] = mark;
+    return { value: n.value, mark };
+  };
   const v = (g: Grab): number | null => (g ? g.value : null);
 
   const kj = grab('energy-kj', 'kJ', 'kj') ?? grab('energy', 'kJ', 'kj');
@@ -175,6 +233,14 @@ export function readOffReply(json: unknown, requestedCode: string): OffRead {
     sodiumG: v(grab('sodium', 'g', 'sodium')),
     marks,
   };
+  if (basis === 'ml') {
+    raw.alcoholVol = v(grabMl('alcohol', '% vol', 'alcohol'));
+    raw.otherSetKcal = otherSetKcal(inputSets);
+  }
+
+  // a drink: the size of a pack and of a serving in ml, only when the text says it (a multi-pack is ONE unit)
+  const packageMl = basis === 'ml' ? volumeMl(p.quantity) : null;
+  const servingMl = basis === 'ml' ? volumeMl(p.serving_size) : null;
 
   // a serving in grams (never for a drink: its serving is in ml)
   let servingG: number | null = null;
@@ -183,5 +249,5 @@ export function readOffReply(json: unknown, requestedCode: string): OffRead {
     servingG = Math.round(p.serving_quantity * 10) / 10;
   }
 
-  return { kind: 'product', name: pickName(p), brand: pickBrand(p), servingG, raw, liquid, ignored, replyStatus, warnings };
+  return { kind: 'product', name: pickName(p), brand: pickBrand(p), servingG, packageMl, servingMl, raw, liquid, ignored, replyStatus, warnings };
 }

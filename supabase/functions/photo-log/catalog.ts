@@ -13,6 +13,8 @@ export type CatalogFood = {
   own?: boolean;
   /** Own foods have no USDA number: their state comes from the person's own "dry / prepared" choice. */
   state?: FoodState;
+  /** What its values are per: 100 g (default) or 100 ml. A drink in ml is offered only to an app that said it can handle ml. */
+  basis?: 'g' | 'ml';
 };
 
 /** The state of a food: from the written list (by USDA number), never guessed from the words of its name. */
