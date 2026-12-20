@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Is this change ONLY under docs/? Then the e2e tests and the database job are not needed (npm run check still runs: some of its
+  # Is this PULL REQUEST only under docs/ (a push to main is never "docs only": it always runs everything)? Then the e2e tests and the database job are not needed (npm run check still runs: some of its
   # tests read the docs). Anything that cannot be worked out (new branch, missing commit, any other path) counts as "not only docs".
   scope:
     runs-on: ubuntu-latest
@@ -29,21 +29,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
-          PUSH_AFTER: ${{ github.sha }}
-        run: |
-          set -uo pipefail
-          docs_only=false
-          files=""
-          if [ "$EVENT" = "pull_request" ]; then
-            files="$(git diff --name-only "$PR_BASE...$PR_HEAD" 2>/dev/null)" || files=""
-          elif [ "$EVENT" = "push" ]; then
-            files="$(git diff --name-only "$PUSH_BEFORE" "$PUSH_AFTER" 2>/dev/null)" || files=""
-          fi
-          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '^docs/'; then docs_only=true; fi
-          echo "Changed files:"; printf '%s\n' "$files"
-          echo "docs_only=$docs_only"
-          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+        run: scripts/ci-scope.sh "$EVENT" "$PR_BASE" "$PR_HEAD" >> "$GITHUB_OUTPUT"
 
   check:
     needs: scope
