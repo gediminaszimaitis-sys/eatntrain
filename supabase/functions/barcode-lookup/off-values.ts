@@ -48,7 +48,11 @@ export type OffPer100 = {
 
 /** What is known about a stored number: OFF's qualifier, or that it was worked out from kJ / sodium. */
 export type ValueMark = OffMark | 'from_kj' | 'from_sodium';
-export type OffMarks = Partial<Record<keyof OffPer100, ValueMark>>;
+export type OffMarks = Partial<Record<keyof OffPer100, ValueMark>> & {
+  /** The qualifier OFF gave to the kJ / sodium number a derived kcal / salt was worked out from ("~" stays with the result). */
+  kcal_qualifier?: OffMark;
+  salt_qualifier?: OffMark;
+};
 
 export type OffProblem =
   | { field: keyof OffPer100 | 'kj' | 'sodium'; kind: 'invalid' | 'range' }
@@ -129,7 +133,14 @@ export function offValues(raw: OffRaw): OffResult {
     const m = raw.marks?.[f];
     if (values[f] !== null && m && (OFF_MARKS as readonly string[]).includes(m)) marks[f] = m;
   }
-  if (derived.kcalFromKj) marks.kcal = 'from_kj';
-  if (derived.saltFromSodium) marks.salt = 'from_sodium';
+  const okMark = (m: unknown): m is OffMark => typeof m === 'string' && (OFF_MARKS as readonly string[]).includes(m);
+  if (derived.kcalFromKj) {
+    marks.kcal = 'from_kj';
+    if (okMark(raw.marks?.kj)) marks.kcal_qualifier = raw.marks.kj;
+  }
+  if (derived.saltFromSodium) {
+    marks.salt = 'from_sodium';
+    if (okMark(raw.marks?.sodium)) marks.salt_qualifier = raw.marks.sodium;
+  }
   return { status: 'ok', values, derived, marks };
 }

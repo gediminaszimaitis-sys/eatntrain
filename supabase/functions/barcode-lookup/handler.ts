@@ -86,6 +86,8 @@ export function toWrite(code: string, name: string, brand: string | null, servin
     const m = marks[f];
     if (m) stored[MARK_KEY[f]] = m;
   }
+  if (marks.kcal_qualifier) stored.kcal_qualifier = marks.kcal_qualifier;
+  if (marks.salt_qualifier) stored.salt_qualifier = marks.salt_qualifier;
   const row = {
     barcode: code, name, brand, serving_g: servingG,
     kcal_per100: null, protein_g_per100: null, fat_g_per100: null, carbs_g_per100: null, fiber_g_per100: null, sugar_g_per100: null,
@@ -194,7 +196,10 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   if (read.kind === 'not_found') return staleOr(200, { status: 'not_found' }, 'not_found', 'not_found');
 
   const { name, brand } = read;
-  const ignoredLog = { ig_estimate: read.ignored.estimated, ig_per: read.ignored.per, ig_unit: read.ignored.unit, ig_source: read.ignored.source, ig_modifier: read.ignored.modifier };
+  const replyLog = { off_status: read.replyStatus, off_warnings: read.warnings };
+  // a known product that has no numbers at all (no nutrition block): only its names, never numbers
+  if (read.noNutrition) return staleOr(200, { status: 'no_values', name, brand }, 'no_values', 'no_values', replyLog);
+  const ignoredLog = { ...replyLog, ig_estimate: read.ignored.estimated, ig_per: read.ignored.per, ig_unit: read.ignored.unit, ig_source: read.ignored.source, ig_modifier: read.ignored.modifier };
   const values = offValues(read.raw);
   // The names of a product that cannot be used as 100 g values are sent so the app can offer them, the numbers never.
   const label = { name, brand };

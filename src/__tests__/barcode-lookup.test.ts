@@ -235,6 +235,61 @@ describe('OFF failures are told apart', () => {
   });
 });
 
+describe('known product without numbers, and warnings', () => {
+  it('no nutrition block: "no_values" with the name and the maker, nothing stored', async () => {
+    const j = fx('barilla');
+    delete j.product.nutrition;
+    const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: j });
+    const r = await run(req({ code: CODE }), deps);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ status: 'no_values', name: 'Spaghetti Nº5', brand: 'Barilla' });
+    expect(calls.saved).toEqual([]);
+  });
+  it('success_with_warnings is used; the log has only the state and the count', async () => {
+    const j = fx('barilla');
+    j.status = 'success_with_warnings';
+    j.warnings = [{ message: 'secret text', field: 'x' }];
+    const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: j });
+    const r = await run(req({ code: CODE }), deps);
+    expect(r.body).toMatchObject({ status: 'found', from: 'off' });
+    const last = calls.logs[calls.logs.length - 1];
+    expect(last).toMatchObject({ off_status: 'success_with_warnings', off_warnings: 1 });
+    expect(JSON.stringify(calls.logs)).not.toContain('secret text');
+  });
+  it('success_with_errors and failure are not used', async () => {
+    for (const status of ['success_with_errors', 'failure']) {
+      const j = fx('barilla');
+      j.status = status;
+      const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: j });
+      expect((await run(req({ code: CODE }), deps)).status).toBe(502);
+      expect(calls.saved).toEqual([]);
+    }
+  });
+  it('ice cream with "500 ml" in the text is stored from its 100 g values; the cola and the almond drink stay drinks', async () => {
+    const ice = fx('barilla');
+    ice.product.quantity = '500 ml';
+    ice.product.nutrition.input_sets = ice.product.nutrition.input_sets.filter((x: any) => x.per === '100g');
+    const a = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: ice });
+    expect((await run(req({ code: CODE }), a.deps)).body).toMatchObject({ status: 'found' });
+    for (const [n, c] of [['cola', '5449000000996'], ['almond', '5411188112709']]) {
+      const b = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx(n) });
+      expect((await run(req({ code: c }), b.deps)).body).toMatchObject({ status: 'needs_label' });
+      expect(b.calls.saved).toEqual([]);
+    }
+  });
+  it('kJ and sodium with "~": the derived marks and the qualifiers are both stored', async () => {
+    const j = fx('barilla');
+    const n = j.product.nutrition.aggregated_set.nutrients;
+    delete n['energy-kcal'];
+    delete n.salt;
+    n['energy-kj'] = { value: 1500, unit: 'kJ', modifier: '~', source: 'packaging', source_per: '100g' };
+    n.sodium = { value: 0.4, unit: 'g', modifier: '<', source: 'packaging', source_per: '100g' };
+    const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: j });
+    await run(req({ code: CODE }), deps);
+    expect(calls.saved[0].value_marks).toMatchObject({ kcal: 'from_kj', kcal_qualifier: '~', salt: 'from_sodium', salt_qualifier: '<' });
+  });
+});
+
 describe('a product that is found', () => {
   it('is stored with source, licence and marks, and answered with the stored row', async () => {
     const { deps, calls } = setup({}, undefined, { kind: 'reply', httpStatus: 200, json: fx('nutella') });
@@ -246,6 +301,7 @@ describe('a product that is found', () => {
     expect(w.kcal_per100).toBe(539);
     expect(w.name).toBe('Nutella');
     expect(Object.values(w.value_marks).every((m) => ['<', '<=', '~', '>=', '>', 'from_kj', 'from_sodium'].includes(m))).toBe(true);
+    expect(JSON.stringify(w.value_marks).length).toBeLessThanOrEqual(300);
     expect(r.body.food.marks).toEqual(w.value_marks);
     expect(calls.takeSlot).toEqual([`${USER}:3017620422003`]);
   });

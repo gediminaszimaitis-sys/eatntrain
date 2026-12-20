@@ -24,6 +24,11 @@ export type OffRead =
       liquid: string | null;
       /** Numbers left out and why (counts only, for the log). */
       ignored: Ignored;
+      /** True when the product has no nutrition data at all (the block, the aggregated set or its numbers are missing). */
+      noNutrition?: boolean;
+      /** OFF's own state of the reply and how many warnings it carried. */
+      replyStatus: 'success' | 'success_with_warnings';
+      warnings: number;
     };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -64,12 +69,19 @@ const VOLUME = /(?:^|[^a-z])\d+(?:[.,]\d+)?\s*(?:ml|cl|dl|l|ltr|litre|litres|lit
 function liquidReason(p: Record<string, unknown>, aggregated: Record<string, unknown>, inputSets: unknown[]): string | null {
   // OFF normalises a drink to "per 100g" in the aggregated set (checked with a cola and an almond drink), so that set cannot tell.
   if (aggregated.per === '100ml') return 'aggregated per 100ml';
+  // A set in ml that the maker or the packaging gave is the strongest sign of a drink (the cola and the almond drink both have one,
+  // next to a "100g" set OFF added itself, so the existence of a 100 g set tells nothing).
+  const real = inputSets.filter((s): s is Record<string, unknown> => isObj(s) && SOURCES.has(String(s.source)));
   for (const s of inputSets) {
     if (isObj(s) && s.source !== 'estimate' && (s.per === '100ml' || s.per_unit === 'ml')) return 'a per 100 ml set exists';
   }
-  if (typeof p.quantity === 'string' && VOLUME.test(p.quantity)) return 'quantity in ml / l';
-  if (typeof p.serving_size === 'string' && VOLUME.test(p.serving_size)) return 'serving in ml / l';
-  return null;
+  const volumeText = typeof p.quantity === 'string' && VOLUME.test(p.quantity) ? 'quantity in ml / l'
+    : typeof p.serving_size === 'string' && VOLUME.test(p.serving_size) ? 'serving in ml / l' : null;
+  if (!volumeText) return null;
+  // A volume only in the text (ice cream "500 ml", a serving in ml) does not make a food a drink when the maker or the packaging
+  // plainly gave values per 100 g, as sold, and nothing at all in ml.
+  if (real.some((s) => s.per === '100g' && s.preparation === 'as_sold')) return null;
+  return volumeText;
 }
 
 const SOURCES = new Set(['manufacturer', 'packaging']);
@@ -80,22 +92,34 @@ export function readOffReply(json: unknown, requestedCode: string): OffRead {
   if (!isObj(json)) return { kind: 'bad_reply', why: 'not an object' };
   const result = isObj(json.result) ? json.result : null;
   if (result?.id === 'product_not_found') return { kind: 'not_found' };
-  if (json.status !== 'success') return { kind: 'bad_reply', why: 'status' };
+  // OFF's states (API.pm, determine_response_result): success, success_with_warnings, success_with_errors, failure. Only the first two are used.
+  if (json.status !== 'success' && json.status !== 'success_with_warnings') return { kind: 'bad_reply', why: 'status' };
+  const warnings = Array.isArray(json.warnings) ? json.warnings.length : 0;
+  const replyStatus: 'success' | 'success_with_warnings' = json.status;
   const p = json.product;
   if (!isObj(p)) return { kind: 'bad_reply', why: 'no product' };
   if (typeof json.code !== 'string' || bare(json.code) !== bare(requestedCode)) return { kind: 'bad_reply', why: 'other code' };
   if (typeof p.schema_version !== 'number' || !KNOWN_SCHEMA_VERSIONS.includes(p.schema_version)) {
     return { kind: 'bad_reply', why: `schema_version ${typeof p.schema_version === 'number' ? p.schema_version : 'missing'}` };
   }
+  // A field that is not there (or empty) means "this product has no numbers": a known product without values. A field that is there
+  // with an unexpected type means the format is not what we know: not understood.
+  const absent = (v: unknown): boolean => v === undefined || v === null || (isObj(v) && Object.keys(v).length === 0);
   const nutrition = p.nutrition;
-  if (!isObj(nutrition) || !isObj(nutrition.aggregated_set) || !isObj(nutrition.aggregated_set.nutrients) || !Array.isArray(nutrition.input_sets)) {
-    return { kind: 'bad_reply', why: 'nutrition structure' };
-  }
+  const noValues = (): OffRead => ({ kind: 'product', name: pickName(p), brand: pickBrand(p), servingG: null, raw: { basis: 'unknown' }, liquid: null, noNutrition: true, ignored: { estimated: 0, per: 0, unit: 0, source: 0, modifier: 0 }, replyStatus, warnings });
+  if (absent(nutrition)) return noValues();
+  if (!isObj(nutrition)) return { kind: 'bad_reply', why: 'nutrition structure' };
+  if (absent(nutrition.aggregated_set)) return noValues();
+  if (!isObj(nutrition.aggregated_set)) return { kind: 'bad_reply', why: 'nutrition structure' };
+  if (absent(nutrition.aggregated_set.nutrients)) return noValues();
+  if (!isObj(nutrition.aggregated_set.nutrients)) return { kind: 'bad_reply', why: 'nutrition structure' };
+  if (nutrition.input_sets !== undefined && nutrition.input_sets !== null && !Array.isArray(nutrition.input_sets)) return { kind: 'bad_reply', why: 'nutrition structure' };
+  const inputSets: unknown[] = Array.isArray(nutrition.input_sets) ? nutrition.input_sets : [];
   const agg = nutrition.aggregated_set;
   const nutrients = agg.nutrients as Record<string, unknown>;
   const ignored: Ignored = { estimated: 0, per: 0, unit: 0, source: 0, modifier: 0 };
 
-  const liquid = liquidReason(p, agg, nutrition.input_sets);
+  const liquid = liquidReason(p, agg, inputSets);
   const basis: OffRaw['basis'] = liquid ? 'ml' : agg.per === '100g' && agg.preparation === 'as_sold' ? 'g' : 'unknown';
 
   const marks: NonNullable<OffRaw['marks']> = {};
@@ -159,5 +183,5 @@ export function readOffReply(json: unknown, requestedCode: string): OffRead {
     servingG = Math.round(p.serving_quantity * 10) / 10;
   }
 
-  return { kind: 'product', name: pickName(p), brand: pickBrand(p), servingG, raw, liquid, ignored };
+  return { kind: 'product', name: pickName(p), brand: pickBrand(p), servingG, raw, liquid, ignored, replyStatus, warnings };
 }

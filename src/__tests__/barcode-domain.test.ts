@@ -141,7 +141,16 @@ describe('offValues: Open Food Facts numbers -> per 100 g', () => {
     expect(r).toMatchObject({ status: 'ok', marks: { salt: '<', protein: '~', fiber: '>=' } });
     expect(r.status === 'ok' && Object.keys(r.marks).sort()).toEqual(['fiber', 'protein', 'salt']);
     const stand = offValues({ basis: 'g', kj: 1046, sodiumG: 0.4, protein: 5, fat: 10, carbs: 30, marks: { kj: '~', sodium: '~', fat: '<' } });
-    expect(stand).toMatchObject({ status: 'ok', marks: { kcal: 'from_kj', salt: 'from_sodium', fat: '<' } });
+    expect(stand).toMatchObject({ status: 'ok', marks: { kcal: 'from_kj', salt: 'from_sodium', fat: '<', kcal_qualifier: '~', salt_qualifier: '~' } });
+    const plain = offValues({ basis: 'g', kj: 1046, sodiumG: 0.4, protein: 5, fat: 10, carbs: 30 });
+    expect(plain).toMatchObject({ status: 'ok', marks: { kcal: 'from_kj', salt: 'from_sodium' } });
+    expect((plain as any).marks).not.toHaveProperty('kcal_qualifier');
+    expect((plain as any).marks).not.toHaveProperty('salt_qualifier');
+    const lt = offValues({ basis: 'g', kj: 1046, sodiumG: 0.4, protein: 5, fat: 10, carbs: 30, marks: { sodium: '<' } });
+    expect(lt).toMatchObject({ marks: { salt: 'from_sodium', salt_qualifier: '<' } });
+    // the product's own salt keeps its own mark and no qualifier of the sodium is added
+    const own2 = offValues({ basis: 'g', salt: 1, sodiumG: 0.4, protein: 5, marks: { salt: '~', sodium: '<' } });
+    expect((own2 as any).marks).toEqual({ salt: '~' });
     // a qualifier of a field with no value is not kept
     expect(offValues({ basis: 'g', kcal: 10, marks: { fiber: '<' } })).toMatchObject({ marks: {} });
   });
