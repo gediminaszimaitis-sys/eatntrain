@@ -3,7 +3,8 @@
 #  1. a backup made before the USDA migration (no USDA rows at all),
 #  2. a backup that has only some of the USDA rows and a diary entry pointing at one of them,
 #  3. a target that already holds a person's portion: the restore must refuse and change nothing,
-#  4. a backup made before PR 3a (no batch/AI columns, no log_meal, no shared portions) restored into today's schema.
+#  4. a backup made before PR 3a (no batch/AI columns, no log_meal, no shared portions) restored into today's schema,
+#  5. a backup made before millilitres (no basis / ml / package_ml / serving_ml): every old row comes back in grams and the day sums are the same.
 # Shared USDA portions are checked in every scenario (the same grams for the same foods; ids may differ).
 # Each is restored into a fresh database (migrations applied, so all USDA rows exist there with new ids).
 # Usage: BACKUP_PASSPHRASE=... RESET_DB='command that makes a fresh migrated empty database' scripts/test-restore-usda.sh DB_URL
@@ -114,5 +115,25 @@ same "$other_before4" "$(no_log)" "scenario 4: other tables changed"
 [ "$(ref_hash)" = "$ref_before" ] || fail "scenario 4: the USDA foods are not all back"
 [ "$(usda_portion_hash)" = "$portions_before" ] || fail "scenario 4: the shared USDA portions are not all back after restoring a backup made before them"
 [ "$(q "select count(*) from pg_proc where proname = 'log_meal'")" = 1 ] || fail "scenario 4: log_meal is missing in the new schema"
+
+# 5. a backup made BEFORE millilitres: the new columns get their defaults (unit g, no ml), nothing else changes, the day sums are the same
+fresh_and_restore "$work"/full/*.tar.gpg   # back to the full state in the new schema
+[ "$(usda_portion_hash)" = "$portions_before" ] || fail "scenario 5: could not get back to the full state"
+strip_hash() { for t in log_entries foods off_foods; do q "select '$t|' || count(*) || '|' || coalesce(md5(string_agg((to_jsonb(x) - 'basis' - 'ml' - 'package_ml' - 'serving_ml')::text, E'\\n' order by x.id)), 'empty') from public.$t x"; done; }
+sums() { q "select count(*) || '|' || coalesce(md5(string_agg(user_id || '/' || local_date || '/' || coalesce(s::text, 'n') || '/' || n, E'\\n' order by user_id, local_date)), 'empty') from (select user_id, local_date, sum(kcal) as s, count(*) as n from public.log_entries where deleted_at is null group by 1, 2) z"; }
+no_ml_tables() { other_hash | grep -v -e '^public.log_entries|' -e '^public.foods|' -e '^public.off_foods|'; }
+[ "$(q "select count(*) from public.log_entries")" -ge 1 ] || fail "scenario 5: the full state has no diary rows to compare"
+strip_before="$(strip_hash)"; sums_before="$(sums)"; other_before5="$(no_ml_tables)"
+psql "$url" -X -q -v ON_ERROR_STOP=1 -f "$root/supabase/tests/support/downgrade-to-before-ml.sql" >/dev/null
+[ "$(q "select count(*) from information_schema.columns where table_schema = 'public' and column_name in ('basis', 'ml', 'package_ml', 'serving_ml')")" = 0 ] || fail "scenario 5: the downgrade did not remove the ml columns"
+"$root/scripts/make-backup.sh" "$url" "$work/preml" >/dev/null
+fresh_and_restore "$work"/preml/*.tar.gpg
+[ "$(q "select count(*) from information_schema.columns where table_schema = 'public' and column_name in ('basis', 'ml', 'package_ml', 'serving_ml')")" = 8 ] || fail "scenario 5: the new schema lacks the ml columns"
+[ "$(q "select count(*) from public.log_entries where basis <> 'g' or ml is not null")" = 0 ] || fail "scenario 5: restored diary rows are not all in grams"
+[ "$(q "select count(*) from public.foods where basis <> 'g' or package_ml is not null or serving_ml is not null")" = 0 ] || fail "scenario 5: restored foods are not all in grams"
+[ "$(q "select count(*) from public.off_foods where basis <> 'g' or package_ml is not null or serving_ml is not null")" = 0 ] || fail "scenario 5: restored OFF foods are not all in grams"
+same "$strip_before" "$(strip_hash)" "scenario 5: diary, own foods or OFF foods changed (apart from the new default columns)"
+[ "$(sums)" = "$sums_before" ] || fail "scenario 5: the sums of the days changed after restoring a backup made before millilitres"
+same "$other_before5" "$(no_ml_tables)" "scenario 5: other tables changed"
 
 echo "Old backup test: OK (all $total USDA foods back; $kept_n kept their id; the diary and its link unchanged)"

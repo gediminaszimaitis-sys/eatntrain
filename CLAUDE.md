@@ -53,6 +53,7 @@ Duomenys
 - Nežinoma maistinė vertė yra `null`, niekada ne 0. Sumos rodo, kokia dalis duomenų žinoma.
 - Dienoraščio įrašas saugo verčių kopiją. Produkto pataisymas nekeičia senų įrašų.
 - Bazėje: gramai, kcal, ml, UTC laikas ir atskira vietinė diena (`local_date`). Laiko juosta – Europe/Vilnius.
+- Kiekvienas produktas turi vieną vienetą (`basis`): vertės 100 g arba 100 ml. Įrašas turi tą patį vienetą ir kiekį laiko savo stulpelyje (`grams` arba `ml`). Mililitrai niekada nelaikomi gramais ir atvirkščiai; tankio nėra, 1 ml ≠ 1 g. Produkto vienetas nekeičiamas (norint kito – kuriamas naujas produktas); senų įrašų vienetas irgi nekeičiamas.
 - Open Food Facts įrašai laikomi atskirai, su šaltiniu ir licencija. Jų nemaišyk su savais.
 
 Saugumas
