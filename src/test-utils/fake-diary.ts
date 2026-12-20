@@ -21,14 +21,15 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
     logMeal: jest.fn(async (r: LogRequest) => {
       const out: DiaryEntry[] = [];
       for (const item of r.items) {
-        const own = 'foodId' in item;
-        const named = !own && item.referenceFoodId === null;
+        const off = 'offFoodId' in item;
+        const own = 'foodId' in item || off;
+        const named = !own && (item as { referenceFoodId: string | null }).referenceFoodId === null;
         const amt = 'amount' in item ? item.amount : null;
         const conf = 'confidence' in item ? item.confidence : undefined;
         const grams = amt ? amountGrams(amt) : (item as { grams: number }).grams;
         const old = rows.find((e) => e.clientId === item.clientId);
         if (old) {
-          const same = old.localDate === r.localDate && old.meal === r.meal && old.grams === grams && ('foodId' in item ? old.foodId === item.foodId : old.referenceFoodId === (item as { referenceFoodId: string | null }).referenceFoodId);
+          const same = old.localDate === r.localDate && old.meal === r.meal && old.grams === grams && (off ? old.note === (item as { offFoodId: string }).offFoodId : 'foodId' in item ? old.foodId === item.foodId : old.referenceFoodId === (item as { referenceFoodId: string | null }).referenceFoodId);
           if (!same) throw new DiaryError('conflict', old);
           out.push(old);
           continue;
@@ -36,6 +37,7 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
         const e = entry({
           id: `e${++n}`, clientId: item.clientId, batchId: r.batchId, localDate: r.localDate, meal: r.meal as Meal, grams,
           ...(named ? { name: (item as { name: string }).name } : {}), referenceFoodId: own || named ? null : (item as { referenceFoodId: string }).referenceFoodId, foodId: 'foodId' in item ? item.foodId : null,
+          ...(off ? { note: (item as { offFoodId: string }).offFoodId } : {}),
           confidence: named ? 'unclear' : (conf ?? 'verified'),
           portionLabel: amt?.kind === 'portion' ? amt.portion.label : null, portionCount: amt?.kind === 'portion' ? amt.count : null,
           kcal: Math.round(grams * 1.43 * 10) / 10,

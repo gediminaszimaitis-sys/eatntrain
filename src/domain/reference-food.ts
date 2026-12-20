@@ -26,8 +26,10 @@ export type ReferenceFood = {
   id: string;
   name: string;
   /** 'own' = the person's own product (public.foods); `own` then says where its values came from. */
-  source: 'usda' | 'own';
+  source: 'usda' | 'own' | 'off';
   own?: import('./own-food.ts').OwnMeta;
+  /** Open Food Facts (source 'off'): where the copy comes from and how it is marked. */
+  off?: import('./off-food.ts').OffMeta;
   sourceVersion: string;
   note: string | null;
   doubtful: boolean;

@@ -315,7 +315,9 @@ export function valueColumns(v: Values): Record<string, unknown> {
 }
 
 /** Trust of a product, for the status of an entry made from it (the server caps the claim the same way). */
-export function trustCap(food: { source: 'usda' | 'own'; own?: OwnMeta }): 'verified' | 'estimated' | 'unclear' {
+export function trustCap(food: { source: 'usda' | 'own' | 'off'; own?: OwnMeta }): 'verified' | 'estimated' | 'unclear' {
+  // Open Food Facts values are somebody else's entry: at most "Įvertinta", never "Patikrinta"
+  if (food.source === 'off') return 'estimated';
   if (food.source !== 'own' || !food.own) return 'verified';
   if (food.own.verified) return 'verified';
   return food.own.origin === 'ai_guess' ? 'unclear' : 'estimated';

@@ -8,6 +8,7 @@ import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
+import type { OffApi } from '@/data/off-foods';
 import { OwnFoodsError, type OwnFoodsApi } from '@/data/own-foods';
 import { showBarcode } from '@/domain/barcode';
 import type { OwnFood } from '@/domain/own-food';
@@ -19,6 +20,7 @@ import { store } from '@/mock/store';
 import { SPACING } from '@/theme/layout';
 import type { CameraProps } from './camera-view';
 import { zxingDecoder, type Decoder } from './decoder';
+import { OffLookup } from './off-lookup';
 import { ScanPanel, type GoodCode } from './scan-panel';
 
 type Camera = (props: CameraProps) => React.ReactElement | null;
@@ -26,9 +28,9 @@ type Camera = (props: CameraProps) => React.ReactElement | null;
 /**
  * Skenuoti: read a code, then look among the person's own products (foods.barcode). Routes: no parameter = look the code up;
  * `produktui=<id>` = put the code on that product. `valgis` / `diena` are only carried on to the product screen.
- * (Open Food Facts is not asked yet: a code that is not among the person's products can be put on a product or become a new one.)
+ * A code that is not among the person's own products is asked from Open Food Facts (when the app has it) and otherwise can be put on a product or become a new one.
  */
-export function ScanScreen({ api, decoder = zxingDecoder, Camera }: { api: OwnFoodsApi; decoder?: Decoder; Camera?: Camera }) {
+export function ScanScreen({ api, off, decoder = zxingDecoder, Camera }: { api: OwnFoodsApi; off?: OffApi; decoder?: Decoder; Camera?: Camera }) {
   const router = useRouter();
   const params = useLocalSearchParams<{ produktui?: string; valgis?: string; diena?: string }>();
   const target = typeof params.produktui === 'string' ? params.produktui : null;
@@ -44,7 +46,7 @@ export function ScanScreen({ api, decoder = zxingDecoder, Camera }: { api: OwnFo
       ) : target ? (
         <Attach api={api} foodId={target} code={code} carry={{}} onAgain={() => setCode(null)} />
       ) : (
-        <Lookup api={api} code={code} carry={carry} onAgain={() => setCode(null)} />
+        <Lookup api={api} off={off} code={code} carry={carry} onAgain={() => setCode(null)} />
       )}
     </Screen>
   );
@@ -58,7 +60,7 @@ function CodeLine({ code }: { code: GoodCode }) {
   );
 }
 
-function Lookup({ api, code, carry, onAgain }: { api: OwnFoodsApi; code: GoodCode; carry: Record<string, string>; onAgain: () => void }) {
+function Lookup({ api, off, code, carry, onAgain }: { api: OwnFoodsApi; off?: OffApi; code: GoodCode; carry: Record<string, string>; onAgain: () => void }) {
   const router = useRouter();
   const [picking, setPicking] = useState(false);
   const find = useCallback(() => api.findByBarcode(code.code), [api, code.code]);
@@ -89,7 +91,8 @@ function Lookup({ api, code, carry, onAgain }: { api: OwnFoodsApi; code: GoodCod
           <Button label={s.open} onPress={() => router.replace({ pathname: `/produktas/${found.state.kind === 'ready' ? found.state.data?.id : ''}`, params: { ...carry, budas: 'kodas' } })} fullWidth />
         </Card>
       ) : null}
-      {found.state.kind === 'ready' && !found.state.data ? (
+      {found.state.kind === 'ready' && !found.state.data && off ? <OffLookup off={off} code={code} carry={carry} onAddToExisting={() => setPicking(true)} /> : null}
+      {found.state.kind === 'ready' && !found.state.data && !off ? (
         <Card>
           <Text variant="h2">{s.notFoundTitle}</Text>
           <Text tone="textMuted">{s.notFoundHint}</Text>
