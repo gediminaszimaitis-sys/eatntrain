@@ -105,7 +105,7 @@ describe('offValues: Open Food Facts numbers -> per 100 g', () => {
     expect(offValues({ basis: 'g', kcal: 250.26, protein: 5.12345 })).toMatchObject({ values: { kcal: 250.3, protein: 5.123 } });
   });
   it('100 ml is never taken for 100 g; an unclear basis is not either', () => {
-    expect(offValues({ ...base, basis: 'ml' })).toEqual({ status: 'needs-label', why: 'liquid' });
+    expect(offValues({ ...base, basis: 'liquid' })).toEqual({ status: 'needs-label', why: 'liquid' });
     expect(offValues({ ...base, basis: 'unknown' })).toEqual({ status: 'needs-label', why: 'unknown-basis' });
   });
   it('refuses what the database would refuse', () => {

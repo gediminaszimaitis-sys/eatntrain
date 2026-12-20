@@ -16,7 +16,7 @@ const url = env('SUPABASE_URL') ?? '';
 const { serviceKey, publicKey: anonKey } = readKeys(env);
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-const COLUMNS = 'id, barcode, name, brand, serving_g, kcal_per100, protein_g_per100, fat_g_per100, carbs_g_per100, fiber_g_per100, sugar_g_per100, sat_fat_g_per100, salt_g_per100, value_marks, license, source_url, source_version, imported_at';
+const COLUMNS = 'id, barcode, name, brand, serving_g, basis, package_ml, serving_ml, extra_nutrients, kcal_per100, protein_g_per100, fat_g_per100, carbs_g_per100, fiber_g_per100, sugar_g_per100, sat_fat_g_per100, salt_g_per100, value_marks, license, source_url, source_version, imported_at';
 
 const deps: Deps = {
   config,

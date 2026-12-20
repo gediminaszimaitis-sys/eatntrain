@@ -17,6 +17,12 @@ export type OffFoodRow = {
   name: string;
   brand: string | null;
   serving_g: number | null;
+  /** What the values are per: 100 g or 100 ml. */
+  basis: 'g' | 'ml';
+  package_ml: number | null;
+  serving_ml: number | null;
+  /** Only alcohol_g (g of ethanol per 100 ml) is written by this function. */
+  extra_nutrients: Record<string, number>;
   kcal_per100: number | null;
   protein_g_per100: number | null;
   fat_g_per100: number | null;
@@ -68,6 +74,10 @@ export function publicFood(row: OffFoodRow) {
     name: row.name,
     brand: row.brand,
     serving_g: num(row.serving_g),
+    basis: row.basis,
+    package_ml: num(row.package_ml),
+    serving_ml: num(row.serving_ml),
+    alcohol_g: num(row.extra_nutrients?.alcohol_g),
     per100: {
       kcal: num(row.kcal_per100), protein: num(row.protein_g_per100), fat: num(row.fat_g_per100), carbs: num(row.carbs_g_per100),
       fiber: num(row.fiber_g_per100), sugar: num(row.sugar_g_per100), satFat: num(row.sat_fat_g_per100), salt: num(row.salt_g_per100),
@@ -80,7 +90,8 @@ export function publicFood(row: OffFoodRow) {
   };
 }
 
-export function toWrite(code: string, name: string, brand: string | null, servingG: number | null, values: OffPer100, marks: OffMarks, deps: Deps): OffFoodWrite {
+export function toWrite(code: string, name: string, brand: string | null, servingG: number | null, values: OffPer100, marks: OffMarks, deps: Deps,
+  ml: { basis: 'g' | 'ml'; packageMl: number | null; servingMl: number | null; alcoholG: number | null } = { basis: 'g', packageMl: null, servingMl: null, alcoholG: null }): OffFoodWrite {
   const stored: Record<string, string> = {};
   for (const f of Object.keys(MARK_KEY) as (keyof OffPer100)[]) {
     const m = marks[f];
@@ -88,8 +99,14 @@ export function toWrite(code: string, name: string, brand: string | null, servin
   }
   if (marks.kcal_qualifier) stored.kcal_qualifier = marks.kcal_qualifier;
   if (marks.salt_qualifier) stored.salt_qualifier = marks.salt_qualifier;
+  if (marks.alcohol) stored.alcohol = marks.alcohol;
+  if (marks.alcohol_qualifier) stored.alcohol_qualifier = marks.alcohol_qualifier;
   const row = {
-    barcode: code, name, brand, serving_g: servingG,
+    barcode: code, name, brand,
+    // a drink has no serving in grams (the database refuses one); a food has no pack or serving in ml
+    serving_g: ml.basis === 'ml' ? null : servingG, basis: ml.basis,
+    package_ml: ml.basis === 'ml' ? ml.packageMl : null, serving_ml: ml.basis === 'ml' ? ml.servingMl : null,
+    extra_nutrients: ml.basis === 'ml' && ml.alcoholG !== null ? { alcohol_g: ml.alcoholG } : {},
     kcal_per100: null, protein_g_per100: null, fat_g_per100: null, carbs_g_per100: null, fiber_g_per100: null, sugar_g_per100: null,
     sat_fat_g_per100: null, salt_g_per100: null,
     value_marks: stored, license: LICENSE, source_url: `https://world.openfoodfacts.org/product/${code}`, source_version: SOURCE_VERSION,
@@ -154,6 +171,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   if (!parsed.ok) return reply(400, { status: 'invalid_code', problem: parsed.problem }, 'invalid_code');
   if (parsed.kind === 'internal') return reply(422, { status: 'internal_code' }, 'internal_code');
   const code = parsed.code;
+  // Only an app that says it can show millilitres ever gets a drink's 100 ml values; every other app gets "needs_label" for a drink, as before.
+  const acceptsMl = (body as Json).accepts_ml === true;
 
   // 5. a stored copy that is young enough is used as it is: no settings, no place in the limit, no request to Open Food Facts
   let stored: OffFoodRow | null = null;
@@ -163,14 +182,20 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     return reply(500, { status: 'failed' }, 'read_failed');
   }
   const age = stored ? deps.now() - new Date(stored.imported_at).getTime() : null;
+  /** A stored product as the answer: a drink in ml only for an app that said it knows ml; otherwise names only (the same as a drink always was). */
+  const oldAppDrink = (row: OffFoodRow, extra: Record<string, string | number | boolean | null>) =>
+    reply(200, { status: 'needs_label', why: 'liquid', name: row.name, brand: row.brand }, 'needs_label', { why: 'liquid', old_app: true, ...extra });
   if (stored && age !== null && age >= 0 && age < cfg.cacheDays * DAY_MS) {
+    if (stored.basis === 'ml' && !acceptsMl) return oldAppDrink(stored, { from: 'cache' });
     return reply(200, { status: 'found', from: 'cache', stale: false, refresh: null, food: publicFood(stored) }, 'found', { from: 'cache', stale: false });
   }
   // From here on Open Food Facts is asked. If that cannot be done (or does not help) a copy that is too old is better than nothing:
   // it is shown as it is, with its date (`stale`) and the reason the refresh did not happen.
   const staleOr = (status: number, body: Json, outcome: string, refresh: string, extra: Record<string, string | number | boolean | null> = {}) =>
     stored
-      ? reply(200, { status: 'found', from: 'cache', stale: true, refresh, food: publicFood(stored) }, 'found', { from: 'cache', stale: true, refresh, ...extra })
+      ? (stored.basis === 'ml' && !acceptsMl
+        ? oldAppDrink(stored, { from: 'cache', stale: true, refresh, ...extra })
+        : reply(200, { status: 'found', from: 'cache', stale: true, refresh, food: publicFood(stored) }, 'found', { from: 'cache', stale: true, refresh, ...extra }))
       : reply(status, body, outcome, extra);
 
   // 6. only with a contact for the User-Agent (OFF_CONTACT); without it Open Food Facts is not called at all
@@ -218,11 +243,15 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
   let saved: OffFoodRow;
   try {
-    saved = await deps.saveStored(toWrite(code, name, brand, read.servingG, values.values, values.marks, deps));
+    saved = await deps.saveStored(toWrite(code, name, brand, read.servingG, values.values, values.marks, deps, {
+      basis: values.basis, packageMl: read.packageMl, servingMl: read.servingMl, alcoholG: values.alcoholG,
+    }));
   } catch {
     return staleOr(500, { status: 'failed' }, 'save_failed', 'failed');
   }
+  // stored for later (and for apps that know ml), but an app that does not know ml is told what it always was told about a drink
+  if (saved.basis === 'ml' && !acceptsMl) return oldAppDrink(saved, { from: 'off' });
   return reply(200, { status: 'found', from: 'off', stale: false, refresh: null, food: publicFood(saved) }, 'found', {
-    from: 'off', stale: false, kcal_from_kj: values.derived.kcalFromKj, salt_from_sodium: values.derived.saltFromSodium, ...ignoredLog,
+    from: 'off', stale: false, unit: saved.basis, kcal_from_kj: values.derived.kcalFromKj, salt_from_sodium: values.derived.saltFromSodium, ...ignoredLog,
   });
 }
