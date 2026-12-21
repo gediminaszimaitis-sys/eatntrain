@@ -359,7 +359,7 @@ describe('Diena with real data', () => {
     await fireEvent.changeText(screen.getByLabelText(lt.live.gramsLabel), '120');
     await press(lt.live.save);
     expect(d.api.updateEntry).toHaveBeenCalledWith('a', { amount: { kind: 'grams', grams: 120 } });
-    expect(d.api.day).toHaveBeenCalledTimes(2); // reloaded
+    expect(d.api.day.mock.calls.filter(([day]) => day === '2026-12-16')).toHaveLength(2); // the day was reloaded (the day before is read too, for the copy buttons)
     expect(screen.getByText(`✓ ${lt.live.saved}`)).toBeTruthy();
   });
 

@@ -10,19 +10,22 @@ import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import type { DiaryApi } from '@/data/diary';
-import { addDays, localDate, resolveDay } from '@/domain/dates';
+import { addDays, isIsoDate, localDate } from '@/domain/dates';
+import { clampViewDay, entriesWord, isFutureDay, lastPlanDay } from '@/domain/copy';
 import { unverifiedKcal, type DayTotals, type DiaryEntry, type Sum } from '@/domain/diary';
 import { MEAL_IDS, type MealId } from '@/domain/meals';
 import { formatKcal, formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
-import { dateLabel } from '@/features/eat/day-label';
+import { dateLabel, dateTiny } from '@/features/eat/day-label';
 import { StatusTag } from '@/features/eat/status-tag';
+import { Tag } from '@/components/tag';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
 import { MIN_TOUCH, SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
+import { CopyPanel, type Copied } from './copy-panel';
 import { DayGoals } from './day-goals';
-import { entryAmountText, useToday } from './describe';
+import { dayWord, entryAmountText, useToday } from './describe';
 import { useAccountApis } from '@/features/profile/account-context';
 import { EntryEditor } from './entry-editor';
 import { useLoad, useRefreshOnFocus } from './use-load';
@@ -84,9 +87,11 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   // The person is looking at "today" without a chosen day: after midnight the new day is shown, unless an entry is being
   // corrected: then the day stays where it was (so the correction goes to the entry in front of them) and "Šiandien" appears.
   const [pinned, setPinned] = useState<string | null>(null);
-  const followed = resolveDay(params.diena, today);
+  // a day up to a year ahead may be looked at (a plan made by copying); anything else falls back to today
+  const followed = isIsoDate(params.diena) ? clampViewDay(params.diena, today) : today;
   const date = params.diena ? followed : (pinned ?? today);
   const isToday = date === today;
+  const future = isFutureDay(date, today);
   const setEditing = (id: string | null) => {
     setEditingState(id);
     setPinned(id === null ? null : date);
@@ -98,14 +103,22 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   const account = useAccountApis();
   const loadTarget = useCallback(() => (account ? account.targets.forDay(date) : Promise.resolve(null)), [account, date]);
   const { state: target, reload: reloadTarget } = useLoad(loadTarget, date);
+  // the day before: where "Kaip gruod. 19" takes its entries from (a failed load only hides those buttons)
+  const prevDate = addDays(date, -1);
+  const loadPrev = useCallback(() => api.day(prevDate), [api, prevDate]);
+  const { state: prev, reload: reloadPrev } = useLoad(loadPrev, prevDate, { keepOnReload: true });
+  const prevEntries = prev.kind === 'ready' ? prev.data.entries : [];
+  const [copy, setCopy] = useState<{ kind: 'meal' | 'day'; dir: 'from' | 'to'; meal?: MealId } | null>(null);
   const reloadAll = useCallback(() => {
     reload();
     reloadTarget();
-  }, [reload, reloadTarget]);
+    reloadPrev();
+  }, [reload, reloadTarget, reloadPrev]);
   useRefreshOnFocus(reloadAll);
 
   const goDay = (iso: string) => {
     setEditing(null);
+    setCopy(null);
     router.setParams({ diena: iso === today ? undefined : iso, taisyti: undefined });
   };
   const dayParam = isToday ? {} : { diena: date };
@@ -128,6 +141,49 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
     });
   };
 
+  const copied = ({ batchId, count, target }: Copied) => {
+    setCopy(null);
+    reloadAll();
+    const where = `${dayWord(target.date, today)}${target.meal ? `, ${lt.meals[target.meal].toLowerCase()}` : ''}`;
+    store.showNotice({
+      text: lt.copy.done(count, entriesWord(count), where),
+      onUndo: () => {
+        api.deleteBatch(batchId).then(
+          () => {
+            reloadAll();
+            store.showNotice({ text: lt.copy.undone });
+          },
+          () => store.showNotice({ text: lt.copy.undoFailed, warning: true }),
+        );
+      },
+    });
+  };
+  const copyPanel = (sources: DiaryEntry[], kind: 'meal' | 'day', dir: 'from' | 'to', meal: MealId | null) => {
+    const title =
+      kind === 'meal'
+        ? dir === 'from'
+          ? lt.copy.titleMealFrom(dateTiny(prevDate), lt.meals[meal as MealId].toLowerCase())
+          : lt.copy.titleMealTo(lt.meals[meal as MealId].toLowerCase())
+        : dir === 'from'
+        ? lt.copy.titleDayFrom(dateTiny(prevDate))
+        : lt.copy.titleDayTo;
+    const to = date < today ? today : addDays(date, 1);
+    return (
+      <CopyPanel
+        key={`${kind}-${dir}-${meal ?? 'all'}-${date}`}
+        api={api}
+        today={today}
+        sources={sources}
+        title={title}
+        initial={dir === 'from' ? { date, meal } : { date: to, meal }}
+        choose={dir === 'to'}
+        onClose={() => setCopy(null)}
+        onStale={reloadAll}
+        onCopied={copied}
+      />
+    );
+  };
+
   const openPhoto = () => router.push({ pathname: '/foto', params: dayParam });
   const dateBar = (
     <>
@@ -145,9 +201,18 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
           />
         )}
       </View>
-      <IconButton icon="chevron-forward" label={lt.day.next} disabled={date >= today} onPress={() => goDay(addDays(date, 1))} />
+      <IconButton icon="chevron-forward" label={lt.day.next} disabled={date >= lastPlanDay(today)} onPress={() => goDay(addDays(date, 1))} />
       </View>
-      <Button label={lt.photo.button} icon="camera-outline" onPress={openPhoto} fullWidth />
+      {future ? (
+        <Card>
+          <Tag label={lt.copy.futureBanner} icon="calendar-outline" tone="warning" />
+          <Text variant="caption" tone="textMuted">
+            {lt.copy.futureBannerHint}
+          </Text>
+        </Card>
+      ) : (
+        <Button label={lt.photo.button} icon="camera-outline" onPress={openPhoto} fullWidth />
+      )}
     </>
   );
 
@@ -168,6 +233,90 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   }
 
   const { entries, totals } = state.data;
+
+  const renderMeal = (meal: MealId) => {
+    const items = entries.filter((e) => e.meal === meal);
+    const known = items.filter((e) => e.kcal !== null);
+    const subtotal = known.reduce((a, e) => a + (e.kcal ?? 0), 0);
+    const prevMeal = prevEntries.filter((e) => e.meal === meal);
+    const mealCopy = copy?.kind === 'meal' && copy.meal === meal ? copy : null;
+    return (
+      <View key={meal} style={styles.mealBlock}>
+      <Card>
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            <Text variant="h2" role="heading" aria-level={2}>
+              {lt.meals[meal]}
+            </Text>
+            {items.length > 0 ? (
+              <Text variant="caption" tone="textMuted">
+                {known.length === 0 ? lt.live.unknownSum : formatKcal(subtotal)}
+                {known.length < items.length && known.length > 0 ? ` · ${lt.live.knownOf(known.length, items.length)}` : ''}
+              </Text>
+            ) : null}
+          </View>
+          {future ? null : <IconButton icon="add" label={`${lt.live.addToMeal}: ${lt.meals[meal]}`} onPress={() => openLog(meal)} filled />}
+        </View>
+        {!mealCopy && (prevMeal.length > 0 || items.length > 0) ? (
+          <View style={styles.copyRow}>
+            {prevMeal.length > 0 ? (
+              <Button
+                label={lt.copy.asDay(dateTiny(prevDate))}
+                accessibilityLabel={lt.copy.asDayAria(dateTiny(prevDate), lt.meals[meal].toLowerCase())}
+                variant="secondary"
+                icon="copy-outline"
+                onPress={() => setCopy({ kind: 'meal', dir: 'from', meal })}
+              />
+            ) : null}
+            {items.length > 0 ? (
+              <Button
+                label={lt.copy.copyTo}
+                accessibilityLabel={lt.copy.copyToAria(lt.meals[meal].toLowerCase())}
+                variant="secondary"
+                onPress={() => setCopy({ kind: 'meal', dir: 'to', meal })}
+              />
+            ) : null}
+          </View>
+        ) : null}
+        {items.length === 0 ? <Text tone="textMuted">{lt.live.mealEmpty}</Text> : null}
+        {items.map((e) => (
+          <View key={e.id} style={[styles.entry, { borderTopColor: colors.border }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: editing === e.id }}
+              accessibilityLabel={`${lt.live.editEntry}: ${e.name}`}
+              onPress={() => setEditing(editing === e.id ? null : e.id)}
+              style={styles.entryMain}
+            >
+              <View style={styles.flex}>
+                <Text variant="strong">{e.name}</Text>
+                <Text variant="caption" tone="textMuted">
+                  {`${entryAmountText(e)} · ${e.kcal === null ? `${lt.day.calories}: ${lt.live.unknownSum}` : formatKcal(e.kcal)}`}
+                </Text>
+              </View>
+              <StatusTag status={e.confidence} />
+            </Pressable>
+            {editing === e.id ? (
+              <EntryEditor
+                api={api}
+                entry={e}
+                onClose={() => setEditing(null)}
+                onChanged={() => {
+                  setEditing(null);
+                  reload();
+                  store.showNotice({ text: lt.live.saved });
+                }}
+                onDeleted={removed}
+              />
+            ) : null}
+          </View>
+        ))}
+      </Card>
+      {mealCopy ? copyPanel(mealCopy.dir === 'from' ? prevMeal : items, 'meal', mealCopy.dir, meal) : null}
+      </View>
+    );
+  };
+
   return (
     <Screen title={lt.day.title}>
       {dateBar}
@@ -175,68 +324,42 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
       <DayGoals target={target} totals={totals} entries={entries} onRetry={reloadTarget} />
 
       {entries.length === 0 ? (
-        <Card>
-          <ScreenState kind="empty" title={lt.live.emptyDayTitle} hint={lt.live.emptyDayHint} actionLabel={lt.live.emptyDayAction} onAction={() => openLog()} />
-        </Card>
+        <>
+          <Card>
+            {future ? (
+              <ScreenState kind="empty" title={lt.copy.emptyFutureTitle} hint={lt.copy.emptyFutureHint} />
+            ) : (
+              <ScreenState kind="empty" title={lt.live.emptyDayTitle} hint={lt.live.emptyDayHint} actionLabel={lt.live.emptyDayAction} onAction={() => openLog()} />
+            )}
+            {prevEntries.length > 0 && !(copy?.kind === 'day' && copy.dir === 'from') ? (
+              <Button
+                label={lt.copy.wholeDayAsDay(dateTiny(prevDate))}
+                accessibilityLabel={lt.copy.wholeDayAsDay(dateTiny(prevDate))}
+                variant="secondary"
+                icon="copy-outline"
+                onPress={() => setCopy({ kind: 'day', dir: 'from' })}
+                fullWidth
+              />
+            ) : null}
+          </Card>
+          {copy?.kind === 'day' && copy.dir === 'from' ? copyPanel(prevEntries, 'day', 'from', null) : null}
+          {/* the meals the day before had: each has its own "Kaip gruod. 15" */}
+          {MEAL_IDS.filter((m) => prevEntries.some((e) => e.meal === m)).map(renderMeal)}
+        </>
       ) : (
         <>
           <Totals totals={totals} entries={entries} />
-          {MEAL_IDS.map((meal) => {
-            const items = entries.filter((e) => e.meal === meal);
-            const known = items.filter((e) => e.kcal !== null);
-            const subtotal = known.reduce((a, e) => a + (e.kcal ?? 0), 0);
-            return (
-              <Card key={meal}>
-                <View style={styles.row}>
-                  <View style={styles.flex}>
-                    <Text variant="h2" role="heading" aria-level={2}>
-                      {lt.meals[meal]}
-                    </Text>
-                    {items.length > 0 ? (
-                      <Text variant="caption" tone="textMuted">
-                        {known.length === 0 ? lt.live.unknownSum : formatKcal(subtotal)}
-                        {known.length < items.length && known.length > 0 ? ` · ${lt.live.knownOf(known.length, items.length)}` : ''}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <IconButton icon="add" label={`${lt.live.addToMeal}: ${lt.meals[meal]}`} onPress={() => openLog(meal)} filled />
-                </View>
-                {items.length === 0 ? <Text tone="textMuted">{lt.live.mealEmpty}</Text> : null}
-                {items.map((e) => (
-                  <View key={e.id} style={[styles.entry, { borderTopColor: colors.border }]}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: editing === e.id }}
-                      accessibilityLabel={`${lt.live.editEntry}: ${e.name}`}
-                      onPress={() => setEditing(editing === e.id ? null : e.id)}
-                      style={styles.entryMain}
-                    >
-                      <View style={styles.flex}>
-                        <Text variant="strong">{e.name}</Text>
-                        <Text variant="caption" tone="textMuted">
-                          {`${entryAmountText(e)} · ${e.kcal === null ? `${lt.day.calories}: ${lt.live.unknownSum}` : formatKcal(e.kcal)}`}
-                        </Text>
-                      </View>
-                      <StatusTag status={e.confidence} />
-                    </Pressable>
-                    {editing === e.id ? (
-                      <EntryEditor
-                        api={api}
-                        entry={e}
-                        onClose={() => setEditing(null)}
-                        onChanged={() => {
-                          setEditing(null);
-                          reload();
-                          store.showNotice({ text: lt.live.saved });
-                        }}
-                        onDeleted={removed}
-                      />
-                    ) : null}
-                  </View>
-                ))}
-              </Card>
-            );
-          })}
+          {copy?.kind === 'day' ? (
+            copyPanel(copy.dir === 'from' ? prevEntries : entries, 'day', copy.dir, null)
+          ) : (
+            <View style={styles.copyRow}>
+              <Button label={lt.copy.copyDay} accessibilityLabel={lt.copy.copyDay} variant="secondary" icon="copy-outline" onPress={() => setCopy({ kind: 'day', dir: 'to' })} fullWidth />
+              {prevEntries.length > 0 ? (
+                <Button label={lt.copy.wholeDayAsDay(dateTiny(prevDate))} accessibilityLabel={lt.copy.wholeDayAsDay(dateTiny(prevDate))} variant="secondary" icon="copy-outline" onPress={() => setCopy({ kind: 'day', dir: 'from' })} fullWidth />
+              ) : null}
+            </View>
+          )}
+          {MEAL_IDS.map(renderMeal)}
           <Collapsible title={lt.day.more}>
             <Text variant="caption" tone="textMuted">
               {lt.day.moreHint}
@@ -259,6 +382,8 @@ const styles = StyleSheet.create({
   oneLine: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 28 },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   flex: { flex: 1 },
+  copyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  mealBlock: { gap: SPACING.sm },
   entry: { borderTopWidth: StyleSheet.hairlineWidth },
   entryMain: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.xs },
 });

@@ -32,6 +32,8 @@ export type DiaryBehaviour = {
   logCalls: number;
   /** What every log_meal call received (the whole body), for the tests. */
   logBodies: Record<string, unknown>[];
+  /** What every copy_entries call received (the whole body), for the tests. */
+  copyBodies: Record<string, unknown>[];
   /** The person's own products (the foods table), shared with the foods endpoint below. */
   foods: Record<string, unknown>[];
   /** Every write to the foods table: method and body. */
@@ -39,7 +41,7 @@ export type DiaryBehaviour = {
   /** Stored Open Food Facts products (the off_foods table): the server function "barcode-lookup" puts them here. */
   offFoods: Record<string, unknown>[];
 };
-export const diaryBehaviour = (): DiaryBehaviour => ({ rows: [], failNextLog: false, loseNextReply: false, patches: [], logCalls: 0, logBodies: [], foods: [], foodWrites: [], offFoods: [] });
+export const diaryBehaviour = (): DiaryBehaviour => ({ rows: [], failNextLog: false, loseNextReply: false, patches: [], logCalls: 0, logBodies: [], copyBodies: [], foods: [], foodWrites: [], offFoods: [] });
 
 const food = (id: string) => FAKE_FOODS.find((f) => f.id === id)!;
 const pick = (state: DiaryBehaviour, item: { food_id?: string; off_food_id?: string; reference_food_id?: string | null }) => (item.off_food_id ? state.offFoods.find((f) => f.id === item.off_food_id) : item.food_id ? state.foods.find((f) => f.id === item.food_id) : item.reference_food_id ? food(item.reference_food_id) : undefined);
@@ -99,6 +101,35 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
       return true;
     }
     await json(route, 200, out);
+    return true;
+  }
+
+  // R7: copy_preview says which entries exist; copy_entries copies them all or none (the same batch again gives the same copies)
+  if (path === '/rest/v1/rpc/copy_preview') {
+    const { p_source_ids } = body() as { p_source_ids: string[] };
+    await json(route, 200, p_source_ids.map((id) => ({ source_id: id, can_copy: live().some((r) => r.id === id), link_cut: false })));
+    return true;
+  }
+  if (path === '/rest/v1/rpc/copy_entries') {
+    state.copyBodies.push(body());
+    const b = body() as { p_batch_id: string; p_source_ids: string[]; p_local_date: string; p_meal: string | null };
+    const cid = (id: string) => `${b.p_batch_id}:${id}`;
+    const already = b.p_source_ids.map((id) => state.rows.find((r) => r.client_id === cid(id)));
+    if (already.every(Boolean)) {
+      await json(route, 200, already);
+      return true;
+    }
+    const sources = b.p_source_ids.map((id) => live().find((r) => r.id === id));
+    if (sources.some((r) => !r)) {
+      await json(route, 404, { code: 'PT404', message: 'source_not_found', details: null, hint: null });
+      return true;
+    }
+    const copies = (sources as Row[]).map((src) => ({
+      ...src, id: `cccccccc-0000-4000-8000-${String(state.rows.length + 1 + (sources as Row[]).indexOf(src)).padStart(12, '0')}`, client_id: cid(src.id), batch_id: b.p_batch_id,
+      local_date: b.p_local_date, meal: b.p_meal ?? src.meal, method: 'copy', eaten_at: null, deleted_at: null,
+    })) as Row[];
+    state.rows.push(...copies);
+    await json(route, 200, copies);
     return true;
   }
 
