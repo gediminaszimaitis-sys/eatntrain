@@ -24,6 +24,10 @@ on:
         description: 'Patikros kodas iš ankstesnio dry-run (reikalingas taikant)'
         required: false
         default: ''
+      owner_backup:
+        description: 'Tik VIEŠOJE saugykloje, kol nėra privačios kopijų saugyklos (iki 2027-02-28): įrašyk KOPIJA_PAS_MANE, jei kopiją (CSV iš Supabase) pasidarei pats. Kitaip palik tuščią'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -85,6 +89,21 @@ jobs:
             echo
             echo "**Patikros kodas: \`$EXPECTED\`**"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # A backup must exist before anything is applied (docs/VIESA-SAUGYKLA.md): private repository -> as before; public repository ->
+      # the private backup repository makes it (BACKUP_REPO), or, only until 2027-02-28 and only without BACKUP_REPO, the owner types
+      # KOPIJA_PAS_MANE to say he made the copy himself. The log says so.
+      - name: A backup exists (gate)
+        if: success() && inputs.confirm == 'TAIKYTI' && inputs.code == steps.code.outputs.value
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACKUP_DISPATCH_TOKEN: ${{ secrets.BACKUP_DISPATCH_TOKEN }}
+          OWNER_BACKUP_WORD: ${{ inputs.owner_backup }}
+          BACKUP_REPO: ${{ vars.BACKUP_REPO }}
+        run: |
+          set -euo pipefail
+          scripts/manual-migration-gate.sh
 
       - name: Apply
         if: success() && inputs.confirm == 'TAIKYTI' && inputs.code == steps.code.outputs.value

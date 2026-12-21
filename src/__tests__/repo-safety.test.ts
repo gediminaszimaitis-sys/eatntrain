@@ -459,13 +459,29 @@ describe('ready for a public repository: nothing about the real database in the 
     const ask = auto.slice(auto.indexOf('- name: Backup in the private backup repository'));
     expect(ask).toMatch(/if: steps\.pending\.outputs\.count != '0' && vars\.BACKUP_REPO != ''/);
     expect(ask.slice(0, ask.indexOf('\n      - ', 5))).toMatch(/GH_TOKEN: \$\{\{ secrets\.BACKUP_DISPATCH_TOKEN \}\}/);
-    // that token is only for this one step: no other workflow has it
-    expect(wfs.filter((f) => /BACKUP_DISPATCH_TOKEN/.test(read(`.github/workflows/${f}`)))).toEqual(['db-auto-migrate.yml']);
+    // that token is only for the two places that ask the private backup repository for a copy: no other workflow has it
+    expect(wfs.filter((f) => /BACKUP_DISPATCH_TOKEN/.test(read(`.github/workflows/${f}`))).sort()).toEqual(['db-auto-migrate.yml', 'db-migrate.yml']);
   });
 
   it('is marked "all rights reserved" and says so in the package and the README', () => {
     expect(read('LICENSE')).toMatch(/All rights reserved/);
     expect(JSON.parse(read('package.json')).license).toBe('UNLICENSED');
     expect(read('README.md')).toMatch(/LICENSE/);
+  });
+
+  it('the manual migration cannot apply in a public repository without a copy: private backup repository, or the typed word until 2027-02-28', () => {
+    const wf = read('.github/workflows/db-migrate.yml');
+    const gate = wf.slice(wf.indexOf('- name: A backup exists (gate)'), wf.indexOf('- name: Apply'));
+    expect(wf.indexOf('- name: A backup exists (gate)')).toBeGreaterThan(wf.indexOf('- name: Dry-run'));
+    expect(wf.indexOf('- name: A backup exists (gate)')).toBeLessThan(wf.indexOf('- name: Apply'));
+    // same condition as the Apply step: only when TAIKYTI and the right code were given
+    expect(gate).toMatch(/if: success\(\) && inputs\.confirm == 'TAIKYTI' && inputs\.code == steps\.code\.outputs\.value/);
+    expect(gate).toMatch(/OWNER_BACKUP_WORD: \$\{\{ inputs\.owner_backup \}\}/);
+    expect(gate).toMatch(/scripts\/manual-migration-gate\.sh/);
+    expect(gate).not.toMatch(/continue-on-error/);
+    // typed text never goes straight into a shell
+    expect(wf.split('\n').filter((l) => /run:[^\n]*\$\{\{/.test(l))).toEqual([]);
+    expect(read('scripts/manual-migration-gate.sh')).toMatch(/KOPIJA_PAS_MANE/);
+    expect(read('scripts/manual-migration-gate.sh')).toMatch(/2027-02-28/);
   });
 });

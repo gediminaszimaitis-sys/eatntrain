@@ -3,7 +3,7 @@
  * against real gpg, in a throw-away GnuPG home.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -165,5 +165,48 @@ esac`);
     expect(run(script, [], { ...fast, BACKUP_REPO: '', ...gh('completed success') }).status).toBe(1);
     expect(run(script, [], { ...fast, GH_TOKEN: '', ...gh('completed success') }).status).toBe(1);
     expect(run(script, [], { ...fast, BACKUP_REPO: 'nosuchformat', ...gh('completed success') }).status).toBe(1);
+  });
+});
+
+describe('manual-migration-gate.sh', () => {
+  const script = join(root, 'scripts', 'manual-migration-gate.sh');
+  const base = { GITHUB_REPOSITORY: 'o/r', GITHUB_STEP_SUMMARY: '' };
+  const publicRepo = () => fakeGh('case "$1 $2" in "api repos/o/r") echo false ;; "workflow run") exit 0 ;; "run list") echo 5 ;; "run view") echo "completed success" ;; esac');
+  const privateRepo = () => fakeGh('echo true');
+  const unknown = () => fakeGh('exit 1');
+  const word = 'KOPIJA_PAS_MANE';
+
+  it('a private repository passes as before (no word needed)', () => {
+    expect(run(script, [], { ...base, ...privateRepo() }).status).toBe(0);
+  });
+
+  it('a public repository without BACKUP_REPO: only the exact word, and only until 2027-02-28', () => {
+    const ok = run(script, [], { ...base, ...publicRepo(), OWNER_BACKUP_WORD: word, GATE_TODAY: '2027-02-28' });
+    expect(ok.status).toBe(0);
+    expect(ok.stdout + ok.stderr).toMatch(/Savininkas patvirtino/);
+    expect(run(script, [], { ...base, ...publicRepo(), OWNER_BACKUP_WORD: word, GATE_TODAY: '2026-12-22' }).status).toBe(0);
+    expect(run(script, [], { ...base, ...publicRepo(), OWNER_BACKUP_WORD: word, GATE_TODAY: '2027-03-01' }).status).toBe(1);
+    expect(run(script, [], { ...base, ...publicRepo(), OWNER_BACKUP_WORD: word, GATE_TODAY: '2028-01-01' }).status).toBe(1);
+    for (const w of ['', 'kopija_pas_mane', 'KOPIJA_PAS_MANE ', 'TAIKYTI', 'yes']) {
+      expect(run(script, [], { ...base, ...publicRepo(), OWNER_BACKUP_WORD: w, GATE_TODAY: '2026-12-22' }).status).toBe(1);
+    }
+  });
+
+  it('writes who made the copy into the summary', () => {
+    const file = join(dir, 'summary.md');
+    writeFileSync(file, '');
+    run(script, [], { ...base, ...publicRepo(), GITHUB_STEP_SUMMARY: file, OWNER_BACKUP_WORD: word, GATE_TODAY: '2026-12-22' });
+    expect(readFileSync(file, 'utf8')).toMatch(/Kopiją darė savininkas/);
+  });
+
+  it('with BACKUP_REPO the word is refused, and the private backup repository must succeed', () => {
+    const withRepo = { ...base, ...publicRepo(), BACKUP_REPO: 'o/backup', BACKUP_DISPATCH_TOKEN: 'x', BACKUP_POLL_SECONDS: '0', BACKUP_WAIT_SECONDS: '0', GATE_TODAY: '2026-12-22' };
+    expect(run(script, [], { ...withRepo, OWNER_BACKUP_WORD: word }).status).toBe(1);
+    expect(run(script, [], { ...withRepo, OWNER_BACKUP_WORD: '' }).status).toBe(0);
+    expect(run(script, [], { ...withRepo, OWNER_BACKUP_WORD: '', BACKUP_DISPATCH_TOKEN: '' }).status).toBe(1);
+  });
+
+  it('stops when it cannot tell whether the repository is private', () => {
+    expect(run(script, [], { ...base, ...unknown(), OWNER_BACKUP_WORD: word, GATE_TODAY: '2026-12-22' }).status).toBe(1);
   });
 });

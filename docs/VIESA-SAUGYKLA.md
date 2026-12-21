@@ -9,22 +9,27 @@ Tikslas: padaryti saugyklą `eatntrain` viešą (nemokamos GitHub Actions minut�
 | Raktai, slaptažodžiai, tikri duomenys visoje git istorijoje (visos šakos, visi PR) | **Nerasta.** Rastos tik išgalvotos reikšmės testuose (žr. 4 skyrių). |
 | Darbų žurnalai (70 tikros bazės darbų paleidimų) | Slaptų reikšmių nėra (slaptažodis užmaskuotas). Matyti **Supabase projekto ID** (jis ir taip yra viešoje svetainės programoje), migracijų pavadinimai ir artefakto dydžiai. Pataisyta, kad ateityje ir projekto ID, ir adreso dalys būtų maskuojamos. |
 | Seni paleidimai ir artefaktai | **Ištrinti reikia:** 13 atsarginių kopijų artefaktų, 188 paleidimų (kopijos, migracijos, funkcijų skelbimas) ir 40 Cloudflare roboto komentarų PR (juose Cloudflare paskyros ID nuoroda). Skriptas: `scripts/clean-before-public.sh` (žr. 3 skyrių). |
-| Atsarginės kopijos | Pereina į **privačią** saugyklą `eatntrain-backup` (failai: `backup-repo/`). Viešoje saugykloje kopijų daryti nebegalima: darbai patys atsisako, jei saugykla vieša. |
+| Atsarginės kopijos | Pereina į **privačią** saugyklą `eatntrain-backup` (failai: `backup-repo/`). Viešoje saugykloje kopijų daryti nebegalima: darbai patys atsisako, jei saugykla vieša. Kol jos nėra – laikinai **CSV kopija pačiam** (`docs/KOPIJA-RANKA.md`) ir rankinė migracija su `KOPIJA_PAS_MANE` (iki 2027-02-28). |
 | Licencija | `LICENSE`: **All rights reserved** (žr. 6 skyrių). |
 | Vienas dalykas, kurį turi apsispręsti | **Tavo el. paštas yra 44 sujungimų (commit) autoriaus lauke** (žr. 4 skyrių, „El. paštas“). |
 
-## 2. Eilės tvarka (ir kodėl būtent tokia)
+## 2. Eilės tvarka (laikinas kelias, kol GitHub minutės neatsinaujino)
 
-Kol privačios saugyklos Actions minutės išnaudotos, pagrindinės saugyklos patikros (`check`) neveikia, todėl PR jungiamas jau **po** perjungimo į viešą. Kad tarpuvaldyje niekas nenueitų į viešus artefaktus, seni „kopijų“ darbai laikinai išjungiami.
+Kol privačios saugyklos Actions minutės išnaudotos, pagrindinės saugyklos patikros (`check`) neveikia, todėl PR jungiamas jau **po** perjungimo į viešą. Atsarginės kopijos privačioje saugykloje kol kas nebus; vietoje to **kopiją pasidarai pats** (CSV iš Supabase skydelio, `docs/KOPIJA-RANKA.md`). Kad tarpuvaldyje niekas nenueitų į viešus artefaktus, seni „kopijų“ darbai laikinai išjungiami.
 
-1. **Atsarginių kopijų saugykla.** Atlik `backup-repo/docs/NUSTATYMAS.md` žingsnius A ir B (nauja privati saugykla, dvi paslaptys joje, raktas ir kintamasis pagrindinėje). Parašyk Claude „saugykla sukurta“ – jis įkels failus. Pirma kopija: **Actions → Atsarginė kopija → Run workflow**; turi tapti žalia. (Jei nemokamos minutės išnaudotos ir darbas nepasileidžia – palauk iki mėnesio pradžios arba padidink limitą; **be veikiančios naujos kopijos neperjunk**.)
-2. **Ištrink senus paleidimus, artefaktus ir roboto komentarus** (3 skyrius).
-3. **Išjunk du darbus pagrindinėje saugykloje**, kad senas kodas nieko nepaliktų viešai: **Actions →** kairėje pasirink **Atsarginė kopija → ⋯ (trys taškai) → Disable workflow**; tą patį su **Automatinės migracijos į tikrą bazę**.
-4. **Nustatymai prieš perjungimą** (7 skyrius, A dalis) – gali atlikti ir iškart po perjungimo, bet prieš tai nieko neįkelk.
-5. **Padaryk saugyklą viešą:** Settings → General → ritink į apačią → **Danger Zone → Change repository visibility → Change to public** → įrašyk saugyklos pavadinimą ir patvirtink.
-6. **Tuoj pat** įjunk 7 skyriaus B dalį (apsaugos) ir Cloudflare nustatymą (8 skyrius).
-7. Šio PR patikros dabar vyks nemokamai. Peržiūrėk ir **sujunk PR**. Po sujungimo **iškart** vėl įjunk abu darbus (Actions → darbas → **Enable workflow**): automatinė migracija prasidės pati, kai baigsis `check` ant `main`; ji paprašys kopijos privačioje saugykloje ir pritaikys laukiančias migracijas (#43, vėliau B1). Jei nespėji įjungti – Actions → paskutinis `check` ant `main` → **Re-run all jobs**.
-8. Pasakyk Claude, kad nauja kopija veikia – jis paruoš PR, kuris pašalina senąjį `backup.yml` ir kopijos skriptus iš šios saugyklos (be to pašalink paslaptį `BACKUP_PASSPHRASE` iš čia).
+a) **Tu** eksportuoji CSV pagal `docs/KOPIJA-RANKA.md` ir patikrini eilučių skaičius.
+b) **Claude** (arba tu) ištrina senus paleidimus, artefaktus ir roboto komentarus (3 skyrius). Pirma `scripts/clean-before-public.sh` be `--yes` – tik skaičiai; trinama tik tau pasakius.
+c) **Tu** išjungi du darbus (**Actions → Atsarginė kopija → ⋯ → Disable workflow**; tas pats su **Automatinės migracijos į tikrą bazę**) ir perjungi saugyklą į viešą (Settings → General → apačioje **Danger Zone → Change repository visibility → Change to public**). Iškart po to įjunk 7 skyriaus apsaugas.
+d) **Claude** perleidžia #45 `check` (nemokamai); **tu** patvirtini sujungimą. **Automatinės migracijos darbo neįjunk iš naujo**, kol nenustatytas `BACKUP_REPO` (viešoje saugykloje be jo jis vis tiek sustotų): migracijas taikai rankiniu būdu (e). Darbo „Atsarginė kopija“ taip pat nejunk: viešoje saugykloje jis atsisako veikti.
+e) **Tu** paleidi rankinę migraciją (**Actions → Migracijos į tikrą bazę → Run workflow**): pirma tuščius laukus (gausi dry-run ir patikros kodą), paskui `TAIKYTI`, kodas ir lauke **„Kopiją padariau pats“** – `KOPIJA_PAS_MANE`. Prieš tai dar kartą paleisk eilučių skaičių užklausą (`docs/KOPIJA-RANKA.md`, 2c). Darbas be to žodžio viešoje saugykloje **nieko netaiko**. Žodis veikia tik kol nenustatytas `BACKUP_REPO` ir tik iki 2027-02-28; žurnale ir suvestinėje parašyta „Kopiją darė savininkas“. Dry-run ir `TAIKYTI` + kodas lieka kaip buvę. (Pavojingų migracijų automatinė patikra yra tik automatiniame darbe; rankiniame tave saugo dry-run, kodas ir `TAIKYTI`.)
+f) **Tu** patikrini žurnale: **Apply** žalias, ir dar kartą paleidus tuščius laukus dry-run rodo, kad taikyti nėra ko.
+
+Vėliau, kai GitHub minutės atsinaujins ar sutvarkysi `eatntrain-backup` (`backup-repo/docs/NUSTATYMAS.md`), galima grįžti prie pilnai automatinio kelio (7–8 žingsniai žemiau, „Kai bus privati kopijų saugykla“).
+
+### Kai bus privati kopijų saugykla
+1. Atlik `backup-repo/docs/NUSTATYMAS.md` (A ir B dalys), paleisk pirmą kopiją ir atkūrimo testą.
+2. Tada įjunk „Automatinės migracijos…“ (Actions → darbas → **Enable workflow**); kintamasis `BACKUP_REPO` išjungia „KOPIJA_PAS_MANE“ kelią.
+3. Pasakyk Claude – jis paruoš PR, kuris pašalina senąjį `backup.yml` ir kopijos skriptus, o tu pašalink paslaptį `BACKUP_PASSPHRASE` šioje saugykloje.
 
 ## 3. Ką ištrinti prieš perjungimą
 
@@ -85,7 +90,7 @@ Likusi rizika (nežinoma man): tavo Supabase / Cloudflare skydeliai ir jų žurn
 
 - Kopijos daromos privačioje saugykloje `eatntrain-backup` (kas pirmadienį, ranka ir prieš kiekvieną automatinę migraciją). Atsisiuntimas ir atkūrimas – `backup-repo/docs/ATKURIMAS.md`.
 - Pagrindinėje saugykloje liks `SUPABASE_DB_URL` (migracijoms) ir naujas `BACKUP_DISPATCH_TOKEN` (tik leidžia paprašyti kopijos privačioje saugykloje; nieko daugiau). `BACKUP_PASSPHRASE` iš čia pašalinama.
-- Pagrindinėje saugykloje kopijos artefakto sukurti nebegalima: jei kintamasis `BACKUP_REPO` nenustatytas ir saugykla vieša, migracija **sustoja** be pakeitimų.
+- Pagrindinėje saugykloje kopijos artefakto sukurti nebegalima: jei kintamasis `BACKUP_REPO` nenustatytas ir saugykla vieša, **automatinė** migracija **sustoja** be pakeitimų; **rankinė** taikoma tik su `KOPIJA_PAS_MANE` (iki 2027-02-28) arba kai kopiją daro privati kopijų saugykla.
 
 ## 6. Licencija ir README
 
