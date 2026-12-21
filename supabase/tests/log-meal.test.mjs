@@ -24,11 +24,11 @@ async function signedIn(who) {
 }
 // each test uses its own day, so tests never see each other's rows
 let dayCounter = 0;
-// days are in the recent past (inside the 60-day window): days after today are "plan" and hidden from recent/frequent
+// days are in the recent past (inside the 60-day window; each file has its own range, they share users): days after today are "plan" and hidden from recent/frequent
 const vilniusToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vilnius' }).format(new Date());
 const day = () => {
   const t = new Date(`${vilniusToday}T00:00:00Z`);
-  t.setUTCDate(t.getUTCDate() - (40 - ++dayCounter));
+  t.setUTCDate(t.getUTCDate() - (30 - ++dayCounter));
   return t.toISOString().slice(0, 10);
 };
 
