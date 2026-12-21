@@ -148,4 +148,20 @@ fi
 "$here/json-copy-restore.sh" "$url" "$work/nomap.csv" "$work/refmap.csv"
 q "select l.id || '|' || (select r.source_id from public.reference_foods r where r.id = l.reference_food_id) from public.log_entries l where l.reference_food_id is not null order by l.id" > "$work/links-after2.txt"
 diff "$work/links-before.txt" "$work/links-after2.txt"
+# put the USDA ids back as they were (other tests run on this database afterwards)
+psql -X -q -v ON_ERROR_STOP=1 "$url" <<SQL
+begin;
+set local session_replication_role = replica;
+create temp table _back (old_id uuid, source_id text);
+$(awk -F'|' '{printf "insert into _back values (%c%s%c, %c%s%c);\n", 39,$1,39, 39,$2,39}' "$work/refs-before.txt")
+create temp table _cur as select b.old_id, r.id as cur_id from _back b join public.reference_foods r on r.source_id = b.source_id;
+update public.portions p set reference_food_id = c.old_id from _cur c where p.reference_food_id = c.cur_id;
+update public.log_entries p set reference_food_id = c.old_id from _cur c where p.reference_food_id = c.cur_id;
+update public.recipe_items p set reference_food_id = c.old_id from _cur c where p.reference_food_id = c.cur_id;
+update public.reference_foods r set id = c.old_id from _cur c where r.id = c.cur_id;
+commit;
+SQL
+q "select r.id || '|' || r.source_id || '|' || coalesce((select count(*) from public.log_entries l where l.reference_food_id = r.id), 0) from public.reference_foods r order by r.id" > "$work/refs-final.txt"
+diff "$work/refs-before.txt" "$work/refs-final.txt"
+fingerprint > "$work/final.txt"; diff "$work/before.txt" "$work/final.txt"
 echo "json copy test: OK"
