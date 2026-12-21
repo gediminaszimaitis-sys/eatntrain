@@ -1,78 +1,79 @@
-# Laikina atsarginė kopija: CSV eksportas pačiam
+# Laikina atsarginė kopija: vienas failas su visomis lentelėmis
 
-Kol GitHub minutės neatsinaujino, kopiją pasidarai pats: kiekvienos lentelės CSV iš Supabase skydelio. Failuose – **tikri tavo duomenys**: laikyk juos tik savo kompiuteryje ar privačiame „iCloud“ aplanke, **niekada ne git saugykloje, ne pokalbyje, ne el. laiške**.
+Naudojama, kol privačioje saugykloje `eatntrain-backup` dar nėra automatinės užšifruotos kopijos (žr. `docs/VIESA-SAUGYKLA.md`).
+Kopiją daro savininkas pats, prieš kiekvieną ranka paleidžiamą migraciją. Galioja iki 2027-02-28.
 
-## 1. Ką eksportuoti
+Kopija yra **vienas CSV failas**, kurio vienoje ląstelėje (stulpelis `all_tables_json`) yra visų 10 `public` lentelių eilutės JSON pavidalu.
+Kopijoje **nėra** prisijungimo duomenų (`auth` lentelių): žmonės turi egzistuoti naujoje bazėje su tais pačiais id.
 
-Supabase skydelis → tavo projektas → kairėje **Table Editor** → viršuje kairėje pasirink schemą (`public`) → paspausk lentelę → viršuje dešinėje **Export** → **Export table as CSV**. Failą pervadink pagal lentelę (pvz. `log_entries.csv`) ir sudėk į vieną aplanką su data, pvz. `eatntrain-kopija-2026-12-22`.
+## 1. Kaip padaryti kopiją
 
-| # | Schema | Lentelė | Kas joje |
-| --- | --- | --- | --- |
-| 1 | `public` | `log_entries` | **Dienoraštis** (visi įrašai, įskaitant ištrintus ir planuotus) – svarbiausia |
-| 2 | `public` | `foods` | Savi produktai |
-| 3 | `public` | `portions` | Porcijos (savos ir bendros USDA; savos – kur `user_id` nėra tuščias) |
-| 4 | `public` | `recipes` | Receptai |
-| 5 | `public` | `recipe_items` | Receptų ingredientai |
-| 6 | `public` | `targets` | Tikslai |
-| 7 | `public` | `profiles` | Profilis (ūgis, gimimo metai, aktyvumas ir pan.) |
-| 8 | `public` | `ai_usage` | AI naudojimas (kiek nuotraukų, kaina) |
-| 9 | `public` | `off_foods` | Open Food Facts kešas (produktai, kuriuos jau ieškojai) |
-| 10 | `public` | `off_calls` | Užklausų į Open Food Facts žurnalas (menkavertis, bet įtrauk, kad kopija būtų visa) |
-| 11 | `auth` | `users` | Prisijungimai (el. paštas, slaptažodžio santrauka). Schemą viršuje pakeisk iš `public` į `auth`. **Ypač slaptas failas.** |
-| 12 | `auth` | `identities` | Prisijungimo būdai (kartu su `users`) |
+1. Supabase → **SQL Editor** → **New query**.
+2. Įklijuok visą failo `scripts/json-copy-export.sql` turinį ir spausk **Run**.
+3. Rezultate spausk **Export → Download CSV**. Failą išsaugok savo kompiuteryje, **ne** GitHub ir ne pokalbyje.
 
-**Nereikia:** `reference_foods` (USDA produktai – atkuriami iš git) ir `supabase_migrations` / kitų sisteminių lentelių (migracijų sąrašą atkuria git).
+## 2. Kaip patikrinti, kad kopija pilna
 
-Kitų lentelių `public` schemoje neturi būti. Patikrink: SQL Editor →
+1. Raktai: naujame užklausos lange paleisk
+   `select jsonb_object_keys(all_tables_json) from (<ta pati užklausa>) q;` arba tiesiog atsidaryk failą: turi būti 10 lentelių pavadinimų
+   (`log_entries, foods, portions, recipes, recipe_items, targets, profiles, ai_usage, off_foods, off_calls`).
+2. Eilučių skaičius bazėje:
+   ```sql
+   select 'log_entries' t, count(*) from public.log_entries union all select 'foods', count(*) from public.foods
+   union all select 'portions', count(*) from public.portions union all select 'recipes', count(*) from public.recipes
+   union all select 'recipe_items', count(*) from public.recipe_items union all select 'targets', count(*) from public.targets
+   union all select 'profiles', count(*) from public.profiles union all select 'ai_usage', count(*) from public.ai_usage
+   union all select 'off_foods', count(*) from public.off_foods union all select 'off_calls', count(*) from public.off_calls;
+   ```
+   Tie patys skaičiai turi būti faile: `select key, jsonb_array_length(value) from jsonb_each(<failo JSON>)`.
+   `portions` bazėje gali turėti daugiau eilučių (bendri USDA porcijų įrašai); kopijoje jie yra, atkuriami tik tavo.
+3. Užsirašyk skaičius (pvz. 6 / 1 / 16 / 0 / 0 / 1 / 0 / 6 / 0 / 14) ir kopijos datą.
 
-```sql
-select tablename from pg_tables where schemaname = 'public' order by 1;
+Tavo 2026-12 kopija: faile nėra raktų `format` ir `reference_food_map` (jie pridėti vėliau). Atkūrimas veikia ir be jų.
+
+## 3. Kaip atkurti
+
+Reikia: tuščios bazės su pritaikytomis migracijomis (`supabase/migrations`), žmonių `auth.users` lentelėje su tais pačiais id, `psql` ir `python3`.
+
+```bash
+scripts/json-copy-restore.sh "BAZĖS_ADRESAS" kopija.csv
 ```
 
-Turi grįžti būtent šios 11: `ai_usage`, `foods`, `log_entries`, `off_calls`, `off_foods`, `portions`, `profiles`, `recipe_items`, `recipes`, `reference_foods`, `targets` (pastaroji `reference_foods` – ta, kurios nereikia). Jei yra kita – parašyk man.
+Scenarijus viską daro vienoje transakcijoje: arba įrašo viską, arba nieko (`Restore FAILED: nothing was written.`).
+Jis sustoja, jei:
 
-## 2. Kaip patikrinti, ar eksportas pilnas
+- kuri nors iš 10 lentelių jau turi savo duomenų (`off_calls` 14 vietų yra visada ir perrašomos; bendros USDA porcijos neskaičiuojamos);
+- kopijoje yra žmogus, kurio nėra `auth.users` (kitas id: pakeisk seną id naujuoju visame JSON faile ir paleisk iš naujo);
+- trūksta kurios nors iš 10 lentelių; receptų sudedamoji dalis rodo USDA produktą, kurio šioje bazėje nėra.
 
-**a) Eilučių skaičiai.** Supabase → **SQL Editor** → **New query** → įklijuok ir spausk **Run**:
+Eilutės grąžinamos tokios, kokios buvo (kcal ir kitos išsaugotos vertės nepersiskaičiuojamos). Naudojama `jsonb_populate_recordset`.
 
-```sql
-select 'ai_usage' as lentele, count(*) as eilutes from public.ai_usage
-union all select 'foods', count(*) from public.foods
-union all select 'log_entries', count(*) from public.log_entries
-union all select 'off_calls', count(*) from public.off_calls
-union all select 'off_foods', count(*) from public.off_foods
-union all select 'portions', count(*) from public.portions
-union all select 'profiles', count(*) from public.profiles
-union all select 'recipe_items', count(*) from public.recipe_items
-union all select 'recipes', count(*) from public.recipes
-union all select 'targets', count(*) from public.targets
-union all select 'auth.users', count(*) from auth.users
-union all select 'auth.identities', count(*) from auth.identities
-order by 1;
-```
+### Kitas projektas: USDA produktų id skiriasi
 
-Užsirašyk skaičius. Kiekvieną CSV atsidaryk **Numbers** (arba Excel): eilučių skaičius **be antraštės eilutės** turi būti lygus skaičiui iš užklausos. (Neskaičiuok eilučių su `wc -l`: pastabų laukuose gali būti eilučių lūžių.)
+USDA (`reference_foods`) produktai kiekviename projekte turi savus id. Jie surandami pagal `source` + `source_id`:
 
-**b) Dienoraščio suma** (dar vienas patikrinimas, kad nenutrūko eilutės viduryje). SQL Editor:
+- naujesnėje kopijoje žemėlapis yra pačiame faile (`reference_food_map`);
+- senesnei kopijai žemėlapį iš **senos** bazės pasidaryk užklausa `scripts/json-copy-refmap.sql` ir duok kaip trečią argumentą:
+  `scripts/json-copy-restore.sh "BAZĖS_ADRESAS" kopija.csv zemelapis.csv`.
 
-```sql
-select count(*) as irasai,
-       count(*) filter (where deleted_at is not null) as istrinti,
-       round(sum(kcal)::numeric, 1) as kcal_suma,
-       min(local_date) as nuo, max(local_date) as iki
-from public.log_entries;
-```
+Dienoraščio įrašas, kurio USDA produkto nerandama, išsaugo pavadinimą ir vertes, tik ryšys išvalomas. Jei jo nerandama recepto sudedamajai daliai, atkūrimas sustoja.
 
-Numbers'e `log_entries.csv` tos pačios reikšmės: `kcal` stulpelio suma (SUM), eilučių skaičius, `deleted_at` ne tuščių skaičius, mažiausia ir didžiausia `local_date`. Turi sutapti. (Kcal sumos skirtumas iki 0,1 dėl apvalinimo – gerai.)
+### Paprastas .json failas
 
-**c) Prieš migraciją** (žingsnis e): dar kartą paleisk a) užklausą. Jei kuri nors lentelė pasikeitė (pvz. įvedei naujų įrašų), tą lentelę eksportuok iš naujo ir pakeisk failą.
+Vietoj CSV galima duoti ir paprastą `.json` failą su ta pačia JSON reikšme: scenarijus supras abu.
 
-## 3. Ko tas eksportas neduoda
+## 4. Atkūrimo testas
 
-- Tai **duomenų kopija**, ne pilnas atkūrimas vienu mygtuku: iš CSV atkurti galima, bet rankiniu būdu (naujame projekte, importuojant lenteles iš eilės). Užšifruoto pilno atkūrimo dar neturime, kol nėra privačios kopijų saugyklos.
-- Kopija atspindi tik tą akimirką, kai eksportavai.
-- Nuotraukų nelaikome (jos lieka pokalbyje).
+`scripts/test-json-copy.sh` (paleidžiamas `scripts/test-db-plain.sh` ir CI darbe `database`) su **išgalvotais** duomenimis:
+padaro tą pačią kopiją, ištrina 10 lentelių, atkuria ir lygina kiekvienos eilutės kontrolinę sumą. Taip pat tikrina: atkūrimas į netuščią bazę atmetamas
+ir nieko nekeičia; nežinomas žmogus atmetamas; blogas failas atmetamas; veikia `.json`; naujame projekte pakeisti USDA id surandami (su žemėlapiu faile ir su atskiru žemėlapio failu).
 
-## 4. Su kuo tai susiję
+## 5. Ko ta kopija neduoda
 
-Šis laikinas kelias leidžia pritaikyti rankinę migraciją viešoje saugykloje (žr. `docs/VIESA-SAUGYKLA.md`, 2 skyrius): paleidžiant „Migracijos į tikrą bazę“ lauke „Kopiją padariau pats“ įrašai `KOPIJA_PAS_MANE`. Galioja iki 2027-02-28 ir tik kol nenustatytas `BACKUP_REPO`.
+- Ji nešifruota: laikyk tik savo kompiuteryje (ir slaptažodžiais apsaugotame diske).
+- Neįtraukti prisijungimai (`auth`), failai (nuotraukų nėra) ir Edge Function paslaptys.
+- Tai ne automatinė kopija: ją darai pats prieš kiekvieną migraciją.
+
+## 6. Su kuo tai susiję
+
+`docs/VIESA-SAUGYKLA.md` (eiga a–f), `scripts/manual-migration-gate.sh` (žodis `KOPIJA_PAS_MANE`), `docs/SPRENDIMAI.md`.
