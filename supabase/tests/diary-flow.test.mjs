@@ -24,7 +24,13 @@ async function signedIn(who) {
   return c;
 }
 let dayCounter = 0;
-const day = () => `2091-02-${String(++dayCounter).padStart(2, '0')}`;
+// days are in the recent past (inside the 60-day window; each file has its own range, they share users): days after today are "plan" and hidden from recent/frequent
+const vilniusToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vilnius' }).format(new Date());
+const day = () => {
+  const t = new Date(`${vilniusToday}T00:00:00Z`);
+  t.setUTCDate(t.getUTCDate() - (55 - ++dayCounter));
+  return t.toISOString().slice(0, 10);
+};
 
 describe('the diary path through the real API', () => {
   let client, api, apiB, egg, portions;
