@@ -16,3 +16,8 @@ export function dayLabelWithRelative(iso: string, today: string): string {
 export function dateShort(iso: string): string {
   return `${lt.monthsGenitive[monthIndex(iso)]} ${dayOfMonth(iso)}\u00a0d.`;
 }
+
+/** "gruod. 19" (short month, for the words on a button: "Kaip gruod. 19") */
+export function dateTiny(iso: string): string {
+  return `${lt.copy.monthsShort[monthIndex(iso)]} ${dayOfMonth(iso)}`;
+}

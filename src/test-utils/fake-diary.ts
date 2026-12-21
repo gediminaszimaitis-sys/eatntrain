@@ -1,4 +1,4 @@
-import { DiaryError, type DiaryApi, type LogRequest } from '@/data/diary';
+import { DiaryError, type CopyRequest, type DiaryApi, type LogRequest } from '@/data/diary';
 import { amountGrams, toDayTotals, type DiaryEntry, type Meal, type Portion, type RecentFood } from '@/domain/diary';
 
 export const EGG_ID = '11111111-1111-4111-8111-111111111111';
@@ -14,7 +14,7 @@ export const entry = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
 });
 
 /** An in-memory diary that behaves like log_meal: the same client id gives the same row, a different content is a conflict. */
-export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[]; frequent?: RecentFood[]; portions?: Portion[] } = {}) {
+export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[]; frequent?: RecentFood[]; portions?: Portion[]; cutLinks?: string[] } = {}) {
   const rows = [...seed];
   let n = 100;
   const api: jest.Mocked<DiaryApi> = {
@@ -92,6 +92,22 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
       const mine = rows.filter((e) => e.batchId === batchId && !e.deleted);
       mine.forEach((e) => { e.deleted = true; });
       return mine.length;
+    }),
+    copyPreview: jest.fn(async (ids: string[]) =>
+      ids.map((id) => ({ sourceId: id, canCopy: rows.some((e) => e.id === id && !e.deleted), linkCut: (extra.cutLinks ?? []).includes(id) })),
+    ),
+    // like copy_entries: all or none, the same batch again gives the same copies (their client id comes from batch + source)
+    copyEntries: jest.fn(async (r: CopyRequest) => {
+      const cid = (src: string) => `${r.batchId}:${src}`;
+      const existing = r.sourceIds.map((id) => rows.find((e) => e.clientId === cid(id)));
+      if (existing.every(Boolean)) return existing as DiaryEntry[];
+      const sources = r.sourceIds.map((id) => rows.find((e) => e.id === id && !e.deleted));
+      if (sources.some((e) => !e)) throw new DiaryError('failed', null, 'source_not_found');
+      const copies = (sources as DiaryEntry[]).map((src) => ({
+        ...src, id: `e${++n}`, clientId: cid(src.id), batchId: r.batchId, localDate: r.localDate, meal: r.meal ?? src.meal, deleted: false,
+      }));
+      rows.push(...copies);
+      return copies;
     }),
     recent: jest.fn(async () => extra.recent ?? []),
     frequent: jest.fn(async () => extra.frequent ?? []),

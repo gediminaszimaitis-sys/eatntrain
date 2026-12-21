@@ -1,6 +1,7 @@
 // Reading and writing the diary through Supabase. The app logs only through the database function log_meal;
 // it changes an entry only with the allowed columns (grams, portion, meal, deleted_at).
 // (Plain TypeScript without enums or constructor shortcuts, so the database test can run this file as it is.)
+import type { CopyPreviewRow } from '../domain/copy.ts';
 import {
   DIARY_ENTRY_COLUMNS,
   toDayTotals,
@@ -23,7 +24,7 @@ import {
 /** Why a request failed. The screen shows a different message for each. */
 export type DiaryErrorKind = 'offline' | 'auth' | 'failed' | 'conflict';
 /** Why a 'failed' request failed, when the database said so: an amount in the wrong unit, or a change of an entry's unit. */
-export type DiaryErrorReason = 'unit_mismatch' | 'unit_cannot_change';
+export type DiaryErrorReason = 'unit_mismatch' | 'unit_cannot_change' | 'source_not_found';
 
 export class DiaryError extends Error {
   kind: DiaryErrorKind;
@@ -55,6 +56,7 @@ export type LogItem =
   | OffLogItem
   // no product in the table: only a name, grams and (maybe) the AI's guess; the database always stores it as "unclear"
   | (Quantity & { clientId: string; referenceFoodId: null; name: string; aiGramsEstimate?: number | null; eatenFraction?: number | null; guess?: GuessPer100 | null });
+export type CopyRequest = { batchId: string; sourceIds: string[]; localDate: string; meal: Meal | null };
 export type LogRequest = { batchId: string; localDate: string; meal: Meal; items: LogItem[]; method?: 'manual' | 'photo' | 'barcode'; aiModel?: string | null };
 
 export type DiaryApi = {
@@ -70,6 +72,13 @@ export type DiaryApi = {
   setDeleted(id: string, deleted: boolean): Promise<DiaryEntry>;
   /** Deletes every not yet deleted entry of one meal (one batch) with ONE update. Returns how many it deleted. */
   deleteBatch(batchId: string): Promise<number>;
+  /** Which of the entries can be copied and which would lose the link to their product (its unit changed). Throws DiaryError. */
+  copyPreview(sourceIds: string[]): Promise<CopyPreviewRow[]>;
+  /**
+   * Puts a copy of the given entries into a day (all or none; the same batch id again gives the same copies, no duplicates).
+   * `meal` null: every entry stays in its own meal. Throws DiaryError (reason 'source_not_found': an entry is gone or deleted).
+   */
+  copyEntries(request: CopyRequest): Promise<DiaryEntry[]>;
   recent(limit?: number): Promise<RecentFood[]>;
   frequent(limit?: number): Promise<RecentFood[]>;
   /** The shared portions of a product. */
@@ -162,6 +171,7 @@ export function createDiaryApi(client: DiaryClient): DiaryApi {
       if (error) {
         if (error.code === 'PT409' || /client_id_conflict/.test(error.message ?? '')) throw new DiaryError('conflict', parseExisting(error.details));
         // The database refused an amount in the wrong unit (g for a drink, ml for food) or a change of an entry's unit.
+        if (/source_not_found/.test(error.message ?? '')) throw new DiaryError('failed', null, 'source_not_found');
         if (/unit_cannot_change/.test(error.message ?? '')) throw new DiaryError('failed', null, 'unit_cannot_change');
         if (/unit_mismatch|ml_required|grams_and_ml_together/.test(error.message ?? '')) throw new DiaryError('failed', null, 'unit_mismatch');
         throw new DiaryError(classifyFailure(error, status));
@@ -233,6 +243,18 @@ export function createDiaryApi(client: DiaryClient): DiaryApi {
       return call(
         () => client.from('log_entries').update({ deleted_at: new Date().toISOString() }).eq('batch_id', batchId).is('deleted_at', null).select('id'),
         (data) => rows(data).length,
+      );
+    },
+    copyPreview(sourceIds) {
+      return call(
+        () => client.rpc('copy_preview', { p_source_ids: sourceIds }),
+        (data) => rows(data).map((r) => ({ sourceId: (r as { source_id: string }).source_id, canCopy: (r as { can_copy: boolean }).can_copy === true, linkCut: (r as { link_cut: boolean }).link_cut === true })),
+      );
+    },
+    copyEntries(request) {
+      return call(
+        () => client.rpc('copy_entries', { p_batch_id: request.batchId, p_source_ids: request.sourceIds, p_local_date: request.localDate, p_meal: request.meal }),
+        (data) => rows(data).map((r) => toDiaryEntry(r as DiaryEntryRow)),
       );
     },
     recent(limit = 20) {
