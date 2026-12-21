@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, IconButton } from '@/components/button';
@@ -44,6 +44,8 @@ export function CopyPanel({ api, today, sources, title, initial, choose, onClose
   const [date, setDate] = useState(initial.date);
   const [meal, setMeal] = useState<MealId | null>(initial.meal);
   const [sending, setSending] = useState(false);
+  // a second press before the screen has changed must not send again (state updates are not instant)
+  const inFlight = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
   const ids = useMemo(() => sources.map((e) => e.id), [sources]);
   const summary = useMemo(() => summarizeCopy(sources), [sources]);
@@ -69,12 +71,15 @@ export function CopyPanel({ api, today, sources, title, initial, choose, onClose
       : null;
 
   const send = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setSending(true);
     setProblem(null);
     try {
       const copies = await api.copyEntries({ batchId, sourceIds: ids, localDate: date, meal });
       onCopied({ batchId, count: copies.length, target: { date, meal } });
     } catch (e) {
+      inFlight.current = false;
       setSending(false);
       if (e instanceof DiaryError && e.reason === 'source_not_found') {
         setProblem(lt.copy.gone);

@@ -120,6 +120,22 @@ describe('"Kaip gruod. 15" (copy a meal from the day before): two presses', () =
     expect(d.rows.filter((e) => e.localDate === '2026-12-16')).toHaveLength(2);
   });
 
+  it('two presses at once send ONE copy (and any second request would carry the same batch id)', async () => {
+    const d = fakeDiary(yesterdayLunch());
+    await open(d);
+    await press(asLunch);
+    const confirm = screen.getByRole('button', { name: lt.copy.confirm(2, 'įrašai') });
+    await fireEvent.press(confirm);
+    await fireEvent.press(confirm);
+    await settle();
+    expect(d.api.copyEntries).toHaveBeenCalledTimes(1);
+    expect(d.rows.filter((e) => e.localDate === '2026-12-16' && !e.deleted)).toHaveLength(2);
+    // and the database side: the same batch asked again gives the same two copies, no new ones
+    const req = d.api.copyEntries.mock.calls[0][0];
+    await d.api.copyEntries(req);
+    expect(d.rows.filter((e) => e.localDate === '2026-12-16' && !e.deleted)).toHaveLength(2);
+  });
+
   it('"Atsisakyti" closes the panel and writes nothing', async () => {
     const d = fakeDiary(yesterdayLunch());
     await open(d);
@@ -208,6 +224,17 @@ describe('a day in the future (a plan)', () => {
     expect(screen.queryByRole('button', { name: lt.photo.button })).toBeNull();
     expect(screen.getByRole('button', { name: new RegExp(lt.live.editEntry) })).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
+  });
+  it('plan entries are not today: they do not change the sums or the goal left of today', async () => {
+    const d = fakeDiary([
+      entry({ id: 'a', localDate: '2026-12-16', kcal: 143 }),
+      entry({ id: 'p', name: 'Planuota', localDate: '2026-12-17', kcal: 2000 }),
+    ]);
+    await open(d);
+    expect(d.api.day).toHaveBeenCalledWith('2026-12-16');
+    expect(screen.getAllByText(/143/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Planuota')).toBeNull();
+    expect(screen.queryByText(/2\s?143|2000/)).toBeNull();
   });
   it('an empty future day says so and offers nothing to log', async () => {
     const d = fakeDiary();

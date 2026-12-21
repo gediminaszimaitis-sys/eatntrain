@@ -35,6 +35,14 @@ async function start(page: Page, path = '/', seed?: (d: DiaryBehaviour) => void)
 }
 
 const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+// after midnight "Kita diena" is no longer the end of the road: it leads to tomorrow, shown plainly as a plan
+async function expectNextIsPlan(page: Page, tomorrowRe: RegExp) {
+  const next = page.getByRole('button', { name: lt.day.next });
+  await expect(next).toBeEnabled();
+  await next.click();
+  await expect(page.getByText(tomorrowRe)).toBeVisible();
+  await expect(page.getByText(lt.copy.futureBanner)).toBeVisible();
+}
 const live = (d: DiaryBehaviour) => d.rows.filter((r) => r.deleted_at === null);
 
 async function openEgg(page: Page) {
@@ -158,8 +166,9 @@ test.describe('3. a screen left open over midnight', () => {
     await page.clock.setFixedTime(D18_MORNING);
     await comeBack(page);
     await expect(page.getByText(/gruodžio\s18\sd\./)).toBeVisible();
-    await expect(page.getByRole('button', { name: lt.day.next })).toBeDisabled();
+    await expect(page.getByText(lt.copy.futureBanner)).toHaveCount(0); // the new day is an ordinary day, not a plan
     await expect(page.getByRole('button', { name: lt.day.today, exact: true })).toHaveCount(0);
+    await expectNextIsPlan(page, /gruodžio\s19\sd\./);
   });
 
   test('Diena of a past day opened yesterday: "Šiandien" appears and "Kita diena" is on', async ({ page }) => {
@@ -187,7 +196,8 @@ test.describe('3. a screen left open over midnight', () => {
     await expect(page.getByRole('button', { name: lt.day.next })).toBeEnabled();
     await page.getByRole('button', { name: lt.day.today, exact: true }).click();
     await expect(page.getByText(/gruodžio\s18\sd\./)).toBeVisible();
-    await expect(page.getByRole('button', { name: lt.day.next })).toBeDisabled();
+    await expect(page.getByText(lt.copy.futureBanner)).toHaveCount(0);
+    await expectNextIsPlan(page, /gruodžio\s19\sd\./);
   });
 
   test('the timer alone (no return to the app) notices midnight too', async ({ page }) => {
@@ -196,7 +206,8 @@ test.describe('3. a screen left open over midnight', () => {
     await expect(page.getByText(/gruodžio\s17\sd\./)).toBeVisible();
     await page.clock.runFor(60_000);
     await expect(page.getByText(/gruodžio\s18\sd\./)).toBeVisible();
-    await expect(page.getByRole('button', { name: lt.day.next })).toBeDisabled();
+    await expect(page.getByText(lt.copy.futureBanner)).toHaveCount(0);
+    await expectNextIsPlan(page, /gruodžio\s19\sd\./);
   });
 
   test('Įrašyti form opened before midnight keeps saying which day it writes to', async ({ page }) => {
