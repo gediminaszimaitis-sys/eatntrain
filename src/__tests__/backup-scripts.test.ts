@@ -87,12 +87,83 @@ describe('mask-db-url.sh', () => {
   it('masks the whole address and the password itself', () => {
     const r = run(mask, [], { SUPABASE_DB_URL: url });
     expect(r.status).toBe(0);
-    expect(r.stdout.split('\n').filter(Boolean)).toEqual([`::add-mask::${url}`, '::add-mask::Sup3rSecretPass']);
+    const lines = r.stdout.split('\n').filter(Boolean);
+    expect(lines.slice(0, 2)).toEqual([`::add-mask::${url}`, '::add-mask::Sup3rSecretPass']);
+  });
+
+  it('also masks the host, the user and the project id (this repository is public: the log is public)', () => {
+    const real = 'postgresql://postgres.abcdefghijklmnopqrst:Pa%40ss-word-12345@aws-0-eu-north-1.pooler.supabase.com:5432/postgres';
+    const r = run(mask, [], { SUPABASE_DB_URL: real });
+    const lines = r.stdout.split('\n').filter(Boolean);
+    for (const part of [
+      real,
+      'Pa%40ss-word-12345',
+      'Pa@ss-word-12345',
+      'postgres.abcdefghijklmnopqrst',
+      'abcdefghijklmnopqrst',
+      'aws-0-eu-north-1.pooler.supabase.com',
+    ]) {
+      expect(lines).toContain(`::add-mask::${part}`);
+    }
+    // the plain word "postgres" and the port are never masked (they would hide ordinary text)
+    expect(lines).not.toContain('::add-mask::postgres');
+    expect(lines).not.toContain('::add-mask::5432');
   });
 
   it('prints nothing when the secret is not set', () => {
     const r = run(mask, [], { SUPABASE_DB_URL: '' });
     expect(r.status).toBe(0);
     expect(r.stdout).toBe('');
+  });
+});
+
+// A fake "gh" in front of PATH: the real GitHub is never called.
+const fakeGh = (body: string) => {
+  const bin = join(dir, `fakebin-${Math.random().toString(36).slice(2)}`);
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
+  return { PATH: `${bin}:${process.env.PATH}` };
+};
+
+describe('refuse-public-repo.sh', () => {
+  const script = join(root, 'scripts', 'refuse-public-repo.sh');
+
+  it('passes only for a private repository', () => {
+    const r = run(script, [], { GITHUB_REPOSITORY: 'o/r', ...fakeGh('echo true') });
+    expect(r.status).toBe(0);
+  });
+
+  it('stops for a public repository and for anything it cannot find out', () => {
+    expect(run(script, [], { GITHUB_REPOSITORY: 'o/r', ...fakeGh('echo false') }).status).toBe(1);
+    expect(run(script, [], { GITHUB_REPOSITORY: 'o/r', ...fakeGh('exit 1') }).status).toBe(1);
+    expect(run(script, [], { GITHUB_REPOSITORY: 'o/r', ...fakeGh('echo') }).status).toBe(1);
+  });
+});
+
+describe('request-private-backup.sh', () => {
+  const script = join(root, 'scripts', 'request-private-backup.sh');
+  const fast = { BACKUP_REPO: 'o/backup', GH_TOKEN: 'x', GITHUB_RUN_ID: '77', GITHUB_RUN_ATTEMPT: '1', BACKUP_POLL_SECONDS: '0', BACKUP_WAIT_SECONDS: '0' };
+  // a fake gh: "workflow run" works, "run list" finds the run whose title has the request id, "run view" gives the state in $STATE
+  const gh = (state: string, dispatchOk = true) =>
+    fakeGh(`
+case "$1 $2" in
+  "workflow run") ${dispatchOk ? 'exit 0' : 'exit 1'} ;;
+  "run list") echo 4242 ;;
+  "run view") echo "${state}" ;;
+esac`);
+
+  it('waits for the private backup and succeeds when it succeeded; prints no repository name', () => {
+    const r = run(script, [], { ...fast, ...gh('completed success') });
+    expect(r.status).toBe(0);
+    expect(r.stdout + r.stderr).not.toMatch(/o\/backup|4242/);
+  });
+
+  it('fails (so no migration is applied) when the backup failed, did not finish, could not be asked for, or the settings are missing', () => {
+    expect(run(script, [], { ...fast, ...gh('completed failure') }).status).toBe(1);
+    expect(run(script, [], { ...fast, ...gh('in_progress ') }).status).toBe(1);
+    expect(run(script, [], { ...fast, ...gh('completed success', false) }).status).toBe(1);
+    expect(run(script, [], { ...fast, BACKUP_REPO: '', ...gh('completed success') }).status).toBe(1);
+    expect(run(script, [], { ...fast, GH_TOKEN: '', ...gh('completed success') }).status).toBe(1);
+    expect(run(script, [], { ...fast, BACKUP_REPO: 'nosuchformat', ...gh('completed success') }).status).toBe(1);
   });
 });

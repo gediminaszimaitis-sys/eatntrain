@@ -46,6 +46,14 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 2
 
+      # The project id is a repository VARIABLE (not a secret), so the log would show it (also in the dashboard link the Supabase tool prints).
+      # This repository is public: hide it.
+      - name: Hide the project id in the log
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${SUPABASE_PROJECT_REF:-}" ]; then echo "::add-mask::$SUPABASE_PROJECT_REF"; fi
+
       - name: Did the functions change?
         id: changed
         shell: bash
