@@ -840,6 +840,12 @@ export const lt = {
     },
     removeShort: 'Pašalinti',
     servingWord: 'porcija',
+    // B3: recipes in search, Dažni / Neseniai, leaving with unsaved changes
+    tag: 'Receptas',
+    leaveTitle: 'Išeiti neišsaugojus?',
+    leaveHint: 'Recepto pakeitimai dings.',
+    leaveStay: 'Likti ir tęsti',
+    leaveGo: 'Išeiti',
   },
   states: {
     loading: 'Kraunama…',

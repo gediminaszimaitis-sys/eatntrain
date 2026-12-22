@@ -86,10 +86,10 @@ describe('day, corrections and deleting', () => {
 
 describe('recent and frequent foods', () => {
   const R = { kind: 'reference', product_id: EGG_ID, name: 'Kiaušinis', last_grams: '100', last_portion_label: 'kiaušinis, M dydis', last_portion_count: '2', last_meal: 'pusryciai', last_local_date: '2026-12-16', times_logged: 4 };
-  it('keeps USDA and own products (recipes have no screen yet)', async () => {
+  it('keeps USDA, own and recipe rows (the screen drops the recipes that are deleted)', async () => {
     const { client } = fake({ data: [R, { ...R, kind: 'recipe', product_id: 'r' }, { ...R, kind: 'own', product_id: 'o' }] });
     const out = await createDiaryApi(client).recent();
-    expect(out.map((f) => f.kind)).toEqual(['reference', 'own']);
+    expect(out.map((f) => f.kind)).toEqual(['reference', 'recipe', 'own']);
     expect(out[0]).toMatchObject({ productId: EGG_ID, lastGrams: 100, lastPortionCount: 2, timesLogged: 4 });
   });
   it('reads the shared portions of a product only', async () => {

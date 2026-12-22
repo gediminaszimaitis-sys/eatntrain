@@ -22,6 +22,9 @@ import { DayBanner } from '@/features/eat/day-banner';
 import { MealPicker } from '@/features/eat/meal-picker';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { ReferenceFoodRow } from '@/features/foods/reference-food-row';
+import { RecipeRow } from '@/features/recipes/recipe-row';
+import { useRecipesApi } from '@/features/recipes/recipes-context';
+import { useRecipeMatches } from '@/features/recipes/use-recipe-matches';
 import { useFoodSearch } from '@/features/foods/use-food-search';
 import { store } from '@/mock/store';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
@@ -57,17 +60,25 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
   const [mode, setMode] = useState<Mode>('frequent');
   const [query, setQuery] = useState('');
   const search = useFoodSearch(foods, query);
+  const recipesApi = useRecipesApi();
+  const recipeMatches = useRecipeMatches(recipesApi, query);
   const searching = query.trim() !== '';
 
-  // Own products that were deleted are not offered again (the old entries stay in the diary).
+  // Own products and recipes that were deleted are not offered again (the old entries stay in the diary).
   const loadList = useCallback(async () => {
-    const rows = await (mode === 'frequent' ? diary.frequent() : diary.recent());
+    const all = await (mode === 'frequent' ? diary.frequent() : diary.recent());
+    // a recipe is offered only while it is one of the person's live recipes (the list the database gives comes from the entries)
+    let rows = all;
+    if (all.some((r) => r.kind === 'recipe')) {
+      const live = recipesApi ? new Set((await recipesApi.names()).map((x) => x.id)) : new Set<string>();
+      rows = all.filter((r) => r.kind !== 'recipe' || live.has(r.productId));
+    }
     const trust: Record<string, Confidence> = {};
     if (!foods.own || !rows.some((r) => r.kind === 'own')) return { rows, trust };
     const mine = await foods.own.list();
     for (const f of mine) trust[f.id] = trustCap(f); // what the product is trusted for (checked against its label or not)
     return { rows: rows.filter((r) => r.kind !== 'own' || r.productId in trust), trust };
-  }, [diary, foods, mode]);
+  }, [diary, foods, mode, recipesApi]);
   const list = useLoad(loadList, mode);
   useRefreshOnFocus(list.reload);
 
@@ -78,7 +89,31 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
   const [conflict, setConflict] = useState<{ existing: DiaryEntry | null } | null>(null);
 
   const productParams = { valgis: meal, ...(day === today ? {} : { diena: day }) };
-  const open = (food: RecentFood) => router.push({ pathname: `/produktas/${food.productId}`, params: productParams });
+  const open = (food: RecentFood) =>
+    food.kind === 'recipe'
+      ? router.push({ pathname: '/receptas', params: { id: food.productId, ...productParams } })
+      : router.push({ pathname: `/produktas/${food.productId}`, params: productParams });
+
+  /** The same message for every food: what was logged, the amount, the meal and the day, with "Atšaukti". */
+  const announce = (entry: DiaryEntry) => {
+    if (entry.deleted) {
+      store.showNotice({ text: lt.live.wasDeleted(entry.name) });
+    } else {
+      store.showNotice({
+        text: lt.live.logged(entry.name, entryAmountText(entry), lt.meals[entry.meal], dayWord(entry.localDate, today)),
+        onUndo: () => {
+          diary.setDeleted(entry.id, true).then(
+            () => {
+              store.showNotice({ text: lt.live.undone });
+              list.reload();
+            },
+            () => store.showNotice({ text: lt.live.undoFailed }),
+          );
+        },
+      });
+    }
+    list.reload();
+  };
 
   const add = async (food: RecentFood) => {
     // The last entry was in the other unit than the product has now (or has no amount): the number is NOT carried over,
@@ -97,6 +132,18 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
     try {
       const own = food.kind === 'own';
       const off = food.kind === 'off';
+      if (food.kind === 'recipe') {
+        // the last amount of a recipe: servings when it was logged by servings (the server does the arithmetic), otherwise grams
+        const byServings = food.lastPortionLabel !== null && food.lastPortionCount !== null;
+        const recipeItem = byServings
+          ? { clientId: ids.clientId, recipeId: food.productId, portionCount: food.lastPortionCount as number }
+          : { clientId: ids.clientId, recipeId: food.productId, grams: food.lastGrams as number };
+        const [made] = await diary.logMeal({ batchId: ids.batchId, localDate: day, meal, items: [recipeItem] });
+        pending.current.delete(key);
+        if (!made) throw new DiaryError('failed');
+        announce(made);
+        return;
+      }
       const portions = food.lastPortionLabel && !own && !off ? await diary.portions(food.productId) : [];
       const amount =
         food.productBasis === 'ml' && food.lastMl !== null
@@ -120,28 +167,18 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
       const [entry] = await diary.logMeal({ batchId: ids.batchId, localDate: day, meal, items: [item] });
       pending.current.delete(key);
       if (!entry) throw new DiaryError('failed');
-      if (entry.deleted) {
-        store.showNotice({ text: lt.live.wasDeleted(entry.name) });
-      } else {
-        store.showNotice({
-          text: lt.live.logged(entry.name, entryAmountText(entry), lt.meals[entry.meal], dayWord(entry.localDate, today)),
-          onUndo: () => {
-            diary.setDeleted(entry.id, true).then(
-              () => {
-                store.showNotice({ text: lt.live.undone });
-                list.reload();
-              },
-              () => store.showNotice({ text: lt.live.undoFailed }),
-            );
-          },
-        });
-      }
-      list.reload();
+      announce(entry);
     } catch (e) {
       if (e instanceof DiaryError && e.kind === 'conflict') {
         pending.current.delete(key);
         setConflict({ existing: e.existing });
       } else {
+        // a recipe that cannot be logged as it is now (deleted, empty, impossible, the amount): the recipe opens instead of a raw error
+        if (food.kind === 'recipe' && e instanceof DiaryError && e.reason) {
+          pending.current.delete(key);
+          open(food);
+          return;
+        }
         if (e instanceof DiaryError && e.reason) {
           store.showNotice({ text: failText(e) });
           return;
@@ -216,7 +253,10 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
       {searching ? (
         <Card>
           {search.state.kind === 'loading' ? <ScreenState kind="loading" /> : null}
-          {search.state.kind === 'none' ? <ScreenState kind="empty" title={lt.foods.search.noneTitle} hint={lt.foods.search.noneHint} /> : null}
+          {recipeMatches.map((rc) => (
+            <RecipeRow key={rc.id} name={rc.name} onOpen={() => router.push({ pathname: '/receptas', params: { id: rc.id, ...productParams } })} />
+          ))}
+          {search.state.kind === 'none' && recipeMatches.length === 0 ? <ScreenState kind="empty" title={lt.foods.search.noneTitle} hint={lt.foods.search.noneHint} /> : null}
           {search.state.kind === 'error' ? <FoodsFailure reason={search.state.reason} onRetry={search.retry} /> : null}
           {search.state.kind === 'results'
             ? search.state.foods.map((f) => (
@@ -249,6 +289,7 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
                         <Text variant="strong">{f.name}</Text>
                         {f.kind === 'own' ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
                         {f.kind === 'off' ? <Tag label={lt.off.tag} icon="globe-outline" /> : null}
+                        {f.kind === 'recipe' ? <Tag label={lt.recipes.tag} icon="restaurant-outline" /> : null}
                         <Text variant="caption" tone="textMuted">
                           {sending ? lt.live.rowSending : line}
                         </Text>

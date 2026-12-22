@@ -154,9 +154,9 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
 
   if (path === '/rest/v1/rpc/recent_foods' || path === '/rest/v1/rpc/frequent_foods') {
     const seen = new Map<string, Row[]>();
-    const kindOf = (r: Row) => (r.food_id ? 'own' : r.off_food_id ? 'off' : 'reference');
-    for (const r of live().filter((x) => x.reference_food_id || x.food_id || x.off_food_id)) {
-      const key = `${kindOf(r)}|${(r.food_id ?? r.off_food_id ?? r.reference_food_id) as string}`;
+    const kindOf = (r: Row) => (r.recipe_id ? 'recipe' : r.food_id ? 'own' : r.off_food_id ? 'off' : 'reference');
+    for (const r of live().filter((x) => x.recipe_id || x.reference_food_id || x.food_id || x.off_food_id)) {
+      const key = `${kindOf(r)}|${(r.recipe_id ?? r.food_id ?? r.off_food_id ?? r.reference_food_id) as string}`;
       seen.set(key, [...(seen.get(key) ?? []), r]);
     }
     const list = [...seen.entries()].map(([key, rs]) => {
