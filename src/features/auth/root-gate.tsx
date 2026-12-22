@@ -12,11 +12,13 @@ import { createPhotoApi, type PhotoApi } from '@/data/photo';
 import { withOwnFoods } from '@/data/combined-foods';
 import { createFoodsApi, type FoodsApi, type FoodsClient } from '@/data/foods';
 import { createOffApi, type OffApi, type OffClient } from '@/data/off-foods';
+import { createRecipesApi, type RecipesApi, type RecipesClient } from '@/data/recipes';
 import { createOwnFoodsApi, type OwnFoodsApi, type OwnFoodsClient } from '@/data/own-foods';
 import { asAuthClient, createBrowserClient } from '@/data/supabase';
 import { DiaryProvider } from '@/features/diary/diary-context';
 import { FoodsProvider } from '@/features/foods/foods-context';
 import { PhotoProvider } from '@/features/photo/photo-context';
+import { RecipesProvider } from '@/features/recipes/recipes-context';
 import { AccountProvider } from '@/features/profile/account-context';
 import { lt } from '@/i18n/lt';
 import { AuthProvider, useAuth } from './auth-context';
@@ -44,9 +46,9 @@ function SignedInOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-type LiveProps = { url: string; keyValue: string; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi; targetsApi?: TargetsApi; usageApi?: UsageApi; ownFoodsApi?: OwnFoodsApi; offApi?: OffApi };
+type LiveProps = { url: string; keyValue: string; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi; targetsApi?: TargetsApi; usageApi?: UsageApi; ownFoodsApi?: OwnFoodsApi; offApi?: OffApi; recipesApi?: RecipesApi };
 
-function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoApi, targetsApi, usageApi, ownFoodsApi, offApi }: LiveProps) {
+function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoApi, targetsApi, usageApi, ownFoodsApi, offApi, recipesApi }: LiveProps) {
   // One browser client for login and product data. Tests give their own fakes instead.
   const browser = useMemo(() => (client && foodsApi && diaryApi ? null : createBrowserClient(url, keyValue)), [client, foodsApi, diaryApi, url, keyValue]);
   const auth = useMemo(() => client ?? asAuthClient(browser!), [client, browser]);
@@ -73,6 +75,7 @@ function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoAp
     () => targetsApi ?? createTargetsApi(browser as unknown as TargetsClient, async () => (await auth.getSession()).data.session?.user.id ?? null),
     [targetsApi, browser, auth],
   );
+  const recipes = useMemo(() => recipesApi ?? createRecipesApi(browser as unknown as RecipesClient), [recipesApi, browser]);
   const usage = useMemo(() => usageApi ?? createUsageApi(browser as unknown as UsageClient), [usageApi, browser]);
   const account = useMemo(() => ({ targets, usage }), [targets, usage]);
   return (
@@ -81,7 +84,9 @@ function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoAp
         <DiaryProvider api={diary}>
           <PhotoProvider api={photo}>
             <AccountProvider apis={account}>
-              <SignedInOnly>{children}</SignedInOnly>
+              <RecipesProvider api={recipes}>
+                <SignedInOnly>{children}</SignedInOnly>
+              </RecipesProvider>
             </AccountProvider>
           </PhotoProvider>
         </DiaryProvider>
@@ -94,11 +99,11 @@ function LiveGate({ url, keyValue, children, client, foodsApi, diaryApi, photoAp
  * Decides what the app shows: the sketches (no login), the real app behind a login, or a clear
  * configuration error. A broken configuration never turns into fictional data.
  */
-export function RootGate({ mode, children, client, foodsApi, diaryApi, photoApi, targetsApi, usageApi, ownFoodsApi, offApi }: { mode: AppMode; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi; targetsApi?: TargetsApi; usageApi?: UsageApi; ownFoodsApi?: OwnFoodsApi; offApi?: OffApi }) {
+export function RootGate({ mode, children, client, foodsApi, diaryApi, photoApi, targetsApi, usageApi, ownFoodsApi, offApi, recipesApi }: { mode: AppMode; children: ReactNode; client?: AuthClient; foodsApi?: FoodsApi; diaryApi?: DiaryApi; photoApi?: PhotoApi; targetsApi?: TargetsApi; usageApi?: UsageApi; ownFoodsApi?: OwnFoodsApi; offApi?: OffApi; recipesApi?: RecipesApi }) {
   if (mode.kind === 'sketch') return <>{children}</>;
   if (mode.kind === 'misconfigured') return <ConfigErrorScreen problems={mode.problems} />;
   return (
-    <LiveGate url={mode.url} keyValue={mode.key} client={client} foodsApi={foodsApi} diaryApi={diaryApi} photoApi={photoApi} targetsApi={targetsApi} usageApi={usageApi} ownFoodsApi={ownFoodsApi} offApi={offApi}>
+    <LiveGate url={mode.url} keyValue={mode.key} client={client} foodsApi={foodsApi} diaryApi={diaryApi} photoApi={photoApi} targetsApi={targetsApi} usageApi={usageApi} ownFoodsApi={ownFoodsApi} offApi={offApi} recipesApi={recipesApi}>
       {children}
     </LiveGate>
   );

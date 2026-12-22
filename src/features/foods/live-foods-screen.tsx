@@ -54,6 +54,7 @@ export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
       </Text>
       {own ? <Button label={lt.scan.scanButton} icon="barcode-outline" onPress={() => router.push('/skenuoti')} fullWidth /> : null}
       {own ? <Button label={o.add} icon="add" variant="secondary" onPress={() => router.push('/mano-produktas')} fullWidth /> : null}
+      {own ? <Button label={lt.recipes.open} icon="restaurant-outline" variant="secondary" onPress={() => router.push('/receptai')} fullWidth /> : null}
 
       {state.kind === 'idle' ? (
         <Card>

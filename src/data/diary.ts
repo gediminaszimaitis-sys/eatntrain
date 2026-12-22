@@ -24,7 +24,17 @@ import {
 /** Why a request failed. The screen shows a different message for each. */
 export type DiaryErrorKind = 'offline' | 'auth' | 'failed' | 'conflict';
 /** Why a 'failed' request failed, when the database said so: an amount in the wrong unit, or a change of an entry's unit. */
-export type DiaryErrorReason = 'unit_mismatch' | 'unit_cannot_change' | 'source_not_found';
+export type DiaryErrorReason =
+  | 'unit_mismatch'
+  | 'unit_cannot_change'
+  | 'source_not_found'
+  // a recipe was logged (log_meal with recipe_id): the database's own clear refusals
+  | 'portion_count_out_of_range'
+  | 'grams_out_of_range'
+  | 'amount_too_large'
+  | 'recipe_empty'
+  | 'recipe_values_impossible'
+  | 'recipe_not_found';
 
 export class DiaryError extends Error {
   kind: DiaryErrorKind;
@@ -50,7 +60,13 @@ const qty = (q: Quantity) => (q.ml !== undefined ? { ml: q.ml } : { grams: q.gra
 export type OwnLogItem = Quantity & { clientId: string; foodId: string; confidence?: Confidence; aiGramsEstimate?: number | null; eatenFraction?: number | null };
 /** A product copied from Open Food Facts (off_foods.id): grams or ml (by the product's unit); the server copies the values and caps the status at "Įvertinta". */
 export type OffLogItem = Quantity & { clientId: string; offFoodId: string; confidence?: Confidence; eatenFraction?: number | null };
+/**
+ * One of the person's OWN recipes (recipes.id), logged by grams OR by servings (portion_count). Name, values and the claim ("Patikrinta"
+ * and so on) come from the server (recipe_per100), never from the app.
+ */
+export type RecipeLogItem = { clientId: string; recipeId: string } & ({ grams: number; portionCount?: undefined } | { portionCount: number; grams?: undefined });
 export type LogItem =
+  | RecipeLogItem
   | ProductLogItem
   | OwnLogItem
   | OffLogItem
@@ -133,6 +149,9 @@ function parseExisting(details: string | undefined): DiaryEntry | null {
 }
 
 function itemJson(item: LogItem) {
+  if ('recipeId' in item) {
+    return { client_id: item.clientId, recipe_id: item.recipeId, ...(item.portionCount !== undefined ? { portion_count: item.portionCount } : { grams: item.grams }) };
+  }
   if ('offFoodId' in item) {
     return {
       client_id: item.clientId, off_food_id: item.offFoodId, confidence: item.confidence ?? 'estimated', ...qty(item),
@@ -173,6 +192,9 @@ export function createDiaryApi(client: DiaryClient): DiaryApi {
         // The database refused an amount in the wrong unit (g for a drink, ml for food) or a change of an entry's unit.
         if (/source_not_found/.test(error.message ?? '')) throw new DiaryError('failed', null, 'source_not_found');
         if (/unit_cannot_change/.test(error.message ?? '')) throw new DiaryError('failed', null, 'unit_cannot_change');
+        for (const reason of ['portion_count_out_of_range', 'grams_out_of_range', 'amount_too_large', 'recipe_empty', 'recipe_values_impossible', 'recipe_not_found'] as const) {
+          if ((error.message ?? '').includes(reason)) throw new DiaryError('failed', null, reason);
+        }
         if (/unit_mismatch|ml_required|grams_and_ml_together/.test(error.message ?? '')) throw new DiaryError('failed', null, 'unit_mismatch');
         throw new DiaryError(classifyFailure(error, status));
       }
