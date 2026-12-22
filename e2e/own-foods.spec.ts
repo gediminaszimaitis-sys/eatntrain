@@ -267,6 +267,8 @@ for (const scheme of ['light', 'dark'] as const) {
       const diary = diaryBehaviour();
       const { photo } = await start(page, '/', { diary });
       void photo;
+      // wait until the sign-in has finished (the session is saved): a reload right after the click could cut the sign-in request off
+      await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
       // an unclear entry for today (name + the AI's guess, no product)
       await page.evaluate(() => undefined);
       diary.rows.push({
