@@ -168,7 +168,7 @@ describe('the diary', () => {
   });
   it('the recent list now has Open Food Facts products', async () => {
     const list = await createDiaryApi(client()).recent();
-    expect(list.map((f) => f.kind)).toEqual(['off']);
+    expect(list.map((f) => f.kind)).toEqual(['off', 'recipe']);
     expect(list[0]).toMatchObject({ productId: ID, lastGrams: 80 });
   });
 });

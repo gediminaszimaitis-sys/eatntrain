@@ -48,9 +48,13 @@ export class RecipesError extends Error {
 /** A recipe in the list: with the values the server gives (null when it cannot, e.g. no ingredients). */
 export type RecipeListItem = { recipe: Recipe; values: RecipeValues | null };
 
+export type RecipeName = { id: string; name: string };
+
 export type RecipesApi = {
   /** All not deleted recipes by name, each with its values from the server. */
   list(): Promise<RecipeListItem[]>;
+  /** The names (and ids) of all not deleted recipes, without the values: cheap, for search and for filtering the recent / frequent lists. */
+  names(): Promise<RecipeName[]>;
   /** One recipe with its ingredients (names read from the products) and the values from the server; null when it does not exist or is deleted. */
   get(id: string): Promise<RecipeDetail | null>;
   /** Creates or changes a recipe in one call and gives it back as the server now has it. The same call again changes nothing more. */
@@ -163,6 +167,11 @@ export function createRecipesApi(client: RecipesClient): RecipesApi {
       if (r.error) return fail(r);
       const recipes = rows<RecipeRow>(r).map(toRecipe);
       return Promise.all(recipes.map(async (recipe) => ({ recipe, values: await valuesOf(recipe.id) })));
+    },
+    async names() {
+      const r = await run(() => client.from('recipes').select('id,name').is('deleted_at', null).order('name', { ascending: true }).limit(RECIPES_LIMIT).retry(false));
+      if (r.error) return fail(r);
+      return rows<{ id: string; name: string }>(r).map((x) => ({ id: x.id, name: x.name }));
     },
     get,
     async save(input) {

@@ -131,8 +131,8 @@ export async function handleRecipes(route: Route, req: Request, url: URL, state:
     const val = (n: string) => (v[`${n}_per100` as keyof typeof v] === null ? null : String((Number(v[`${n}_per100` as keyof typeof v]) * grams) / 100));
     const row = {
       id: `bbbbbbbb-0000-4000-8000-${String(state.rows.length + 1).padStart(12, '0')}`, client_id: item.client_id, batch_id: b.p_batch_id, local_date: b.p_local_date, meal: b.p_meal,
-      name: r.name, reference_food_id: null, food_id: null, off_food_id: null, confidence: v.confidence, method: 'manual', ai_model: null, ai_grams_estimate: null, ai_eaten_fraction: null,
-      portion_label: null, portion_count: null, grams, ml: null, basis: 'g', note: null, deleted_at: null,
+      name: r.name, recipe_id: r.id, reference_food_id: null, food_id: null, off_food_id: null, confidence: v.confidence, method: 'manual', ai_model: null, ai_grams_estimate: null, ai_eaten_fraction: null,
+      portion_label: item.portion_count !== undefined ? 'porcija' : null, portion_count: item.portion_count ?? null, grams, ml: null, basis: 'g', note: null, deleted_at: null,
       kcal: val('kcal'), protein_g: val('protein_g'), fat_g: val('fat_g'), carbs_g: val('carbs_g'), fiber_g: val('fiber_g'), sugar_g: val('sugar_g'), sat_fat_g: val('sat_fat_g'), salt_g: val('salt_g'),
     };
     state.rows.push(row);

@@ -1,5 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BackButton } from '@/components/back-button';
@@ -85,8 +85,14 @@ export function RecipeScreen({ api, foods, diary }: { api: RecipesApi; foods: Fo
   return <RecipeEditor api={api} foods={foods} diary={diary} initial={loaded.state.data} title={title} goBack={goBack} />;
 }
 
+/** Where the screen goes once leaving is allowed (nothing unsaved, or the person said "Išeiti"). */
+/** The navigation action that was held back (browser / phone back), given to the navigator again once leaving is allowed. */
+type HeldAction = Readonly<Record<string, unknown>>;
+type Leave = { kind: 'back' } | { kind: 'recipe'; id: string } | { kind: 'action'; action: HeldAction };
+
 function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: RecipesApi; foods: FoodsApi; diary: DiaryApi | null; initial: RecipeDetail | null; title: string; goBack: () => void }) {
   const router = useRouter();
+  const navigation = useNavigation() as { dispatch(action: HeldAction): void };
   // the id of a new recipe is made once: pressing "Išsaugoti" again (or a retry) is the same recipe
   const recipeId = useRef(initial?.recipe.id ?? newId());
   const [saved, setSaved] = useState<RecipeDetail | null>(initial);
@@ -97,9 +103,27 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Exclude<RecipesErrorKind, 'conflict'> | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
-  const back = <BackButton onPress={goBack} />;
+  // leaving with edits that are not saved asks first (the "Atgal" button, the browser's back and the phone's back all end up here)
+  const [asking, setAsking] = useState(false);
+  const [leave, setLeave] = useState<Leave | null>(null);
+  const [pendingAction, setPendingAction] = useState<HeldAction | null>(null);
 
   const dirty = formKey(form) !== formKey(formOf(saved));
+  const guard = dirty && !busy && leave === null;
+  usePreventRemove(guard, ({ data }) => {
+    setAsking(true);
+    setPendingAction(data.action as unknown as HeldAction);
+  });
+  // leaving happens in an effect, after the guard has been switched off by the render that follows setLeave
+  const left = useRef<Leave | null>(null);
+  useEffect(() => {
+    if (leave === null || left.current === leave) return; // once per decision (the functions below change on every render)
+    left.current = leave;
+    if (leave.kind === 'back') goBack();
+    else if (leave.kind === 'recipe') router.replace({ pathname: '/receptas', params: { id: leave.id } });
+    else navigation.dispatch(leave.action);
+  }, [leave, goBack, router, navigation]);
+  const back = <BackButton onPress={() => (guard ? setAsking(true) : setLeave({ kind: 'back' }))} />;
   const servings = parseAmountInput(form.servingsText, RECIPE_SERVINGS_MAX, 2);
   const finalWeight = form.finalText.trim() === '' ? null : parseAmountInput(form.finalText, RECIPE_WEIGHT_MAX, 1);
   const finalInvalid = form.finalText.trim() !== '' && finalWeight === null;
@@ -148,7 +172,9 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
       store.showNotice({ text: r.saved(detail.recipe.name) });
       if (!initial) {
         // a new recipe now exists: the screen reopens on it (so it can be changed, logged and survives a refresh)
-        router.replace({ pathname: '/receptas', params: { id: detail.recipe.id } });
+        setSaved(detail);
+        setForm(formOf(detail));
+        setLeave({ kind: 'recipe', id: detail.recipe.id });
         return;
       }
       setSaved(detail);
@@ -178,7 +204,7 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
           );
         },
       });
-      goBack();
+      setLeave({ kind: 'back' });
     } catch {
       setRefused(r.deleteFailed);
       setBusy(false);
@@ -189,6 +215,23 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
 
   return (
     <Screen title={title} top={back} bottomSafeArea>
+      {asking ? (
+        <Card>
+          <Text variant="h2" role="alert">
+            {r.leaveTitle}
+          </Text>
+          <Text>{r.leaveHint}</Text>
+          <Button
+            label={r.leaveStay}
+            onPress={() => {
+              setAsking(false);
+              setPendingAction(null);
+            }}
+            fullWidth
+          />
+          <Button label={r.leaveGo} variant="secondary" onPress={() => setLeave(pendingAction ? { kind: 'action', action: pendingAction } : { kind: 'back' })} fullWidth />
+        </Card>
+      ) : null}
       <Card>
         <TextField label={r.name} value={form.name} onChangeText={(name) => set({ name })} placeholder={r.namePlaceholder} maxLength={200} error={submitted && !nameOk ? r.nameNeeded : undefined} />
         <TextField

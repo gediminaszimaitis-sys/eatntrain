@@ -282,13 +282,13 @@ export function createDiaryApi(client: DiaryClient): DiaryApi {
     recent(limit = 20) {
       return call(
         () => client.rpc('recent_foods', { p_limit: limit }),
-        (data) => rows(data).map((r) => toRecentFood(r as RecentFoodRow)).filter((f) => f.kind === 'reference' || f.kind === 'own' || f.kind === 'off'),
+        (data) => rows(data).map((r) => toRecentFood(r as RecentFoodRow)).filter((f) => f.kind === 'reference' || f.kind === 'own' || f.kind === 'off' || f.kind === 'recipe'),
       );
     },
     frequent(limit = 20) {
       return call(
         () => client.rpc('frequent_foods', { p_days: 60, p_limit: limit }),
-        (data) => rows(data).map((r) => toRecentFood(r as RecentFoodRow)).filter((f) => f.kind === 'reference' || f.kind === 'own' || f.kind === 'off'),
+        (data) => rows(data).map((r) => toRecentFood(r as RecentFoodRow)).filter((f) => f.kind === 'reference' || f.kind === 'own' || f.kind === 'off' || f.kind === 'recipe'),
       );
     },
     portions(referenceFoodId) {

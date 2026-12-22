@@ -2,6 +2,7 @@
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
 jest.mock('expo-router', () => {
+  const navigation = { dispatch: jest.fn() };
   const router = {
     push: jest.fn(),
     replace: jest.fn(),
@@ -15,9 +16,12 @@ jest.mock('expo-router', () => {
     usePathname: () => '/',
     useSegments: () => [],
     useLocalSearchParams: jest.fn(() => ({})),
+    useNavigation: () => navigation,
+    usePreventRemove: jest.fn(),
     // runs the callback when the screen mounts (a real screen also runs it each time it gets focus again)
     useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
     __router: router,
+    __navigation: navigation,
   };
 });
 

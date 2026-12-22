@@ -34,6 +34,7 @@ const food = (over: Partial<ReferenceFood> = {}): ReferenceFood => ({
 
 const recipesApi = (over: Partial<RecipesApi> = {}): jest.Mocked<RecipesApi> => ({
   list: jest.fn(async () => [{ recipe: detail().recipe, values: detail().values }]),
+  names: jest.fn(async () => [{ id: RID, name: 'Sriuba' }]),
   get: jest.fn(async () => detail()),
   save: jest.fn(async () => detail()),
   setDeleted: jest.fn(async () => undefined),

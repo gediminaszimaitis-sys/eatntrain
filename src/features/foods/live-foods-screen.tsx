@@ -17,12 +17,16 @@ import { ReferenceFoodRow } from './reference-food-row';
 import { SEARCH_LIMIT } from '@/data/foods';
 import { useFoodSearch } from './use-food-search';
 import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
+import { useRecipesApi } from '@/features/recipes/recipes-context';
+import { RecipeRow } from '@/features/recipes/recipe-row';
+import { useRecipeMatches } from '@/features/recipes/use-recipe-matches';
 
 /** Produktai with real data: USDA reference foods, searched in the database. No sample-data banner here. */
 export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const { state, retry } = useFoodSearch(api, query);
+  const recipes = useRecipeMatches(useRecipesApi(), query);
   const s = lt.foods.search;
   // the person's own products: shown under the search when nothing is typed, and the way to add one
   const own = api.own;
@@ -85,7 +89,15 @@ export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
 
       {state.kind === 'loading' ? <ScreenState kind="loading" /> : null}
 
-      {state.kind === 'none' ? <ScreenState kind="empty" title={s.noneTitle} hint={s.noneHint} /> : null}
+      {recipes.length > 0 ? (
+        <View accessibilityLabel={lt.recipes.title}>
+          {recipes.map((rc) => (
+            <RecipeRow key={rc.id} name={rc.name} onOpen={() => router.push({ pathname: '/receptas', params: { id: rc.id } })} />
+          ))}
+        </View>
+      ) : null}
+
+      {state.kind === 'none' && recipes.length === 0 ? <ScreenState kind="empty" title={s.noneTitle} hint={s.noneHint} /> : null}
 
       {state.kind === 'error' ? <FoodsFailure reason={state.reason} onRetry={retry} /> : null}
 
