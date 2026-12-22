@@ -1,6 +1,7 @@
 import type { Route, Request } from '@playwright/test';
 
 import { FAKE_FOODS } from './fake-foods';
+import { handleRecipes, recipesState, type RecipesState } from './fake-recipes-server';
 
 /**
  * A made-up diary behind the made-up Supabase address: it answers log_meal (same client_id = same row, other content =
@@ -40,8 +41,8 @@ export type DiaryBehaviour = {
   foodWrites: { method: string; body: Record<string, unknown> }[];
   /** Stored Open Food Facts products (the off_foods table): the server function "barcode-lookup" puts them here. */
   offFoods: Record<string, unknown>[];
-};
-export const diaryBehaviour = (): DiaryBehaviour => ({ rows: [], failNextLog: false, loseNextReply: false, patches: [], logCalls: 0, logBodies: [], copyBodies: [], foods: [], foodWrites: [], offFoods: [] });
+} & RecipesState;
+export const diaryBehaviour = (): DiaryBehaviour => ({ ...recipesState(), rows: [], failNextLog: false, loseNextReply: false, patches: [], logCalls: 0, logBodies: [], copyBodies: [], foods: [], foodWrites: [], offFoods: [] });
 
 const food = (id: string) => FAKE_FOODS.find((f) => f.id === id)!;
 const pick = (state: DiaryBehaviour, item: { food_id?: string; off_food_id?: string; reference_food_id?: string | null }) => (item.off_food_id ? state.offFoods.find((f) => f.id === item.off_food_id) : item.food_id ? state.foods.find((f) => f.id === item.food_id) : item.reference_food_id ? food(item.reference_food_id) : undefined);
@@ -51,6 +52,8 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
   const path = url.pathname;
   const live = () => state.rows.filter((r) => r.deleted_at === null);
   const body = () => (req.postDataJSON() ?? {}) as Record<string, unknown>;
+
+  if (await handleRecipes(route, req, url, state, json)) return true;
 
   if (path === '/rest/v1/rpc/log_meal' && req.method() === 'POST') {
     state.logCalls += 1;
