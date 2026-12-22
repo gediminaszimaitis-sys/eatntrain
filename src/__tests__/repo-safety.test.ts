@@ -418,3 +418,70 @@ describe('the tests workflow saves minutes without weakening the gates', () => {
     }
   });
 });
+
+describe('ready for a public repository: nothing about the real database in the logs or in public artifacts', () => {
+  const wfs = readdirSync(join(root, '.github', 'workflows')).filter((f) => f.endsWith('.yml'));
+
+  it('every workflow that has the database address hides it (and its parts) before the first command that uses it', () => {
+    for (const f of wfs) {
+      const text = read(`.github/workflows/${f}`);
+      if (!/secrets\.SUPABASE_DB_URL/.test(text)) continue;
+      const first = text.search(/\bscripts\/(install-pg-client|pending-migrations|backup-db|make-backup)\.sh|supabase db push/);
+      expect({ f, hidden: text.indexOf('scripts/mask-db-url.sh') > 0 && text.indexOf('scripts/mask-db-url.sh') < first }).toEqual({ f, hidden: true });
+    }
+  });
+
+  it('the function-publishing workflow hides the project id (a variable, not a secret) before it prints anything', () => {
+    const text = read('.github/workflows/functions-deploy.yml');
+    expect(text).toMatch(/::add-mask::\$SUPABASE_PROJECT_REF/);
+    expect(text.indexOf('::add-mask::$SUPABASE_PROJECT_REF')).toBeLessThan(text.indexOf('supabase functions deploy'));
+  });
+
+  it('nothing prints the secrets or the database address (no echo / cat / env dump of them)', () => {
+    for (const f of wfs) {
+      const text = read(`.github/workflows/${f}`);
+      expect({ f, leak: /(echo|printf|cat)[^\n]*\$\{?(SUPABASE_DB_URL|BACKUP_PASSPHRASE|SUPABASE_ACCESS_TOKEN|BACKUP_DISPATCH_TOKEN)\b/.test(text) }).toEqual({ f, leak: false });
+      expect({ f, dump: /^\s*(env|printenv|set)\s*$/m.test(text) }).toEqual({ f, dump: false });
+    }
+  });
+
+  it('an encrypted copy is kept as an artifact of this repository only while it is private (public: the private backup repository does it)', () => {
+    const backup = read('.github/workflows/backup.yml');
+    expect(backup.indexOf('scripts/refuse-public-repo.sh')).toBeGreaterThan(0);
+    expect(backup.indexOf('scripts/refuse-public-repo.sh')).toBeLessThan(backup.indexOf('scripts/make-backup.sh'));
+    const auto = read('.github/workflows/db-auto-migrate.yml');
+    expect(auto).toMatch(/scripts\/refuse-public-repo\.sh/);
+    for (const name of ['Refuse to keep a backup here', 'Encrypted backup of the real database', 'Upload the backup']) {
+      const from = auto.indexOf(`- name: ${name}`);
+      expect(from).toBeGreaterThan(0);
+      expect(auto.slice(from, auto.indexOf('\n      - ', from + 5))).toMatch(/vars\.BACKUP_REPO == ''/);
+    }
+    const ask = auto.slice(auto.indexOf('- name: Backup in the private backup repository'));
+    expect(ask).toMatch(/if: steps\.pending\.outputs\.count != '0' && vars\.BACKUP_REPO != ''/);
+    expect(ask.slice(0, ask.indexOf('\n      - ', 5))).toMatch(/GH_TOKEN: \$\{\{ secrets\.BACKUP_DISPATCH_TOKEN \}\}/);
+    // that token is only for the two places that ask the private backup repository for a copy: no other workflow has it
+    expect(wfs.filter((f) => /BACKUP_DISPATCH_TOKEN/.test(read(`.github/workflows/${f}`))).sort()).toEqual(['db-auto-migrate.yml', 'db-migrate.yml']);
+  });
+
+  it('is marked "all rights reserved" and says so in the package and the README', () => {
+    expect(read('LICENSE')).toMatch(/All rights reserved/);
+    expect(JSON.parse(read('package.json')).license).toBe('UNLICENSED');
+    expect(read('README.md')).toMatch(/LICENSE/);
+  });
+
+  it('the manual migration cannot apply in a public repository without a copy: private backup repository, or the typed word until 2027-02-28', () => {
+    const wf = read('.github/workflows/db-migrate.yml');
+    const gate = wf.slice(wf.indexOf('- name: A backup exists (gate)'), wf.indexOf('- name: Apply'));
+    expect(wf.indexOf('- name: A backup exists (gate)')).toBeGreaterThan(wf.indexOf('- name: Dry-run'));
+    expect(wf.indexOf('- name: A backup exists (gate)')).toBeLessThan(wf.indexOf('- name: Apply'));
+    // same condition as the Apply step: only when TAIKYTI and the right code were given
+    expect(gate).toMatch(/if: success\(\) && inputs\.confirm == 'TAIKYTI' && inputs\.code == steps\.code\.outputs\.value/);
+    expect(gate).toMatch(/OWNER_BACKUP_WORD: \$\{\{ inputs\.owner_backup \}\}/);
+    expect(gate).toMatch(/scripts\/manual-migration-gate\.sh/);
+    expect(gate).not.toMatch(/continue-on-error/);
+    // typed text never goes straight into a shell
+    expect(wf.split('\n').filter((l) => /run:[^\n]*\$\{\{/.test(l))).toEqual([]);
+    expect(read('scripts/manual-migration-gate.sh')).toMatch(/KOPIJA_PAS_MANE/);
+    expect(read('scripts/manual-migration-gate.sh')).toMatch(/2027-02-28/);
+  });
+});

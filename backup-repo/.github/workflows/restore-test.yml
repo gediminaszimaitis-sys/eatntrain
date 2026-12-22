@@ -1,0 +1,108 @@
+# Proves that a backup can be restored: makes a backup of a FICTIONAL database (the seed of the public application repository, a made-up
+# passphrase), empties the database, restores it and compares every value of every table. It uses the backup scripts of THIS repository
+# (the very ones backup.yml runs) and the migrations, the seed and the restore scripts of the public application repository.
+# No secrets are used or needed here, no real data is touched.
+#
+# Starts: when the scripts here change, once a month, and by hand.
+name: Atkūrimo testas
+
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/**', '.github/workflows/restore-test.yml']
+  pull_request:
+    paths: ['scripts/**', '.github/workflows/restore-test.yml']
+  schedule:
+    - cron: '23 5 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: backup
+
+      - name: The public application repository (migrations, seed, restore scripts)
+        uses: actions/checkout@v6
+        with:
+          repository: gediminaszimaitis-sys/eatntrain
+          ref: main
+          path: app
+
+      - name: Use the backup scripts of this repository
+        run: |
+          set -euo pipefail
+          for f in backup-db.sh make-backup.sh verify-backup-file.sh install-pg-client.sh; do cp "backup/scripts/$f" "app/scripts/$f"; done
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: npm ci
+        working-directory: app
+        run: npm ci
+      - uses: supabase/setup-cli@v2
+        with:
+          version: 2.122.1
+      - name: Start local Supabase (applies migrations and the fictional seed)
+        working-directory: app
+        run: supabase start
+
+      - name: Backup and restore into an empty database
+        working-directory: app
+        run: |
+          set -euo pipefail
+          DB="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          export BACKUP_PASSPHRASE="test-only-made-up-passphrase-0123456789"
+          scripts/install-pg-client.sh "$DB"
+          export PATH="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1):$PATH"
+          # every table must have rows, otherwise the comparison proves nothing for it
+          scripts/db-fingerprint.sh "$DB" > all.txt
+          for t in public.profiles public.targets public.foods public.reference_foods public.off_foods public.portions \
+                   public.recipes public.recipe_items public.log_entries auth.users auth.identities; do
+            n="$(grep "^$t|" all.txt | cut -d'|' -f2)"
+            test "${n:-0}" -ge 1 || { echo "the seed has no rows in $t"; exit 1; }
+          done
+          test "$(psql "$DB" -X -At -c 'select count(*) from public.log_entries where deleted_at is not null')" -ge 1
+          test "$(psql "$DB" -X -At -c 'select count(*) from public.log_entries where grams is null')" -ge 1
+          # An "old" entry whose stored value differs from what today's formula gives: the restore must give it back as it was.
+          psql "$DB" -X -v ON_ERROR_STOP=1 -c "
+            alter table public.log_entries disable trigger log_entries_compute_totals;
+            update public.log_entries set kcal = 111.111 where id = 'a1000000-0000-4000-8000-000000000004';
+            alter table public.log_entries enable trigger log_entries_compute_totals;"
+          scripts/db-fingerprint.sh "$DB" > before.txt
+          scripts/make-backup.sh "$DB" /tmp/backup
+          supabase db reset --no-seed
+          test "$(psql "$DB" -X -At -c 'select count(*) from auth.users')" = 0
+          CONFIRM_RESTORE=yes scripts/restore-backup.sh /tmp/backup/eatntrain-*.tar.gpg "$DB"
+          scripts/db-fingerprint.sh "$DB" > after.txt
+          diff before.txt after.txt
+          eval "$(supabase status -o env | sed 's/^/export /')"
+          export SUPABASE_URL="$API_URL" SUPABASE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}"
+          node --test supabase/tests/restore.test.mjs
+
+      - name: Restore from an older backup (USDA foods missing or only some of them)
+        working-directory: app
+        env:
+          RESET_DB: supabase db reset --no-seed
+        run: |
+          set -euo pipefail
+          export BACKUP_PASSPHRASE="test-only-made-up-passphrase-0123456789"
+          export PATH="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1):$PATH"
+          scripts/test-restore-usda.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+
+      - name: Stop
+        if: always()
+        working-directory: app
+        run: supabase stop --no-backup

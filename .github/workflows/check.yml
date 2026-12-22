@@ -116,6 +116,8 @@ jobs:
         run: scripts/test-ai-usage-concurrency.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
       - name: Requests to Open Food Facts under concurrent calls
         run: scripts/test-off-slot-concurrency.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+      - name: One-file JSON copy and its restore (made-up data)
+        run: scripts/test-json-copy.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
       - name: Login and row level security through the API
         run: |
           eval "$(supabase status -o env | sed 's/^/export /')"
