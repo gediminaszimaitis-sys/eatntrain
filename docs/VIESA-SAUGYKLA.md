@@ -1,5 +1,7 @@
 # Saugyklos perjungimas į viešą: patikra ir žingsniai
 
+> **Būsena (2026-12-22): perėjimas a–f baigtas.** Saugykla vieša, seni artefaktai, paleidimai ir komentarai ištrinti, #45 sujungtas, `main` apsaugotas (PR + žali `check` ir `database`), migracija #43 pritaikyta rankiniu darbu su `KOPIJA_PAS_MANE` (17 iš 17 migracijų, neįtaikytų nėra). „Atsarginė kopija“ ir „Automatinės migracijos“ lieka išjungti, kol bus nustatytas `BACKUP_REPO`; kol kas kopija – JSON failas pačiam (`docs/KOPIJA-RANKA.md`, iki 2027-02-28). Likę: privati `eatntrain-backup` saugykla, el. pašto klausimas (4 skyrius).
+
 Tikslas: padaryti saugyklą `eatntrain` viešą (nemokamos GitHub Actions minutės), nepaviešinant nieko apie tikrus duomenis. Šis dokumentas – patikros rezultatai ir **ką tau daryti, eilės tvarka**. Pati saugykla perjungiama tik tavo rankomis.
 
 ## 1. Santrauka
