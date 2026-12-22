@@ -21,7 +21,19 @@ begin
   end;
   raise exception 'TEST FAILED: expected an error % but the statement worked: %', states, stmt;
 end $$;
-grant execute on function test_helpers.ok(boolean, text), test_helpers.expect_error(text, text[]) to anon, authenticated, service_role;
+create function test_helpers.expect_msg(stmt text, msg text) returns void language plpgsql as $$
+declare got text;
+begin
+  begin
+    execute stmt;
+  exception when others then
+    get stacked diagnostics got = message_text;
+    if got = msg then return; end if;
+    raise exception 'TEST FAILED: expected the error "%" but got "%": %', msg, got, stmt;
+  end;
+  raise exception 'TEST FAILED: expected the error "%" but the statement worked: %', msg, stmt;
+end $$;
+grant execute on function test_helpers.ok(boolean, text), test_helpers.expect_error(text, text[]), test_helpers.expect_msg(text, text) to anon, authenticated, service_role;
 
 insert into auth.users (id, email) values
   ('bb800000-0000-4000-8000-0000000000a1', 'rb1@example.invalid'),
@@ -280,6 +292,95 @@ begin
   perform public.log_meal(gen_random_uuid(), t + 2, 'pietus', 'manual', jsonb_build_array(jsonb_build_object('client_id', gen_random_uuid(), 'recipe_id', 'bb800000-0000-4000-8000-000000000a02', 'grams', 100)));
   perform test_helpers.ok(not exists (select 1 from public.recent_foods(50) where product_id = 'bb800000-0000-4000-8000-000000000a02')
     and not exists (select 1 from public.frequent_foods(60, 50) where product_id = 'bb800000-0000-4000-8000-000000000a02'), 'a recipe only planned is not listed');
+end $$;
+reset role;
+
+-- ---------- clear errors for amounts; a retry of a recipe that is gone ----------
+select set_config('request.jwt.claims', '{"sub":"bb800000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+do $$
+declare
+  ra uuid := 'bb800000-0000-4000-8000-000000000a01';   -- 5 servings, final weight 400 g (edited above): a serving is 80 g
+  fv uuid := 'bb800000-0000-4000-8000-0000000000e1';
+  fat uuid := 'bb800000-0000-4000-8000-0000000000e5';
+  c_ref constant uuid := 'bb800000-0000-4000-8000-0000000000c1';
+  rd uuid := 'bb800000-0000-4000-8000-000000000a21';
+  re uuid := 'bb800000-0000-4000-8000-000000000a22';
+  rf uuid := 'bb800000-0000-4000-8000-000000000a23';
+  rg uuid := 'bb800000-0000-4000-8000-000000000a24';
+  ig uuid := 'bb800000-0000-4000-8000-000000000a25';
+  c1 uuid := gen_random_uuid();
+  c2 uuid := gen_random_uuid();
+  c3 uuid := gen_random_uuid();
+  c4 uuid := gen_random_uuid();
+  c5 uuid := gen_random_uuid();
+  b uuid := gen_random_uuid();
+  t date := public.vilnius_today();
+  e public.log_entries;
+  n integer;
+begin
+  -- 1. portion_count and grams: clear errors instead of a check constraint
+  perform test_helpers.expect_msg(format($q$select * from public.log_meal(gen_random_uuid(), null, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","portion_count":0}]')$q$, gen_random_uuid(), ra), 'portion_count_out_of_range');
+  perform test_helpers.expect_msg(format($q$select * from public.log_meal(gen_random_uuid(), null, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","portion_count":-1}]')$q$, gen_random_uuid(), ra), 'portion_count_out_of_range');
+  perform test_helpers.expect_msg(format($q$select * from public.log_meal(gen_random_uuid(), null, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","portion_count":1000.5}]')$q$, gen_random_uuid(), ra), 'portion_count_out_of_range');
+  perform test_helpers.expect_msg(format($q$select * from public.log_meal(gen_random_uuid(), null, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","portion_count":0.004}]')$q$, gen_random_uuid(), ra), 'portion_count_out_of_range');  -- rounds to 0.00
+  perform test_helpers.expect_msg(format($q$select * from public.log_meal(gen_random_uuid(), null, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","grams":0}]')$q$, gen_random_uuid(), ra), 'grams_out_of_range');
+  perform test_helpers.expect_msg(format($q$select * from public.log_meal(gen_random_uuid(), null, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","grams":-5}]')$q$, gen_random_uuid(), ra), 'grams_out_of_range');
+  perform test_helpers.expect_msg(format($q$select * from public.log_meal(gen_random_uuid(), null, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","grams":0.04}]')$q$, gen_random_uuid(), ra), 'grams_out_of_range');  -- rounds to 0.0
+  perform test_helpers.expect_msg(format($q$select * from public.log_meal(gen_random_uuid(), null, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","grams":20000.1}]')$q$, gen_random_uuid(), ra), 'amount_too_large');
+  perform test_helpers.expect_msg(format($q$select * from public.log_meal(gen_random_uuid(), null, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","portion_count":1000}]')$q$, gen_random_uuid(), ra), 'amount_too_large');  -- 1000 x 80 g
+  select * into e from public.log_meal(gen_random_uuid(), t, 'pietus', 'manual', jsonb_build_array(jsonb_build_object('client_id', gen_random_uuid(), 'recipe_id', ra, 'portion_count', 0.01)));
+  perform test_helpers.ok(e.portion_count = 0.01 and e.grams = 0.8, 'the smallest serving count is allowed');
+  perform test_helpers.ok((select count(*) from public.log_entries where recipe_id = ra and grams = 0.8) = 1, 'only the good call wrote something');
+
+  -- save_recipe: servings and weights are checked as the column keeps them
+  perform test_helpers.expect_msg(format($q$select public.save_recipe(%L, 'x', 0.001, null, false, null, '[{"item_id":"%s","food_id":"%s","grams":10}]')$q$, gen_random_uuid(), gen_random_uuid(), fv), 'servings_out_of_range');
+  perform test_helpers.expect_msg(format($q$select public.save_recipe(%L, 'x', 1000.006, null, false, null, '[{"item_id":"%s","food_id":"%s","grams":10}]')$q$, gen_random_uuid(), gen_random_uuid(), fv), 'servings_out_of_range');
+  perform test_helpers.expect_msg(format($q$select public.save_recipe(%L, 'x', 1, 0.04, false, null, '[{"item_id":"%s","food_id":"%s","grams":10}]')$q$, gen_random_uuid(), gen_random_uuid(), fv), 'final_weight_out_of_range');
+  perform test_helpers.expect_msg(format($q$select public.save_recipe(%L, 'x', 1, null, false, null, '[{"item_id":"%s","food_id":"%s","grams":0.04}]')$q$, gen_random_uuid(), gen_random_uuid(), fv), 'grams_out_of_range');
+  perform test_helpers.ok((select servings from public.save_recipe(gen_random_uuid(), 'riba', 0.005, null, false, null, jsonb_build_array(
+    jsonb_build_object('item_id', gen_random_uuid(), 'food_id', fv, 'grams', 10)))) = 0.01, 'servings 0.005 is kept as 0.01 (rounded, allowed)');
+
+  -- 2. a retry of a recipe that is gone: the entry that is there, not an error. No final weight: the entry carries the "assumed weight" note.
+  perform public.save_recipe(rd, 'Dingstantis', 2, null, false, null, jsonb_build_array(jsonb_build_object('item_id', gen_random_uuid(), 'reference_food_id', c_ref, 'grams', 100)));
+  select * into e from public.log_meal(b, t, 'pietus', 'manual', jsonb_build_array(jsonb_build_object('client_id', c1, 'recipe_id', rd, 'grams', 70)));
+  perform test_helpers.ok(e.note like 'Receptas be galutinio svorio%', 'the entry carries the note about the assumed weight');
+  perform public.log_meal(b, t, 'pietus', 'manual', jsonb_build_array(jsonb_build_object('client_id', c2, 'recipe_id', rd, 'portion_count', 1.5)));
+  update public.recipes set deleted_at = now() where id = rd;
+  select * into e from public.log_meal(b, t, 'pietus', 'manual', jsonb_build_array(jsonb_build_object('client_id', c1, 'recipe_id', rd, 'grams', 70)));
+  perform test_helpers.ok(e.client_id = c1 and e.grams = 70 and e.recipe_id = rd, 'deleted recipe, retry by grams: the same entry');
+  select * into e from public.log_meal(b, t, 'pietus', 'manual', jsonb_build_array(jsonb_build_object('client_id', c2, 'recipe_id', rd, 'portion_count', 1.5)));
+  perform test_helpers.ok(e.client_id = c2 and e.portion_count = 1.5 and e.portion_label = 'porcija', 'deleted recipe, retry by servings: the same entry');
+  perform test_helpers.ok((select count(*) from public.log_entries where recipe_id = rd) = 2, 'no new entry');
+  -- not the same request: still an error
+  perform test_helpers.expect_error(format($q$select * from public.log_meal(%L, %L, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","grams":71}]')$q$, b, t, c1, rd), array['PT409']);
+  perform test_helpers.expect_error(format($q$select * from public.log_meal(%L, %L, 'vakariene', 'manual', '[{"client_id":"%s","recipe_id":"%s","grams":70}]')$q$, b, t, c1, rd), array['PT409']);
+  -- a new client_id of the deleted recipe is a real error
+  perform test_helpers.expect_error(format($q$select * from public.log_meal(gen_random_uuid(), %L, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","grams":70}]')$q$, t, gen_random_uuid(), rd), array['PT404']);
+  -- the amount is still checked on a retry
+  perform test_helpers.expect_msg(format($q$select * from public.log_meal(%L, %L, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","grams":0}]')$q$, b, t, c1, rd), 'grams_out_of_range');
+
+  -- an emptied recipe
+  perform public.save_recipe(re, 'Ištuštintas', 1, 300, true, null, jsonb_build_array(jsonb_build_object('item_id', gen_random_uuid(), 'reference_food_id', c_ref, 'grams', 100)));
+  perform public.log_meal(b, t, 'pietus', 'manual', jsonb_build_array(jsonb_build_object('client_id', c3, 'recipe_id', re, 'grams', 50, 'note', 'mano')));
+  update public.recipe_items set deleted_at = now() where recipe_id = re;
+  select * into e from public.log_meal(b, t, 'pietus', 'manual', jsonb_build_array(jsonb_build_object('client_id', c3, 'recipe_id', re, 'grams', 50, 'note', 'mano')));
+  perform test_helpers.ok(e.client_id = c3 and e.note = 'mano', 'emptied recipe: retry gives the same entry');
+  perform test_helpers.expect_error(format($q$select * from public.log_meal(gen_random_uuid(), %L, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","grams":50}]')$q$, t, gen_random_uuid(), re), array['PT400']);
+
+  -- a recipe that became impossible
+  perform public.save_recipe(rf, 'Taps neįmanomas', 1, 2000, false, null, jsonb_build_array(jsonb_build_object('item_id', ig, 'food_id', fat, 'grams', 1000)));
+  perform public.log_meal(b, t, 'pietus', 'manual', jsonb_build_array(jsonb_build_object('client_id', c4, 'recipe_id', rf, 'portion_count', 1)));
+  perform public.save_recipe(rf, 'Taps neįmanomas', 1, 100, false, null, jsonb_build_array(jsonb_build_object('item_id', ig, 'food_id', fat, 'grams', 1000)));
+  perform test_helpers.ok((select values_impossible from public.recipe_per100(rf)), 'the recipe is now impossible');
+  select * into e from public.log_meal(b, t, 'pietus', 'manual', jsonb_build_array(jsonb_build_object('client_id', c4, 'recipe_id', rf, 'portion_count', 1)));
+  perform test_helpers.ok(e.client_id = c4 and e.portion_count = 1, 'impossible recipe: retry gives the same entry');
+  perform test_helpers.expect_error(format($q$select * from public.log_meal(gen_random_uuid(), %L, 'pietus', 'manual', '[{"client_id":"%s","recipe_id":"%s","portion_count":1}]')$q$, t, gen_random_uuid(), rf), array['PT400']);
+
+  -- a retry of a batch: the gone recipe's entry and a normal entry in one call
+  select count(*) into n from public.log_meal(b, t, 'pietus', 'manual', jsonb_build_array(
+    jsonb_build_object('client_id', c1, 'recipe_id', rd, 'grams', 70), jsonb_build_object('client_id', c3, 'recipe_id', re, 'grams', 50, 'note', 'mano')));
+  perform test_helpers.ok(n = 2, 'a batch retry returns both entries');
 end $$;
 reset role;
 

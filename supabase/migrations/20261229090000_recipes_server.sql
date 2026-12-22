@@ -53,6 +53,8 @@ declare
   v_off_id uuid;
   v_recipe_id uuid;
   v_rp record;
+  v_gone boolean;
+  v_amount numeric;
   v_auto_note text;
   v_off public.off_foods;
   v_food public.foods;
@@ -171,22 +173,77 @@ begin
       if v_item ? 'grams' and v_item ? 'portion_count' then
         raise exception 'grams_and_portion_together' using errcode = 'PT400';
       end if;
-      select * into v_rp from public.recipe_per100(v_recipe_id);  -- PT404 recipe_not_found: another person's and a deleted recipe read the same
-      if v_rp.items = 0 then
-        raise exception 'recipe_empty' using errcode = 'PT400', detail = 'the recipe has no ingredients';
+      -- the amount asked for, checked as the column keeps it (portion_count 2 decimals, grams 1 decimal): a clear error instead of a check constraint
+      if nullif(v_item ->> 'portion_count', '') is not null then
+        v_amount := round((v_item ->> 'portion_count')::numeric, 2);
+        if v_amount <= 0 or v_amount > 1000 then
+          raise exception 'portion_count_out_of_range' using errcode = 'PT400', detail = 'more than 0 and at most 1000 servings';
+        end if;
+      elsif v_item ? 'portion_count' or nullif(v_item ->> 'grams', '') is null then
+        raise exception 'grams_required' using errcode = 'PT400', detail = 'grams or portion_count';
+      else
+        v_amount := round((v_item ->> 'grams')::numeric, 1);
+        if v_amount <= 0 then
+          raise exception 'grams_out_of_range' using errcode = 'PT400', detail = 'grams must be more than 0';
+        end if;
+        if v_amount > 20000 then
+          raise exception 'amount_too_large' using errcode = 'PT400', detail = 'at most 20000 g';
+        end if;
       end if;
-      if v_rp.values_impossible then
-        raise exception 'recipe_values_impossible' using errcode = 'PT400', detail = 'the final weight is too small for the ingredients';
+      v_gone := false;
+      begin
+        select * into v_rp from public.recipe_per100(v_recipe_id);  -- PT404 recipe_not_found: another person's and a deleted recipe read the same
+      exception when sqlstate 'PT404' then
+        if not v_exists then raise; end if;
+        v_gone := true;
+      end;
+      if not v_gone and not v_exists then
+        if v_rp.items = 0 then
+          raise exception 'recipe_empty' using errcode = 'PT400', detail = 'the recipe has no ingredients';
+        end if;
+        if v_rp.values_impossible then
+          raise exception 'recipe_values_impossible' using errcode = 'PT400', detail = 'the final weight is too small for the ingredients';
+        end if;
+      elsif not v_gone and (v_rp.items = 0 or v_rp.values_impossible) then
+        v_gone := true;
+      end if;
+      if v_gone then
+        -- A retry (the client_id is already in the diary) of a recipe that has been deleted, emptied or made impossible since: give back
+        -- the entry that is there, if it is this very request. It is the same answer the first call got.
+        select * into v_old from public.log_entries where user_id = auth.uid() and client_id = v_cid;
+        if v_old.recipe_id is not distinct from v_recipe_id
+           and v_old.batch_id is not distinct from p_batch_id
+           and v_old.local_date = coalesce(p_local_date, public.vilnius_today())
+           and v_old.meal = p_meal
+           and v_old.method = p_method
+           and v_old.basis = 'g'
+           and v_old.ml is null
+           and ((nullif(v_item ->> 'portion_count', '') is not null and v_old.portion_count is not distinct from v_amount)
+                or (nullif(v_item ->> 'portion_count', '') is null and v_old.portion_count is null and v_old.grams is not distinct from v_amount))
+           and (v_old.note is not distinct from v_note
+                or (v_old.note is not null and v_note is not null and starts_with(v_old.note, v_note || ' '))
+                or (v_note is null and (v_old.note like 'Receptas be galutinio svorio%' or v_old.note like 'Bent vieno ingrediento%')))
+           and v_old.ai_model is not distinct from nullif(btrim(p_ai_model), '')
+           and v_old.ai_grams_estimate is not distinct from v_ai_grams
+           and v_old.ai_eaten_fraction is not distinct from v_frac then
+          v_cids := v_cids || v_cid;
+          v_ids := v_ids || v_old.id;
+          continue;
+        end if;
+        raise exception 'client_id_conflict' using errcode = 'PT409', detail = to_jsonb(v_old)::text;
       end if;
       if nullif(v_item ->> 'portion_count', '') is not null then
-        v_count := (v_item ->> 'portion_count')::numeric;
+        v_count := v_amount;
         v_label := 'porcija';
         v_grams := round(v_rp.portion_g * v_count, 1);
-      else
-        if v_item ? 'portion_count' or nullif(v_item ->> 'grams', '') is null then
-          raise exception 'grams_required' using errcode = 'PT400', detail = 'grams or portion_count';
+        if v_grams > 20000 then
+          raise exception 'amount_too_large' using errcode = 'PT400', detail = 'at most 20000 g';
         end if;
-        v_grams := (v_item ->> 'grams')::numeric;
+        if v_grams <= 0 then
+          raise exception 'portion_count_out_of_range' using errcode = 'PT400', detail = 'the amount is too small';
+        end if;
+      else
+        v_grams := v_amount;
       end if;
       v_name := v_rp.name;
       v_conf := v_rp.confidence;
@@ -589,10 +646,11 @@ begin
   if p_name is null or btrim(p_name) = '' then
     raise exception 'name_required' using errcode = 'PT400';
   end if;
-  if p_servings is null or p_servings <= 0 or p_servings > 1000 then
+  -- checked as the column will keep them (servings 2 decimals, weights 1 decimal): 0.001 would become 0.00 and break the column check
+  if p_servings is null or round(p_servings, 2) <= 0 or round(p_servings, 2) > 1000 then
     raise exception 'servings_out_of_range' using errcode = 'PT400';
   end if;
-  if p_final_weight_g is not null and (p_final_weight_g <= 0 or p_final_weight_g > 100000) then
+  if p_final_weight_g is not null and (round(p_final_weight_g, 1) <= 0 or round(p_final_weight_g, 1) > 100000) then
     raise exception 'final_weight_out_of_range' using errcode = 'PT400';
   end if;
   if v_weighed and p_final_weight_g is null then
@@ -630,7 +688,7 @@ begin
       raise exception 'grams_required' using errcode = 'PT400', detail = v_iid::text;
     end if;
     v_grams := (v_item ->> 'grams')::numeric;
-    if v_grams <= 0 or v_grams > 100000 then
+    if round(v_grams, 1) <= 0 or round(v_grams, 1) > 100000 then
       raise exception 'grams_out_of_range' using errcode = 'PT400', detail = v_iid::text;
     end if;
   end loop;
