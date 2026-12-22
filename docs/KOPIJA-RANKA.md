@@ -1,0 +1,79 @@
+# Laikina atsarginė kopija: vienas failas su visomis lentelėmis
+
+Naudojama, kol privačioje saugykloje `eatntrain-backup` dar nėra automatinės užšifruotos kopijos (žr. `docs/VIESA-SAUGYKLA.md`).
+Kopiją daro savininkas pats, prieš kiekvieną ranka paleidžiamą migraciją. Galioja iki 2027-02-28.
+
+Kopija yra **vienas CSV failas**, kurio vienoje ląstelėje (stulpelis `all_tables_json`) yra visų 10 `public` lentelių eilutės JSON pavidalu.
+Kopijoje **nėra** prisijungimo duomenų (`auth` lentelių): žmonės turi egzistuoti naujoje bazėje su tais pačiais id.
+
+## 1. Kaip padaryti kopiją
+
+1. Supabase → **SQL Editor** → **New query**.
+2. Įklijuok visą failo `scripts/json-copy-export.sql` turinį ir spausk **Run**.
+3. Rezultate spausk **Export → Download CSV**. Failą išsaugok savo kompiuteryje, **ne** GitHub ir ne pokalbyje.
+
+## 2. Kaip patikrinti, kad kopija pilna
+
+1. Raktai: naujame užklausos lange paleisk
+   `select jsonb_object_keys(all_tables_json) from (<ta pati užklausa>) q;` arba tiesiog atsidaryk failą: turi būti 10 lentelių pavadinimų
+   (`log_entries, foods, portions, recipes, recipe_items, targets, profiles, ai_usage, off_foods, off_calls`).
+2. Eilučių skaičius bazėje:
+   ```sql
+   select 'log_entries' t, count(*) from public.log_entries union all select 'foods', count(*) from public.foods
+   union all select 'portions', count(*) from public.portions union all select 'recipes', count(*) from public.recipes
+   union all select 'recipe_items', count(*) from public.recipe_items union all select 'targets', count(*) from public.targets
+   union all select 'profiles', count(*) from public.profiles union all select 'ai_usage', count(*) from public.ai_usage
+   union all select 'off_foods', count(*) from public.off_foods union all select 'off_calls', count(*) from public.off_calls;
+   ```
+   Tie patys skaičiai turi būti faile: `select key, jsonb_array_length(value) from jsonb_each(<failo JSON>)`.
+   `portions` bazėje gali turėti daugiau eilučių (bendri USDA porcijų įrašai); kopijoje jie yra, atkuriami tik tavo.
+3. Užsirašyk skaičius (pvz. 6 / 1 / 16 / 0 / 0 / 1 / 0 / 6 / 0 / 14) ir kopijos datą.
+
+Tavo 2026-12 kopija: faile nėra raktų `format` ir `reference_food_map` (jie pridėti vėliau). Atkūrimas veikia ir be jų.
+
+## 3. Kaip atkurti
+
+Reikia: tuščios bazės su pritaikytomis migracijomis (`supabase/migrations`), žmonių `auth.users` lentelėje su tais pačiais id, `psql` ir `python3`.
+
+```bash
+scripts/json-copy-restore.sh "BAZĖS_ADRESAS" kopija.csv
+```
+
+Scenarijus viską daro vienoje transakcijoje: arba įrašo viską, arba nieko (`Restore FAILED: nothing was written.`).
+Jis sustoja, jei:
+
+- kuri nors iš 10 lentelių jau turi savo duomenų (`off_calls` 14 vietų yra visada ir perrašomos; bendros USDA porcijos neskaičiuojamos);
+- kopijoje yra žmogus, kurio nėra `auth.users` (kitas id: pakeisk seną id naujuoju visame JSON faile ir paleisk iš naujo);
+- trūksta kurios nors iš 10 lentelių; receptų sudedamoji dalis rodo USDA produktą, kurio šioje bazėje nėra.
+
+Eilutės grąžinamos tokios, kokios buvo (kcal ir kitos išsaugotos vertės nepersiskaičiuojamos). Naudojama `jsonb_populate_recordset`.
+
+### Kitas projektas: USDA produktų id skiriasi
+
+USDA (`reference_foods`) produktai kiekviename projekte turi savus id. Jie surandami pagal `source` + `source_id`:
+
+- naujesnėje kopijoje žemėlapis yra pačiame faile (`reference_food_map`);
+- senesnei kopijai žemėlapį iš **senos** bazės pasidaryk užklausa `scripts/json-copy-refmap.sql` ir duok kaip trečią argumentą:
+  `scripts/json-copy-restore.sh "BAZĖS_ADRESAS" kopija.csv zemelapis.csv`.
+
+Dienoraščio įrašas, kurio USDA produkto nerandama, išsaugo pavadinimą ir vertes, tik ryšys išvalomas. Jei jo nerandama recepto sudedamajai daliai, atkūrimas sustoja.
+
+### Paprastas .json failas
+
+Vietoj CSV galima duoti ir paprastą `.json` failą su ta pačia JSON reikšme: scenarijus supras abu.
+
+## 4. Atkūrimo testas
+
+`scripts/test-json-copy.sh` (paleidžiamas `scripts/test-db-plain.sh` ir CI darbe `database`) su **išgalvotais** duomenimis:
+padaro tą pačią kopiją, ištrina 10 lentelių, atkuria ir lygina kiekvienos eilutės kontrolinę sumą. Taip pat tikrina: atkūrimas į netuščią bazę atmetamas
+ir nieko nekeičia; nežinomas žmogus atmetamas; blogas failas atmetamas; veikia `.json`; naujame projekte pakeisti USDA id surandami (su žemėlapiu faile ir su atskiru žemėlapio failu).
+
+## 5. Ko ta kopija neduoda
+
+- Ji nešifruota: laikyk tik savo kompiuteryje (ir slaptažodžiais apsaugotame diske).
+- Neįtraukti prisijungimai (`auth`), failai (nuotraukų nėra) ir Edge Function paslaptys.
+- Tai ne automatinė kopija: ją darai pats prieš kiekvieną migraciją.
+
+## 6. Su kuo tai susiję
+
+`docs/VIESA-SAUGYKLA.md` (eiga a–f), `scripts/manual-migration-gate.sh` (žodis `KOPIJA_PAS_MANE`), `docs/SPRENDIMAI.md`.

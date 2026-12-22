@@ -1,0 +1,8 @@
+# Encrypted copies and dumps never go into git (they live only as Actions artifacts).
+*.dump
+*.tar
+*.tar.gpg
+*.gpg
+out/
+.env
+.env.*

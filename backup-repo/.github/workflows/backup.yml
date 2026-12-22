@@ -1,0 +1,76 @@
+# Encrypted backup of the real database (data only). It only READS from the database; it changes nothing there.
+# THIS REPOSITORY MUST STAY PRIVATE: the copies are kept as Actions artifacts (anybody signed in to GitHub can download the artifacts
+# of a public repository). The first step refuses to run if the repository is public.
+#
+# Starts: once a week (Mondays), by hand (Actions -> "Atsarginė kopija" -> Run workflow), and when the automatic migration of the
+# main repository asks for a copy BEFORE it changes the database (it sends a "request_id"; the run's title has it).
+# The file is encrypted with GnuPG (AES-256) using the secret BACKUP_PASSPHRASE before it leaves the job; it is kept for 90 days.
+# A failed run is red and GitHub e-mails about it.
+name: Atsarginė kopija
+run-name: Atsarginė kopija ${{ inputs.request_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: 'Palik tuščią. (Automatinė migracija čia įrašo savo užklausos numerį.)'
+        required: false
+        default: ''
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+# every request has its own group, so a waiting weekly run never cancels a request that comes from a migration
+concurrency:
+  group: backup-${{ inputs.request_id || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Refuse to run in a public repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          scripts/refuse-public-repo.sh
+
+      - name: Hide the database password in the log
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          scripts/mask-db-url.sh
+
+      - name: Install PostgreSQL client tools of the same version as the database
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "::error::GitHub paslaptis SUPABASE_DB_URL nenustatyta."; exit 1; fi
+          scripts/install-pg-client.sh "$SUPABASE_DB_URL"
+
+      - name: Make the encrypted backup and check it
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          scripts/make-backup.sh "$SUPABASE_DB_URL" out
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: eatntrain-backup-${{ github.run_id }}
+          path: out/*.tar.gpg
+          retention-days: 90
+          if-no-files-found: error

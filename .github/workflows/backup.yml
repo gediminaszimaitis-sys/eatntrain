@@ -25,6 +25,16 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Never in a public repository: its artifacts can be downloaded by anybody signed in to GitHub. The backup workflow of the
+      # PRIVATE backup repository replaces this one (docs/VIESA-SAUGYKLA.md).
+      - name: Refuse to run in a public repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          scripts/refuse-public-repo.sh
+
       - name: Hide the database password in the log
         shell: bash
         env:
