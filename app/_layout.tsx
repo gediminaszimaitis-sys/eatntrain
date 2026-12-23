@@ -15,7 +15,7 @@ import { PINNED_FOOTER_HEIGHT, SPACING, TAB_BAR_HEIGHT } from '@/theme/layout';
 function Confirmation() {
   const insets = useSafeAreaInsets();
   const first = useSegments()[0];
-  const onProduct = first === 'produktas' || first === 'foto' || first === 'mano-produktas' || first === 'receptai' || first === 'receptas';
+  const onProduct = first === 'produktas' || first === 'foto' || first === 'tekstas' || first === 'mano-produktas' || first === 'receptai' || first === 'receptas';
   const base = (onProduct ? PINNED_FOOTER_HEIGHT : TAB_BAR_HEIGHT) + insets.bottom;
   return <StoreSnackbar bottom={base + SPACING.sm} />;
 }
@@ -57,6 +57,8 @@ export default function RootLayout() {
               <Stack.Screen name="produktas/[id]" />
               {/* "Fotografuoti" sits above the tabs too: no bottom bar, its own pinned button. */}
               <Stack.Screen name="foto" />
+              {/* "Aprašyti tekstu": above the tabs too. */}
+              <Stack.Screen name="tekstas" />
               {/* Own product form: no bottom bar either. */}
               <Stack.Screen name="mano-produktas" />
               {/* Recipes (list, add / change / log): above the tabs too. */}

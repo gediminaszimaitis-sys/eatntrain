@@ -73,7 +73,7 @@ export type LogItem =
   // no product in the table: only a name, grams and (maybe) the AI's guess; the database always stores it as "unclear"
   | (Quantity & { clientId: string; referenceFoodId: null; name: string; aiGramsEstimate?: number | null; eatenFraction?: number | null; guess?: GuessPer100 | null });
 export type CopyRequest = { batchId: string; sourceIds: string[]; localDate: string; meal: Meal | null };
-export type LogRequest = { batchId: string; localDate: string; meal: Meal; items: LogItem[]; method?: 'manual' | 'photo' | 'barcode'; aiModel?: string | null };
+export type LogRequest = { batchId: string; localDate: string; meal: Meal; items: LogItem[]; method?: 'manual' | 'photo' | 'barcode' | 'claude'; aiModel?: string | null };
 
 export type DiaryApi = {
   /** Logs foods, all or none. Sending the same client ids again never makes a second entry. Throws DiaryError. */

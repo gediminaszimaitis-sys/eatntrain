@@ -95,6 +95,10 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 ### [ ] 2.2 Registravimas iš Claude (R1, R2)
 - Įrankių aprašymai ir Claude projekto instrukcija: grąžinti produktus, gramus, ribas, paruošimą ir patikimumą; klausti daugiausia vieno klausimo.
 - Žymos „Patikrinta“, „Įvertinta“, „Neaišku“ ir pataisymų atmintis.
+- **R2 „Aprašymas tekstu“ (programoje, mygtukas „Aprašyti tekstu“):** 3 dalys.
+  - [x] PR 1 – duomenų bazė (`20261230090000_text_log.sql`): pritaikyta 2026-12-23 (19 iš 19 migracijų).
+  - [ ] PR 2 – tekstas be paieškos internete (funkcija `photo-log` režimas `text`, kelios dienos ir valgiai viename tekste iki 1000 simbolių, patikrinimas pagal dieną ir valgį, „Nufotografuoti etiketę“): daroma, PR atidarytas, laukia savininko patvirtinimo.
+  - [ ] PR 3 – paieška internete firminiams produktams (leisti tik circlek.lt, mcdonalds.lt, hesburger.lt, kfc.lt, lidl.lt, rimi.lt, barbora.lt; riba 10 paieškų per dieną; vertės tik „Neaišku“ su šaltinio nuoroda; `'web'` į `src/domain/own-food.ts`): vėliau, kai savininkas įjungs „Web search“ Anthropic konsolėje ir pasakys.
 - **Baigta, kai:** nuotrauka iš Claude programėlės telefone tampa teisingu EAT įrašu.
 
 ### [ ] 2.3 Etiketė, įklijavimas ir ChatGPT (R4)

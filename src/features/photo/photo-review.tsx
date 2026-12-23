@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -39,6 +39,19 @@ const sumText = (s: KnownSum, unit: string, decimals: number) => (s.sum === null
 /** What the review keeps while the person goes "Atgal" and back: the lines (with all corrections) and the meal's batch id. */
 export type ReviewSession = { requestId: string; lines: Line[]; batchId: string; touched: boolean; fraction: number };
 export const newSession = (requestId: string, response: PhotoResponse): ReviewSession => ({ requestId, lines: linesFromResponse(response, newId), batchId: newId(), touched: false, fraction: 1 });
+
+/** The lines in the shape log_meal takes (the values never go: the server reads them from the product table). */
+export function diaryItems(lines: Line[], fraction: number): LogItem[] {
+  return logItems(lines, fraction).map((i) =>
+    'foodId' in i && 'ml' in i
+      ? { clientId: i.clientId, foodId: i.foodId, ml: i.ml, confidence: i.confidence }
+      : 'foodId' in i
+      ? { clientId: i.clientId, foodId: i.foodId, grams: i.grams, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction }
+      : i.referenceFoodId === null
+      ? { clientId: i.clientId, referenceFoodId: null, name: i.name, grams: i.grams, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction, guess: i.estimate }
+      : { clientId: i.clientId, referenceFoodId: i.referenceFoodId, amount: { kind: 'grams', grams: i.grams }, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction },
+  );
+}
 
 type Props = {
   response: PhotoResponse;
@@ -112,15 +125,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
     setProblem(null);
     setRefused(null);
     try {
-      const items: LogItem[] = logItems(lines, fraction).map((i) =>
-        'foodId' in i && 'ml' in i
-          ? { clientId: i.clientId, foodId: i.foodId, ml: i.ml, confidence: i.confidence }
-          : 'foodId' in i
-          ? { clientId: i.clientId, foodId: i.foodId, grams: i.grams, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction }
-          : i.referenceFoodId === null
-          ? { clientId: i.clientId, referenceFoodId: null, name: i.name, grams: i.grams, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction, guess: i.estimate }
-          : { clientId: i.clientId, referenceFoodId: i.referenceFoodId, amount: { kind: 'grams', grams: i.grams }, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction },
-      );
+      const items = diaryItems(lines, fraction);
       const entries = await diary.logMeal({ batchId: batchId.current, localDate: day, meal, method: 'photo', aiModel: response.model || null, items });
       store.showNotice({
         text: lt.photo.logged(entries.length, lt.meals[meal], dayWord(day, today)),
@@ -277,7 +282,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
   );
 }
 
-function SumRow({ label, sum, unit, decimals }: { label: string; sum: KnownSum; unit: string; decimals: number }) {
+export function SumRow({ label, sum, unit, decimals }: { label: string; sum: KnownSum; unit: string; decimals: number }) {
   return (
     <View style={styles.sumRow}>
       <View style={styles.flex}>
@@ -298,6 +303,8 @@ const RANK = { unclear: 0, estimated: 1, verified: 2 } as const;
 const capStatus = (status: keyof typeof RANK, cap: keyof typeof RANK | null) => (cap && RANK[cap] < RANK[status] ? cap : status);
 
 type LineProps = {
+  /** More content for the card (the text review adds suggestions and the label button). */
+  extra?: ReactNode;
   line: Line;
   food: ReferenceFood | null;
   foods: FoodsApi;
@@ -310,7 +317,7 @@ type LineProps = {
   onRemove: () => void;
 };
 
-function LineCard({ line, food, foods, searching, checking, fraction, onSearch, onCheck, onChange, onRemove }: LineProps) {
+export function LineCard({ extra, line, food, foods, searching, checking, fraction, onSearch, onCheck, onChange, onRemove }: LineProps) {
   const { colors } = useTheme();
   const status = capStatus(lineStatus(line), line.foodSource === 'own' && food ? trustCap(food) : null);
   const need = readiness(line);
@@ -447,6 +454,8 @@ function LineCard({ line, food, foods, searching, checking, fraction, onSearch, 
           }}
         />
       ) : null}
+
+      {extra}
 
       <View style={styles.actions}>
         {!searching ? <Button label={choosing || line.foodId === null ? lt.photo.searchOther : lt.photo.changeFood} variant="secondary" onPress={() => onSearch(true)} /> : null}
