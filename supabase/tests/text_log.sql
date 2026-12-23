@@ -139,6 +139,31 @@ begin
 end $$;
 reset role;
 
+-- the claim of a web food is capped at "Neaišku" (unclear): in the diary entry and in a recipe
+select set_config('request.jwt.claims', '{"sub":"bbc00000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+do $$
+declare
+  w uuid := 'bbc20000-0000-4000-8000-0000000000f1';
+  rc uuid := 'bbc30000-0000-4000-8000-0000000000f1';
+  e public.log_entries;
+  p record;
+begin
+  insert into public.foods (id, name, kcal_per100, protein_g_per100, fat_g_per100, carbs_g_per100, value_origin, source_url, source_name)
+    values (w, 'Bandomasis wrapas iš tinklalapio', 250, 12, 10, 28, 'web', 'https://example.invalid/wrap', 'Bandomasis tinklalapis');
+  select * into e from public.log_meal(gen_random_uuid(), null, 'pietus', 'manual',
+    jsonb_build_array(jsonb_build_object('client_id', gen_random_uuid(), 'food_id', w, 'grams', 200, 'confidence', 'verified')));
+  perform test_helpers.ok(e.confidence = 'unclear', 'a web food is "unclear" in the diary even when "verified" was asked for');
+  select * into e from public.log_meal(gen_random_uuid(), null, 'pietus', 'manual',
+    jsonb_build_array(jsonb_build_object('client_id', gen_random_uuid(), 'food_id', w, 'grams', 100, 'confidence', 'estimated')));
+  perform test_helpers.ok(e.confidence = 'unclear', 'a web food is "unclear" when "estimated" was asked for');
+  perform public.save_recipe(rc, 'Receptas su tinklalapio produktu', 1, 150, true, null,
+    jsonb_build_array(jsonb_build_object('item_id', gen_random_uuid(), 'food_id', w, 'grams', 150)));
+  select * into p from public.recipe_per100(rc);
+  perform test_helpers.ok(p.confidence = 'unclear', 'a recipe with a web ingredient is "unclear"');
+end $$;
+reset role;
+
 -- another person sees and changes nothing of it
 select set_config('request.jwt.claims', '{"sub":"bbc00000-0000-4000-8000-0000000000a2","role":"authenticated"}', true);
 set local role authenticated;
@@ -155,7 +180,7 @@ set local role postgres;
 do $$
 begin
   perform test_helpers.ok((select count(*) from public.foods where source_name = 'hack') = 0, 'the database holds no change of the other person');
-  perform test_helpers.ok((select count(*) from public.foods where user_id = 'bbc00000-0000-4000-8000-0000000000a1') = 2, 'person 1 kept their two foods');
+  perform test_helpers.ok((select count(*) from public.foods where user_id = 'bbc00000-0000-4000-8000-0000000000a1') = 3, 'person 1 kept their three foods');
 end $$;
 
 rollback;
