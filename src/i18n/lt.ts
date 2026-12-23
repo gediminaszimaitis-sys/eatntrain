@@ -657,6 +657,24 @@ export const lt = {
     loggedCount: (n: number) => `Jau įrašyta produktų: ${n}`,
     blocked: 'Kol yra neišspręstų eilučių, įrašyti negalima.',
   },
+  dish: {
+    // R2 2d: a prepared dish (several foods that belong together) is one card above its lines
+    cardAria: (name: string) => `Patiekalas: ${name}`,
+    nameLabel: 'Patiekalo pavadinimas',
+    nameError: 'Įveskite pavadinimą (iki 60 ženklų)',
+    kind: 'Patiekalas',
+    parts: (n: number) => `Sudėtis: ${n} dalys`,
+    weight: 'Bendras svoris',
+    weightKnown: (known: number, total: number) => `Žinoma ${known} iš ${total} dalių`,
+    mlExtra: (ml: string) => `+ ${ml} (gėrimas)`,
+    totalKnown: (known: number, total: number) => `Žinoma ${known} iš ${total} dalių`,
+    showParts: 'Rodyti sudėtį',
+    hideParts: 'Slėpti sudėtį',
+    showPartsAria: (name: string) => `Rodyti sudėtį: ${name}`,
+    hidePartsAria: (name: string) => `Slėpti sudėtį: ${name}`,
+    worst: 'Patikimumas pagal silpniausią dalį',
+    needsAttention: 'Kai kurioms dalims trūksta kiekio. Atidarykite sudėtį.',
+  },
   refine: {
     // "Patikslinti": a short correction -> one more AI request; lines the person changed by hand stay as they are
     title: 'Patikslinti',

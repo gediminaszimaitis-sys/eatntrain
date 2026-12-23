@@ -96,11 +96,13 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 - Įrankių aprašymai ir Claude projekto instrukcija: grąžinti produktus, gramus, ribas, paruošimą ir patikimumą; klausti daugiausia vieno klausimo.
 - Žymos „Patikrinta“, „Įvertinta“, „Neaišku“ ir pataisymų atmintis.
 - **R2 „Aprašymas tekstu“ (programoje, mygtukas „Aprašyti tekstu“):** 3 dalys.
-  - [x] PR 1 – duomenų bazė (`20261230090000_text_log.sql`): pritaikyta 2026-12-23 (19 iš 19 migracijų).
-  - [x] PR 2 – tekstas be paieškos internete (funkcija `photo-log` režimas `text`, kelios dienos ir valgiai viename tekste iki 1000 simbolių, patikrinimas pagal dieną ir valgį, „Nufotografuoti etiketę“): sujungta.
-  - [x] PR 2b – greitas „Pridėti“ (nepasirinktos eilutės neblokuoja: „Įvertinta“ arba „Neaišku“) ir „Patikslinti“ (nuotrauka ir tekstas; pataisytos eilutės nekeičiamos): sujungta. Be migracijos; po sujungimo funkcija paskelbiama automatiškai.
-  - [ ] PR 2c – migracija `20261231090000_dish_group.sql`: patiekalo pavadinimas ir patiekalo id įrašuose (`log_meal`, `copy_entries`; įprasta, tik papildo): daroma, PR atidarytas, laukia savininko patvirtinimo; migraciją pritaikys Claude per savininko naršyklę.
-  - [ ] PR 2d – patiekalo kortelė (pavadinimas, bendras svoris, kcal, B/R/A, „Rodyti sudėtį“), Dienoje išskleidžiama eilutė, „Išsaugoti kaip receptą“: planuojama, pradėti tik savininkui pasakius, kad 2c pritaikyta.
+  - [x] PR 1 (#52) – duomenų bazė (`20261230090000_text_log.sql`): pritaikyta 2026-12-23 (19 iš 19 migracijų).
+  - [x] PR 2 (#53) – tekstas be paieškos internete (funkcija `photo-log` režimas `text`, kelios dienos ir valgiai viename tekste iki 1000 simbolių, patikrinimas pagal dieną ir valgį, „Nufotografuoti etiketę“): sujungta.
+  - [x] PR 2b (#54) – greitas „Pridėti“ (nepasirinktos eilutės neblokuoja: „Įvertinta“ arba „Neaišku“) ir „Patikslinti“ (nuotrauka ir tekstas; pataisytos eilutės nekeičiamos): sujungta. Be migracijos; po sujungimo funkcija paskelbiama automatiškai.
+  - [x] PR 2c (#55) – migracija `20261231090000_dish_group.sql`: patiekalo pavadinimas ir patiekalo id įrašuose (`log_meal`, `copy_entries`; įprasta, tik papildo): pritaikyta 2026-12-23 (20 iš 20 migracijų).
+  - [ ] PR 2d – patiekalas. Skaidoma į dvi dalis (be migracijų):
+    - [ ] 2d-1 – DI grąžina patiekalą (`dish_name` prie dalių, nuotrauka ir tekstas), peržiūros ekrane patiekalo kortelė (pavadinimas, bendras svoris, kcal, B/R/A, silpniausias patikimumas, „Rodyti sudėtį“), „Pridėti“ įrašo dalis su tuo pačiu `dish_id` ir pavadinimu: PR atidarytas, laukia savininko patvirtinimo; po sujungimo funkcija `photo-log` paskelbiama automatiškai.
+    - [ ] 2d-2 – Dienoje viena išskleidžiama patiekalo eilutė (trynimas ir „Atšaukti“ visam patiekalui), „Išsaugoti kaip receptą“ patiekalo kortelėje: dar nepradėta, reikia antro PR. Iki tol Dienoje patiekalo dalys rodomos kaip atskiros eilutės (jos jau įrašytos su `dish_id`).
   - [ ] PR 3 – paieška internete firminiams produktams (leisti tik circlek.lt, mcdonalds.lt, hesburger.lt, kfc.lt, lidl.lt, rimi.lt, barbora.lt; riba 10 paieškų per dieną; vertės tik „Neaišku“ su šaltinio nuoroda; `'web'` į `src/domain/own-food.ts`): vėliau, kai savininkas įjungs „Web search“ Anthropic konsolėje ir pasakys.
 - **Baigta, kai:** nuotrauka iš Claude programėlės telefone tampa teisingu EAT įrašu.
 

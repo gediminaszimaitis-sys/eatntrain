@@ -19,6 +19,7 @@ import {
   FRACTIONS, activeLines, applyFraction, canLogFast, chooseFood, fastBlockers, isLocked, mergeRefined, pendingChoices, previousItems, settleChoices, hasBothStates, hiddenFatLines, lineStatus, lineValues, linesFromResponse, logItems, manualLine, mealSums, orderedCandidates, parseGrams, readiness, typeGrams, withFraction,
   type Line, type PhotoResponse, type PreviousPayload,
 } from '@/domain/photo';
+import { blocks, dishMarks, dishNamesOk, dishTotals, renameDish } from '@/domain/dish';
 import type { MealId } from '@/domain/meals';
 import type { ReferenceFood } from '@/domain/reference-food';
 import type { KnownSum } from '@/domain/nutrition';
@@ -32,6 +33,7 @@ import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
+import { DishCard } from './dish-card';
 import { ProductSearch } from './product-search';
 import { RefineCard } from './refine-card';
 import { useFoodValues } from './use-food-values';
@@ -51,14 +53,20 @@ export const newSession = (requestId: string, response: PhotoResponse): ReviewSe
 
 /** The lines in the shape log_meal takes (the values never go: the server reads them from the product table). */
 export function diaryItems(lines: Line[], fraction: number): LogItem[] {
-  return logItems(lines, fraction).map((i) =>
+  // the parts of a dish carry the same dish id and name (a dish needs two parts in this very log)
+  const marks = dishMarks(lines);
+  return logItems(lines, fraction).map((i) => ({ ...diaryItem(i), ...(marks.get(i.clientId) ?? {}) }));
+}
+
+function diaryItem(i: ReturnType<typeof logItems>[number]): LogItem {
+  return (
     'foodId' in i && 'ml' in i
       ? { clientId: i.clientId, foodId: i.foodId, ml: i.ml, confidence: i.confidence }
       : 'foodId' in i
       ? { clientId: i.clientId, foodId: i.foodId, grams: i.grams, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction }
       : i.referenceFoodId === null
       ? { clientId: i.clientId, referenceFoodId: null, name: i.name, grams: i.grams, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction, guess: i.estimate }
-      : { clientId: i.clientId, referenceFoodId: i.referenceFoodId, amount: { kind: 'grams', grams: i.grams }, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction },
+      : { clientId: i.clientId, referenceFoodId: i.referenceFoodId, amount: { kind: 'grams', grams: i.grams }, confidence: i.confidence, aiGramsEstimate: i.aiGramsEstimate, eatenFraction: i.eatenFraction }
   );
 }
 
@@ -130,7 +138,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
   // drink lines without an amount: never dropped quietly, they are named here until filled in or removed
   const waiting = active.filter((l) => readiness(l) === 'needs_ml');
   // Pridėti holds back only what truly cannot be logged (no amount, nothing to log); an unchosen line goes in as Įvertinta or Neaišku
-  const ready = canLogFast(lines) && !values.loading && values.error === null;
+  const ready = canLogFast(lines) && dishNamesOk(lines) && !values.loading && values.error === null;
 
   const log = async () => {
     if (sending.current || done.current || !ready) return; // a second tap while the first is on its way sends nothing
@@ -232,21 +240,35 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
           <Text tone="textMuted">{lt.photo.totalEmpty}</Text>
         </Card>
       ) : null}
-      {active.map((line) => (
-        <LineCard
-          key={line.key}
-          line={line}
-          food={line.foodId ? (values.foods[line.foodId] ?? null) : null}
-          foods={foods}
-          searching={searching === line.key}
-          checking={checking === line.key}
-          onSearch={(open) => setSearching(open ? line.key : null)}
-          onCheck={(open) => setChecking(open ? line.key : null)}
-          fraction={fraction}
-          onChange={(change) => update(line.key, change)}
-          onRemove={() => setLines((all) => all.map((l) => (l.key === line.key ? { ...l, removed: true, locked: true } : l)))}
-        />
-      ))}
+      {blocks(active).map((b) => {
+        const card = (line: Line) => (
+          <LineCard
+            key={line.key}
+            line={line}
+            food={line.foodId ? (values.foods[line.foodId] ?? null) : null}
+            foods={foods}
+            searching={searching === line.key}
+            checking={checking === line.key}
+            onSearch={(open) => setSearching(open ? line.key : null)}
+            onCheck={(open) => setChecking(open ? line.key : null)}
+            fraction={fraction}
+            onChange={(change) => update(line.key, change)}
+            onRemove={() => setLines((all) => all.map((l) => (l.key === line.key ? { ...l, removed: true, locked: true } : l)))}
+          />
+        );
+        if (b.kind === 'line') return card(b.line);
+        return (
+          <DishCard
+            key={b.key}
+            name={b.name}
+            totals={dishTotals(b.lines, values.foods, (l) => lineTag(l, values.foods))}
+            needsAttention={b.lines.some((l) => !canLogFast([l]))}
+            onRename={(name) => setLines((all) => renameDish(all, b.key, name))}
+          >
+            {b.lines.map(card)}
+          </DishCard>
+        );
+      })}
 
       {searching === 'add' ? (
         <ProductSearch
@@ -330,9 +352,15 @@ export function SumRow({ label, sum, unit, decimals }: { label: string; sum: Kno
   );
 }
 
-const RANK = { unclear: 0, estimated: 1, verified: 2 } as const;
+export const RANK = { unclear: 0, estimated: 1, verified: 2 } as const;
 /** An own product that is not checked against its label never shows "Patikrinta" (the server caps the saved status the same way). */
-const capStatus = (status: keyof typeof RANK, cap: keyof typeof RANK | null) => (cap && RANK[cap] < RANK[status] ? cap : status);
+export const capStatus = (status: keyof typeof RANK, cap: keyof typeof RANK | null) => (cap && RANK[cap] < RANK[status] ? cap : status);
+
+/** The tag of a line as the review shows it (an own product that is not checked against its label is never "Patikrinta"). */
+export function lineTag(line: Line, foods: Record<string, ReferenceFood | undefined>): keyof typeof RANK {
+  const food = line.foodId ? (foods[line.foodId] ?? null) : null;
+  return capStatus(lineStatus(line), line.foodSource === 'own' && food ? trustCap(food) : null);
+}
 
 type LineProps = {
   /** More content for the card (the text review adds suggestions and the label button). */
