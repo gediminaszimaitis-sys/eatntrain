@@ -15,7 +15,7 @@ import type { FoodsApi } from '@/data/foods';
 import { PHOTO_WAIT_MS, PhotoError, type PhotoApi, type PhotoErrorKind } from '@/data/photo';
 import { localHour } from '@/domain/dates';
 import { defaultMealForHour, isMealId, type MealId } from '@/domain/meals';
-import type { PhotoResponse } from '@/domain/photo';
+import type { PhotoResponse, PreviousPayload } from '@/domain/photo';
 import { lt } from '@/i18n/lt';
 import { useAuth } from '@/features/auth/auth-context';
 import { newId, useOpenDay, useToday } from '@/features/diary/describe';
@@ -101,6 +101,17 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
     setSentNoteState(n);
   };
   const [warnNote, setWarnNote] = useState(false);
+  // A correction (Patikslinti) is a NEW request with its own id; the same correction on the same lines, sent again after a failure, keeps its id
+  const refineId = useRef<{ sig: string; id: string } | null>(null);
+  const refine = async (correction: string, previous: PreviousPayload[], signal: AbortSignal): Promise<PhotoResponse> => {
+    if (!image) throw new PhotoError('failed');
+    const sig = JSON.stringify([requestId, correction, previous]);
+    const id = refineId.current?.sig === sig ? refineId.current.id : newId();
+    refineId.current = { sig, id };
+    const answer = await photo.recognize({ requestId: id, imageBase64: image.base64, mediaType: image.mediaType, note: sentNoteRef.current || null, refine: { correction, previous }, signal });
+    refineId.current = null;
+    return answer;
+  };
 
   useEffect(() => {
     if (stage !== 'sending') return;
@@ -209,6 +220,8 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
         meal={meal}
         onMealChange={setMeal}
         onBack={() => setStage('ready')}
+        onRefine={image ? refine : undefined}
+        describeProblem={(kind) => problemText({ kind })}
       />
     );
   }

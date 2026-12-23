@@ -3,7 +3,7 @@
 // No React and no Supabase here.
 import { addDays, isIsoDate } from './dates';
 import { isMealId, type MealId } from './meals';
-import { linesFromResponse, parsePhotoResponse, activeLines, type Ids, type Line, type PhotoResponse } from './photo';
+import { linesFromResponse, parsePhotoResponse, activeLines, isLocked, rekey, type Ids, type Line, type PhotoResponse } from './photo';
 
 /** The longest text the person may send (the function checks the same limit). */
 export const TEXT_MAX = 1000;
@@ -100,3 +100,19 @@ export function planLogs(lines: TextLine[], overrides: Record<string, Partial<Ch
 
 /** Lines that are not a product yet and only have the AI's guess (shown as "Neaišku"): the label button is offered for them. */
 export const estimateOnly = (l: Line): boolean => l.foodId === null && l.match === 'none';
+
+/**
+ * The review after a refinement of a text: lines the person changed, and every line of a group whose day or meal the person changed,
+ * stay as they are; the others are replaced by the new answer. A new line whose group is a changed one joins it (the person's day and meal win).
+ */
+export function mergeRefinedText(lines: TextLine[], overrides: Record<string, Partial<Choice>>, resp: TextResponse, newId: Ids, prefix: string): TextLine[] {
+  const forced = (l: TextLine) => overrides[lineGroupKey(l)] !== undefined;
+  return [...lines.filter((l) => isLocked(l, forced(l))), ...linesFromTextResponse(rekey(resp, prefix), newId)];
+}
+
+/** The lines of a text for the function: the day and meal are what the person sees now (their change, else the AI's suggestion). */
+export const textPlace = (overrides: Record<string, Partial<Choice>>) => (l: Line) => {
+  const t = l as TextLine;
+  const o = overrides[lineGroupKey(t)];
+  return { day: o?.day ?? t.day ?? null, meal: o?.meal ?? t.meal ?? null };
+};

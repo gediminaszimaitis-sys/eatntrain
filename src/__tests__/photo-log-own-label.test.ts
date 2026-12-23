@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { ANSWER_SCHEMA, resolveItems } from '../../supabase/functions/photo-log/answer.ts';
+import { ANSWER_SCHEMA, TEXT_ANSWER_SCHEMA, resolveItems } from '../../supabase/functions/photo-log/answer.ts';
 import { buildCatalog, foodState, type CatalogFood } from '../../supabase/functions/photo-log/catalog.ts';
 import { readConfig } from '../../supabase/functions/photo-log/config.ts';
 import { AiError, handle, type Deps, type Reserve } from '../../supabase/functions/photo-log/handler.ts';
@@ -323,7 +323,7 @@ describe('the AI answer schemas respect the structured-output limits', () => {
       Object.values(n as Node).forEach((x) => walk(x, f));
     }
   };
-  const SCHEMAS: [string, unknown][] = [['photo', ANSWER_SCHEMA], ['label', LABEL_SCHEMA]];
+  const SCHEMAS: [string, unknown][] = [['photo', ANSWER_SCHEMA], ['text', TEXT_ANSWER_SCHEMA], ['label', LABEL_SCHEMA]];
   const UNSUPPORTED = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'pattern', 'minItems', 'maxItems', 'uniqueItems', '$ref', 'allOf', 'oneOf', 'not', 'if', 'then', 'else', 'patternProperties'];
   it.each(SCHEMAS)('%s: at most 16 union parameters (type arrays and anyOf)', (_n, schema) => {
     let unions = 0;

@@ -5,6 +5,7 @@ import { resolveItems, validateAnswer, type ResolvedItem } from './answer.ts';
 import { costUsd, type Tokens } from './cost.ts';
 import { validateLabel, type LabelResult } from './label.ts';
 import { cleanText, dateHints, vilniusToday, type Meal } from './text.ts';
+import { cleanCorrection, validatePrevious, type PreviousItem } from './refine.ts';
 import type { Config } from './config.ts';
 
 export type AiErrorKind = 'no_credit' | 'busy' | 'timeout' | 'bad_key' | 'refused' | 'bad_answer' | 'rejected' | 'failed';
@@ -31,16 +32,18 @@ export type Deps = {
   loadFoods: (token: string, userId: string, includeOwn: boolean, acceptsMl: boolean) => Promise<CatalogFood[]>;
   readLabel?: (input: { imageBase64: string; mediaType: string; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
   /** A meal described in words: the cleaned text, today's and nearby days (written out) and the food list. */
-  recognizeText?: (input: { text: string; daysText: string; catalogText: string; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
+  recognizeText?: (input: { text: string; daysText: string; catalogText: string; refine?: Refine; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
   /** The clock (tests pass a fixed one). */
   now?: () => Date;
-  recognize: (input: { imageBase64: string; mediaType: string; note: string | null; catalogText: string; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
+  recognize: (input: { imageBase64: string; mediaType: string; note: string | null; catalogText: string; refine?: Refine; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
   /** Pause between two tries to save the result (tests pass a no-op). */
   sleep?: (ms: number) => Promise<void>;
   /** Only counts and kinds. Never the photo, the note, ids or the answer. */
   log: (event: Record<string, string | number | boolean>) => void;
 };
 
+/** A correction of an answer that was already shown ("Patikslinti"): the cleaned correction and the checked previous lines. */
+export type Refine = { correction: string; previous: PreviousItem[] };
 export type PhotoResponse = { request_id: string; model: string; items: ResolvedItem[]; dropped: number };
 /** The answer for a text: `today` is the day the dates were worked out from (the app shows it, so a different clock is visible). */
 export type TextResponse = { request_id: string; model: string; mode: 'text'; today: string; items: ResolvedItem[]; dropped: number };
@@ -134,6 +137,17 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     if (typeof body.note !== 'string' || body.note.length > NOTE_MAX) return reply(400, { error: 'bad_request', field: 'note' }, 'bad_request');
     // angle brackets are removed, so the note cannot close its own <user_note> wrapper
     note = body.note.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim() || null;
+  }
+
+  // a correction of an answer already shown: both parts or neither; a label reading has nothing to correct
+  let refine: Refine | undefined;
+  if (body.correction !== undefined || body.previous_answer !== undefined) {
+    if (isLabel) return reply(400, { error: 'bad_request', field: 'correction' }, 'bad_request');
+    const correction = cleanCorrection(body.correction);
+    if (correction === null) return reply(400, { error: 'bad_request', field: 'correction' }, 'bad_request');
+    const previous = validatePrevious(body.previous_answer, isText ? { today: vilniusToday((deps.now ?? (() => new Date()))()) } : null);
+    if (previous === null) return reply(400, { error: 'bad_request', field: 'previous_answer' }, 'bad_request');
+    refine = { correction, previous };
   }
 
   // 5. no key: nothing is reserved, nothing is called
@@ -254,8 +268,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   let result;
   try {
     result = isText
-      ? await deps.recognizeText!({ text: mealText!, daysText: dateHints(today), catalogText: catalog.text, signal: ctl.signal })
-      : await deps.recognize({ imageBase64: image, mediaType, note, catalogText: catalog.text, signal: ctl.signal });
+      ? await deps.recognizeText!({ text: mealText!, daysText: dateHints(today), catalogText: catalog.text, ...(refine ? { refine } : {}), signal: ctl.signal })
+      : await deps.recognize({ imageBase64: image, mediaType, note, catalogText: catalog.text, ...(refine ? { refine } : {}), signal: ctl.signal });
   } catch (e) {
     return aiFailed(e, ctl);
   } finally {

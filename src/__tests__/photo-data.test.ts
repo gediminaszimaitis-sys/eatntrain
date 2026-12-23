@@ -94,3 +94,28 @@ describe('a meal described in words', () => {
     expect(await kindOf(api(jest.fn().mockRejectedValue(new TypeError('x'))).recognizeText({ requestId: 'r', text: 'x' }))).toBe('offline');
   });
 });
+
+describe('a correction (Patikslinti)', () => {
+  const TEXT_ANSWER = { request_id: 'r', model: 'm', mode: 'text', today: '2026-12-23', dropped: 0, items: [{ ...GOOD.items[0], day: null, meal: null }] };
+  const refine = { correction: 'tai kalakutiena', previous: [{ name: 'vištiena', grams: 120, locked: false }, { name: 'duona', grams: 40, locked: true, product: 'Duona' }] };
+  it('a photo correction sends the picture again with a NEW request id, the note, the correction and the previous lines', async () => {
+    const f = jest.fn().mockImplementation(async () => reply(200, GOOD));
+    await api(f).recognize(req({ requestId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', note: 'be padažo', refine }));
+    const body = JSON.parse(f.mock.calls[0][1].body);
+    expect(body).toMatchObject({ request_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', note: 'be padažo', correction: 'tai kalakutiena', previous_answer: { items: refine.previous } });
+    expect(typeof body.image_base64).toBe('string');
+  });
+  it('a text correction sends the same text with the correction', async () => {
+    const f = jest.fn().mockImplementation(async () => reply(200, TEXT_ANSWER));
+    await api(f).recognizeText({ requestId: 'r', text: 'vakar pietūs', refine });
+    const body = JSON.parse(f.mock.calls[0][1].body);
+    expect(body).toMatchObject({ mode: 'text', text: 'vakar pietūs', correction: 'tai kalakutiena', previous_answer: { items: refine.previous } });
+  });
+  it('a first request has neither (nothing is sent that was not asked)', async () => {
+    const f = jest.fn().mockImplementation(async () => reply(200, GOOD));
+    await api(f).recognize(req());
+    const body = JSON.parse(f.mock.calls[0][1].body);
+    expect(body).not.toHaveProperty('correction');
+    expect(body).not.toHaveProperty('previous_answer');
+  });
+});

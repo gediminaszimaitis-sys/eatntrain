@@ -13,10 +13,11 @@ import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { failText } from '@/features/diary/entry-editor';
 import { DiaryError, type DiaryApi, type DiaryErrorKind, type LogItem } from '@/data/diary';
+import type { PhotoErrorKind } from '@/data/photo';
 import type { FoodsApi } from '@/data/foods';
 import {
-  FRACTIONS, activeLines, applyFraction, blockers, canLog, chooseFood, hasBothStates, hiddenFatLines, lineStatus, lineValues, linesFromResponse, logItems, manualLine, mealSums, orderedCandidates, parseGrams, readiness, typeGrams, withFraction,
-  type Line, type PhotoResponse,
+  FRACTIONS, activeLines, applyFraction, canLogFast, chooseFood, fastBlockers, isLocked, mergeRefined, pendingChoices, previousItems, settleChoices, hasBothStates, hiddenFatLines, lineStatus, lineValues, linesFromResponse, logItems, manualLine, mealSums, orderedCandidates, parseGrams, readiness, typeGrams, withFraction,
+  type Line, type PhotoResponse, type PreviousPayload,
 } from '@/domain/photo';
 import type { MealId } from '@/domain/meals';
 import type { ReferenceFood } from '@/domain/reference-food';
@@ -32,7 +33,15 @@ import { store } from '@/mock/store';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
 import { ProductSearch } from './product-search';
+import { RefineCard } from './refine-card';
 import { useFoodValues } from './use-food-values';
+
+/** A key prefix for the lines of a refined answer that no line has yet. */
+export const refinePrefix = (lines: { key: string }[]): string => {
+  let n = 1;
+  while (lines.some((l) => l.key.startsWith(`r${n}_`))) n++;
+  return `r${n}_`;
+};
 
 const sumText = (s: KnownSum, unit: string, decimals: number) => (s.sum === null ? lt.common.unknown : `${formatNumber(s.sum, decimals)} ${unit}`);
 
@@ -65,14 +74,17 @@ type Props = {
   meal: MealId;
   onMealChange: (m: MealId) => void;
   onBack: () => void;
-  /** After a good log: where to go and the "Atšaukti" notice are handled here. */
+  /** Patikslinti: sends the correction (the photo stays in the screen's memory) and gives the new answer back. Throws PhotoError. */
+  onRefine?: (correction: string, previous: PreviousPayload[], signal: AbortSignal) => Promise<PhotoResponse>;
+  /** The words for a failed refinement. */
+  describeProblem?: (kind: PhotoErrorKind) => { title: string; hint: string };
 };
 
 /**
  * The review of what the photo showed: every line has grams, kcal and a tag; the sums, meal and day are at the bottom;
  * one button logs the whole meal in a single log_meal call with a single batch id.
  */
-export function PhotoReview({ response, session, onSession, foods, diary, day, today, meal, onMealChange, onBack }: Props) {
+export function PhotoReview({ response, session, onSession, foods, diary, day, today, meal, onMealChange, onBack, onRefine, describeProblem }: Props) {
   const router = useRouter();
   const { colors } = useTheme();
   const [lines, setLines] = useState<Line[]>(session.lines);
@@ -102,7 +114,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
     setLines((all) =>
       all.map((l) => {
         if (l.key !== key) return l;
-        const next = change(l);
+        const next = { ...change(l), locked: true };
         return l.weighed && !next.weighed ? withFraction(next, fraction) : next;
       }),
     );
@@ -113,10 +125,12 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
   const active = activeLines(lines);
   const hidden = hiddenFatLines(lines);
   const sums = mealSums(lines, values.foods);
-  const block = blockers(lines);
+  const block = fastBlockers(lines);
+  const pending = pendingChoices(lines);
   // drink lines without an amount: never dropped quietly, they are named here until filled in or removed
   const waiting = active.filter((l) => readiness(l) === 'needs_ml');
-  const ready = canLog(lines) && !values.loading && values.error === null;
+  // Pridėti holds back only what truly cannot be logged (no amount, nothing to log); an unchosen line goes in as Įvertinta or Neaišku
+  const ready = canLogFast(lines) && !values.loading && values.error === null;
 
   const log = async () => {
     if (sending.current || done.current || !ready) return; // a second tap while the first is on its way sends nothing
@@ -125,7 +139,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
     setProblem(null);
     setRefused(null);
     try {
-      const items = diaryItems(lines, fraction);
+      const items = diaryItems(settleChoices(lines), fraction);
       const entries = await diary.logMeal({ batchId: batchId.current, localDate: day, meal, method: 'photo', aiModel: response.model || null, items });
       store.showNotice({
         text: lt.photo.logged(entries.length, lt.meals[meal], dayWord(day, today)),
@@ -152,9 +166,11 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
     <View style={styles.footer}>
       {!ready && active.length > 0 && !values.loading ? (
         <Text variant="caption" tone="warning" role="alert">
-          {[block.choice > 0 ? lt.photo.blockedChoice(block.choice) : null, block.grams > 0 ? lt.photo.blockedGrams(block.grams) : null, block.ml > 0 ? lt.photo.blockedMl(block.ml) : null].filter(Boolean).join(' · ')}
+          {[block.grams > 0 ? lt.photo.blockedGrams(block.grams) : null, block.ml > 0 ? lt.photo.blockedMl(block.ml) : null].filter(Boolean).join(' · ')}
         </Text>
       ) : null}
+      {ready && pending.suggested > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.fastSuggested(pending.suggested)}</Text> : null}
+      {ready && pending.unclear > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.fastUnclear(pending.unclear)}</Text> : null}
       {waiting.length > 0 && !values.loading ? (
         <View accessibilityRole="alert">
           <Text variant="captionStrong" tone="warning">{lt.photo.waitingTitle}</Text>
@@ -228,7 +244,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
           onCheck={(open) => setChecking(open ? line.key : null)}
           fraction={fraction}
           onChange={(change) => update(line.key, change)}
-          onRemove={() => setLines((all) => all.map((l) => (l.key === line.key ? { ...l, removed: true } : l)))}
+          onRemove={() => setLines((all) => all.map((l) => (l.key === line.key ? { ...l, removed: true, locked: true } : l)))}
         />
       ))}
 
@@ -245,6 +261,22 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
       ) : (
         <Button label={lt.photo.addFood} variant="secondary" icon="add" onPress={() => setSearching('add')} fullWidth />
       )}
+
+      {onRefine && describeProblem ? (
+        <RefineCard
+          keptCount={lines.filter((l) => isLocked(l) && !l.removed && l.origin === 'ai').length}
+          describe={describeProblem}
+          onRefine={async (correction, signal) => {
+            const answer = await onRefine(correction, previousItems(lines), signal);
+            // the lines the person changed (also while waiting) stay; the others are replaced by the new answer
+            setLines((all) => {
+              const merged = mergeRefined(all, answer, newId, refinePrefix(all));
+              const keptKeys = new Set(all.filter((l) => isLocked(l)).map((l) => l.key));
+              return merged.map((l) => (keptKeys.has(l.key) ? l : withFraction(l, fraction)));
+            });
+          }}
+        />
+      ) : null}
 
       {hidden.length > 0 ? (
         <Card>

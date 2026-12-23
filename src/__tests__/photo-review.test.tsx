@@ -62,19 +62,48 @@ describe('the review of a photo', () => {
     expect(screen.getByText(lt.photo.hiddenTitle)).toBeTruthy(); // the oil is shown apart
   });
 
-  it('a "choose" line: nothing chosen beforehand, a plain warning, and the meal cannot be logged until it is chosen or removed', async () => {
+  it('a "choose" line: nothing chosen beforehand, a plain warning; "Pridėti" does not wait for it and logs it as "Neaišku" (a doubtful suggestion is never taken)', async () => {
     const { diary } = await open();
     expect(screen.getByText(lt.photo.chooseQuestion('virti ryžiai'))).toBeTruthy();
     expect(screen.getByText(/Lėkštėje atrodo: virti ryžiai \(virtas\), o sąraše – žalias \/ sausas variantas/)).toBeTruthy();
-    expect(screen.getByText(lt.photo.blockedChoice(1))).toBeTruthy();
+    expect(screen.queryByText(lt.photo.blockedChoice(1))).toBeNull();
+    expect(screen.getByText(lt.photo.fastUnclear(1))).toBeTruthy();
     const log = screen.getByRole('button', { name: lt.photo.log });
-    expect(log.props.accessibilityState.disabled).toBe(true);
+    expect(log.props.accessibilityState.disabled).toBe(false);
     await fireEvent.press(log);
+    await settle();
+    const req = diary.api.logMeal.mock.calls[0][0];
+    // the cooked rice stays without a product: only its name and grams, values unknown, tag "Neaišku" - never the dry rice
+    expect(req.items.find((i) => 'name' in i && i.name === 'virti ryžiai')).toMatchObject({ referenceFoodId: null, grams: 180, guess: null });
+    expect(JSON.stringify(req.items)).not.toContain(RICE_DRY);
+  });
+
+  it('an unchosen line with a usable suggestion is logged with that product as "Įvertinta", never "Patikrinta"', async () => {
+    const sugg: PhotoResponse = {
+      ...RESPONSE,
+      items: [{ ...base, key: 'i1', name: 'ryžiai', grams: 150, kind: 'food', match: 'choose', food_id: null, suggested_food_id: RICE_COOKED,
+        candidates: [{ food_id: RICE_COOKED, name: 'Ryžiai, virti', state: 'paruoštas / virtas', source: 'reference' }, { food_id: RICE_DRY, name: 'Ryžiai, sausi', state: 'žalias / sausas', source: 'reference' }] }],
+    };
+    const diary = fakeDiary();
+    await render(
+      <>
+        <PhotoReview response={sugg} session={newSession('rq', sugg)} onSession={jest.fn()} foods={foodsApi()} diary={diary.api} day="2026-12-16" today="2026-12-16" meal="pietus" onMealChange={jest.fn()} onBack={jest.fn()} />
+        <Confirmation />
+      </>,
+    );
+    await settle();
+    expect(screen.getByText(lt.photo.fastSuggested(1))).toBeTruthy();
+    await press(lt.photo.log);
+    expect(diary.api.logMeal.mock.calls[0][0].items[0]).toMatchObject({ referenceFoodId: RICE_COOKED, confidence: 'estimated', amount: { kind: 'grams', grams: 150 } });
+  });
+
+  it('"Pridėti" still waits for what cannot be logged: grams that are not a number', async () => {
+    const { diary } = await open();
+    await fireEvent.changeText(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`), '');
+    expect(screen.getByRole('button', { name: lt.photo.log }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText(lt.photo.blockedGrams(1))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: lt.photo.log }));
     expect(diary.api.logMeal).not.toHaveBeenCalled();
-    // the line can be removed
-    await press(lt.photo.removeAria('virti ryžiai'));
-    expect(screen.queryByText(lt.photo.chooseQuestion('virti ryžiai'))).toBeNull();
-    expect(screen.getByRole('button', { name: lt.photo.log }).props.accessibilityState.disabled).toBe(false);
   });
 
   it('logs the whole meal in ONE log_meal call: batch id, method photo, model, AI grams, tags; two taps make one call', async () => {
@@ -152,7 +181,7 @@ describe('the review of a photo', () => {
     const radios = screen.getAllByRole('radio').filter((r) => /Ryžiai/.test(r.props.accessibilityLabel));
     expect(radios[0].props.accessibilityLabel).toBe('Ryžiai, virti (paruoštas / virtas), Siūloma'); // first, tagged
     expect(radios.every((r) => r.props.accessibilityState.checked === false)).toBe(true); // but not chosen
-    expect(screen.getByRole('button', { name: lt.photo.log }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByRole('button', { name: lt.photo.log }).props.accessibilityState.disabled).toBe(false); // "Pridėti" does not wait for the choice
   });
 
   it('hands every correction back, so "Atgal" and returning keeps them', async () => {
@@ -259,5 +288,80 @@ describe('a drink in the photo (unit ml)', () => {
     await openDrinks();
     await press(lt.photo.removeAria('cola'));
     expect(screen.getByRole('button', { name: lt.photo.log }).props.accessibilityState.disabled).toBe(false);
+  });
+});
+
+describe('Patikslinti in the photo review', () => {
+  const NEW: PhotoResponse = { request_id: 'new', model: 'claude-test', dropped: 0, items: [{ ...base, key: 'i1', name: 'kalakutiena', grams: 120, kind: 'food', match: 'matched', food_id: EGG, candidates: [{ food_id: EGG, name: 'Kiaušinis', state: '', source: 'reference' }] }] };
+  async function openRefine(onRefine: jest.Mock) {
+    const diary = fakeDiary();
+    await render(
+      <>
+        <PhotoReview response={RESPONSE} session={newSession('req', RESPONSE)} onSession={jest.fn()} foods={foodsApi()} diary={diary.api} day="2026-12-16" today="2026-12-16" meal="pietus" onMealChange={jest.fn()} onBack={jest.fn()} onRefine={onRefine} describeProblem={(k) => ({ title: `klaida ${k}`, hint: 'bandykite vėliau' })} />
+        <Confirmation />
+      </>,
+    );
+    await settle();
+    return diary;
+  }
+  const write = async (text: string) => { await fireEvent.changeText(screen.getByLabelText(lt.refine.label), text); };
+
+  it('sends the correction with the lines (the hand-edited one locked) and replaces only the lines that were not changed', async () => {
+    const onRefine = jest.fn().mockResolvedValue(NEW);
+    const diary = await openRefine(onRefine);
+    await fireEvent.changeText(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`), '250'); // changed by hand: locked
+    await write('tai buvo kalakutiena');
+    await press(lt.refine.button);
+    expect(onRefine).toHaveBeenCalledTimes(1);
+    const [correction, previous] = onRefine.mock.calls[0];
+    expect(correction).toBe('tai buvo kalakutiena');
+    expect(previous.find((p: { name: string }) => p.name === 'kiaušinis')).toMatchObject({ grams: 250, locked: true });
+    expect(previous.find((p: { name: string }) => p.name === 'padažas')).toMatchObject({ locked: false });
+    // the hand-edited egg is as it was; the lines the person did not touch are gone; the new line is there
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`).props.value).toBe('250');
+    expect(screen.queryByLabelText(`${lt.photo.lineGrams}: padažas`)).toBeNull();
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: kalakutiena`).props.value).toBe('120');
+    expect(screen.getByText(lt.refine.done)).toBeTruthy();
+    await press(lt.photo.log);
+    const items = diary.api.logMeal.mock.calls[0][0].items;
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({ referenceFoodId: EGG, amount: { kind: 'grams', grams: 250 } });
+    expect(items[1]).toMatchObject({ referenceFoodId: EGG, amount: { kind: 'grams', grams: 120 }, aiGramsEstimate: 120 });
+  });
+
+  it('a failed correction leaves the review exactly as it was, says why, and the text stays', async () => {
+    const { PhotoError } = jest.requireActual('@/data/photo');
+    const onRefine = jest.fn().mockRejectedValue(new PhotoError('day_limit'));
+    await openRefine(onRefine);
+    await fireEvent.changeText(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`), '120');
+    await write('mažiau');
+    await press(lt.refine.button);
+    expect(screen.getByText('⚠ klaida day_limit')).toBeTruthy();
+    expect(screen.getByText(lt.refine.failed)).toBeTruthy();
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`).props.value).toBe('120');
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: padažas`).props.value).toBe('40'); // the old lines are still there
+    expect(screen.getByLabelText(lt.refine.label).props.value).toBe('mažiau'); // and so is the correction, to try again
+  });
+
+  it('the button waits for a correction, refuses one that is too long, and a second tap while waiting sends nothing', async () => {
+    let finish: (r: PhotoResponse) => void = () => undefined;
+    const onRefine = jest.fn().mockImplementation(() => new Promise<PhotoResponse>((r) => { finish = r; }));
+    await openRefine(onRefine);
+    expect(screen.getByRole('button', { name: lt.refine.button }).props.accessibilityState.disabled).toBe(true);
+    await write('a'.repeat(301));
+    expect(screen.getByText('⚠ ' + lt.refine.tooLong(300))).toBeTruthy();
+    expect(screen.getByRole('button', { name: lt.refine.button }).props.accessibilityState.disabled).toBe(true);
+    await write('ryžių daugiau');
+    await press(lt.refine.button);
+    expect(screen.getByText(lt.refine.working)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: lt.refine.button })).toBeNull(); // replaced by "Atšaukti" while waiting
+    expect(onRefine).toHaveBeenCalledTimes(1);
+    await act(async () => { finish(NEW); await jest.advanceTimersByTimeAsync(0); });
+    expect(screen.getByText(lt.refine.done)).toBeTruthy();
+  });
+
+  it('is not offered when the screen cannot send it again (no photo in memory)', async () => {
+    await open();
+    expect(screen.queryByText(lt.refine.title)).toBeNull();
   });
 });

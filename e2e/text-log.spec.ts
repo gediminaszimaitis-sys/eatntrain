@@ -111,7 +111,7 @@ for (const scheme of ['light', 'dark'] as const) {
       // the third group's meal: dinner -> snack
       await page.getByRole('radio', { name: lt.meals.uzkandziai }).last().click();
       await expect(page.getByRole('heading', { name: heading(D1, lt.meals.uzkandziai), level: 2 })).toBeVisible();
-      await page.getByRole('button', { name: lt.text.log }).click();
+      await page.getByRole('button', { name: lt.text.log, exact: true }).click();
       await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
       const rows = diary.rows.map((r) => `${r.local_date} ${r.meal} ${r.name}`).sort();
       expect(rows).toHaveLength(3);
@@ -132,7 +132,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const { diary } = await start(page, { reply: { status: 200, body } });
       await toReview(page, 'kiaušinis');
       await expect(page.getByText(lt.text.groupNotSaid)).toBeVisible();
-      await page.getByRole('button', { name: lt.text.log }).click();
+      await page.getByRole('button', { name: lt.text.log, exact: true }).click();
       await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
       expect(diary.rows).toHaveLength(1);
       expect(diary.rows[0].local_date).toBe(TODAY);
@@ -151,7 +151,7 @@ for (const scheme of ['light', 'dark'] as const) {
         return route.fallback();
       });
       await toReview(page);
-      await page.getByRole('button', { name: lt.text.log }).click();
+      await page.getByRole('button', { name: lt.text.log, exact: true }).click();
       await expect(page.getByText(lt.photo.offlineTitle).first()).toBeVisible();
       expect(diary.rows).toHaveLength(1); // the first group is in
       await expect(page.getByText(lt.text.loggedCount(1))).toBeVisible();
@@ -213,12 +213,12 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('button', { name: lt.text.labelButton })).toBeVisible();
       // found by name, offered, nothing chosen yet
       await expect(page.getByRole('radio', { name: 'Kiaušinis' })).toBeVisible();
-      await expect(page.getByRole('button', { name: lt.text.log })).toBeEnabled(); // "Neaišku" can be logged as it is
+      await expect(page.getByRole('button', { name: lt.text.log, exact: true })).toBeEnabled(); // "Neaišku" can be logged as it is
       await shot(page, 'tekstas-pasiulymai', scheme);
       await expectFits(page);
       await page.getByRole('radio', { name: 'Kiaušinis' }).click();
       await expect(page.getByRole('button', { name: lt.text.labelButton })).toHaveCount(0);
-      await page.getByRole('button', { name: lt.text.log }).click();
+      await page.getByRole('button', { name: lt.text.log, exact: true }).click();
       await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
       expect(diary.rows[0]).toMatchObject({ name: 'Kiaušinis', reference_food_id: EGG });
       expect(photo.requests).toHaveLength(1);
@@ -248,7 +248,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText('Dešrelė Pienas').first()).toBeVisible();
       await expect(page.getByRole('button', { name: lt.text.labelButton })).toHaveCount(0);
       await expect(page.getByRole('heading', { name: heading(D1, lt.meals.pusryciai), level: 2 })).toBeVisible();
-      await page.getByRole('button', { name: lt.text.log }).click();
+      await page.getByRole('button', { name: lt.text.log, exact: true }).click();
       await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
       const sausage = diary.rows.find((r) => String(r.name).startsWith('Dešrelė'));
       expect(sausage).toBeTruthy();

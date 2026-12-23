@@ -272,7 +272,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(photo.requests[3].body.request_id).not.toBe(ids[0]);
     });
 
-    test('the review: grams, kcal and a tag per product; hidden fats apart; totals; a "choose" row blocks logging but can be removed', async ({ page }) => {
+    test('the review: grams, kcal and a tag per product; hidden fats apart; totals; a "choose" row does not block logging and can be removed', async ({ page }) => {
       const { diary } = await start(page);
       await toReview(page);
       await expectFits(page);
@@ -289,14 +289,16 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText(lt.status.unclear, { exact: true }).first()).toBeVisible();
       // hidden fats are separate and not in the meal
       await expect(page.getByText(lt.photo.hiddenTitle)).toBeVisible();
-      // cannot log yet
-      const log = page.getByRole('button', { name: lt.photo.log });
-      await expect(log).toBeDisabled();
-      await expect(page.getByText(lt.photo.blockedChoice(1))).toBeVisible();
+      // "Pridėti" does not wait for the unchosen row: it is said what happens to it (a warned suggestion goes in without a product)
+      const log = page.getByRole('button', { name: lt.photo.log, exact: true });
+      await expect(log).toBeEnabled();
+      await expect(page.getByText(lt.photo.blockedChoice(1))).toHaveCount(0);
+      await expect(page.getByText(lt.photo.fastUnclear(1))).toBeVisible();
       expect(diary.logCalls).toBe(0);
-      // the row can be removed → logging is possible
+      // the row can still be removed
       await page.getByRole('button', { name: lt.photo.removeAria('virti ryžiai') }).click();
       await expect(log).toBeEnabled();
+      await expect(page.getByText(lt.photo.fastUnclear(1))).toHaveCount(0);
     });
 
     test('the answer to log_meal is lost: "Atgal" and sending again keeps the same ids, so the meal is logged once', async ({ page }) => {
@@ -304,14 +306,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await toReview(page);
       await page.getByRole('button', { name: lt.photo.removeAria('virti ryžiai') }).click();
       diary.loseNextReply = true;
-      await page.getByRole('button', { name: lt.photo.log }).click();
+      await page.getByRole('button', { name: lt.photo.log, exact: true }).click();
       await expect(page.getByText(lt.photo.offlineTitle)).toBeVisible();
       expect(diary.rows).toHaveLength(2); // it was written, only the answer was lost
       await page.getByRole('button', { name: lt.photo.back }).click();
       await page.getByRole('button', { name: lt.photo.send }).click();
       await expect(page.getByRole('heading', { name: lt.photo.reviewTitle })).toBeVisible();
       await expect(page.getByText(lt.photo.chooseQuestion('virti ryžiai'))).toHaveCount(0); // the removed line is still removed
-      await page.getByRole('button', { name: lt.photo.log }).click();
+      await page.getByRole('button', { name: lt.photo.log, exact: true }).click();
       await expect(page).not.toHaveURL(/\/foto/);
       expect(diary.logCalls).toBe(2);
       const [a, b] = diary.logBodies as { p_batch_id: string; p_items: { client_id: string }[] }[];
@@ -388,7 +390,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const group = page.getByRole('radiogroup', { name: lt.photo.chooseQuestion('virti ryžiai') });
       await expect(group.getByRole('radio').first()).toHaveAccessibleName(/Ryžiai, virti.*Siūloma/);
       await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: lt.photo.log })).toBeDisabled();
+      await expect(page.getByRole('button', { name: lt.photo.log, exact: true })).toBeEnabled(); // the unchosen row does not stop "Pridėti"
       await shot(page, 'foto-siuloma', scheme);
     });
 
@@ -412,7 +414,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(egg).toHaveValue('30');
       await half.click();
       await expect(egg).toHaveValue('60');
-      await page.getByRole('button', { name: lt.photo.log }).click();
+      await page.getByRole('button', { name: lt.photo.log, exact: true }).click();
       await expect(page).not.toHaveURL(/\/foto/);
       expect(diary.rows.find((r) => r.name === 'Kiaušinis')).toMatchObject({ grams: 60, ai_grams_estimate: 100, ai_eaten_fraction: 0.5 });
       expect(diary.rows.find((r) => r.name === 'padažas')).toMatchObject({ grams: 20, ai_grams_estimate: 40, ai_eaten_fraction: 0.5 });
@@ -433,7 +435,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText(lt.photo.fractionWeighed)).toBeVisible();
       await expect(page.getByLabel(new RegExp(`${lt.photo.lineGrams}: Krevetės`))).toHaveValue('90'); // by hand: not scaled
       await page.getByRole('radio', { name: lt.photo.fractionLabel[1] }).click();
-      await page.getByRole('button', { name: lt.photo.log }).click();
+      await page.getByRole('button', { name: lt.photo.log, exact: true }).click();
       await expect(page).not.toHaveURL(/\/foto/);
       expect(diary.rows.find((r) => r.name === 'Kiaušinis')).toMatchObject({ grams: 95, ai_grams_estimate: 100, ai_eaten_fraction: 1 });
       expect(diary.rows.find((r) => r.name === 'Krevetės, virtos')).toMatchObject({ grams: 90, ai_grams_estimate: null, ai_eaten_fraction: null });
@@ -446,7 +448,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByLabel(`${lt.photo.lineGrams}: virti ryžiai`).fill('200'); // changed by eye: the AI's 180 is kept
       await page.getByRole('button', { name: lt.photo.addAria('aliejus') }).click(); // the hidden fat is added on purpose
       await shot(page, 'foto-prie-iraso', scheme);
-      const log = page.getByRole('button', { name: lt.photo.log });
+      const log = page.getByRole('button', { name: lt.photo.log, exact: true });
       await log.dblclick();
       await expect(page.getByText(new RegExp(lt.photo.logged(4, 'Pietūs', 'šiandien').slice(2, 14)))).toBeVisible();
       expect(diary.logCalls).toBe(1);
@@ -479,7 +481,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: lt.photo.removeAria('virti ryžiai') }).click();
       await page.getByLabel(`${lt.photo.lineGrams}: kiaušinis`).fill('120');
       diary.failNextLog = true;
-      await page.getByRole('button', { name: lt.photo.log }).click();
+      await page.getByRole('button', { name: lt.photo.log, exact: true }).click();
       await expect(page.getByText(lt.photo.offlineTitle)).toBeVisible();
       await shot(page, 'foto-irasymas-nepavyko', scheme);
       await expect(page.getByLabel(`${lt.photo.lineGrams}: kiaušinis`)).toHaveValue('120');
@@ -513,7 +515,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText(lt.photo.chooseQuestion('virti ryžiai'))).toHaveCount(0);
       await shot(page, 'foto-keitimas', scheme);
       await page.getByLabel(new RegExp(`${lt.photo.lineGrams}: Krevetės`)).fill('90');
-      await page.getByRole('button', { name: lt.photo.log }).click();
+      await page.getByRole('button', { name: lt.photo.log, exact: true }).click();
       await expect(page).not.toHaveURL(/\/foto/);
       const names = diary.rows.map((r) => r.name);
       expect(names).toEqual(expect.arrayContaining(['Kiaušinis', 'Kiaušinio baltymas', 'Krevetės, virtos']));
@@ -531,7 +533,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('checkbox', { name: lt.photo.checkProduct }).click();
       await expect(page.getByText(lt.status.verified, { exact: true }).first()).toBeVisible();
       await shot(page, 'foto-patikrinta', scheme);
-      await page.getByRole('button', { name: lt.photo.log }).click();
+      await page.getByRole('button', { name: lt.photo.log, exact: true }).click();
       await expect(page).not.toHaveURL(/\/foto/);
       expect(diary.rows.find((r) => r.name === 'Kiaušinis')).toMatchObject({ confidence: 'verified', grams: 95, ai_grams_estimate: 100 });
       expect(diary.rows.find((r) => r.name === 'padažas')).toMatchObject({ confidence: 'unclear' });

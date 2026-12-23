@@ -2,9 +2,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import { ANSWER_SCHEMA, TEXT_ANSWER_SCHEMA } from './answer.ts';
-import { AiError, type AiErrorDetail } from './handler.ts';
+import { AiError, type AiErrorDetail, type Refine } from './handler.ts';
 import { LABEL_RULES, LABEL_SCHEMA } from './label.ts';
-import { noteBlock, systemBlocks, textBlock, textSystemBlocks } from './prompt.ts';
+import { noteBlock, REFINE_RULES, refineBlock, systemBlocks, textBlock, textSystemBlocks } from './prompt.ts';
 import type { Config } from './config.ts';
 
 /** What kind of failure an error from the AI SDK is. Our own 60 s stop arrives as APIUserAbortError, not as a time out. */
@@ -60,7 +60,7 @@ export function classifyError(e: unknown, signal: AbortSignal): AiError {
 /** One AI call with a picture; the answer is JSON in the given schema. Shared by the meal photo and the label photo. */
 function makeCall(cfg: Config, apiKey: string) {
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: cfg.aiTimeoutMs });
-  return async (input: { system: ReturnType<typeof systemBlocks>; schema: Record<string, unknown>; imageBase64?: string; mediaType?: string; text: string; signal: AbortSignal }) => {
+  return async (input: { system: { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[]; schema: Record<string, unknown>; imageBase64?: string; mediaType?: string; text: string; signal: AbortSignal }) => {
     let res;
     try {
       res = await client.messages.create(
@@ -106,8 +106,16 @@ function makeCall(cfg: Config, apiKey: string) {
 
 export function makeRecognize(cfg: Config, apiKey: string) {
   const call = makeCall(cfg, apiKey);
-  return (input: { imageBase64: string; mediaType: string; note: string | null; catalogText: string; signal: AbortSignal }) =>
-    call({ system: systemBlocks(input.catalogText), schema: ANSWER_SCHEMA as unknown as Record<string, unknown>, imageBase64: input.imageBase64, mediaType: input.mediaType, text: noteBlock(input.note), signal: input.signal });
+  return (input: { imageBase64: string; mediaType: string; note: string | null; catalogText: string; refine?: Refine; signal: AbortSignal }) =>
+    call({
+      // the correction rules come after the cached food list, so the cache is the same as for a first answer
+      system: [...systemBlocks(input.catalogText), ...(input.refine ? [{ type: 'text' as const, text: REFINE_RULES }] : [])],
+      schema: ANSWER_SCHEMA as unknown as Record<string, unknown>,
+      imageBase64: input.imageBase64,
+      mediaType: input.mediaType,
+      text: input.refine ? `${noteBlock(input.note)}\n${refineBlock(input.refine.correction, input.refine.previous)}` : noteBlock(input.note),
+      signal: input.signal,
+    });
 }
 
 export function makeReadLabel(cfg: Config, apiKey: string) {
@@ -118,6 +126,11 @@ export function makeReadLabel(cfg: Config, apiKey: string) {
 
 export function makeRecognizeText(cfg: Config, apiKey: string) {
   const call = makeCall(cfg, apiKey);
-  return (input: { text: string; daysText: string; catalogText: string; signal: AbortSignal }) =>
-    call({ system: textSystemBlocks(input.catalogText, input.daysText), schema: TEXT_ANSWER_SCHEMA as unknown as Record<string, unknown>, text: textBlock(input.text), signal: input.signal });
+  return (input: { text: string; daysText: string; catalogText: string; refine?: Refine; signal: AbortSignal }) =>
+    call({
+      system: [...textSystemBlocks(input.catalogText, input.daysText), ...(input.refine ? [{ type: 'text' as const, text: REFINE_RULES }] : [])],
+      schema: TEXT_ANSWER_SCHEMA as unknown as Record<string, unknown>,
+      text: input.refine ? `${textBlock(input.text)}\n${refineBlock(input.refine.correction, input.refine.previous)}` : textBlock(input.text),
+      signal: input.signal,
+    });
 }

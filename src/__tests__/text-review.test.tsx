@@ -131,3 +131,74 @@ describe('the review of a text', () => {
     expect(screen.getByRole('button', { name: lt.text.log }).props.accessibilityState.disabled).toBe(true);
   });
 });
+
+describe('Patikslinti in the text review', () => {
+  const NEW = parseTextResponse({
+    request_id: 'new', model: 'claude-test', mode: 'text', today: TODAY, dropped: 0,
+    items: [item('a', 'kalakutiena', EGG, '2026-12-20', 'uzkandziai')],
+  })!;
+  async function openRefine(onRefine: jest.Mock) {
+    const diary = fakeDiary();
+    await render(
+      <>
+        <TextReview response={RESPONSE} session={newTextSession('req', linesFromTextResponse(RESPONSE, (() => { let n = 0; return () => `cid-${++n}`; })()))} onSession={jest.fn()} foods={foodsApi()} diary={diary.api} defaults={{ day: TODAY, meal: 'vakariene' }} today={TODAY} onBack={jest.fn()} onLabel={jest.fn()} onRefine={onRefine} describeProblem={(k) => ({ title: `klaida ${k}`, hint: 'bandykite vėliau' })} />
+        <Confirmation />
+      </>,
+    );
+    await settle();
+    return diary;
+  }
+  const write = async (text: string) => { await fireEvent.changeText(screen.getByLabelText(lt.refine.label), text); };
+
+  it('a group whose day was changed keeps its lines and the person\'s day; the other groups follow the new answer', async () => {
+    const onRefine = jest.fn().mockResolvedValue(NEW);
+    const diary = await openRefine(onRefine);
+    // the person moves the breakfast group to the day before
+    const prev = screen.getAllByRole('button', { name: lt.text.dayPrev });
+    await fireEvent.press(prev[0]);
+    await settle();
+    await write('tai buvo kalakutiena');
+    await press(lt.refine.button);
+    const [, previous] = onRefine.mock.calls[0];
+    expect(previous.find((p: { name: string }) => p.name === 'kiaušinis')).toMatchObject({ locked: true, day: '2026-12-20', meal: 'pusryciai' });
+    expect(previous.find((p: { name: string }) => p.name === 'ryžiai')).toMatchObject({ locked: false, day: '2026-12-21', meal: 'pietus' });
+    // egg (changed group) is still there; rice and sausage are replaced by the new line in its suggested group
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`)).toBeTruthy();
+    expect(screen.queryByLabelText(`${lt.photo.lineGrams}: ryžiai`)).toBeNull();
+    expect(screen.queryByLabelText(`${lt.photo.lineGrams}: dešrelė`)).toBeNull();
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: kalakutiena`)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: lt.text.groupTitle(dayHeading('2026-12-20'), lt.meals.pusryciai) })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: lt.text.groupTitle(dayHeading('2026-12-20'), lt.meals.uzkandziai) })).toBeTruthy();
+    await press(lt.text.log);
+    const calls = diary.api.logMeal.mock.calls.map((c) => c[0]);
+    expect(calls.map((c) => `${c.localDate}|${c.meal}`).sort()).toEqual(['2026-12-20|pusryciai', '2026-12-20|uzkandziai']);
+  });
+
+  it('a failed correction changes nothing', async () => {
+    const { PhotoError } = jest.requireActual('@/data/photo');
+    await openRefine(jest.fn().mockRejectedValue(new PhotoError('timeout')));
+    await write('kita');
+    await press(lt.refine.button);
+    expect(screen.getByText('⚠ klaida timeout')).toBeTruthy();
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: ryžiai`)).toBeTruthy();
+    expect(screen.getByLabelText(`${lt.photo.lineGrams}: dešrelė`)).toBeTruthy();
+  });
+
+  it('"Pridėti" does not wait for an unchosen line either', async () => {
+    const choose = parseTextResponse({
+      request_id: 'r2', model: 'claude-test', mode: 'text', today: TODAY, dropped: 0,
+      items: [item('a', 'ryžiai', RICE, null, null, { match: 'choose', food_id: null, suggested_food_id: RICE, candidates: [{ food_id: RICE, name: 'Ryžiai, virti', state: '', source: 'reference' }, { food_id: EGG, name: 'Kiaušinis', state: '', source: 'reference' }] })],
+    })!;
+    const diary = fakeDiary();
+    await render(
+      <>
+        <TextReview response={choose} session={newTextSession('r2', linesFromTextResponse(choose, () => 'cid-1'))} onSession={jest.fn()} foods={foodsApi()} diary={diary.api} defaults={{ day: TODAY, meal: 'vakariene' }} today={TODAY} onBack={jest.fn()} onLabel={jest.fn()} />
+        <Confirmation />
+      </>,
+    );
+    await settle();
+    expect(screen.getByText(lt.photo.fastSuggested(1))).toBeTruthy();
+    await press(lt.text.log);
+    expect(diary.api.logMeal.mock.calls[0][0].items[0]).toMatchObject({ referenceFoodId: RICE, confidence: 'estimated' });
+  });
+});
