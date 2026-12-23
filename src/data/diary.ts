@@ -74,6 +74,8 @@ export type LogItem = DishPart & (
   | OffLogItem
   // no product in the table: only a name, grams and (maybe) the AI's guess; the database always stores it as "unclear"
   | (Quantity & { clientId: string; referenceFoodId: null; name: string; aiGramsEstimate?: number | null; eatenFraction?: number | null; guess?: GuessPer100 | null }));
+/** One prepared dish of one day and meal: its parts are the not deleted entries with this dish id on that day and meal. */
+export type DishRef = { dishId: string; localDate: string; meal: Meal };
 export type CopyRequest = { batchId: string; sourceIds: string[]; localDate: string; meal: Meal | null };
 export type LogRequest = { batchId: string; localDate: string; meal: Meal; items: LogItem[]; method?: 'manual' | 'photo' | 'barcode' | 'claude'; aiModel?: string | null };
 
@@ -90,6 +92,13 @@ export type DiaryApi = {
   setDeleted(id: string, deleted: boolean): Promise<DiaryEntry>;
   /** Deletes every not yet deleted entry of one meal (one batch) with ONE update. Returns how many it deleted. */
   deleteBatch(batchId: string): Promise<number>;
+  /**
+   * Deletes every not yet deleted part of a dish (that day and meal) with ONE update and says when (`deletedAt`) and how many.
+   * Doing it again deletes nothing more.
+   */
+  deleteDish(dish: DishRef): Promise<{ count: number; deletedAt: string }>;
+  /** Brings back exactly the parts `deleteDish` deleted at `deletedAt` (a part deleted earlier by itself stays deleted) with ONE update. Returns how many. */
+  restoreDish(dish: DishRef, deletedAt: string): Promise<number>;
   /** Which of the entries can be copied and which would lose the link to their product (its unit changed). Throws DiaryError. */
   copyPreview(sourceIds: string[]): Promise<CopyPreviewRow[]>;
   /**
@@ -271,6 +280,20 @@ export function createDiaryApi(client: DiaryClient): DiaryApi {
     deleteBatch(batchId) {
       return call(
         () => client.from('log_entries').update({ deleted_at: new Date().toISOString() }).eq('batch_id', batchId).is('deleted_at', null).select('id'),
+        (data) => rows(data).length,
+      );
+    },
+    async deleteDish(dish) {
+      const deletedAt = new Date().toISOString();
+      const count = await call(
+        () => client.from('log_entries').update({ deleted_at: deletedAt }).eq('dish_id', dish.dishId).eq('local_date', dish.localDate).eq('meal', dish.meal).is('deleted_at', null).select('id'),
+        (data) => rows(data).length,
+      );
+      return { count, deletedAt };
+    },
+    restoreDish(dish, deletedAt) {
+      return call(
+        () => client.from('log_entries').update({ deleted_at: null }).eq('dish_id', dish.dishId).eq('local_date', dish.localDate).eq('meal', dish.meal).eq('deleted_at', deletedAt).select('id'),
         (data) => rows(data).length,
       );
     },

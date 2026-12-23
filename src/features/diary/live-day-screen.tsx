@@ -12,6 +12,7 @@ import { Text } from '@/components/text';
 import type { DiaryApi } from '@/data/diary';
 import { addDays, isIsoDate, localDate } from '@/domain/dates';
 import { clampViewDay, entriesWord, isFutureDay, lastPlanDay } from '@/domain/copy';
+import { dayItems, type DayDish } from '@/domain/day-dish';
 import { unverifiedKcal, type DayTotals, type DiaryEntry, type Sum } from '@/domain/diary';
 import { MEAL_IDS, type MealId } from '@/domain/meals';
 import { formatKcal, formatNumber } from '@/i18n/format';
@@ -27,6 +28,8 @@ import { CopyPanel, type Copied } from './copy-panel';
 import { DayGoals } from './day-goals';
 import { dayWord, entryAmountText, useToday } from './describe';
 import { useAccountApis } from '@/features/profile/account-context';
+import { useRecipesApi } from '@/features/recipes/recipes-context';
+import { DishRow } from './dish-row';
 import { EntryEditor } from './entry-editor';
 import { useLoad, useRefreshOnFocus } from './use-load';
 
@@ -101,6 +104,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   const { state, reload } = useLoad(load, date);
   // the target that applies on this day (a target set later does not change earlier days)
   const account = useAccountApis();
+  const recipes = useRecipesApi();
   const loadTarget = useCallback(() => (account ? account.targets.forDay(date) : Promise.resolve(null)), [account, date]);
   const { state: target, reload: reloadTarget } = useLoad(loadTarget, date);
   // the day before: where "Kaip gruod. 19" takes its entries from (a failed load only hides those buttons)
@@ -134,6 +138,24 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
           () => {
             reload();
             store.showNotice({ text: lt.live.restored(entry.name) });
+          },
+          () => store.showNotice({ text: lt.live.undoFailed }),
+        );
+      },
+    });
+  };
+
+  // a whole dish was deleted with one request: one "Atšaukti" brings back exactly those parts
+  const removedDish = (item: DayDish, result: { count: number; deletedAt: string }) => {
+    setEditing(null);
+    reload();
+    store.showNotice({
+      text: lt.dish.dayRemoved(item.name, result.count),
+      onUndo: () => {
+        api.restoreDish({ dishId: item.dishId, localDate: item.localDate, meal: item.meal }, result.deletedAt).then(
+          () => {
+            reload();
+            store.showNotice({ text: lt.dish.dayRestored(item.name) });
           },
           () => store.showNotice({ text: lt.live.undoFailed }),
         );
@@ -238,6 +260,39 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
 
   const { entries, totals } = state.data;
 
+  const renderEntry = (e: DiaryEntry) => (
+    <View key={e.id} style={[styles.entry, { borderTopColor: colors.border }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: editing === e.id }}
+        accessibilityLabel={`${lt.live.editEntry}: ${e.name}`}
+        onPress={() => setEditing(editing === e.id ? null : e.id)}
+        style={styles.entryMain}
+      >
+        <View style={styles.flex}>
+          <Text variant="strong">{e.name}</Text>
+          <Text variant="caption" tone="textMuted">
+            {`${entryAmountText(e)} · ${e.kcal === null ? `${lt.day.calories}: ${lt.live.unknownSum}` : formatKcal(e.kcal)}`}
+          </Text>
+        </View>
+        <StatusTag status={e.confidence} />
+      </Pressable>
+      {editing === e.id ? (
+        <EntryEditor
+          api={api}
+          entry={e}
+          onClose={() => setEditing(null)}
+          onChanged={() => {
+            setEditing(null);
+            reload();
+            store.showNotice({ text: lt.live.saved });
+          }}
+          onDeleted={removed}
+        />
+      ) : null}
+    </View>
+  );
+
   const renderMeal = (meal: MealId) => {
     const items = entries.filter((e) => e.meal === meal);
     const known = items.filter((e) => e.kcal !== null);
@@ -283,38 +338,15 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
           </View>
         ) : null}
         {items.length === 0 ? <Text tone="textMuted">{lt.live.mealEmpty}</Text> : null}
-        {items.map((e) => (
-          <View key={e.id} style={[styles.entry, { borderTopColor: colors.border }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: editing === e.id }}
-              accessibilityLabel={`${lt.live.editEntry}: ${e.name}`}
-              onPress={() => setEditing(editing === e.id ? null : e.id)}
-              style={styles.entryMain}
-            >
-              <View style={styles.flex}>
-                <Text variant="strong">{e.name}</Text>
-                <Text variant="caption" tone="textMuted">
-                  {`${entryAmountText(e)} · ${e.kcal === null ? `${lt.day.calories}: ${lt.live.unknownSum}` : formatKcal(e.kcal)}`}
-                </Text>
-              </View>
-              <StatusTag status={e.confidence} />
-            </Pressable>
-            {editing === e.id ? (
-              <EntryEditor
-                api={api}
-                entry={e}
-                onClose={() => setEditing(null)}
-                onChanged={() => {
-                  setEditing(null);
-                  reload();
-                  store.showNotice({ text: lt.live.saved });
-                }}
-                onDeleted={removed}
-              />
-            ) : null}
-          </View>
-        ))}
+        {dayItems(items).map((it) =>
+          it.kind === 'entry' ? (
+            renderEntry(it.entry)
+          ) : (
+            <DishRow key={it.key} item={it} api={api} recipes={recipes} onDeleted={removedDish}>
+              {it.entries.map(renderEntry)}
+            </DishRow>
+          ),
+        )}
       </Card>
       {mealCopy ? copyPanel(mealCopy.dir === 'from' ? prevMeal : items, 'meal', mealCopy.dir, meal) : null}
       </View>

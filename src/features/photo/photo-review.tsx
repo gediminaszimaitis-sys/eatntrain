@@ -34,6 +34,7 @@ import { store } from '@/mock/store';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
 import { DishCard } from './dish-card';
+import { DishRecipe } from './dish-recipe';
 import { ProductSearch } from './product-search';
 import { RefineCard } from './refine-card';
 import { useFoodValues } from './use-food-values';
@@ -264,6 +265,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
             totals={dishTotals(b.lines, values.foods, (l) => lineTag(l, values.foods))}
             needsAttention={b.lines.some((l) => !canLogFast([l]))}
             onRename={(name) => setLines((all) => renameDish(all, b.key, name))}
+            extra={<DishRecipe name={b.name} lines={b.lines} foods={foods} onChoose={(key, f) => update(key, (l) => chooseFood(l, { id: f.id, name: f.name, source: f.source, basis: f.basis }))} />}
           >
             {b.lines.map(card)}
           </DishCard>

@@ -38,11 +38,15 @@ export type DiaryEntryRow = {
   sat_fat_g: Num;
   salt_g: Num;
   deleted_at: string | null;
+  /** R2 2d: the prepared dish this entry is a part of (both or neither). */
+  dish_id?: string | null;
+  dish_name?: string | null;
+  off_food_id?: string | null;
 };
 
 /** The columns the app asks for. */
 export const DIARY_ENTRY_COLUMNS =
-  'id,client_id,batch_id,local_date,meal,name,reference_food_id,food_id,confidence,note,grams,basis,ml,portion_label,portion_count,kcal,protein_g,fat_g,carbs_g,fiber_g,sugar_g,sat_fat_g,salt_g,deleted_at';
+  'id,client_id,batch_id,local_date,meal,name,reference_food_id,food_id,confidence,note,grams,basis,ml,portion_label,portion_count,kcal,protein_g,fat_g,carbs_g,fiber_g,sugar_g,sat_fat_g,salt_g,deleted_at,dish_id,dish_name,off_food_id';
 
 export type DiaryEntry = {
   id: string;
@@ -74,6 +78,11 @@ export type DiaryEntry = {
   satFat: number | null;
   salt: number | null;
   deleted: boolean;
+  /** R2 2d: the entries of one prepared dish share dishId and dishName; null/absent = a plain entry. */
+  dishId?: string | null;
+  dishName?: string | null;
+  /** A product copied from Open Food Facts (off_foods.id), or null. */
+  offFoodId?: string | null;
 };
 
 /** null stays null (unknown); only a real finite number becomes a number. */
@@ -112,6 +121,9 @@ export function toDiaryEntry(r: DiaryEntryRow): DiaryEntry {
     satFat: num(r.sat_fat_g),
     salt: num(r.salt_g),
     deleted: r.deleted_at !== null && r.deleted_at !== undefined,
+    dishId: r.dish_id && r.dish_name ? r.dish_id : null,
+    dishName: r.dish_id && r.dish_name ? r.dish_name : null,
+    offFoodId: r.off_food_id ?? null,
   };
 }
 

@@ -17,6 +17,8 @@ export const entry = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
 export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[]; frequent?: RecentFood[]; portions?: Portion[]; cutLinks?: string[] } = {}) {
   const rows = [...seed];
   let n = 100;
+  let stamp = 0;
+  const dishDeletedAt = new Map<string, string>();
   const api: jest.Mocked<DiaryApi> = {
     logMeal: jest.fn(async (r: LogRequest) => {
       const out: DiaryEntry[] = [];
@@ -43,6 +45,7 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
           confidence: named ? 'unclear' : (conf ?? 'verified'),
           portionLabel: amt?.kind === 'portion' ? amt.portion.label : null, portionCount: amt?.kind === 'portion' ? amt.count : null,
           kcal: Math.round((qtyKey ?? 0) * 1.43 * 10) / 10,
+          dishId: (item as { dishId?: string }).dishId ?? null, dishName: (item as { dishName?: string }).dishName ?? null,
         });
         rows.push(e);
         out.push(e);
@@ -91,6 +94,18 @@ export function fakeDiary(seed: DiaryEntry[] = [], extra: { recent?: RecentFood[
     deleteBatch: jest.fn(async (batchId: string) => {
       const mine = rows.filter((e) => e.batchId === batchId && !e.deleted);
       mine.forEach((e) => { e.deleted = true; });
+      return mine.length;
+    }),
+    deleteDish: jest.fn(async (d) => {
+      const mine = rows.filter((e) => e.dishId === d.dishId && e.localDate === d.localDate && e.meal === d.meal && !e.deleted);
+      const at = `at-${++stamp}`;
+      mine.forEach((e) => { e.deleted = true; dishDeletedAt.set(e.id, at); });
+      return { count: mine.length, deletedAt: at };
+    }),
+    // brings back only the parts deleted at that very moment (a part deleted earlier by itself stays deleted)
+    restoreDish: jest.fn(async (d, at) => {
+      const mine = rows.filter((e) => e.dishId === d.dishId && e.localDate === d.localDate && e.meal === d.meal && e.deleted && dishDeletedAt.get(e.id) === at);
+      mine.forEach((e) => { e.deleted = false; });
       return mine.length;
     }),
     copyPreview: jest.fn(async (ids: string[]) =>

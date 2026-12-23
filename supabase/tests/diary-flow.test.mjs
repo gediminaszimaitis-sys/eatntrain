@@ -147,6 +147,31 @@ describe('the diary path through the real API', () => {
     assert.equal(still.deleted, false);
   });
 
+  it('a dish: the dish columns are read; ONE request deletes all its parts and ONE brings back exactly those (a part deleted earlier stays deleted); another person cannot touch it', async () => {
+    const d = day();
+    const dishId = randomUUID();
+    const dish = { dishId, dishName: 'Mano patiekalas' };
+    const items = [10, 20, 30].map((g) => ({ clientId: randomUUID(), referenceFoodId: egg.id, amount: { kind: 'grams', grams: g }, ...dish }));
+    const plain = { clientId: randomUUID(), referenceFoodId: egg.id, amount: { kind: 'grams', grams: 40 } };
+    const made = await api.logMeal({ batchId: randomUUID(), localDate: d, meal: 'pietus', items: [...items, plain] });
+    assert.deepEqual(made.map((e) => [e.dishId, e.dishName]), [[dishId, 'Mano patiekalas'], [dishId, 'Mano patiekalas'], [dishId, 'Mano patiekalas'], [null, null]]);
+    // a part is deleted by itself first
+    await api.setDeleted(made[2].id, true);
+    const ref = { dishId, localDate: d, meal: 'pietus' };
+    const gone = await api.deleteDish(ref);
+    assert.equal(gone.count, 2, 'tik dar neištrintos dalys');
+    assert.deepEqual((await api.day(d)).entries.map((e) => e.id), [made[3].id], 'liko tik paprastas įrašas');
+    // another person's request changes nothing
+    assert.equal((await apiB.deleteDish(ref)).count, 0);
+    assert.equal(await apiB.restoreDish(ref, gone.deletedAt), 0);
+    // "Atšaukti" brings back exactly the two parts deleted together
+    assert.equal(await api.restoreDish(ref, gone.deletedAt), 2);
+    assert.deepEqual((await api.day(d)).entries.map((e) => e.id).sort(), [made[0].id, made[1].id, made[3].id].sort());
+    // doing it again changes nothing more
+    assert.equal(await api.restoreDish(ref, gone.deletedAt), 0);
+    assert.equal((await api.entry(made[2].id)).deleted, true, 'anksčiau ištrinta dalis negrįžta');
+  });
+
   it('a signed-out visitor cannot read or write', async () => {
     const anon = createDiaryApi(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
     await assert.rejects(anon.logMeal({ batchId: randomUUID(), localDate: day(), meal: 'pietus', items: [{ clientId: randomUUID(), referenceFoodId: egg.id, amount: { kind: 'grams', grams: 10 } }] }));
