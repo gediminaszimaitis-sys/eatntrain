@@ -13,6 +13,7 @@ import { DiaryError, type DiaryApi, type DiaryErrorKind } from '@/data/diary';
 import type { PhotoErrorKind } from '@/data/photo';
 import type { FoodsApi } from '@/data/foods';
 import { addDays, weekdayIndex } from '@/domain/dates';
+import { blocks, dishNamesOk, dishTotals, renameDish } from '@/domain/dish';
 import type { MealId } from '@/domain/meals';
 import { activeLines, canLogFast, chooseFood, type Line, fastBlockers, isLocked, manualLine, mealSums, pendingChoices, previousItems, settleChoices, type PreviousPayload } from '@/domain/photo';
 import { DAYS_AHEAD, DAYS_BACK, choiceOf, estimateOnly, groupLines, lineGroupKey, mergeRefinedText, planLogs, textPlace, type Choice, type Group, type TextLine, type TextResponse } from '@/domain/text-log';
@@ -24,7 +25,8 @@ import { failText } from '@/features/diary/entry-editor';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { useFoodSearch } from '@/features/foods/use-food-search';
 import { rowValues } from '@/features/foods/reference-food-row';
-import { diaryItems, LineCard, refinePrefix, SumRow } from '@/features/photo/photo-review';
+import { DishCard } from '@/features/photo/dish-card';
+import { diaryItems, LineCard, lineTag, refinePrefix, SumRow } from '@/features/photo/photo-review';
 import { RefineCard } from '@/features/photo/refine-card';
 import { ProductSearch } from '@/features/photo/product-search';
 import { useFoodValues } from '@/features/photo/use-food-values';
@@ -94,7 +96,7 @@ export function TextReview({ response, session, onSession, foods, diary, default
   const sums = mealSums(open, values.foods);
   const block = fastBlockers(open);
   const pending = pendingChoices(open);
-  const ready = canLogFast(open) && !values.loading && values.error === null;
+  const ready = canLogFast(open) && dishNamesOk(open) && !values.loading && values.error === null;
 
   const update = (key: string, change: (l: TextLine) => TextLine) => setLines((all) => all.map((l) => (l.key === key ? { ...change(l), locked: true } : l)));
   const setChoice = (g: Group, part: Partial<Choice>) => setOverrides((o) => ({ ...o, [g.key]: { ...o[g.key], ...part } }));
@@ -199,35 +201,49 @@ export function TextReview({ response, session, onSession, foods, diary, default
               </View>
               <MealPicker value={choice.meal} onChange={(m: MealId) => setChoice(g, { meal: m })} />
             </Card>
-            {g.lines.map((line) => (
-              <LineCard
-                key={line.key}
-                line={line}
-                food={line.foodId ? (values.foods[line.foodId] ?? null) : null}
-                foods={foods}
-                searching={searching === line.key}
-                checking={checking === line.key}
-                onSearch={(o) => setSearching(o ? line.key : null)}
-                onCheck={(o) => setChecking(o ? line.key : null)}
-                fraction={1}
-                onChange={(change) => update(line.key, (l) => ({ ...change(l), day: l.day, meal: l.meal }))}
-                onRemove={() => update(line.key, (l) => ({ ...l, removed: true }))}
-                extra={
-                  line.foodId === null && line.match === 'none' ? (
-                    <>
-                      <Suggestions foods={foods} line={line} onPick={(f) => update(line.key, (l) => ({ ...chooseFood(l, { id: f.id, name: f.name, source: f.source, basis: f.basis }), day: l.day, meal: l.meal }))} />
-                      {estimateOnly(line) ? (
-                        <View style={[styles.labelBox, { borderColor: colors.border }]}>
-                          <Text variant="caption" tone="textMuted">{lt.text.estimateOnly}</Text>
-                          <Text variant="caption" tone="textMuted">{lt.text.labelHint}</Text>
-                          <Button label={lt.text.labelButton} icon="camera-outline" variant="secondary" onPress={() => onLabel(line.key)} fullWidth />
-                        </View>
-                      ) : null}
-                    </>
-                  ) : null
-                }
-              />
-            ))}
+            {blocks(g.lines).map((b) => {
+              const card = (line: TextLine) => (
+                <LineCard
+                  key={line.key}
+                  line={line}
+                  food={line.foodId ? (values.foods[line.foodId] ?? null) : null}
+                  foods={foods}
+                  searching={searching === line.key}
+                  checking={checking === line.key}
+                  onSearch={(o) => setSearching(o ? line.key : null)}
+                  onCheck={(o) => setChecking(o ? line.key : null)}
+                  fraction={1}
+                  onChange={(change) => update(line.key, (l) => ({ ...change(l), day: l.day, meal: l.meal }))}
+                  onRemove={() => update(line.key, (l) => ({ ...l, removed: true }))}
+                  extra={
+                    line.foodId === null && line.match === 'none' ? (
+                      <>
+                        <Suggestions foods={foods} line={line} onPick={(f) => update(line.key, (l) => ({ ...chooseFood(l, { id: f.id, name: f.name, source: f.source, basis: f.basis }), day: l.day, meal: l.meal }))} />
+                        {estimateOnly(line) ? (
+                          <View style={[styles.labelBox, { borderColor: colors.border }]}>
+                            <Text variant="caption" tone="textMuted">{lt.text.estimateOnly}</Text>
+                            <Text variant="caption" tone="textMuted">{lt.text.labelHint}</Text>
+                            <Button label={lt.text.labelButton} icon="camera-outline" variant="secondary" onPress={() => onLabel(line.key)} fullWidth />
+                          </View>
+                        ) : null}
+                      </>
+                    ) : null
+                  }
+                />
+              );
+              if (b.kind === 'line') return card(b.line);
+              return (
+                <DishCard
+                  key={b.key}
+                  name={b.name}
+                  totals={dishTotals(b.lines, values.foods, (l) => lineTag(l, values.foods))}
+                  needsAttention={b.lines.some((l) => !canLogFast([l]))}
+                  onRename={(name) => setLines((all) => renameDish(all, b.key, name))}
+                >
+                  {b.lines.map(card)}
+                </DishCard>
+              );
+            })}
           </View>
         );
       })}

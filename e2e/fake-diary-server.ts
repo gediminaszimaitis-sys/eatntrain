@@ -8,7 +8,7 @@ import { handleRecipes, recipesState, type RecipesState } from './fake-recipes-s
  * 409), the day list and sums, corrections, deleting, and the recent / frequent foods. `rows` shows what is "in the database".
  */
 type Row = Record<string, unknown> & { id: string; client_id: string; local_date: string; meal: string; grams: number | null; reference_food_id: string | null; deleted_at: string | null };
-type Item = { client_id: string; reference_food_id?: string; food_id?: string; off_food_id?: string; name?: string; kcal_per100?: number | null; protein_g_per100?: number | null; fat_g_per100?: number | null; carbs_g_per100?: number | null; ai_grams_estimate?: number; eaten_fraction?: number; confidence?: string; grams?: number; ml?: number; portion_id?: string; portion_count?: number };
+type Item = { client_id: string; reference_food_id?: string; food_id?: string; off_food_id?: string; name?: string; kcal_per100?: number | null; protein_g_per100?: number | null; fat_g_per100?: number | null; carbs_g_per100?: number | null; ai_grams_estimate?: number; eaten_fraction?: number; confidence?: string; grams?: number; ml?: number; portion_id?: string; portion_count?: number; dish_id?: string; dish_name?: string };
 
 export const FAKE_PORTIONS = [
   { id: 'aaaaaaaa-0000-4000-8000-0000000000a0', reference_food_id: FAKE_FOODS[0].id as string, label: 'kiaušinis, S dydis', grams: '44.0' },
@@ -93,7 +93,7 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
         portion_label: portion?.label ?? null, portion_count: portion ? (item.portion_count ?? 1) : null,
         kcal: per(f.kcal_per100, amount), protein_g: per(f.protein_g_per100, amount), fat_g: per(f.fat_g_per100, amount), carbs_g: per(f.carbs_g_per100, amount),
         fiber_g: per(f.fiber_g_per100, amount), sugar_g: per(f.sugar_g_per100, amount), sat_fat_g: per(f.sat_fat_g_per100, amount), salt_g: per(f.salt_g_per100, amount),
-        deleted_at: null,
+        dish_id: item.dish_id ?? null, dish_name: item.dish_name ?? null, deleted_at: null,
       };
       state.rows.push(row);
       out.push(row);

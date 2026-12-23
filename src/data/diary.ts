@@ -65,13 +65,15 @@ export type OffLogItem = Quantity & { clientId: string; offFoodId: string; confi
  * and so on) come from the server (recipe_per100), never from the app.
  */
 export type RecipeLogItem = { clientId: string; recipeId: string } & ({ grams: number; portionCount?: undefined } | { portionCount: number; grams?: undefined });
-export type LogItem =
+/** R2 2d: the parts of one prepared dish are separate entries that share dishId and dishName (both or none). */
+export type DishPart = { dishId?: string; dishName?: string };
+export type LogItem = DishPart & (
   | RecipeLogItem
   | ProductLogItem
   | OwnLogItem
   | OffLogItem
   // no product in the table: only a name, grams and (maybe) the AI's guess; the database always stores it as "unclear"
-  | (Quantity & { clientId: string; referenceFoodId: null; name: string; aiGramsEstimate?: number | null; eatenFraction?: number | null; guess?: GuessPer100 | null });
+  | (Quantity & { clientId: string; referenceFoodId: null; name: string; aiGramsEstimate?: number | null; eatenFraction?: number | null; guess?: GuessPer100 | null }));
 export type CopyRequest = { batchId: string; sourceIds: string[]; localDate: string; meal: Meal | null };
 export type LogRequest = { batchId: string; localDate: string; meal: Meal; items: LogItem[]; method?: 'manual' | 'photo' | 'barcode' | 'claude'; aiModel?: string | null };
 
@@ -149,6 +151,11 @@ function parseExisting(details: string | undefined): DiaryEntry | null {
 }
 
 function itemJson(item: LogItem) {
+  const base = itemJsonBase(item);
+  return item.dishId && item.dishName ? { ...base, dish_id: item.dishId, dish_name: item.dishName } : base;
+}
+
+function itemJsonBase(item: LogItem) {
   if ('recipeId' in item) {
     return { client_id: item.clientId, recipe_id: item.recipeId, ...(item.portionCount !== undefined ? { portion_count: item.portionCount } : { grams: item.grams }) };
   }

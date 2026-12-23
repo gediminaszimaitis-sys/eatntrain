@@ -11,7 +11,8 @@ Rules:
 5. State of preparation: set "prepared" to what is on the plate (raw, cooked, dry, processed, unknown). A cooked dish (boiled rice, fried egg, cooked pasta) must not be matched to a raw or dry food of the list: if only a raw/dry variant exists, still give its number and set "prepared" correctly, the server will warn the person.
 6. Hidden fats: if oil, butter or a sauce was likely used but cannot be seen, add it as a SEPARATE item with kind "hidden_fat" and your estimate of grams. These are only guesses.
 7. If the food is NOT in the list (catalog_number null), you may give "estimate_per_100g" (kcal, protein_g, fat_g, carbs_g per 100 g). For a food that IS in the list set it to null.
-8. Names ("name") are short, in Lithuanian. If the photo does not show food, return an empty "items" list.`;
+8. Names ("name") are short, in Lithuanian. If the photo does not show food, return an empty "items" list.
+9. DISH: when the food is ONE prepared dish that was cooked or assembled as a whole (for example Caesar salad with chicken, a soup, a stew, lasagna, a sandwich, a pizza), return its parts as separate items, each with the same "dish_name" (a short name of the whole dish, in Lithuanian, for example "Cezario salotos su vištiena"). Foods that are only served side by side (for example a steak with rice and a salad, or a breakfast of eggs, bread and tea) are NOT a dish: give them "dish_name": null. A dish has at least two parts. Never use "dish_name" for a hidden fat or for a single food.`;
 
 export function systemBlocks(catalogText: string): { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] {
   return [
@@ -27,6 +28,7 @@ export const REFINE_RULES = `CORRECTION. The person has already seen an answer a
 Rules for a correction:
 - Items with "locked": true were changed or removed by the person. They are FIXED: do not return them, do not return a second copy of them, do not change them. A fixed item with "removed": true was removed and must not come back.
 - Return ONLY the items that replace the items that are NOT locked, with the correction applied. An unlocked item that the correction does not touch is returned again as it was.
+- Keep the same "dish_name" for the parts of a dish that are returned again.
 - Add a new item only if the correction asks for it or clearly implies it. Use the same food list and the same rules as before; the amount is the weight eaten in grams.`;
 
 export function refineBlock(correction: string, previous: PreviousItem[]): string {
@@ -61,7 +63,8 @@ Rules:
 7. If the food is NOT in the list (catalog_number null), you may give "estimate_per_100g" (kcal, protein_g, fat_g, carbs_g per 100 g); it will always be shown as unclear. A branded or restaurant product (for example from a fast-food or petrol-station shop) that is not in the list also gets catalog_number null; write its brand in the name. For a food that IS in the list set "estimate_per_100g" to null.
 8. DAY: set "day" to the date (YYYY-MM-DD) of the food ONLY when the text says it (a weekday name, "vakar", "užvakar", "šiandien", a date). Take the date from the DAYS list below: never work out a weekday yourself. A weekday name means the most recent such day that is not in the future, unless the text clearly says it is coming ("rytoj", "ateinantį"). If the text gives no day, set "day" to null.
 9. MEAL: set "meal" to one of pusryciai (breakfast), pietus (lunch), vakariene (dinner), uzkandziai (snack) ONLY when the text says it. Otherwise null. A text may name several days and meals: every food gets the day and the meal that apply to it (they carry over until the text changes them).
-10. Names ("name") are short, in Lithuanian, one food per item. If the text does not describe food, return an empty "items" list.`;
+10. Names ("name") are short, in Lithuanian, one food per item. If the text does not describe food, return an empty "items" list.
+11. DISH: when the food is ONE prepared dish that was cooked or assembled as a whole (for example Caesar salad with chicken, a soup, a stew, lasagna, a sandwich, a pizza), return its parts as separate items, each with the same "dish_name" (a short name of the whole dish, in Lithuanian, for example "Cezario salotos su vištiena"). Foods that are only served side by side (for example a steak with rice and a salad, or a breakfast of eggs, bread and tea) are NOT a dish: give them "dish_name": null. A dish has at least two parts. Never use "dish_name" for a hidden fat or for a single food. The parts of a dish must have the same day and the same meal.`;
 
 export function textSystemBlocks(catalogText: string, daysText: string): { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] {
   return [

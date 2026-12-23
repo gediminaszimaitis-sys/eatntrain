@@ -7,6 +7,7 @@ import { TEXT_MAX_ITEMS, validateDay, validateMeal, type Meal } from './text.ts'
 export type Prepared = 'raw' | 'cooked' | 'dry' | 'processed' | 'unknown';
 export const MAX_ITEMS = 12;
 export const GRAMS_MAX = 5000;
+export const DISH_NAME_MAX = 60;
 
 /** JSON schema of the answer the AI must give (also checked again by validateAnswer). */
 export const ANSWER_SCHEMA = {
@@ -19,9 +20,11 @@ export const ANSWER_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['name', 'prepared', 'kind', 'grams', 'catalog_number', 'alternatives', 'estimate_per_100g'],
+        required: ['name', 'dish_name', 'prepared', 'kind', 'grams', 'catalog_number', 'alternatives', 'estimate_per_100g'],
         properties: {
           name: { type: 'string' },
+          // the name of the prepared dish this food is a part of (the same text on every part of the dish), or null for a separate food
+          dish_name: { type: ['string', 'null'] },
           prepared: { type: 'string', enum: ['raw', 'cooked', 'dry', 'processed', 'unknown'] },
           kind: { type: 'string', enum: ['food', 'hidden_fat'] },
           grams: { type: 'number' },
@@ -71,6 +74,8 @@ export type RawItem = {
   catalogNumber: number | null;
   alternatives: number[];
   estimate: { kcal: number; protein: number; fat: number; carbs: number } | null;
+  /** The prepared dish this food is a part of (the same cleaned name on every part); null = a separate food. */
+  dish?: string | null;
   /** Only for a text: the day (checked, within the allowed range) and the meal the text names. */
   day?: string | null;
   meal?: Meal | null;
@@ -105,13 +110,30 @@ export function validateAnswer(raw: unknown, text?: { today: string }): { items:
         estimate = { kcal: round1(kcal), protein: round1(p), fat: round1(f), carbs: round1(c) };
       }
     }
+    // a hidden fat is never a part of a dish (it is only a guess and is not counted unless the person adds it)
+    const dish = kind === 'food' && typeof it.dish_name === 'string' ? clean(it.dish_name, DISH_NAME_MAX) || null : null;
     items.push({
-      name, prepared, kind, grams: round1(grams), catalogNumber: cn !== null && Number.isInteger(cn) ? cn : null, alternatives: alts, estimate,
+      name, dish, prepared, kind, grams: round1(grams), catalogNumber: cn !== null && Number.isInteger(cn) ? cn : null, alternatives: alts, estimate,
       ...(text ? { day: validateDay(it.day, text.today), meal: validateMeal(it.meal) } : {}),
     });
     if (items.length >= max) break;
   }
-  return { items, dropped };
+  return { items: lonelyDishesOut(items, !!text), dropped };
+}
+
+const dishKey = (it: RawItem, text: boolean): string => `${it.dish!.toLowerCase()}|${text ? `${it.day ?? '-'}|${it.meal ?? '-'}` : ''}`;
+
+/** A dish needs at least two parts that are logged together (for a text: the same day and meal); a lone part is a separate food. */
+function lonelyDishesOut(items: RawItem[], text: boolean): RawItem[] {
+  const count = new Map<string, number>();
+  const first = new Map<string, string>(); // every part gets the name of the first part (the same text on the whole dish)
+  for (const it of items) {
+    if (!it.dish) continue;
+    const k = dishKey(it, text);
+    count.set(k, (count.get(k) ?? 0) + 1);
+    if (!first.has(k)) first.set(k, it.dish);
+  }
+  return items.map((it) => (it.dish ? ((count.get(dishKey(it, text)) ?? 0) < 2 ? { ...it, dish: null } : { ...it, dish: first.get(dishKey(it, text))! }) : it));
 }
 
 /** 'reference' = a USDA food (log_meal reference_food_id), 'own' = the person's own food (log_meal food_id). */
@@ -139,6 +161,8 @@ export type ResolvedItem = {
   warning: 'state_mismatch' | 'state_unclear' | null;
   /** Estimated values per 100 g: only for an item with NO match; they always mean "Neaišku". */
   estimate: { kcal: number; protein_g: number; fat_g: number; carbs_g: number } | null;
+  /** The prepared dish this line is a part of (null = a separate food). The dish's values are only the sums of its parts. */
+  dish?: string | null;
   /** Only in the answer for a text: the day and meal the text names (null: it does not say). */
   day?: string | null;
   meal?: Meal | null;
@@ -169,7 +193,7 @@ function resolveOne(it: RawItem, i: number, catalog: Catalog): ResolvedItem {
       .slice(0, 2);
     const src = (f: { own?: boolean }): FoodSource => (f.own ? 'own' : 'reference');
     const cand = (f: CatalogFood): Candidate => ({ food_id: f.id, name: f.name, state: stateLabel(foodState(f)), source: src(f), unit: f.basis === 'ml' ? 'ml' : 'g' });
-    const base = { key: `i${i + 1}`, name: it.name, grams: it.grams, kind: it.kind, include_by_default: it.kind !== 'hidden_fat', prepared: it.prepared };
+    const base = { key: `i${i + 1}`, name: it.name, dish: it.dish ?? null, grams: it.grams, kind: it.kind, include_by_default: it.kind !== 'hidden_fat', prepared: it.prepared };
 
     if (!main && altFoods.length === 0) {
       return { ...base, match: 'none', food_id: null, food_source: null, suggested_food_id: null, suggested_source: null, candidates: [], warning: null,

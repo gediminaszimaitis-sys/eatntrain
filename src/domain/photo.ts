@@ -28,15 +28,25 @@ export type PhotoItem = {
   candidates: Candidate[];
   warning: Warning | null;
   estimate: Estimate | null;
+  /** The prepared dish this item is a part of (R2 2d); null = a separate food. Older saved answers have none. */
+  dish?: string | null;
 };
 export type PhotoResponse = { request_id: string; model: string; items: PhotoItem[]; dropped: number };
 
 export const GRAMS_MAX = 5000;
+export const DISH_NAME_MAX = 60;
 const PREPARED: readonly string[] = ['raw', 'cooked', 'dry', 'processed', 'unknown'];
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
 const fin = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/** A dish name as the app keeps it: control characters and angle brackets gone, blanks collapsed, cut to its limit. null = none. */
+export function dishName(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const t = v.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, DISH_NAME_MAX).trim();
+  return t === '' ? null : t;
+}
 
 /** The function's answer is checked again here: anything that does not fit is dropped, never guessed. null = not an answer at all. */
 export function parsePhotoResponse(raw: unknown): PhotoResponse | null {
@@ -68,6 +78,7 @@ export function parsePhotoResponse(raw: unknown): PhotoResponse | null {
     items.push({
       key, name, grams, kind, include_by_default: kind === 'hidden_fat' ? false : it.include_by_default !== false, prepared, match,
       food_id: match === 'matched' ? foodId : null, food_source: match === 'matched' ? (candidates.find((c) => c.food_id === foodId)?.source ?? 'reference') : null, suggested_food_id: match === 'none' ? null : str(it.suggested_food_id), candidates: match === 'none' ? [] : candidates,
+      dish: dishName(it.dish),
       warning: match === 'choose' && (it.warning === 'state_mismatch' || it.warning === 'state_unclear') ? it.warning : null, estimate,
     });
   }
@@ -120,6 +131,10 @@ export type Line = {
   weighedGrams: string;
   /** The person changed this line by hand (amount, product, weighing, removal, "Pridėti" of a hidden fat). "Patikslinti" never replaces it. */
   locked?: boolean;
+  /** R2 2d: the prepared dish this line is a part of. dishKey says which lines belong together (the same key), dishName is what the person sees and may edit, dishId is sent to log_meal (made once, so a retry never makes a second dish). */
+  dishKey?: string | null;
+  dishName?: string | null;
+  dishId?: string | null;
 };
 
 export type Ids = () => string;
@@ -148,7 +163,12 @@ export function typeGrams(l: Line, text: string, f: number): Line {
 const gramsText = (g: number): string => String(Math.round(g * 10) / 10).replace('.', ',');
 
 export function linesFromResponse(resp: PhotoResponse, newId: Ids): Line[] {
+  const dishIds = new Map<string, string>();
+  const dishIdOf = (key: string | null): string | null => (key === null ? null : (dishIds.get(key) ?? (dishIds.set(key, newId()), dishIds.get(key)!)));
   return resp.items.map((it) => ({
+    dishKey: it.dish ? `d:${it.dish.toLowerCase()}` : null,
+    dishName: it.dish ?? null,
+    dishId: dishIdOf(it.dish ? `d:${it.dish.toLowerCase()}` : null),
     key: it.key,
     clientId: newId(),
     origin: 'ai',
@@ -382,7 +402,16 @@ export function rekey<T extends PhotoResponse>(resp: T, prefix: string): T {
 
 /** The review after a refinement: the locked lines as they were, then the lines of the new answer (the old unlocked lines are gone). */
 export function mergeRefined(lines: Line[], resp: PhotoResponse, newId: Ids, prefix: string): Line[] {
-  return [...lines.filter((l) => isLocked(l)), ...linesFromResponse(rekey(resp, prefix), newId)];
+  const kept = lines.filter((l) => isLocked(l));
+  return [...kept, ...adoptDishes(kept, linesFromResponse(rekey(resp, prefix), newId))];
+}
+
+/** A new line of a dish that a kept line already belongs to joins that dish (same id and name); a retry or a correction never makes a second dish of the same name. */
+export function adoptDishes<T extends Line>(kept: Line[], fresh: T[]): T[] {
+  return fresh.map((l) => {
+    const same = l.dishKey ? kept.find((k) => k.dishKey === l.dishKey && !k.removed && k.dishId) : undefined;
+    return same ? { ...l, dishId: same.dishId, dishName: same.dishName } : l;
+  });
 }
 
 /** The two state words the server puts on candidates (supabase/functions/photo-log/catalog.ts; a test keeps them in step). */

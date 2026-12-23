@@ -3,7 +3,7 @@
 // No React and no Supabase here.
 import { addDays, isIsoDate } from './dates';
 import { isMealId, type MealId } from './meals';
-import { linesFromResponse, parsePhotoResponse, activeLines, isLocked, rekey, type Ids, type Line, type PhotoResponse } from './photo';
+import { adoptDishes, linesFromResponse, parsePhotoResponse, activeLines, isLocked, rekey, type Ids, type Line, type PhotoResponse } from './photo';
 
 /** The longest text the person may send (the function checks the same limit). */
 export const TEXT_MAX = 1000;
@@ -46,7 +46,15 @@ export function parseTextResponse(raw: unknown): TextResponse | null {
 export type TextLine = Line & { day: string | null; meal: MealId | null };
 
 export function linesFromTextResponse(resp: TextResponse, newId: Ids): TextLine[] {
-  return linesFromResponse(resp, newId).map((l) => ({ ...l, day: resp.suggestions[l.key]?.day ?? null, meal: resp.suggestions[l.key]?.meal ?? null }));
+  const ids = new Map<string, string>();
+  return linesFromResponse(resp, newId).map((l) => {
+    const day = resp.suggestions[l.key]?.day ?? null;
+    const meal = resp.suggestions[l.key]?.meal ?? null;
+    // the same dish on another day or meal is another dish
+    const dishKey = l.dishKey ? `${l.dishKey}|${groupKey(day, meal)}` : null;
+    if (dishKey && !ids.has(dishKey)) ids.set(dishKey, newId());
+    return { ...l, day, meal, dishKey, dishId: dishKey ? ids.get(dishKey)! : null };
+  });
 }
 
 /** A day and a meal of a group: what the person sees and what is logged. */
@@ -107,7 +115,8 @@ export const estimateOnly = (l: Line): boolean => l.foodId === null && l.match =
  */
 export function mergeRefinedText(lines: TextLine[], overrides: Record<string, Partial<Choice>>, resp: TextResponse, newId: Ids, prefix: string): TextLine[] {
   const forced = (l: TextLine) => overrides[lineGroupKey(l)] !== undefined;
-  return [...lines.filter((l) => isLocked(l, forced(l))), ...linesFromTextResponse(rekey(resp, prefix), newId)];
+  const kept = lines.filter((l) => isLocked(l, forced(l)));
+  return [...kept, ...adoptDishes(kept, linesFromTextResponse(rekey(resp, prefix), newId))];
 }
 
 /** The lines of a text for the function: the day and meal are what the person sees now (their change, else the AI's suggestion). */
