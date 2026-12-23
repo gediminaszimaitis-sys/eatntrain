@@ -2,7 +2,7 @@
 // Rights: the person's own sign-in reads the food list; the service key is used ONLY for the four ai_* functions.
 import { createClient } from '@supabase/supabase-js';
 
-import { makeReadLabel, makeRecognize } from './anthropic.ts';
+import { makeReadLabel, makeRecognize, makeRecognizeText } from './anthropic.ts';
 import { readConfig } from './config.ts';
 import { readKeys } from './keys.ts';
 import { handle, type Deps } from './handler.ts';
@@ -56,6 +56,7 @@ const deps: Deps = {
     return loadFoodsWith(c as unknown as FoodsClient, data ?? [], userId, includeOwn, acceptsMl);
   },
   readLabel: config.hasKey ? makeReadLabel(config, env('ANTHROPIC_API_KEY')!) : undefined,
+  recognizeText: config.hasKey ? makeRecognizeText(config, env('ANTHROPIC_API_KEY')!) : undefined,
   recognize: config.hasKey ? makeRecognize(config, env('ANTHROPIC_API_KEY')!) : async () => { throw new Error('no key'); },
   log: (e) => console.log(JSON.stringify({ fn: 'photo-log', ...e })),
 };

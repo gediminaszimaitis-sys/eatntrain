@@ -2,6 +2,7 @@
 // numbers must be in range, a food number that does not exist means "no match", values per 100 g are used only for
 // a food that has no match, and a cooked dish is never silently matched to a raw / dry food.
 import { foodState, stateLabel, type Catalog, type CatalogFood, type FoodState } from './catalog.ts';
+import { TEXT_MAX_ITEMS, validateDay, validateMeal, type Meal } from './text.ts';
 
 export type Prepared = 'raw' | 'cooked' | 'dry' | 'processed' | 'unknown';
 export const MAX_ITEMS = 12;
@@ -43,6 +44,25 @@ export const ANSWER_SCHEMA = {
   },
 } as const;
 
+/** The answer for a text: the same items, plus the day and the meal the text names (both may be null). */
+export const TEXT_ANSWER_SCHEMA = {
+  ...ANSWER_SCHEMA,
+  properties: {
+    items: {
+      ...ANSWER_SCHEMA.properties.items,
+      items: {
+        ...ANSWER_SCHEMA.properties.items.items,
+        required: [...ANSWER_SCHEMA.properties.items.items.required, 'day', 'meal'],
+        properties: {
+          ...ANSWER_SCHEMA.properties.items.items.properties,
+          day: { type: ['string', 'null'] },
+          meal: { type: ['string', 'null'], enum: ['pusryciai', 'pietus', 'vakariene', 'uzkandziai', null] },
+        },
+      },
+    },
+  },
+} as const;
+
 export type RawItem = {
   name: string;
   prepared: Prepared;
@@ -51,6 +71,9 @@ export type RawItem = {
   catalogNumber: number | null;
   alternatives: number[];
   estimate: { kcal: number; protein: number; fat: number; carbs: number } | null;
+  /** Only for a text: the day (checked, within the allowed range) and the meal the text names. */
+  day?: string | null;
+  meal?: Meal | null;
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -59,11 +82,13 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const clean = (s: string, max: number) => s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 /** Returns the items that are usable; anything else is dropped (and counted). Never throws on a bad item. */
-export function validateAnswer(raw: unknown): { items: RawItem[]; dropped: number } | null {
+/** For a text, `today` (YYYY-MM-DD, Vilnius) turns on the day / meal fields and the larger item limit. */
+export function validateAnswer(raw: unknown, text?: { today: string }): { items: RawItem[]; dropped: number } | null {
+  const max = text ? TEXT_MAX_ITEMS : MAX_ITEMS;
   if (!isObj(raw) || !Array.isArray(raw.items)) return null;
   const items: RawItem[] = [];
   let dropped = 0;
-  for (const it of raw.items.slice(0, MAX_ITEMS + 20)) {
+  for (const it of raw.items.slice(0, max + 20)) {
     if (!isObj(it)) { dropped++; continue; }
     const name = typeof it.name === 'string' ? clean(it.name, 80) : '';
     const grams = num(it.grams);
@@ -80,8 +105,11 @@ export function validateAnswer(raw: unknown): { items: RawItem[]; dropped: numbe
         estimate = { kcal: round1(kcal), protein: round1(p), fat: round1(f), carbs: round1(c) };
       }
     }
-    items.push({ name, prepared, kind, grams: round1(grams), catalogNumber: cn !== null && Number.isInteger(cn) ? cn : null, alternatives: alts, estimate });
-    if (items.length >= MAX_ITEMS) break;
+    items.push({
+      name, prepared, kind, grams: round1(grams), catalogNumber: cn !== null && Number.isInteger(cn) ? cn : null, alternatives: alts, estimate,
+      ...(text ? { day: validateDay(it.day, text.today), meal: validateMeal(it.meal) } : {}),
+    });
+    if (items.length >= max) break;
   }
   return { items, dropped };
 }
@@ -111,6 +139,9 @@ export type ResolvedItem = {
   warning: 'state_mismatch' | 'state_unclear' | null;
   /** Estimated values per 100 g: only for an item with NO match; they always mean "Neaišku". */
   estimate: { kcal: number; protein_g: number; fat_g: number; carbs_g: number } | null;
+  /** Only in the answer for a text: the day and meal the text names (null: it does not say). */
+  day?: string | null;
+  meal?: Meal | null;
 };
 
 const incompatible = (prepared: Prepared, state: FoodState): boolean => {
@@ -123,7 +154,13 @@ const incompatible = (prepared: Prepared, state: FoodState): boolean => {
 const unclear = (prepared: Prepared, state: FoodState): boolean => state === 'raw' && (prepared === 'unknown' || prepared === 'processed');
 
 export function resolveItems(items: RawItem[], catalog: Catalog): ResolvedItem[] {
-  return items.map((it, i) => {
+  return items.map((it, i) => withTextFields(resolveOne(it, i, catalog), it));
+}
+
+const withTextFields = (r: ResolvedItem, it: RawItem): ResolvedItem => (it.day === undefined ? r : { ...r, day: it.day, meal: it.meal ?? null });
+
+function resolveOne(it: RawItem, i: number, catalog: Catalog): ResolvedItem {
+  return ((): ResolvedItem => {
     const main = it.catalogNumber === null ? null : catalog.byNumber(it.catalogNumber);
     const altFoods = it.alternatives
       .map((n) => catalog.byNumber(n))
@@ -154,5 +191,5 @@ export function resolveItems(items: RawItem[], catalog: Catalog): ResolvedItem[]
       return { ...base, match: 'choose', food_id: null, food_source: null, suggested_food_id: sugg?.id ?? null, suggested_source: sugg ? src(sugg) : null, candidates: all.map(cand), warning: null, estimate: null };
     }
     return { ...base, match: 'matched', food_id: main.id, food_source: src(main), suggested_food_id: main.id, suggested_source: src(main), candidates: [cand(main)], warning: null, estimate: null };
-  });
+  })();
 }
