@@ -118,6 +118,8 @@ export type Line = {
   confirmed: boolean;
   weighed: boolean;
   weighedGrams: string;
+  /** The person changed this line by hand (amount, product, weighing, removal, "Pridėti" of a hidden fat). "Patikslinti" never replaces it. */
+  locked?: boolean;
 };
 
 export type Ids = () => string;
@@ -292,6 +294,95 @@ export function logItems(lines: Line[], fraction: number = 1): PhotoLogItem[] {
     if (l.foodId) return { clientId: l.clientId, referenceFoodId: l.foodId, grams, confidence: status === 'verified' ? 'verified' : 'estimated', aiGramsEstimate, eatenFraction };
     return { clientId: l.clientId, referenceFoodId: null, name: l.name, grams, confidence: 'unclear', aiGramsEstimate, eatenFraction, estimate: l.estimate };
   });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Fast "Pridėti": a line that still waits for a choice does not stop the meal. It is logged as it stands, with its own tag.
+
+/** A usable AI suggestion: the product is among the candidates and nothing says the state of preparation does not fit. */
+const usableSuggestion = (l: Line): Candidate | null => (l.warning === null ? (l.candidates.find((c) => c.food_id === l.suggestedFoodId && c.unit !== 'ml') ?? null) : null); // a drink's amount is never taken from the AI's grams
+
+/**
+ * What "Pridėti" does with a line that waits for a choice: the AI's suggested product is taken (tag "Įvertinta", never "Patikrinta"),
+ * but only when nothing warns about it; otherwise the line is logged with only its name and grams as "Neaišku" (its values stay unknown).
+ * A line that is already settled is returned as it is.
+ */
+export function settleChoice(l: Line): Line {
+  if (readiness(l) !== 'needs_choice') return l;
+  const c = usableSuggestion(l);
+  if (c) return { ...chooseFood(l, { id: c.food_id, name: c.name, source: c.source, unit: c.unit }), confirmed: false };
+  return { ...l, match: 'none', estimate: null, candidates: [], suggestedFoodId: null, warning: null };
+}
+export const settleChoices = (lines: Line[]): Line[] => lines.map((l) => (l.included && !l.removed ? settleChoice(l) : l));
+
+/** The lines "Pridėti" settles: how many go in with the AI's suggestion ("Įvertinta") and how many without a product ("Neaišku"). */
+export function pendingChoices(lines: Line[]): { suggested: number; unclear: number } {
+  const open = activeLines(lines).filter((l) => readiness(l) === 'needs_choice');
+  const suggested = open.filter((l) => usableSuggestion(l) !== null).length;
+  return { suggested, unclear: open.length - suggested };
+}
+
+/** What stops a line in the fast path: only a missing amount (a line that waits for a choice is settled, but its grams must be readable). */
+export function fastReadiness(l: Line): Readiness {
+  const r = readiness(l);
+  return r === 'needs_choice' ? (lineGrams(l) === null ? 'needs_grams' : 'ok') : r;
+}
+/** "Pridėti" is allowed when only what truly cannot be logged is missing: no lines, or an amount that is not typed (grams, ml). */
+export const canLogFast = (lines: Line[]): boolean => activeLines(lines).length > 0 && activeLines(lines).every((l) => fastReadiness(l) === 'ok');
+export const fastBlockers = (lines: Line[]): { grams: number; ml: number } => {
+  const active = activeLines(lines);
+  return { grams: active.filter((l) => fastReadiness(l) === 'needs_grams').length, ml: active.filter((l) => fastReadiness(l) === 'needs_ml').length };
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// "Patikslinti": a short correction of an answer that was shown. Lines the person changed by hand are LOCKED: they go to the
+// function as fixed context and stay exactly as they are; only the other lines are replaced by the new answer.
+
+/** The longest correction (the function checks the same limit). */
+export const CORRECTION_MAX = 300;
+
+/** The correction as it is sent: control characters and angle brackets gone, blanks collapsed. null = nothing usable or too long. */
+export function cleanCorrection(input: string): string | null {
+  const t = input.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim();
+  return t === '' || t.length > CORRECTION_MAX ? null : t;
+}
+
+/** One line of the previous answer as the function takes it (data for the AI, never instructions). */
+export type PreviousPayload = { name: string; grams?: number; ml?: number; locked: boolean; removed?: boolean; product?: string; day?: string; meal?: string };
+
+/** Changed by hand (or added by hand, or removed): not replaced by a new answer. `forced`: the line's group was changed by the person. */
+export const isLocked = (l: Line, forced = false): boolean => forced || l.locked === true || l.origin === 'manual' || l.removed;
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** The lines for the function: what the person sees now (typed amounts), which are fixed, and the day / meal of a text line. */
+export function previousItems(lines: Line[], opts: { forced?: (l: Line) => boolean; place?: (l: Line) => { day: string | null; meal: string | null } } = {}): PreviousPayload[] {
+  return lines.map((l) => {
+    const locked = isLocked(l, opts.forced?.(l) ?? false);
+    const amount = l.foodUnit === 'ml' ? lineMl(l) : (lineGrams(l) ?? l.aiGrams);
+    const where = opts.place?.(l);
+    return {
+      name: l.name,
+      ...(amount !== null && amount > 0 && amount <= GRAMS_MAX ? (l.foodUnit === 'ml' ? { ml: round1(amount) } : { grams: round1(amount) }) : {}),
+      locked,
+      ...(l.removed ? { removed: true } : {}),
+      ...(l.foodName ? { product: l.foodName } : {}),
+      ...(where?.day ? { day: where.day } : {}),
+      ...(where?.meal ? { meal: where.meal } : {}),
+    };
+  });
+}
+
+/** The new answer's keys get a prefix, so they never meet the keys of the lines that were kept. */
+export function rekey<T extends PhotoResponse>(resp: T, prefix: string): T {
+  const out = { ...resp, items: resp.items.map((i) => ({ ...i, key: prefix + i.key })) } as T & { suggestions?: Record<string, unknown> };
+  if (out.suggestions) out.suggestions = Object.fromEntries(Object.entries(out.suggestions).map(([k, v]) => [prefix + k, v]));
+  return out;
+}
+
+/** The review after a refinement: the locked lines as they were, then the lines of the new answer (the old unlocked lines are gone). */
+export function mergeRefined(lines: Line[], resp: PhotoResponse, newId: Ids, prefix: string): Line[] {
+  return [...lines.filter((l) => isLocked(l)), ...linesFromResponse(rekey(resp, prefix), newId)];
 }
 
 /** The two state words the server puts on candidates (supabase/functions/photo-log/catalog.ts; a test keeps them in step). */

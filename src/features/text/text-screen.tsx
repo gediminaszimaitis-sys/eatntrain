@@ -14,13 +14,13 @@ import type { FoodsApi } from '@/data/foods';
 import { PHOTO_WAIT_MS, PhotoError, type PhotoApi, type PhotoErrorKind } from '@/data/photo';
 import { localHour } from '@/domain/dates';
 import { defaultMealForHour, isMealId, type MealId } from '@/domain/meals';
-import { chooseFood } from '@/domain/photo';
+import { chooseFood, type PreviousPayload } from '@/domain/photo';
 import { TEXT_MAX, cleanText, linesFromTextResponse, type TextResponse } from '@/domain/text-log';
 import { lt } from '@/i18n/lt';
 import { useAuth } from '@/features/auth/auth-context';
 import { newId, useOpenDay, useToday } from '@/features/diary/describe';
 import { giveConsent, hasConsent } from '@/features/photo/consent';
-import { ProblemCard, RETRY, type Problem } from '@/features/photo/live-photo-screen';
+import { ProblemCard, problemText, RETRY, type Problem } from '@/features/photo/live-photo-screen';
 import { store } from '@/mock/store';
 import { textDraft, resetTextDraft, type TextSession } from './text-draft';
 import { newTextSession, TextReview } from './text-review';
@@ -92,6 +92,17 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
   const [problem, setProblem] = useState<Problem | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [warnChanged, setWarnChanged] = useState(false);
+  // A correction (Patikslinti) is a NEW request with its own id; the same correction on the same lines, sent again after a failure, keeps its id
+  const refineId = useRef<{ sig: string; id: string } | null>(null);
+  const refine = async (correction: string, previous: PreviousPayload[], signal: AbortSignal): Promise<TextResponse> => {
+    if (sentText === null) throw new PhotoError('failed');
+    const sig = JSON.stringify([requestId, correction, previous]);
+    const id = refineId.current?.sig === sig ? refineId.current.id : newId();
+    refineId.current = { sig, id };
+    const answer = await photo.recognizeText({ requestId: id, text: sentText, refine: { correction, previous }, signal });
+    refineId.current = null;
+    return answer;
+  };
   const abort = useRef<AbortController | null>(null);
   const sending = useRef(false);
   const sessionRef = useRef<TextSession | null>(session);
@@ -206,6 +217,8 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
         defaults={{ day, meal }}
         today={today}
         onBack={() => setStage('write')}
+        onRefine={sentText !== null ? refine : undefined}
+        describeProblem={(kind) => textProblem(kind) ?? problemText({ kind })}
         onLabel={(key) => {
           textDraft.labelLine = key;
           textDraft.created = null;

@@ -10,11 +10,12 @@ import { ScreenState } from '@/components/screen-state';
 import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
 import { DiaryError, type DiaryApi, type DiaryErrorKind } from '@/data/diary';
+import type { PhotoErrorKind } from '@/data/photo';
 import type { FoodsApi } from '@/data/foods';
 import { addDays, weekdayIndex } from '@/domain/dates';
 import type { MealId } from '@/domain/meals';
-import { activeLines, blockers, canLog, chooseFood, manualLine, mealSums } from '@/domain/photo';
-import { DAYS_AHEAD, DAYS_BACK, choiceOf, estimateOnly, groupLines, planLogs, type Choice, type Group, type TextLine, type TextResponse } from '@/domain/text-log';
+import { activeLines, canLogFast, chooseFood, type Line, fastBlockers, isLocked, manualLine, mealSums, pendingChoices, previousItems, settleChoices, type PreviousPayload } from '@/domain/photo';
+import { DAYS_AHEAD, DAYS_BACK, choiceOf, estimateOnly, groupLines, lineGroupKey, mergeRefinedText, planLogs, textPlace, type Choice, type Group, type TextLine, type TextResponse } from '@/domain/text-log';
 import { lt } from '@/i18n/lt';
 import { dayWord, newId } from '@/features/diary/describe';
 import { dateTiny } from '@/features/eat/day-label';
@@ -23,7 +24,8 @@ import { failText } from '@/features/diary/entry-editor';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { useFoodSearch } from '@/features/foods/use-food-search';
 import { rowValues } from '@/features/foods/reference-food-row';
-import { diaryItems, LineCard, SumRow } from '@/features/photo/photo-review';
+import { diaryItems, LineCard, refinePrefix, SumRow } from '@/features/photo/photo-review';
+import { RefineCard } from '@/features/photo/refine-card';
 import { ProductSearch } from '@/features/photo/product-search';
 import { useFoodValues } from '@/features/photo/use-food-values';
 import { store } from '@/mock/store';
@@ -51,10 +53,13 @@ type Props = {
   onBack: () => void;
   /** "Nufotografuoti etiketę" on a line: the screen keeps everything and opens the label photo. */
   onLabel: (lineKey: string) => void;
+  /** Patikslinti: sends the correction with the same text and gives the new answer back. Throws PhotoError. */
+  onRefine?: (correction: string, previous: PreviousPayload[], signal: AbortSignal) => Promise<TextResponse>;
+  describeProblem?: (kind: PhotoErrorKind) => { title: string; hint: string };
 };
 
 /** The review of a described meal: lines under a heading per day and meal, each heading with its own day and meal to change. */
-export function TextReview({ response, session, onSession, foods, diary, defaults, today, onBack, onLabel }: Props) {
+export function TextReview({ response, session, onSession, foods, diary, defaults, today, onBack, onLabel, onRefine, describeProblem }: Props) {
   const router = useRouter();
   const { colors } = useTheme();
   const [lines, setLines] = useState<TextLine[]>(session.lines);
@@ -87,10 +92,11 @@ export function TextReview({ response, session, onSession, foods, diary, default
   const groups = groupLines(open);
   const active = activeLines(open);
   const sums = mealSums(open, values.foods);
-  const block = blockers(open);
-  const ready = canLog(open) && !values.loading && values.error === null;
+  const block = fastBlockers(open);
+  const pending = pendingChoices(open);
+  const ready = canLogFast(open) && !values.loading && values.error === null;
 
-  const update = (key: string, change: (l: TextLine) => TextLine) => setLines((all) => all.map((l) => (l.key === key ? change(l) : l)));
+  const update = (key: string, change: (l: TextLine) => TextLine) => setLines((all) => all.map((l) => (l.key === key ? { ...change(l), locked: true } : l)));
   const setChoice = (g: Group, part: Partial<Choice>) => setOverrides((o) => ({ ...o, [g.key]: { ...o[g.key], ...part } }));
 
   const log = async () => {
@@ -105,7 +111,7 @@ export function TextReview({ response, session, onSession, foods, diary, default
       for (const p of plans) {
         // one batch per day + meal, made once: a retry after a failure writes the same entries (same client ids), never a second set
         const batchId = (batchIds.current[p.key] ??= newId());
-        const entries = await diary.logMeal({ batchId, localDate: p.day, meal: p.meal, method: 'claude', aiModel: response.model || null, items: diaryItems(p.lines, 1) });
+        const entries = await diary.logMeal({ batchId, localDate: p.day, meal: p.meal, method: 'claude', aiModel: response.model || null, items: diaryItems(settleChoices(p.lines), 1) });
         written++;
         loggedCount.current += entries.length;
         loggedRef.current = [...loggedRef.current, ...p.lines.map((l) => l.clientId)];
@@ -141,9 +147,11 @@ export function TextReview({ response, session, onSession, foods, diary, default
     <View style={styles.footer}>
       {!ready && active.length > 0 && !values.loading ? (
         <Text variant="caption" tone="warning" role="alert">
-          {[block.choice > 0 ? lt.photo.blockedChoice(block.choice) : null, block.grams > 0 ? lt.photo.blockedGrams(block.grams) : null, block.ml > 0 ? lt.photo.blockedMl(block.ml) : null].filter(Boolean).join(' · ') || lt.text.blocked}
+          {[block.grams > 0 ? lt.photo.blockedGrams(block.grams) : null, block.ml > 0 ? lt.photo.blockedMl(block.ml) : null].filter(Boolean).join(' · ') || lt.text.blocked}
         </Text>
       ) : null}
+      {ready && pending.suggested > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.fastSuggested(pending.suggested)}</Text> : null}
+      {ready && pending.unclear > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.fastUnclear(pending.unclear)}</Text> : null}
       <Button label={busy ? lt.text.logging : lt.text.log} onPress={() => void log()} disabled={!ready || busy} fullWidth />
     </View>
   );
@@ -239,6 +247,24 @@ export function TextReview({ response, session, onSession, foods, diary, default
       ) : (
         <Button label={lt.photo.addFood} variant="secondary" icon="add" onPress={() => setSearching('add')} fullWidth />
       )}
+
+      {onRefine && describeProblem ? (
+        <RefineCard
+          keptCount={open.filter((l) => !l.removed && l.origin === 'ai' && isLocked(l, overrides[lineGroupKey(l)] !== undefined)).length}
+          describe={describeProblem}
+          onRefine={async (correction, signal) => {
+            const forced = (l: Line) => overrides[lineGroupKey(l as TextLine)] !== undefined;
+            const answer = await onRefine(correction, previousItems(open, { forced, place: textPlace(overrides) }), signal);
+            // lines already logged, lines the person changed and groups the person moved stay; the others are replaced
+            setLines((all) => {
+              const done = new Set(loggedRef.current);
+              const kept = all.filter((l) => done.has(l.clientId));
+              const rest = all.filter((l) => !done.has(l.clientId));
+              return [...kept, ...mergeRefinedText(rest, overrides, answer, newId, refinePrefix(all))];
+            });
+          }}
+        />
+      ) : null}
 
       <Card>
         <Text variant="h2" role="heading" aria-level={2}>

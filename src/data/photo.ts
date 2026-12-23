@@ -1,6 +1,6 @@
 // Talking to the Edge Function "photo-log". The photo and the note are sent only to it, and only after the person agreed.
 import { parseLabelResponse, type LabelResult } from '../domain/own-food';
-import { parsePhotoResponse, type PhotoResponse } from '../domain/photo';
+import { parsePhotoResponse, type PhotoResponse, type PreviousPayload } from '../domain/photo';
 import { parseTextResponse, type TextResponse } from '../domain/text-log';
 
 /** Why a request failed. Each one has its own message on the screen; every message also offers "Įrašyti ranka". */
@@ -29,9 +29,11 @@ export class PhotoError extends Error {
   }
 }
 
-export type PhotoRequest = { requestId: string; imageBase64: string; mediaType: 'image/jpeg'; note: string | null; signal?: AbortSignal };
+/** "Patikslinti": the person's short correction and the previous answer's lines (the locked ones stay as they are). A NEW request id. */
+export type Refine = { correction: string; previous: PreviousPayload[] };
+export type PhotoRequest = { requestId: string; imageBase64: string; mediaType: 'image/jpeg'; note: string | null; refine?: Refine; signal?: AbortSignal };
 export type LabelRequest = { requestId: string; imageBase64: string; mediaType: 'image/jpeg'; signal?: AbortSignal };
-export type TextRequest = { requestId: string; text: string; signal?: AbortSignal };
+export type TextRequest = { requestId: string; text: string; refine?: Refine; signal?: AbortSignal };
 export type PhotoApi = {
   /** Sends a meal described in words (no picture) and gets products, grams and the suggested day and meal back. Throws PhotoError. */
   recognizeText(request: TextRequest): Promise<TextResponse>;
@@ -74,6 +76,8 @@ export function classifyReply(status: number, body: unknown): PhotoErrorKind {
   if (status === 429) return 'busy';
   return 'failed';
 }
+
+const refinePart = (r?: Refine) => (r ? { correction: r.correction, previous_answer: { items: r.previous } } : {});
 
 export function createPhotoApi({ url, getToken, fetchImpl, waitMs = PHOTO_WAIT_MS }: Deps): PhotoApi {
   const endpoint = `${url.replace(/\/$/, '')}/functions/v1/photo-log`;
@@ -129,11 +133,11 @@ export function createPhotoApi({ url, getToken, fetchImpl, waitMs = PHOTO_WAIT_M
     recognize: (request) =>
       send(
         request,
-        { request_id: request.requestId, image_base64: request.imageBase64, media_type: request.mediaType, own_foods: true, accepts_ml: true, ...(request.note ? { note: request.note } : {}) },
+        { request_id: request.requestId, image_base64: request.imageBase64, media_type: request.mediaType, own_foods: true, accepts_ml: true, ...(request.note ? { note: request.note } : {}), ...refinePart(request.refine) },
         parsePhotoResponse,
       ),
     recognizeText: (request) =>
-      send(request, { request_id: request.requestId, mode: 'text', text: request.text, own_foods: true, accepts_ml: true }, parseTextResponse),
+      send(request, { request_id: request.requestId, mode: 'text', text: request.text, own_foods: true, accepts_ml: true, ...refinePart(request.refine) }, parseTextResponse),
     readLabel: (request) =>
       send(request, { request_id: request.requestId, image_base64: request.imageBase64, media_type: request.mediaType, mode: 'label' }, parseLabelResponse),
   };
