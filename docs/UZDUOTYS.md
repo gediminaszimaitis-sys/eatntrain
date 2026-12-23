@@ -98,8 +98,8 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 - **R2 „Aprašymas tekstu“ (programoje, mygtukas „Aprašyti tekstu“):** 3 dalys.
   - [x] PR 1 – duomenų bazė (`20261230090000_text_log.sql`): pritaikyta 2026-12-23 (19 iš 19 migracijų).
   - [x] PR 2 – tekstas be paieškos internete (funkcija `photo-log` režimas `text`, kelios dienos ir valgiai viename tekste iki 1000 simbolių, patikrinimas pagal dieną ir valgį, „Nufotografuoti etiketę“): sujungta.
-  - [ ] PR 2b – greitas „Pridėti“ (nepasirinktos eilutės neblokuoja: „Įvertinta“ arba „Neaišku“) ir „Patikslinti“ (nuotrauka ir tekstas; pataisytos eilutės nekeičiamos): daroma, PR atidarytas, laukia savininko patvirtinimo. Be migracijos; po sujungimo funkcija paskelbiama automatiškai.
-  - [ ] PR 2c – migracija: patiekalo pavadinimas ir patiekalo id įrašuose (`log_meal`, `copy_entries`): planuojama; migraciją pritaikys Claude per savininko naršyklę.
+  - [x] PR 2b – greitas „Pridėti“ (nepasirinktos eilutės neblokuoja: „Įvertinta“ arba „Neaišku“) ir „Patikslinti“ (nuotrauka ir tekstas; pataisytos eilutės nekeičiamos): sujungta. Be migracijos; po sujungimo funkcija paskelbiama automatiškai.
+  - [ ] PR 2c – migracija `20261231090000_dish_group.sql`: patiekalo pavadinimas ir patiekalo id įrašuose (`log_meal`, `copy_entries`; įprasta, tik papildo): daroma, PR atidarytas, laukia savininko patvirtinimo; migraciją pritaikys Claude per savininko naršyklę.
   - [ ] PR 2d – patiekalo kortelė (pavadinimas, bendras svoris, kcal, B/R/A, „Rodyti sudėtį“), Dienoje išskleidžiama eilutė, „Išsaugoti kaip receptą“: planuojama, pradėti tik savininkui pasakius, kad 2c pritaikyta.
   - [ ] PR 3 – paieška internete firminiams produktams (leisti tik circlek.lt, mcdonalds.lt, hesburger.lt, kfc.lt, lidl.lt, rimi.lt, barbora.lt; riba 10 paieškų per dieną; vertės tik „Neaišku“ su šaltinio nuoroda; `'web'` į `src/domain/own-food.ts`): vėliau, kai savininkas įjungs „Web search“ Anthropic konsolėje ir pasakys.
 - **Baigta, kai:** nuotrauka iš Claude programėlės telefone tampa teisingu EAT įrašu.
