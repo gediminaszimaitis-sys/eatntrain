@@ -4,6 +4,7 @@ import { buildCatalog, type CatalogFood } from './catalog.ts';
 import { resolveItems, validateAnswer, type ResolvedItem } from './answer.ts';
 import { costUsd, type Tokens } from './cost.ts';
 import { validateLabel, type LabelResult } from './label.ts';
+import { cleanText, dateHints, vilniusToday, type Meal } from './text.ts';
 import type { Config } from './config.ts';
 
 export type AiErrorKind = 'no_credit' | 'busy' | 'timeout' | 'bad_key' | 'refused' | 'bad_answer' | 'rejected' | 'failed';
@@ -24,11 +25,15 @@ export type Deps = {
     finish: (userId: string, requestId: string, p: { tokens: Tokens; costUsd: number | null; response: unknown; keepHours: number }) => Promise<void>;
     fail: (userId: string, requestId: string, p: { kind: string; tokens: Tokens | null; costUsd: number | null }) => Promise<void>;
     /** Marks the reserved call as a label reading (ai_usage.kind). */
-    setKind?: (userId: string, requestId: string, kind: 'photo' | 'label') => Promise<void>;
+    setKind?: (userId: string, requestId: string, kind: 'photo' | 'label' | 'text') => Promise<void>;
   };
   /** Reference (USDA) foods, and with includeOwn also the person's own, not deleted foods. */
   loadFoods: (token: string, userId: string, includeOwn: boolean, acceptsMl: boolean) => Promise<CatalogFood[]>;
   readLabel?: (input: { imageBase64: string; mediaType: string; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
+  /** A meal described in words: the cleaned text, today's and nearby days (written out) and the food list. */
+  recognizeText?: (input: { text: string; daysText: string; catalogText: string; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
+  /** The clock (tests pass a fixed one). */
+  now?: () => Date;
   recognize: (input: { imageBase64: string; mediaType: string; note: string | null; catalogText: string; signal: AbortSignal }) => Promise<{ raw: unknown; tokens: Tokens }>;
   /** Pause between two tries to save the result (tests pass a no-op). */
   sleep?: (ms: number) => Promise<void>;
@@ -37,6 +42,9 @@ export type Deps = {
 };
 
 export type PhotoResponse = { request_id: string; model: string; items: ResolvedItem[]; dropped: number };
+/** The answer for a text: `today` is the day the dates were worked out from (the app shows it, so a different clock is visible). */
+export type TextResponse = { request_id: string; model: string; mode: 'text'; today: string; items: ResolvedItem[]; dropped: number };
+export type { Meal };
 export type LabelResponse = { request_id: string; model: string; mode: 'label'; label: LabelResult; dropped: number };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -105,12 +113,17 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   }
   const requestId = typeof body.request_id === 'string' ? body.request_id : '';
   if (!UUID.test(requestId)) return reply(400, { error: 'bad_request', field: 'request_id' }, 'bad_request');
+  const mode = body.mode === undefined ? 'photo' : body.mode;
+  if (mode !== 'photo' && mode !== 'label' && mode !== 'text') return reply(400, { error: 'bad_request', field: 'mode' }, 'bad_request');
+  const isText = mode === 'text';
   const image = typeof body.image_base64 === 'string' ? body.image_base64 : '';
   const mediaType = typeof body.media_type === 'string' ? body.media_type : '';
-  if (!MEDIA.includes(mediaType) || image.length < 100 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) return reply(400, { error: 'bad_request', field: 'image' }, 'bad_request');
-  if (sniffImage(image) !== mediaType) return reply(400, { error: 'bad_request', field: 'image_type' }, 'bad_request');
-  const mode = body.mode === undefined ? 'photo' : body.mode;
-  if (mode !== 'photo' && mode !== 'label') return reply(400, { error: 'bad_request', field: 'mode' }, 'bad_request');
+  if (!isText) {
+    if (!MEDIA.includes(mediaType) || image.length < 100 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) return reply(400, { error: 'bad_request', field: 'image' }, 'bad_request');
+    if (sniffImage(image) !== mediaType) return reply(400, { error: 'bad_request', field: 'image_type' }, 'bad_request');
+  }
+  const mealText = isText ? cleanText(body.text) : null;
+  if (isText && mealText === null) return reply(400, { error: 'bad_request', field: 'text' }, 'bad_request');
   const isLabel = mode === 'label';
   if (body.own_foods !== undefined && typeof body.own_foods !== 'boolean') return reply(400, { error: 'bad_request', field: 'own_foods' }, 'bad_request');
   const includeOwn = body.own_foods === true;
@@ -212,6 +225,17 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     return saveAndReply(lresponse as unknown as Record<string, unknown>, lres.tokens, { variants: lchecked.label.variants.length });
   }
 
+  if (isText) {
+    if (!deps.recognizeText) {
+      await failWith('text_unavailable', null);
+      return reply(503, { error: 'ai_not_configured' }, 'no_text_reader');
+    }
+    try {
+      await deps.usage.setKind?.(user.id, requestId, 'text');
+    } catch {
+      deps.log({ outcome: 'set_kind_error' }); // only the kind of the row; the call goes on
+    }
+  }
   let foods: CatalogFood[];
   try {
     foods = await deps.loadFoods(token, user.id, includeOwn, acceptsMl);
@@ -224,11 +248,14 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     return reply(503, { error: 'foods_unavailable' }, 'foods_empty');
   }
   const catalog = buildCatalog(foods);
+  const today = vilniusToday((deps.now ?? (() => new Date()))());
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), cfg.aiTimeoutMs);
   let result;
   try {
-    result = await deps.recognize({ imageBase64: image, mediaType, note, catalogText: catalog.text, signal: ctl.signal });
+    result = isText
+      ? await deps.recognizeText!({ text: mealText!, daysText: dateHints(today), catalogText: catalog.text, signal: ctl.signal })
+      : await deps.recognize({ imageBase64: image, mediaType, note, catalogText: catalog.text, signal: ctl.signal });
   } catch (e) {
     return aiFailed(e, ctl);
   } finally {
@@ -236,11 +263,14 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   }
 
   // 8. check and resolve the answer
-  const checked = validateAnswer(result.raw);
+  const checked = validateAnswer(result.raw, isText ? { today } : undefined);
   if (!checked) {
     await failWith('bad_answer', result.tokens);
     return reply(502, { error: 'bad_answer' }, 'ai_bad_answer');
   }
-  const response: PhotoResponse = { request_id: requestId, model: cfg.model, items: resolveItems(checked.items, catalog), dropped: checked.dropped };
-  return saveAndReply(response as unknown as Record<string, unknown>, result.tokens, { items: response.items.length });
+  const items = resolveItems(checked.items, catalog);
+  const response: PhotoResponse | TextResponse = isText
+    ? { request_id: requestId, model: cfg.model, mode: 'text', today, items, dropped: checked.dropped }
+    : { request_id: requestId, model: cfg.model, items, dropped: checked.dropped };
+  return saveAndReply(response as unknown as Record<string, unknown>, result.tokens, { items: items.length });
 }

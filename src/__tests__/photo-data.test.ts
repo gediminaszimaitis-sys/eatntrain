@@ -71,3 +71,26 @@ describe('waiting and cancelling', () => {
     expect(await kindOf(api(hang(), { waitMs: 20 }).recognize(req()))).toBe('timeout');
   });
 });
+
+describe('a meal described in words', () => {
+  const TEXT_ANSWER = { request_id: 'r', model: 'm', mode: 'text', today: '2026-12-23', dropped: 0, items: [{ ...GOOD.items[0], day: '2026-12-22', meal: 'pietus' }] };
+  it('posts the text (no picture) with mode "text", the request id and the sign-in token', async () => {
+    const f = jest.fn().mockImplementation(async () => reply(200, TEXT_ANSWER));
+    const r = await api(f).recognizeText({ requestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', text: 'vakar pietūs: sriuba' });
+    const [url, init] = f.mock.calls[0];
+    expect(url).toBe('https://p.example.test/functions/v1/photo-log');
+    expect(init.headers.authorization).toBe('Bearer tok');
+    const body = JSON.parse(init.body);
+    expect(body).toEqual({ request_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', mode: 'text', text: 'vakar pietūs: sriuba', own_foods: true, accepts_ml: true });
+    expect(body).not.toHaveProperty('image_base64');
+    expect(r.suggestions.i1).toEqual({ day: '2026-12-22', meal: 'pietus' });
+  });
+  it('a photo answer (no "text" mode) is not accepted as a text answer', async () => {
+    expect(await kindOf(api(jest.fn().mockResolvedValue(reply(200, GOOD))).recognizeText({ requestId: 'r', text: 'x' }))).toBe('bad_answer');
+  });
+  it('has the same error kinds as a photo', async () => {
+    expect(await kindOf(api(jest.fn().mockResolvedValue(reply(429, { error: 'day_limit' }))).recognizeText({ requestId: 'r', text: 'x' }))).toBe('day_limit');
+    expect(await kindOf(api(jest.fn().mockResolvedValue(reply(429, { error: 'ai_busy' }))).recognizeText({ requestId: 'r', text: 'x' }))).toBe('busy');
+    expect(await kindOf(api(jest.fn().mockRejectedValue(new TypeError('x'))).recognizeText({ requestId: 'r', text: 'x' }))).toBe('offline');
+  });
+});

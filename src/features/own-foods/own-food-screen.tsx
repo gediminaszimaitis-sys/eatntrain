@@ -18,6 +18,7 @@ import { newId } from '@/features/diary/describe';
 import { useLoad } from '@/features/diary/use-load';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
+import { textDraft } from '@/features/text/text-draft';
 import { LabelReader } from './label-reader';
 import { OwnFoodForm } from './own-food-form';
 import { toFormDraft, type FormDraft } from './provenance';
@@ -53,7 +54,7 @@ function textFromEntry(e: { basis: Basis; grams: number | null; ml: number | nul
  */
 export function OwnFoodScreen({ api, diary, photo }: { api: OwnFoodsApi; diary: DiaryApi | null; photo: PhotoApi | null }) {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string; irasas?: string; nuo?: string; kodas?: string; vardas?: string; gamintojas?: string; valgis?: string; diena?: string }>();
+  const params = useLocalSearchParams<{ id?: string; irasas?: string; nuo?: string; kodas?: string; vardas?: string; gamintojas?: string; valgis?: string; diena?: string; grizti?: string }>();
   const id = typeof params.id === 'string' ? params.id : null;
   const entryId = typeof params.irasas === 'string' ? params.irasas : null;
 
@@ -90,15 +91,15 @@ export function OwnFoodScreen({ api, diary, photo }: { api: OwnFoodsApi; diary: 
       </Screen>
     );
   }
-  return <OwnFoodFlow api={api} photo={photo} all={all} one={one} entry={entry} id={id} entryId={entryId} nuo={params.nuo} code={productCode(params.kodas)} prefill={{ name: shortText(params.vardas), brand: shortText(params.gamintojas) }} carry={{ ...(typeof params.valgis === 'string' ? { valgis: params.valgis } : {}), ...(typeof params.diena === 'string' ? { diena: params.diena } : {}) }} title={title} goBack={goBack} />;
+  return <OwnFoodFlow api={api} photo={photo} all={all} one={one} entry={entry} id={id} entryId={entryId} nuo={params.nuo} code={productCode(params.kodas)} prefill={{ name: shortText(params.vardas), brand: shortText(params.gamintojas) }} carry={{ ...(typeof params.valgis === 'string' ? { valgis: params.valgis } : {}), ...(typeof params.diena === 'string' ? { diena: params.diena } : {}) }} title={title} goBack={goBack} backToText={params.grizti === 'tekstas'} />;
 }
 
 /** Name and maker that are written in the form in advance (from an Open Food Facts product that has no usable numbers). Never numbers. */
 type Prefill = { name: string; brand: string };
 
-type FlowProps = { api: OwnFoodsApi; photo: PhotoApi | null; all: OwnFood[]; one: OwnFood | null; entry: DiaryEntry | null; id: string | null; entryId: string | null; nuo: string | undefined; code: string | null; prefill: Prefill; carry: Record<string, string>; title: string; goBack: () => void };
+type FlowProps = { api: OwnFoodsApi; photo: PhotoApi | null; all: OwnFood[]; one: OwnFood | null; entry: DiaryEntry | null; id: string | null; entryId: string | null; nuo: string | undefined; code: string | null; prefill: Prefill; carry: Record<string, string>; title: string; goBack: () => void; backToText?: boolean };
 
-function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, prefill, carry, title, goBack }: FlowProps) {
+function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, prefill, carry, title, goBack, backToText }: FlowProps) {
   const router = useRouter();
   const o = lt.own;
   const back = <BackButton onPress={goBack} />;
@@ -117,6 +118,12 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, pref
 
   const finish = (food: OwnFood, text: string) => {
     store.showNotice({ text });
+    if (backToText) {
+      // "Nufotografuoti etiketę" from the text review: the new product goes back to the line that asked for it
+      textDraft.created = { id: food.id, name: food.name, basis: food.basis === 'ml' ? 'ml' : 'g' };
+      router.replace('/tekstas');
+      return;
+    }
     // Meal and day (and "found by code") go on to the product, so the entry is still written for the same meal, as method 'barcode'.
     router.replace({ pathname: '/produktas/[id]', params: { id: food.id, ...carry, ...(code ? { budas: 'kodas' } : {}) } });
   };

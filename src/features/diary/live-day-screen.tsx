@@ -185,6 +185,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   };
 
   const openPhoto = () => router.push({ pathname: '/foto', params: dayParam });
+  const openText = () => router.push({ pathname: '/tekstas', params: dayParam });
   const dateBar = (
     <>
       <View style={styles.dateBar}>
@@ -211,7 +212,10 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
           </Text>
         </Card>
       ) : (
-        <Button label={lt.photo.button} icon="camera-outline" onPress={openPhoto} fullWidth />
+        <>
+          <Button label={lt.photo.button} icon="camera-outline" onPress={openPhoto} fullWidth />
+          <Button label={lt.text.button} icon="create-outline" variant="secondary" onPress={openText} fullWidth />
+        </>
       )}
     </>
   );

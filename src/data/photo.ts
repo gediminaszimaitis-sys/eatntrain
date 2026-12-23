@@ -1,6 +1,7 @@
 // Talking to the Edge Function "photo-log". The photo and the note are sent only to it, and only after the person agreed.
 import { parseLabelResponse, type LabelResult } from '../domain/own-food';
 import { parsePhotoResponse, type PhotoResponse } from '../domain/photo';
+import { parseTextResponse, type TextResponse } from '../domain/text-log';
 
 /** Why a request failed. Each one has its own message on the screen; every message also offers "Įrašyti ranka". */
 export type PhotoErrorKind =
@@ -30,7 +31,10 @@ export class PhotoError extends Error {
 
 export type PhotoRequest = { requestId: string; imageBase64: string; mediaType: 'image/jpeg'; note: string | null; signal?: AbortSignal };
 export type LabelRequest = { requestId: string; imageBase64: string; mediaType: 'image/jpeg'; signal?: AbortSignal };
+export type TextRequest = { requestId: string; text: string; signal?: AbortSignal };
 export type PhotoApi = {
+  /** Sends a meal described in words (no picture) and gets products, grams and the suggested day and meal back. Throws PhotoError. */
+  recognizeText(request: TextRequest): Promise<TextResponse>;
   /** Sends the photo and gets products and grams back. The person's own products are in the AI's list too. Throws PhotoError. */
   recognize(request: PhotoRequest): Promise<PhotoResponse>;
   /** Sends a photo of a nutrition label and gets the printed numbers back (nothing is saved by it). Throws PhotoError. */
@@ -128,6 +132,8 @@ export function createPhotoApi({ url, getToken, fetchImpl, waitMs = PHOTO_WAIT_M
         { request_id: request.requestId, image_base64: request.imageBase64, media_type: request.mediaType, own_foods: true, accepts_ml: true, ...(request.note ? { note: request.note } : {}) },
         parsePhotoResponse,
       ),
+    recognizeText: (request) =>
+      send(request, { request_id: request.requestId, mode: 'text', text: request.text, own_foods: true, accepts_ml: true }, parseTextResponse),
     readLabel: (request) =>
       send(request, { request_id: request.requestId, image_base64: request.imageBase64, media_type: request.mediaType, mode: 'label' }, parseLabelResponse),
   };

@@ -40,7 +40,7 @@ export type PhotoBehaviour = {
   /** Milliseconds the answer is held back (to press "Atšaukti" meanwhile). */
   delayMs: number;
   /** Every request the app sent: the body and the Origin header. */
-  requests: { body: { request_id: string; image_base64: string; media_type: string; note?: string | null }; auth: string | undefined }[];
+  requests: { body: { request_id: string; image_base64: string; media_type: string; note?: string | null; mode?: string; text?: string }; auth: string | undefined }[];
 };
 export const photoBehaviour = (): PhotoBehaviour => ({ reply: { status: 200, body: { items: [] } }, delayMs: 0, requests: [] });
 

@@ -175,7 +175,7 @@ function fakeOwn(existing: OwnFood[] = []) {
   };
   return { api, created };
 }
-const fakePhoto = (label: LabelResult): PhotoApi => ({ recognize: jest.fn(), readLabel: jest.fn(async () => ({ label, dropped: 0 })) });
+const fakePhoto = (label: LabelResult): PhotoApi => ({ recognize: jest.fn(), recognizeText: jest.fn(), readLabel: jest.fn(async () => ({ label, dropped: 0 })) });
 
 async function openLabel(label: LabelResult) {
   setParams({ nuo: 'etikete' });
