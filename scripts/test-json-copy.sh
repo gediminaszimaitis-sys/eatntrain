@@ -7,6 +7,8 @@
 # 3. empty the ten tables, restore, compare the fingerprints: every value of every row is back
 # 4. a second restore into a non-empty database is refused and changes nothing; a person that does not exist is refused; the plain
 #    json file works too
+# 4e. the app's own file (Profilis -> Atsisiųsti visus duomenis: src/data/export.ts, built here by the very same code) restores the same way;
+#     its off_calls is empty (accepted), a missing table key is still refused
 # 5. a "new project": the USDA foods have other ids -> the entries find them again by source + source_id (from the map)
 set -euo pipefail
 url="${1:?DB_URL missing}"
@@ -108,6 +110,47 @@ if "$here/json-copy-restore.sh" "$url" "$work/bad.csv" 2>/dev/null; then echo "j
 # 4d: the plain json value (not a csv) works too
 "$here/json-copy-restore.sh" "$url" "$work/copy.json"
 fingerprint > "$work/after3.txt"; diff "$work/before.txt" "$work/after3.txt"
+
+# 4e: the app's own file ("Atsisiųsti visus duomenis", built by the app's code from the same rows) restores the same way. Its off_calls is
+# EMPTY (the server's rate limit is not the person's data): the 14 fixed places stay as they are after the wipe; every other table is back.
+mkdir -p "$work/rows"
+for t in log_entries foods portions recipes recipe_items targets profiles ai_usage off_foods reference_foods; do
+  psql -X -At -v ON_ERROR_STOP=1 "$url" -c "select coalesce(json_agg(x), '[]'::json) from public.$t x" > "$work/rows/$t.json"
+done
+node --experimental-strip-types --no-warnings "$here/json-copy-app-file.mjs" "$work/rows" "$work/app.json" > "$work/app-counts.txt"
+python3 - "$work/copy.json" "$work/app.json" <<'PYEOF'
+import json, sys
+sql, app = (json.load(open(f, encoding='utf-8')) for f in sys.argv[1:3])
+if isinstance(sql, list): sql = sql[0]
+if 'all_tables_json' in sql: sql = sql['all_tables_json']
+assert app['format'] == 'eatntrain-json-copy-1', app['format']
+assert set(app) == set(sql), (sorted(app), sorted(sql))
+assert app['off_calls'] == [], 'the app file must have an empty off_calls'
+key = lambda r: r['id'] if 'id' in r else r['user_id']
+for t in ['log_entries', 'foods', 'portions', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'off_foods']:
+    want = [r for r in sql[t] if t != 'portions' or r['user_id'] is not None]
+    assert len(app[t]) == len(want), (t, len(app[t]), len(want))
+    assert {key(r) for r in app[t]} == {key(r) for r in want}, t
+assert {r['id'] for r in app['reference_food_map']} <= {r['id'] for r in sql['reference_food_map']}
+assert len(app['reference_food_map']) >= 1, 'the made-up USDA entry must be in the map'
+PYEOF
+wipe
+fingerprint | grep '^off_calls|' > "$work/offcalls-wiped.txt"
+"$here/json-copy-restore.sh" "$url" "$work/app.json"
+fingerprint > "$work/after-app.txt"
+diff <(grep -v '^off_calls|' "$work/before.txt") <(grep -v '^off_calls|' "$work/after-app.txt")
+fingerprint | grep '^off_calls|' | diff "$work/offcalls-wiped.txt" -
+# a MISSING table key is still refused (an empty list is a table, a missing key is a broken file)
+wipe
+python3 - "$work/app.json" "$work/app-nokey.json" <<'PYEOF'
+import json, sys
+d = json.load(open(sys.argv[1], encoding='utf-8')); d.pop('off_calls'); json.dump(d, open(sys.argv[2], 'w', encoding='utf-8'))
+PYEOF
+if "$here/json-copy-restore.sh" "$url" "$work/app-nokey.json" 2> "$work/err.txt"; then echo "json copy test: a file without the off_calls key was NOT refused" >&2; exit 1; fi
+test "$(q "select count(*) from public.log_entries")" = 0
+echo "json copy: the app's own file restores every table (empty off_calls accepted, a missing table key refused)"
+# the next step starts from the full copy again
+"$here/json-copy-restore.sh" "$url" "$work/copy.csv"
 
 # 5: a new project: the USDA foods have other ids. Keep the old ids in a list, then give every USDA food a new id (and its shared portions).
 q "select r.id || '|' || r.source_id || '|' || coalesce((select count(*) from public.log_entries l where l.reference_food_id = r.id), 0) from public.reference_foods r order by r.id" > "$work/refs-before.txt"

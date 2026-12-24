@@ -104,7 +104,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText(lt.sketch.fictional)).toHaveCount(0);
       await expect(page.getByText(lt.profile.about, { exact: true })).toHaveCount(0);
       await expect(page.getByRole('button', { name: lt.profile.connect })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: lt.profile.export })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: lt.profile.export })).toHaveCount(1); // the live "all my data" button; the sketch's dead one is not shown
       await expect(page.getByText('Galioja nuo sausio 1\u00a0d.')).toBeVisible();
     });
 

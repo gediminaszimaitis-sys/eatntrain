@@ -193,6 +193,7 @@ describe('Profilis cards', () => {
   const apis = (targets: Partial<TargetsApi> = {}, month = jest.fn().mockResolvedValue({ photos: 4, failed: 1, costUsd: 0.087, failedCostUsd: 0.007, costUnknown: 0 })) => ({
     targets: { forDay: jest.fn().mockResolvedValue(toTarget({ id: 't', valid_from: '2026-01-01', kcal: 2300, protein_g: 150, fat_g: null, carbs_g: null, water_ml: null })), save: jest.fn(), ...targets } as TargetsApi,
     usage: { month },
+    export: { build: jest.fn() },
   });
 
   it('shows the current target, validates, and two quick taps make ONE save', async () => {

@@ -1,5 +1,6 @@
 -- Puts the data of a "one file" copy (scripts/json-copy-export.sql) back into the EMPTY tables of a database that already has the
 -- migrations applied. Do not run it by hand: scripts/json-copy-restore.sh loads the file into _jcopy.src and runs this.
+--  * accepts an EMPTY off_calls (the app's own file has one; a MISSING table key is still refused),
 --  * refuses when any of the ten tables already has data of its own (portions without an owner = the shared USDA ones are ignored),
 --  * needs the people (auth.users) to exist with the SAME ids as in the copy (see docs/KOPIJA-RANKA.md for another id),
 --  * restores in the order the links need, every row exactly as it was (the trigger that recounts entry totals is switched off for
@@ -93,7 +94,7 @@ insert into public.log_entries select * from _log;
 
 insert into public.ai_usage select * from jsonb_populate_recordset(null::public.ai_usage, (select j -> 'ai_usage' from _doc));
 
--- off_calls: the 14 places always exist; they are overwritten with the copy
+-- off_calls: the 14 places always exist; they are overwritten with the copy (an empty list, as in the app's file, changes nothing)
 insert into public.off_calls (slot, user_id, barcode, called_at)
   select r.slot, case when exists (select 1 from auth.users u where u.id = r.user_id) then r.user_id end, r.barcode, r.called_at
   from jsonb_populate_recordset(null::public.off_calls, (select j -> 'off_calls' from _doc)) r
@@ -109,6 +110,12 @@ declare
 begin
   foreach t in array array['log_entries','foods','portions','recipes','recipe_items','targets','profiles','ai_usage','off_foods','off_calls'] loop
     want := (select count(*) from jsonb_array_elements(d -> t) e where t <> 'portions' or e ->> 'user_id' is not null);
+    -- the file of the app ("Atsisiųsti visus duomenis") has an EMPTY off_calls (the server's rate limit is not the person's data):
+    -- the 14 fixed places then stay as they are
+    if t = 'off_calls' and want = 0 then
+      raise notice 'ok off_calls: none in the copy, the fixed places stay as they are';
+      continue;
+    end if;
     execute format('select count(*) from public.%I %s', t, case when t = 'portions' then 'where user_id is not null' else '' end) into got;
     if want <> got then raise exception 'MISMATCH %: copy %, restored %', t, want, got; end if;
     raise notice 'ok %: %', t, got;

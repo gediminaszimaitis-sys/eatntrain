@@ -2,6 +2,7 @@ import type { Page, Route } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
 import { accountBehaviour, handleAccount, type AccountBehaviour } from './fake-account-server';
+import { handleExport, type ExportBehaviour } from './fake-export-server';
 import { diaryBehaviour, handleDiary, type DiaryBehaviour } from './fake-diary-server';
 import { FAKE_FOODS, fakeSearch } from './fake-foods';
 
@@ -49,7 +50,7 @@ export type LookupReply = { status: number; body: unknown } | 'offline';
 export type LookupBehaviour = { reply: LookupReply; requests: { code: string; auth: string | undefined }[]; delayMs: number };
 export const lookupBehaviour = (): LookupBehaviour => ({ reply: { status: 200, body: { status: 'not_found' } }, requests: [], delayMs: 0 });
 
-export async function fakeSupabase(page: Page, foods = foodsBehaviour(), diary: DiaryBehaviour = diaryBehaviour(), photo: PhotoBehaviour = photoBehaviour(), account: AccountBehaviour = accountBehaviour(), lookup: LookupBehaviour = lookupBehaviour()) {
+export async function fakeSupabase(page: Page, foods = foodsBehaviour(), diary: DiaryBehaviour = diaryBehaviour(), photo: PhotoBehaviour = photoBehaviour(), account: AccountBehaviour = accountBehaviour(), lookup: LookupBehaviour = lookupBehaviour(), exportData: ExportBehaviour | null = null) {
   const calls: string[] = [];
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   const json = (route: Route, status: number, body: unknown) =>
@@ -89,6 +90,7 @@ export async function fakeSupabase(page: Page, foods = foodsBehaviour(), diary: 
       if (foods.mode === 'offline') return route.abort('internetdisconnected');
       if (foods.mode === 'expired') return json(route, 401, { code: 'PGRST301', message: 'JWT expired', details: null, hint: null });
       if (foods.mode === 'error') return json(route, 500, { code: 'XX000', message: 'boom', details: null, hint: null });
+      if (exportData && (await handleExport(route, req, url, exportData, json))) return;
       if (await handleDiary(route, req, url, diary, json)) return;
       if (await handleAccount(route, req, url, account, json)) return;
       if (url.pathname === '/rest/v1/rpc/search_reference_foods') {

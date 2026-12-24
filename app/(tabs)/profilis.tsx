@@ -8,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
 import { Text } from '@/components/text';
 import { useAuth } from '@/features/auth/auth-context';
+import { ExportCard } from '@/features/profile/export-card';
 import { GoalsCard } from '@/features/profile/goals-card';
 import { UsageCard } from '@/features/profile/usage-card';
 import { formatGrams, formatKcal, formatNumber } from '@/i18n/format';
@@ -68,6 +69,7 @@ export default function ProfileScreen() {
 
         {auth ? <GoalsCard /> : null}
         {auth ? <UsageCard /> : null}
+        {auth ? <ExportCard /> : null}
 
         {auth ? null : (
         <Card>
