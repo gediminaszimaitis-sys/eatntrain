@@ -118,6 +118,7 @@ function WaterCardLive({ api, date, today, targetMl }: { api: MeasurementsApi; d
             reason={state.reason === 'conflict' ? 'failed' : state.reason}
             onRetry={reload}
             titles={{ offline: lt.water.loadOffline, auth: lt.water.loadAuth, failed: lt.water.loadFailed }}
+            retryLabel={lt.water.loadRetry}
           />
         ) : null}
         {state.kind === 'ready' ? <WaterTotal total={waterTotal(state.data)} targetMl={targetMl} /> : null}

@@ -193,6 +193,26 @@ describe('Diena: vanduo', () => {
     expect(screen.getByText(lt.water.futureDay)).toBeTruthy();
   });
 
+  it('the list AND the write fail: two buttons with different names, each does only its own job', async () => {
+    const m = fakeMeasurements();
+    m.api.list.mockRejectedValueOnce(new MeasurementsError('offline'));
+    m.api.log.mockRejectedValueOnce(new MeasurementsError('offline'));
+    await render(ui(m));
+    await settle();
+    await fireEvent.press(addButton());
+    await settle();
+    expect(screen.getAllByRole('button', { name: lt.water.loadRetry })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: lt.water.retry })).toHaveLength(1);
+    expect(lt.water.loadRetry).not.toBe(lt.water.retry);
+    await fireEvent.press(screen.getByRole('button', { name: lt.water.loadRetry })); // only shows the list again
+    await settle();
+    expect(m.api.log).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: lt.water.retry })); // only writes
+    await settle();
+    expect(m.api.log).toHaveBeenCalledTimes(2);
+    expect(m.api.log.mock.calls[1][0].clientId).toBe(m.api.log.mock.calls[0][0].clientId);
+  });
+
   it('shows loading while it reads', async () => {
     const m = fakeMeasurements();
     m.api.list.mockImplementationOnce(() => new Promise(() => undefined));
@@ -206,7 +226,7 @@ describe('Diena: vanduo', () => {
     await render(ui(m));
     await settle();
     expect(screen.getByText(lt.water.loadOffline)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: lt.states.retry }));
+    await fireEvent.press(screen.getByRole('button', { name: lt.water.loadRetry }));
     await settle();
     expect(screen.getByText(lt.water.none)).toBeTruthy();
   });

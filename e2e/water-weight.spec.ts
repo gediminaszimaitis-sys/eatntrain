@@ -105,6 +105,8 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('no internet: a clear message, nothing is recorded; then "Bandyti dar kartą" makes exactly one record', async ({ page }) => {
       const account = await startDay(page);
+      // the day's list must be loaded BEFORE the internet goes (the wait in startDay is satisfied by any " iš " on the screen)
+      await expect(page.getByText(lt.water.none)).toBeVisible();
       account.failMeasurements = 'offline';
       await addWater(page).click();
       await expect(page.getByText(lt.water.errOffline)).toBeVisible();
@@ -116,6 +118,29 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: lt.water.retry }).click();
       await expect(page.getByText(lt.water.targetOf(ML(250), ML(2000)))).toBeVisible();
       await expect(page.getByText(lt.water.errOffline)).toHaveCount(0);
+      expect(account.measurements).toHaveLength(1);
+    });
+
+    test('the list AND the write fail: two different buttons, each says what it retries; each does only its own job', async ({ page }) => {
+      const account = accountBehaviour({ failMeasurements: 'offline' });
+      await fakeSupabase(page, foodsBehaviour(), diaryBehaviour(), undefined, account);
+      await page.goto('/');
+      await signIn(page);
+      await expect(page.getByText(lt.water.loadOffline)).toBeVisible(); // the day's list could not be shown
+      await addWater(page).click();
+      await expect(page.getByText(lt.water.errOffline)).toBeVisible(); // and the write failed too
+      await expect(page.getByRole('button', { name: lt.water.loadRetry })).toHaveCount(1);
+      await expect(page.getByRole('button', { name: lt.water.retry })).toHaveCount(1);
+      expect(lt.water.loadRetry).not.toBe(lt.water.retry);
+      expect(account.measurements).toHaveLength(0);
+      await shot(page, 'vanduo-klaida-abi', scheme);
+      await expectFits(page);
+      account.failMeasurements = null;
+      await page.getByRole('button', { name: lt.water.loadRetry }).click(); // only shows the list: nothing is written
+      await expect(page.getByText(lt.water.none)).toBeVisible();
+      expect(account.measurements).toHaveLength(0);
+      await page.getByRole('button', { name: lt.water.retry }).click(); // only writes: exactly one record
+      await expect(page.getByText(lt.water.targetOf(ML(250), ML(2000)))).toBeVisible();
       expect(account.measurements).toHaveLength(1);
     });
 
@@ -213,6 +238,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('no internet: a clear message, the typed weight stays, and "Bandyti dar kartą" makes exactly one record', async ({ page }) => {
       const account = await startTrends(page);
+      await expect(page.getByText(lt.weight.noWeightsTitle)).toBeVisible(); // the list is loaded BEFORE the internet goes
       await page.getByRole('button', { name: lt.trends.logWeight }).click();
       await page.getByLabel(lt.trends.weightLabel).fill('84,3');
       account.failMeasurements = 'offline';
@@ -235,7 +261,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await signIn(page);
       await expect(page.getByText(lt.weight.loadOffline)).toBeVisible();
       account.failMeasurements = null;
-      await page.getByRole('button', { name: lt.states.retry }).click();
+      await page.getByRole('button', { name: lt.weight.loadRetry }).click();
       await expect(page.getByText(lt.weight.noWeightsTitle)).toBeVisible();
     });
   });

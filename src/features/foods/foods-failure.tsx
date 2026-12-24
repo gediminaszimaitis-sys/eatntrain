@@ -8,10 +8,13 @@ export function FoodsFailure({
   reason,
   onRetry,
   titles,
+  retryLabel,
 }: {
   reason: FoodsErrorKind;
   onRetry: () => void;
   titles?: { offline: string; auth: string; failed: string };
+  /** When two retry buttons can be on one screen (a failed read and a failed write), the read's says what it retries. */
+  retryLabel?: string;
 }) {
   const auth = useAuth();
   const s = lt.foods.search;
@@ -28,7 +31,7 @@ export function FoodsFailure({
     );
   }
   if (reason === 'offline') {
-    return <ScreenState kind="empty" title={titles?.offline ?? s.offlineTitle} hint={s.offlineHint} actionLabel={lt.states.retry} onAction={onRetry} />;
+    return <ScreenState kind="empty" title={titles?.offline ?? s.offlineTitle} hint={s.offlineHint} actionLabel={retryLabel ?? lt.states.retry} onAction={onRetry} />;
   }
-  return <ScreenState kind="empty" title={titles?.failed ?? s.failedTitle} hint={s.failedHint} actionLabel={lt.states.retry} onAction={onRetry} />;
+  return <ScreenState kind="empty" title={titles?.failed ?? s.failedTitle} hint={s.failedHint} actionLabel={retryLabel ?? lt.states.retry} onAction={onRetry} />;
 }

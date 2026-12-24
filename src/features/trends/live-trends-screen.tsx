@@ -58,6 +58,7 @@ export function LiveTrendsScreen({ api }: { api: MeasurementsApi }) {
           reason={state.reason === 'conflict' ? 'failed' : state.reason}
           onRetry={reload}
           titles={{ offline: lt.weight.loadOffline, auth: lt.weight.loadAuth, failed: lt.weight.loadFailed }}
+          retryLabel={lt.weight.loadRetry}
         />
       ) : null}
       {state.kind === 'ready' ? <WeightSection api={api} records={state.data} today={today} days={days} onChanged={reload} /> : null}

@@ -68,7 +68,7 @@ describe('Pokytis with real weighings', () => {
     await render(ui(m));
     await settle();
     expect(screen.getByText(lt.weight.loadOffline)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: lt.states.retry }));
+    await fireEvent.press(screen.getByRole('button', { name: lt.weight.loadRetry }));
     await settle();
     expect(screen.getByText(lt.weight.noWeightsTitle)).toBeTruthy();
   });
