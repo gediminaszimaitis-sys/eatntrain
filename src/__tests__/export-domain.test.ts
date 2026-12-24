@@ -1,4 +1,4 @@
-import { assembleCopy, chunks, COPY_FORMAT, COPY_TABLES, copyFileName, countRows, distinctValues, serializeCopy, totalRows, type CopyParts } from '@/domain/json-copy';
+import { assembleCopy, chunks, COPY_FORMAT, COPY_TABLES, copyFileName, countRows, distinctValues, serializeCopy, missingTables, totalRows, type CopyParts } from '@/domain/json-copy';
 
 const parts = (over: Partial<CopyParts> = {}): CopyParts => ({
   log_entries: [{ id: 'e1', user_id: 'u', off_food_id: null }, { id: 'e2', user_id: 'u', off_food_id: 'o1' }],
@@ -24,6 +24,15 @@ describe('the one-file copy (G7): format of scripts/json-copy-export.sql', () =>
     expect(Object.keys(copy).sort()).toEqual(['format', ...COPY_TABLES, 'reference_food_map'].sort());
     expect(copy.off_calls).toEqual([]);
     expect(copy.reference_food_map).toEqual([{ id: 'r1', source: 'usda', source_id: '1' }]);
+  });
+  it('a table the database does not have yet has NO key in the file (not an empty list); the others keep theirs', () => {
+    const { measurements: _omit, ...rest } = parts();
+    const copy = assembleCopy(rest);
+    expect('measurements' in copy).toBe(false);
+    expect(missingTables(copy)).toEqual(['measurements']);
+    expect(countRows(copy).measurements).toBe(0);
+    expect(missingTables(assembleCopy(parts()))).toEqual([]);
+    expect(missingTables(assembleCopy(parts({ measurements: [] })))).toEqual([]); // an existing but empty table is not "missing"
   });
   it('keeps every row exactly as given (values are not rounded, nulls stay null, never 0)', () => {
     const row = { id: 'e1', kcal: null, grams: 150.5, protein_g: '12.3', deleted_at: null };

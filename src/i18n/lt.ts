@@ -433,6 +433,8 @@ export const lt = {
     doneHint: 'Failą rasite naršyklės atsisiuntimų aplanke. Eilučių skaičius pagal lentelę:',
     total: (n: number) => `Iš viso eilučių: ${n}`,
     countsHint: 'Šiuos skaičius galite palyginti su docs/KOPIJA-RANKA.md 2 žingsniu. „off_calls“ visada 0: tai serverio skaitiklis, ne jūsų duomenys.',
+    notYet: 'dar nėra',
+    skippedNote: 'Lentelių „dar nėra“ duomenų bazėje nėra (laukia pakeitimo): jų faile nėra, o atkūrimas jas laiko tuščiomis. Visa kita surinkta pilnai.',
     emptyAccount: 'Paskyroje dar nėra jokių įrašų, todėl failas beveik tuščias (visos lentelės po 0).',
     errOffline: 'Nėra interneto. Failas neparuoštas ir neatsisiųstas.',
     errAuth: 'Reikia prisijungti iš naujo. Failas neatsisiųstas.',

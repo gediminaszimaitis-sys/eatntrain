@@ -6,7 +6,7 @@ import { Card } from '@/components/card';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import type { ExportErrorKind, ExportProgress } from '@/data/export';
-import { COPY_TABLES, copyFileName, totalRows, type CopyCounts } from '@/domain/json-copy';
+import { COPY_TABLES, copyFileName, totalRows, type CopyCounts, type CopyTable } from '@/domain/json-copy';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { SPACING } from '@/theme/layout';
@@ -16,7 +16,7 @@ import { downloadTextFile } from './download-file';
 type State =
   | { kind: 'idle' }
   | { kind: 'working'; progress: ExportProgress | null }
-  | { kind: 'done'; file: string; counts: CopyCounts }
+  | { kind: 'done'; file: string; counts: CopyCounts; skipped: CopyTable[] }
   | { kind: 'error'; reason: ExportErrorKind | 'download' };
 
 const errorText = (reason: ExportErrorKind | 'download') =>
@@ -37,10 +37,10 @@ export function ExportCard({ download = downloadTextFile }: { download?: (name: 
     running.current = true;
     setState({ kind: 'working', progress: null });
     try {
-      const { json, counts } = await apis.export.build((progress) => setState({ kind: 'working', progress }));
+      const { json, counts, skipped } = await apis.export.build((progress) => setState({ kind: 'working', progress }));
       const file = copyFileName(new Date());
       if (!download(file, json)) setState({ kind: 'error', reason: 'download' });
-      else setState({ kind: 'done', file, counts });
+      else setState({ kind: 'done', file, counts, skipped });
     } catch (e) {
       const kind = (e as { kind?: unknown } | null)?.kind;
       setState({ kind: 'error', reason: kind === 'offline' || kind === 'auth' ? kind : 'failed' });
@@ -86,9 +86,10 @@ export function ExportCard({ download = downloadTextFile }: { download?: (name: 
           {COPY_TABLES.map((t) => (
             <View key={t} style={styles.row}>
               <Text style={styles.flex}>{`${lt.exportCopy.tables[t]} (${t})`}</Text>
-              <Text variant="strong">{formatNumber(state.counts[t])}</Text>
+              <Text variant="strong">{state.skipped.includes(t) ? lt.exportCopy.notYet : formatNumber(state.counts[t])}</Text>
             </View>
           ))}
+          {state.skipped.length > 0 ? <Text tone="textMuted">{lt.exportCopy.skippedNote}</Text> : null}
           <Text variant="strong">{lt.exportCopy.total(totalRows(state.counts))}</Text>
           <Text variant="caption" tone="textMuted">
             {lt.exportCopy.countsHint}

@@ -25,7 +25,7 @@ function fake(tables: Tables, opts: { cap?: number; fail?: (table: string, call:
             counts[table] = (counts[table] ?? 0) + 1;
             const failure = opts.fail?.(table, counts[table]);
             if (failure instanceof Error) return Promise.reject(failure);
-            if (failure) return Promise.resolve({ data: null, error: failure as { code?: string; message?: string }, status: 500 });
+            if (failure) return Promise.resolve({ data: null, error: failure as { code?: string; message?: string }, status: (failure as { status?: number }).status ?? 500 });
             const cols = columns === '*' ? null : columns.split(',').map((c) => c.trim());
             return Promise.resolve({ data: rows.slice(0, size).map((r) => (cols ? Object.fromEntries(cols.map((c) => [c, r[c]])) : r)), error: null, status: 200 });
           };
@@ -134,6 +134,50 @@ describe('the export data code', () => {
     tables.log_entries = Array.from({ length: 12 }, (_, i) => ({ id: id(3000 + i), user_id: 'u' }));
     const { client } = fake(tables, { cap: 5, fail: (t, call) => (t === 'log_entries' && call === 2 ? { code: '500', message: 'boom' } : null) });
     await expect(createExportApi(client).build()).rejects.toBeInstanceOf(ExportError);
+  });
+
+  it('a table the database does not have yet (measurements before its migration) is skipped: the file has no key for it', async () => {
+    const missing = [
+      { code: 'PGRST205', message: "Could not find the table 'public.measurements' in the schema cache", status: 404 },
+      { code: '42P01', message: 'relation "public.measurements" does not exist' },
+      { message: 'relation "public.measurements" does not exist', status: 404 },
+    ];
+    for (const failure of missing) {
+      const { client } = fake(base(), { fail: (t) => (t === 'measurements' ? failure : null) });
+      const { json, counts, skipped } = await createExportApi(client).build();
+      const copy = JSON.parse(json);
+      expect('measurements' in copy).toBe(false);
+      expect(skipped).toEqual(['measurements']);
+      expect(counts.measurements).toBe(0);
+      expect(counts.log_entries).toBe(2); // everything else is complete
+      expect(copy.format).toBe('eatntrain-json-copy-1');
+    }
+    // with the table present nothing is skipped
+    const full = await createExportApi(fake(base()).client).build();
+    expect(full.skipped).toEqual([]);
+    expect('measurements' in JSON.parse(full.json)).toBe(true);
+  });
+
+  it('ANY other error still stops everything: a missing table is only forgiven for the optional table, and only for that error', async () => {
+    const missingTable = { code: 'PGRST205', message: "Could not find the table 'public.x' in the schema cache", status: 404 };
+    // a table that is NOT optional: missing is an error
+    for (const table of ['log_entries', 'foods', 'targets', 'profiles', 'ai_usage', 'off_foods', 'reference_foods']) {
+      const { client } = fake(base(), { fail: (t) => (t === table ? missingTable : null) });
+      await expect(createExportApi(client).build()).rejects.toBeInstanceOf(ExportError);
+    }
+    // the optional table with another error: also an error (a 404 that does not say the table is missing, a server error, a permission error, no connection)
+    for (const failure of [{ status: 404, message: 'Not Found' }, { code: '500', message: 'boom' }, { code: '42501', message: 'permission denied for table measurements', status: 403 }, { code: 'PGRST301', message: 'JWT expired', status: 401 }]) {
+      const { client } = fake(base(), { fail: (t) => (t === 'measurements' ? failure : null) });
+      await expect(createExportApi(client).build()).rejects.toBeInstanceOf(ExportError);
+    }
+    await expect(createExportApi(fake(base(), { fail: (t) => (t === 'measurements' ? new TypeError('Failed to fetch') : null) }).client).build()).rejects.toMatchObject({ kind: 'offline' });
+    // missing on the SECOND page of the optional table: still skipped (a table cannot vanish halfway, but nothing partial may be kept)
+    const tables = base();
+    tables.measurements = Array.from({ length: 12 }, (_, i) => ({ id: id(4000 + i), user_id: 'u' }));
+    const { client } = fake(tables, { cap: 5, fail: (t, call) => (t === 'measurements' && call === 2 ? missingTable : null) });
+    const { json, skipped } = await createExportApi(client).build();
+    expect(skipped).toEqual(['measurements']);
+    expect('measurements' in JSON.parse(json)).toBe(false);
   });
 
   it('errors become kinds: no connection, signed out, other', async () => {

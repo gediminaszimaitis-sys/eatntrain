@@ -1,7 +1,7 @@
 // G7: reads the signed-in person's rows (row level security shows no one else's) and builds the "one file" copy.
 // It only READS, and the rows go nowhere but into the file the person downloads: nothing is uploaded or written to a log.
 // (Plain TypeScript without enums or constructor shortcuts, so the database test can run this file as it is.)
-import { assembleCopy, chunks, countRows, distinctValues, serializeCopy, type CopyCounts, type CopyParts, type CopyRow } from '../domain/json-copy.ts';
+import { assembleCopy, chunks, countRows, distinctValues, missingTables, serializeCopy, type CopyCounts, type CopyParts, type CopyRow, type CopyTable } from '../domain/json-copy.ts';
 import { classifyFailure } from './diary.ts';
 
 export type ExportErrorKind = 'offline' | 'auth' | 'failed';
@@ -15,7 +15,7 @@ export class ExportError extends Error {
 }
 
 /** The finished copy: the text of the file and the rows per table. Nothing is built unless EVERY table was read in full. */
-export type CopyFile = { json: string; counts: CopyCounts };
+export type CopyFile = { json: string; counts: CopyCounts; /** tables the database did not have yet: left out of the file (see OPTIONAL_TABLES) */ skipped: CopyTable[] };
 /** `done` of `total` read steps (a step is one table, or one batch of ids): the screen shows it while it waits. */
 export type ExportProgress = { done: number; total: number };
 
@@ -53,8 +53,22 @@ const OWN_TABLES = [
   { table: 'measurements', key: 'id' },
 ] as const;
 
+/**
+ * Tables whose migration may be merged (and so the app published) BEFORE the owner has applied it. Missing one of these must never
+ * block the copy that is needed just before applying it: the table is skipped and the file has no key for it. ANY other error still stops everything.
+ */
+const OPTIONAL_TABLES: readonly string[] = ['measurements'];
+
+/** "There is no such table": PostgREST PGRST205 (not in the schema cache), Postgres 42P01, or a 404 that says the table / relation is missing. */
+export function isMissingTable(error: { message?: string; code?: string } | null, status?: number): boolean {
+  if (!error) return false;
+  if (error.code === 'PGRST205' || error.code === '42P01') return true;
+  return status === 404 && /relation .* does not exist|could not find the table/i.test(error.message ?? '');
+}
+
 export function createExportApi(client: ExportClient): ExportApi {
-  async function run(q: Query): Promise<CopyRow[]> {
+  /** `null` = the table does not exist (only asked for tables in OPTIONAL_TABLES; for any other table this is an ordinary error). */
+  async function run(q: Query, optional = false): Promise<CopyRow[] | null> {
     let r: Reply;
     try {
       r = await q.retry(false);
@@ -62,6 +76,7 @@ export function createExportApi(client: ExportClient): ExportApi {
       throw new ExportError((typeof navigator !== 'undefined' && navigator.onLine === false) || e instanceof TypeError ? 'offline' : 'failed');
     }
     if (r.error) {
+      if (optional && isMissingTable(r.error, r.status)) return null;
       const kind = classifyFailure(r.error, r.status);
       throw new ExportError(kind === 'conflict' ? 'failed' : kind);
     }
@@ -69,14 +84,16 @@ export function createExportApi(client: ExportClient): ExportApi {
   }
 
   /** The whole table, page by page, until a page comes back empty (the server may cap a page below the size asked for). */
-  async function readAll(table: string, key: string, ownedOnly: boolean): Promise<CopyRow[]> {
+  async function readAll(table: string, key: string, ownedOnly: boolean): Promise<CopyRow[] | null> {
+    const optional = OPTIONAL_TABLES.includes(table);
     const rows: CopyRow[] = [];
     let last: string | null = null;
     for (;;) {
       let q = client.from(table).select('*');
       if (ownedOnly) q = q.not('user_id', 'is', null);
       if (last !== null) q = q.gt(key, last);
-      const page = await run(q.order(key, { ascending: true }).limit(PAGE));
+      const page = await run(q.order(key, { ascending: true }).limit(PAGE), optional);
+      if (page === null) return null;
       if (page.length === 0) return rows;
       rows.push(...page);
       const next = page[page.length - 1][key];
@@ -87,7 +104,7 @@ export function createExportApi(client: ExportClient): ExportApi {
 
   async function readByIds(table: string, columns: string, ids: string[]): Promise<CopyRow[]> {
     const rows: CopyRow[] = [];
-    for (const batch of chunks(ids, ID_BATCH)) rows.push(...(await run(client.from(table).select(columns).in('id', batch).order('id', { ascending: true }).limit(PAGE))));
+    for (const batch of chunks(ids, ID_BATCH)) rows.push(...((await run(client.from(table).select(columns).in('id', batch).order('id', { ascending: true }).limit(PAGE))) as CopyRow[]));
     return rows;
   }
 
@@ -101,7 +118,8 @@ export function createExportApi(client: ExportClient): ExportApi {
 
       const own = {} as Record<string, CopyRow[]>;
       for (const t of OWN_TABLES) {
-        own[t.table] = await readAll(t.table, t.key, 'ownedOnly' in t);
+        const rows = await readAll(t.table, t.key, 'ownedOnly' in t);
+        if (rows !== null) own[t.table] = rows; // null: the table is not in this database yet (optional tables only)
         step();
       }
 
@@ -128,10 +146,10 @@ export function createExportApi(client: ExportClient): ExportApi {
         ai_usage: own.ai_usage,
         off_foods: offFoods,
         off_calls: [],
-        measurements: own.measurements,
+        measurements: own.measurements, // undefined when the table does not exist yet: no key in the file
         reference_food_map: referenceMap,
       } satisfies CopyParts);
-      return { json: serializeCopy(copy), counts: countRows(copy) };
+      return { json: serializeCopy(copy), counts: countRows(copy), skipped: missingTables(copy) };
     },
   };
 }

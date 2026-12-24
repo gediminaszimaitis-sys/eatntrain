@@ -77,6 +77,8 @@ Vietoj CSV galima duoti ir paprastą `.json` failą su ta pačia JSON reikšme: 
 `scripts/test-json-copy.sh` (paleidžiamas `scripts/test-db-plain.sh` ir CI darbe `database`) su **išgalvotais** duomenimis:
 padaro tą pačią kopiją, ištrina 11 lentelių, atkuria ir lygina kiekvienos eilutės kontrolinę sumą. Taip pat tikrina: atkūrimas į netuščią bazę atmetamas
 ir nieko nekeičia; nežinomas žmogus atmetamas; blogas failas atmetamas; veikia `.json`; naujame projekte pakeisti USDA id surandami (su žemėlapiu faile ir su atskiru žemėlapio failu).
+Programos eksportas lentelę, kurios dar nėra bazėje (PostgREST `PGRST205`, Postgres `42P01` arba 404 „relation does not exist“), praleidžia tik tada, kai ji įrašyta į `OPTIONAL_TABLES` (`src/data/export.ts`; dabar `measurements`): failas be to rakto, ekrane „dar nėra“. Kitos lentelės ir bet kuri kita klaida vis tiek sustabdo visą eksportą (dalinio failo nėra). Taip kopiją galima pasidaryti ir tarp migracijos sujungimo ir jos pritaikymo. Kai migracija pritaikyta, lentelę reikia išimti iš `OPTIONAL_TABLES`.
+
 Taip pat (4e): **programos failas** surenkamas tuo pačiu programos kodu (`src/data/export.ts`, `src/domain/json-copy.ts`; `scripts/json-copy-app-file.mjs`), atkuriamas į išvalytą bazę ir kiekvienos lentelės (be `off_calls`) kontrolinė suma sutampa; failas be `off_calls` rakto atmetamas; (4f) senas failas be `measurements` rakto atkuriamas (lentelė lieka tuščia), o failas be kito rakto (pvz. `targets`) atmetamas, ir `measurements` eilutė nežinomam žmogui atmetama. `supabase/tests/export.test.mjs` (darbas `database`, tikras PostgREST) tikrina, kad naudotojas B faile nemato nė vienos A eilutės.
 
 ## 5. Ko ta kopija neduoda
