@@ -1,7 +1,9 @@
 import type { Request, Route } from '@playwright/test';
 
 /** Made-up targets and AI usage behind the made-up Supabase address (same shapes as the real tables, see the migrations). */
-export type TargetRow = { id: string; user_id: string; valid_from: string; kcal: number | null; protein_g: number | null; fat_g: number | null; carbs_g: number | null; water_ml: number | null; reason: string | null };
+export type TargetRow = { id: string; user_id: string; valid_from: string; kcal: number | null; protein_g: number | null; fat_g: number | null; carbs_g: number | null; water_ml: number | null; reason: string | null; source?: string | null; inputs?: Record<string, unknown> | null };
+export type ProfileRow = Record<string, unknown>;
+export type MeasurementRow = { id: string; kind: string; amount: number; local_date: string; measured_at: string; client_id: string; deleted_at: string | null };
 export type UsageRow = { status: string; cost_usd: number | string | null; month_start: string };
 
 export type AccountBehaviour = {
@@ -11,10 +13,18 @@ export type AccountBehaviour = {
   failTargets: boolean;
   /** Every write: "POST" or "PATCH", to show what the app did (insert for a new day, update for the same day). */
   writes: string[];
+  /** The person's profile (zero or one row) and weight/water records, for the goal calculator. */
+  profiles: ProfileRow[];
+  measurements: MeasurementRow[];
+  /** The next writes of this step fail with a server error (set to null to let them through). Counts how many failed. */
+  failStep: 'profile' | 'weight' | 'targets' | null;
+  failed: number;
+  /** Every goal calculator write in order: 'profile', 'weight', 'targets'. */
+  goalWrites: string[];
 };
 export const accountBehaviour = (over: Partial<AccountBehaviour> = {}): AccountBehaviour => ({
   targets: [{ id: 'cccccccc-0000-4000-8000-000000000001', user_id: 'aaaaaaaa-0000-4000-8000-000000000001', valid_from: '2026-01-01', kcal: 2300, protein_g: 150, fat_g: 75, carbs_g: 250, water_ml: 2000, reason: 'Pradinis tikslas' }],
-  usage: [], failTargets: false, writes: [], ...over,
+  usage: [], failTargets: false, writes: [], profiles: [], measurements: [], failStep: null, failed: 0, goalWrites: [], ...over,
 });
 
 export async function handleAccount(route: Route, req: Request, url: URL, state: AccountBehaviour, json: (r: Route, s: number, b: unknown) => Promise<void>): Promise<boolean> {
@@ -23,7 +33,58 @@ export async function handleAccount(route: Route, req: Request, url: URL, state:
     await json(route, 200, state.usage.filter((u) => u.month_start === month).map(({ status, cost_usd }) => ({ status, cost_usd })));
     return true;
   }
+  if (url.pathname === '/rest/v1/profiles') {
+    if (req.method() === 'GET') {
+      await json(route, 200, state.profiles.slice(0, Number(url.searchParams.get('limit') ?? state.profiles.length)));
+      return true;
+    }
+    state.goalWrites.push('profile');
+    if (state.failStep === 'profile') {
+      state.failed += 1;
+      await json(route, 500, { code: '500', message: 'boom', details: null, hint: null });
+      return true;
+    }
+    if (req.method() === 'POST') {
+      state.profiles.push(req.postDataJSON() as ProfileRow);
+      await json(route, 201, [{ user_id: (req.postDataJSON() as ProfileRow).user_id }]);
+      return true;
+    }
+    if (req.method() === 'PATCH') {
+      if (state.profiles[0]) Object.assign(state.profiles[0], req.postDataJSON());
+      await json(route, 200, state.profiles[0] ? [{ user_id: state.profiles[0].user_id }] : []);
+      return true;
+    }
+    return false;
+  }
+  if (url.pathname === '/rest/v1/measurements' && req.method() === 'GET') {
+    const rows = state.measurements.filter((m) => m.kind === 'weight' && m.deleted_at === null).sort((a, b) => b.measured_at.localeCompare(a.measured_at));
+    await json(route, 200, rows.slice(0, Number(url.searchParams.get('limit') ?? rows.length)).map((m) => ({ amount: m.amount, local_date: m.local_date })));
+    return true;
+  }
+  if (url.pathname === '/rest/v1/rpc/log_measurement' && req.method() === 'POST') {
+    state.goalWrites.push('weight');
+    if (state.failStep === 'weight') {
+      state.failed += 1;
+      await json(route, 500, { code: '500', message: 'boom', details: null, hint: null });
+      return true;
+    }
+    const b = req.postDataJSON() as { p_client_id: string; p_kind: string; p_amount: number; p_local_date: string };
+    let row = state.measurements.find((m) => m.client_id === b.p_client_id);
+    if (!row) {
+      row = { id: `eeeeeeee-0000-4000-8000-${String(state.measurements.length + 1).padStart(12, '0')}`, kind: b.p_kind, amount: b.p_amount, local_date: b.p_local_date, measured_at: new Date().toISOString(), client_id: b.p_client_id, deleted_at: null };
+      state.measurements.push(row);
+    }
+    await json(route, 200, row);
+    return true;
+  }
   if (url.pathname !== '/rest/v1/targets') return false;
+  if (state.failStep === 'targets' && req.method() !== 'GET') {
+    state.goalWrites.push('targets');
+    state.failed += 1;
+    await json(route, 500, { code: '500', message: 'boom', details: null, hint: null });
+    return true;
+  }
+  if (req.method() !== 'GET') state.goalWrites.push('targets');
   if (state.failTargets) {
     await route.abort('internetdisconnected');
     return true;

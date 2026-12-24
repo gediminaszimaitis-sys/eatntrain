@@ -84,17 +84,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectFits(page);
     });
 
-    test('measurements not in the database yet (migration not applied): the file is still downloaded, without that key, and the screen says so', async ({ page }) => {
+    test('a table the database does not have (a migration not applied) stops the export: a plain message and NO file, never a file with a hole', async ({ page }) => {
       await start(page, { missingTables: ['measurements'] });
-      const [download] = await Promise.all([page.waitForEvent('download'), exportButton(page).click()]);
-      const copy = JSON.parse(readFileSync((await download.path())!, 'utf-8'));
-      expect('measurements' in copy).toBe(false);
-      expect(copy.log_entries).toHaveLength(3); // everything else is whole
-      expect(copy.format).toBe('eatntrain-json-copy-1');
-      await expect(page.getByText(lt.exportCopy.notYet, { exact: true })).toBeVisible();
-      await expect(page.getByText(lt.exportCopy.skippedNote)).toBeVisible();
+      let downloads = 0;
+      page.on('download', () => (downloads += 1));
+      await exportButton(page).click();
+      await expect(page.getByText(new RegExp(lt.exportCopy.errFailed))).toBeVisible();
+      expect(downloads).toBe(0);
       await expectFits(page);
-      await shot(page, 'profilis-eksportas-be-matavimu', scheme);
     });
 
     test('a long table is read in several pages and nothing is lost or doubled', async ({ page }) => {

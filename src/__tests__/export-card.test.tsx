@@ -11,7 +11,7 @@ import { resetTestWorld } from '@/test-utils/helpers';
 const settle = () => act(async () => { await jest.advanceTimersByTimeAsync(0); });
 const counts = (over: Partial<CopyCounts> = {}): CopyCounts => ({ ...(Object.fromEntries(COPY_TABLES.map((t) => [t, 0])) as CopyCounts), ...over });
 const file = (over: Partial<CopyCounts> = {}): CopyFile => ({ json: '{"format":"eatntrain-json-copy-1"}', counts: counts(over), skipped: [] });
-const apis = (build: ExportApi['build']) => ({ targets: { forDay: jest.fn(), save: jest.fn() }, usage: { month: jest.fn() }, export: { build } });
+const apis = (build: ExportApi['build']) => ({ targets: { forDay: jest.fn(), save: jest.fn(), saveCalculated: jest.fn() }, usage: { month: jest.fn() }, export: { build }, goals: { load: jest.fn(), saveProfile: jest.fn(), saveWeight: jest.fn() } });
 const button = () => screen.getByRole('button', { name: lt.exportCopy.button });
 
 describe('Profilis: Atsisiųsti visus duomenis', () => {

@@ -9,15 +9,16 @@ export const COPY_FORMAT = 'eatntrain-json-copy-1';
 export const COPY_TABLES = ['log_entries', 'foods', 'portions', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'off_foods', 'off_calls', 'measurements'] as const;
 export type CopyTable = (typeof COPY_TABLES)[number];
 /**
- * Tables that a database may not have yet (a migration still waiting to be applied). When the app reads one and finds no such table,
- * it leaves the key out of the file; scripts/json-copy-restore.sql takes a missing key of these as an empty table. Add a table here
- * (and to OPTIONAL_TABLES in src/data/export.ts) when its migration is merged before it is applied. Remove it again once it is applied everywhere.
+ * Tables that a database may not have yet (a migration merged but still waiting to be applied). When the app reads one and finds no such table,
+ * it leaves the key out of the file; scripts/json-copy-restore.sql then has to take a missing key of that table as an empty one.
+ * None now: `measurements` was one until its migration was applied (2026-12-24). To use the mechanism again: add the table name here
+ * (type) and to OPTIONAL_TABLES in src/data/export.ts, and make the restore accept the missing key; remove it again once the migration is applied.
  */
-export type OptionalTable = 'measurements';
+export type OptionalTable = never;
 
 export type CopyRow = Record<string, unknown>;
 /** The rows of every table, plus the USDA map (id + source + source_id of the USDA foods the rows point at). */
-export type CopyParts = Omit<Record<CopyTable, CopyRow[]>, OptionalTable> & { reference_food_map: CopyRow[]; measurements?: CopyRow[] };
+export type CopyParts = Omit<Record<CopyTable, CopyRow[]>, OptionalTable> & Partial<Record<OptionalTable, CopyRow[]>> & { reference_food_map: CopyRow[] };
 export type CopyCounts = Record<CopyTable, number>;
 
 /**
@@ -25,22 +26,14 @@ export type CopyCounts = Record<CopyTable, number>;
  * brings back every value. `off_calls` is always an empty list: it is the server's rate limit, not the person's data.
  */
 export function assembleCopy(parts: CopyParts): Record<string, unknown> {
-  return {
-    format: COPY_FORMAT,
-    log_entries: parts.log_entries,
-    foods: parts.foods,
-    portions: parts.portions,
-    recipes: parts.recipes,
-    recipe_items: parts.recipe_items,
-    targets: parts.targets,
-    profiles: parts.profiles,
-    ai_usage: parts.ai_usage,
-    off_foods: parts.off_foods,
-    off_calls: [],
-    // a table the database does not have yet: no key at all (a restore reads a missing key of these as empty)
-    ...(parts.measurements ? { measurements: parts.measurements } : {}),
-    reference_food_map: parts.reference_food_map,
-  };
+  const copy: Record<string, unknown> = { format: COPY_FORMAT };
+  for (const t of COPY_TABLES) {
+    if (t === 'off_calls') copy[t] = [];
+    // a table that was not read (the database does not have it yet, see OptionalTable): no key at all, not an empty list
+    else if (parts[t] !== undefined) copy[t] = parts[t];
+  }
+  copy.reference_food_map = parts.reference_food_map;
+  return copy;
 }
 
 /** Rows per table, to show the person (so the numbers can be compared with docs/KOPIJA-RANKA.md). */

@@ -25,9 +25,9 @@ describe('the one-file copy (G7): format of scripts/json-copy-export.sql', () =>
     expect(copy.off_calls).toEqual([]);
     expect(copy.reference_food_map).toEqual([{ id: 'r1', source: 'usda', source_id: '1' }]);
   });
-  it('a table the database does not have yet has NO key in the file (not an empty list); the others keep theirs', () => {
+  it('a table that was not read (the optional mechanism) has NO key in the file, not an empty list; the others keep theirs', () => {
     const { measurements: _omit, ...rest } = parts();
-    const copy = assembleCopy(rest);
+    const copy = assembleCopy(rest as CopyParts);
     expect('measurements' in copy).toBe(false);
     expect(missingTables(copy)).toEqual(['measurements']);
     expect(countRows(copy).measurements).toBe(0);

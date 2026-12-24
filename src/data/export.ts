@@ -56,8 +56,10 @@ const OWN_TABLES = [
 /**
  * Tables whose migration may be merged (and so the app published) BEFORE the owner has applied it. Missing one of these must never
  * block the copy that is needed just before applying it: the table is skipped and the file has no key for it. ANY other error still stops everything.
+ * Empty now: `measurements` was here until its migration was applied (2026-12-24), and a missing table is an error again. When the next
+ * migration adds a table, put its name here in the SAME pull request (and see OptionalTable in src/domain/json-copy.ts), and take it out once applied.
  */
-const OPTIONAL_TABLES: readonly string[] = ['measurements'];
+export const OPTIONAL_TABLES: readonly string[] = [];
 
 /** "There is no such table": PostgREST PGRST205 (not in the schema cache), Postgres 42P01, or a 404 that says the table / relation is missing. */
 export function isMissingTable(error: { message?: string; code?: string } | null, status?: number): boolean {
@@ -66,7 +68,7 @@ export function isMissingTable(error: { message?: string; code?: string } | null
   return status === 404 && /relation .* does not exist|could not find the table/i.test(error.message ?? '');
 }
 
-export function createExportApi(client: ExportClient): ExportApi {
+export function createExportApi(client: ExportClient, optionalTables: readonly string[] = OPTIONAL_TABLES): ExportApi {
   /** `null` = the table does not exist (only asked for tables in OPTIONAL_TABLES; for any other table this is an ordinary error). */
   async function run(q: Query, optional = false): Promise<CopyRow[] | null> {
     let r: Reply;
@@ -85,7 +87,7 @@ export function createExportApi(client: ExportClient): ExportApi {
 
   /** The whole table, page by page, until a page comes back empty (the server may cap a page below the size asked for). */
   async function readAll(table: string, key: string, ownedOnly: boolean): Promise<CopyRow[] | null> {
-    const optional = OPTIONAL_TABLES.includes(table);
+    const optional = optionalTables.includes(table);
     const rows: CopyRow[] = [];
     let last: string | null = null;
     for (;;) {
