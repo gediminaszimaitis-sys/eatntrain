@@ -26,6 +26,7 @@ import { FoodsFailure } from '@/features/foods/foods-failure';
 import { useFoodSearch } from '@/features/foods/use-food-search';
 import { rowValues } from '@/features/foods/reference-food-row';
 import { DishCard } from '@/features/photo/dish-card';
+import { DishRecipe } from '@/features/photo/dish-recipe';
 import { diaryItems, LineCard, lineTag, refinePrefix, SumRow } from '@/features/photo/photo-review';
 import { RefineCard } from '@/features/photo/refine-card';
 import { ProductSearch } from '@/features/photo/product-search';
@@ -239,6 +240,7 @@ export function TextReview({ response, session, onSession, foods, diary, default
                   totals={dishTotals(b.lines, values.foods, (l) => lineTag(l, values.foods))}
                   needsAttention={b.lines.some((l) => !canLogFast([l]))}
                   onRename={(name) => setLines((all) => renameDish(all, b.key, name))}
+                  extra={<DishRecipe name={b.name} lines={b.lines} foods={foods} onLabel={onLabel} onChoose={(key, f) => update(key, (l) => ({ ...chooseFood(l, { id: f.id, name: f.name, source: f.source, basis: f.basis }), day: l.day, meal: l.meal }))} />}
                 >
                   {b.lines.map(card)}
                 </DishCard>

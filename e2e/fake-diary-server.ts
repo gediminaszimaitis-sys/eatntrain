@@ -257,6 +257,16 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
       await reply(rows);
       return true;
     }
+    if (req.method() === 'PATCH' && url.searchParams.has('dish_id')) {
+      // a whole dish: its parts of one day and meal (delete: the not deleted ones; undo: the ones deleted at that very moment)
+      state.patches.push(url.search);
+      const q = (k: string) => (url.searchParams.get(k) ?? '').replace('eq.', '');
+      const stamp = url.searchParams.get('deleted_at') ?? '';
+      const hit = state.rows.filter((r) => r.dish_id === q('dish_id') && r.local_date === q('local_date') && r.meal === q('meal') && (stamp === 'is.null' ? r.deleted_at === null : r.deleted_at === stamp.replace('eq.', '')));
+      for (const r of hit) Object.assign(r, body());
+      await json(route, 200, hit.map((r) => ({ id: r.id })));
+      return true;
+    }
     if (req.method() === 'PATCH' && url.searchParams.has('batch_id')) {
       state.patches.push(url.search);
       const batch = (url.searchParams.get('batch_id') ?? '').replace('eq.', '');

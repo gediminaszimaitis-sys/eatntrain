@@ -84,6 +84,38 @@ describe('day, corrections and deleting', () => {
   });
 });
 
+describe('a whole dish: deleted and brought back with ONE request each', () => {
+  const DISH = { dishId: 'D1', localDate: '2026-12-23', meal: 'pietus' as const };
+  const eqs = (calls: Call[]) => calls.filter((c) => c.kind === 'log_entries.eq').map((c) => c.args);
+  it('reads the dish columns of the entry (dish_id, dish_name, off_food_id)', async () => {
+    const { client, calls } = fake({ data: [ENTRY_ROW] });
+    await createDiaryApi(client).day('2026-12-16');
+    const cols = calls.find((c) => c.kind === 'log_entries.select')!.args[0] as string;
+    expect(cols.split(',')).toEqual(expect.arrayContaining(['dish_id', 'dish_name', 'off_food_id']));
+  });
+  it('deleteDish: one update of the not deleted parts of that dish, day and meal; says when and how many', async () => {
+    const { client, calls } = fake({ data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] });
+    const out = await createDiaryApi(client).deleteDish(DISH);
+    expect(out.count).toBe(3);
+    expect(calls.filter((c) => c.kind === 'log_entries.update')).toHaveLength(1);
+    expect(calls.find((c) => c.kind === 'log_entries.update')!.args[0]).toEqual({ deleted_at: out.deletedAt });
+    expect(eqs(calls)).toEqual([['dish_id', 'D1'], ['local_date', '2026-12-23'], ['meal', 'pietus']]);
+    expect(calls.find((c) => c.kind === 'log_entries.is')!.args).toEqual(['deleted_at', null]); // a part deleted earlier is not touched again
+  });
+  it('restoreDish: one update that brings back exactly the parts deleted at that moment', async () => {
+    const { client, calls } = fake({ data: [{ id: 'a' }, { id: 'b' }] });
+    const n = await createDiaryApi(client).restoreDish(DISH, '2026-12-23T10:00:00.000Z');
+    expect(n).toBe(2);
+    expect(calls.find((c) => c.kind === 'log_entries.update')!.args[0]).toEqual({ deleted_at: null });
+    expect(eqs(calls)).toEqual([['dish_id', 'D1'], ['local_date', '2026-12-23'], ['meal', 'pietus'], ['deleted_at', '2026-12-23T10:00:00.000Z']]);
+  });
+  it('a request that fails says why (no internet / login / other) and changes nothing for the screen', async () => {
+    await expect(createDiaryApi(fake(new TypeError('Failed to fetch')).client).deleteDish(DISH)).rejects.toMatchObject({ kind: 'offline' });
+    await expect(createDiaryApi(fake({ error: { message: 'x' }, status: 500 }).client).deleteDish(DISH)).rejects.toMatchObject({ kind: 'failed' });
+    await expect(createDiaryApi(fake({ error: { message: 'jwt expired' }, status: 401 }).client).restoreDish(DISH, 'x')).rejects.toMatchObject({ kind: 'auth' });
+  });
+});
+
 describe('recent and frequent foods', () => {
   const R = { kind: 'reference', product_id: EGG_ID, name: 'Kiaušinis', last_grams: '100', last_portion_label: 'kiaušinis, M dydis', last_portion_count: '2', last_meal: 'pusryciai', last_local_date: '2026-12-16', times_logged: 4 };
   it('keeps USDA, own and recipe rows (the screen drops the recipes that are deleted)', async () => {
