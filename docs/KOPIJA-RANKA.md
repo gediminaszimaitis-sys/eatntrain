@@ -3,7 +3,7 @@
 Naudojama, kol privačioje saugykloje `eatntrain-backup` dar nėra automatinės užšifruotos kopijos (žr. `docs/VIESA-SAUGYKLA.md`).
 Kopiją daro savininkas pats, prieš kiekvieną ranka paleidžiamą migraciją. Galioja iki 2027-02-28.
 
-Kopija yra **vienas CSV failas**, kurio vienoje ląstelėje (stulpelis `all_tables_json`) yra visų 10 `public` lentelių eilutės JSON pavidalu.
+Kopija yra **vienas CSV failas**, kurio vienoje ląstelėje (stulpelis `all_tables_json`) yra visų 11 `public` lentelių eilutės JSON pavidalu.
 Kopijoje **nėra** prisijungimo duomenų (`auth` lentelių): žmonės turi egzistuoti naujoje bazėje su tais pačiais id.
 
 ## 0. Greitas būdas: Profilis → „Atsisiųsti visus duomenis“
@@ -25,19 +25,19 @@ Programoje (naršyklėje, ir telefone): **Profilis → Visi mano duomenys → At
 ## 2. Kaip patikrinti, kad kopija pilna
 
 1. Raktai: naujame užklausos lange paleisk
-   `select jsonb_object_keys(all_tables_json) from (<ta pati užklausa>) q;` arba tiesiog atsidaryk failą: turi būti 10 lentelių pavadinimų
-   (`log_entries, foods, portions, recipes, recipe_items, targets, profiles, ai_usage, off_foods, off_calls`).
+   `select jsonb_object_keys(all_tables_json) from (<ta pati užklausa>) q;` arba tiesiog atsidaryk failą: turi būti 11 lentelių pavadinimų
+   (`log_entries, foods, portions, recipes, recipe_items, targets, profiles, ai_usage, off_foods, off_calls, measurements`).
 2. Eilučių skaičius bazėje:
    ```sql
    select 'log_entries' t, count(*) from public.log_entries union all select 'foods', count(*) from public.foods
    union all select 'portions', count(*) from public.portions union all select 'recipes', count(*) from public.recipes
    union all select 'recipe_items', count(*) from public.recipe_items union all select 'targets', count(*) from public.targets
    union all select 'profiles', count(*) from public.profiles union all select 'ai_usage', count(*) from public.ai_usage
-   union all select 'off_foods', count(*) from public.off_foods union all select 'off_calls', count(*) from public.off_calls;
+   union all select 'off_foods', count(*) from public.off_foods union all select 'off_calls', count(*) from public.off_calls union all select 'measurements', count(*) from public.measurements;
    ```
    Tie patys skaičiai turi būti faile: `select key, jsonb_array_length(value) from jsonb_each(<failo JSON>)`.
    `portions` bazėje gali turėti daugiau eilučių (bendri USDA porcijų įrašai); kopijoje jie yra, atkuriami tik tavo.
-3. Užsirašyk skaičius (pvz. 6 / 1 / 16 / 0 / 0 / 1 / 0 / 6 / 0 / 14) ir kopijos datą.
+3. Užsirašyk skaičius (pvz. 6 / 1 / 16 / 0 / 0 / 1 / 0 / 6 / 0 / 14 / 0; paskutinis – `measurements`, svoris ir vanduo) ir kopijos datą.
 
 Tavo 2026-12 kopija: faile nėra raktų `format` ir `reference_food_map` (jie pridėti vėliau). Atkūrimas veikia ir be jų.
 
@@ -52,9 +52,9 @@ scripts/json-copy-restore.sh "BAZĖS_ADRESAS" kopija.csv
 Scenarijus viską daro vienoje transakcijoje: arba įrašo viską, arba nieko (`Restore FAILED: nothing was written.`).
 Jis sustoja, jei:
 
-- kuri nors iš 10 lentelių jau turi savo duomenų (`off_calls` 14 vietų yra visada ir perrašomos; bendros USDA porcijos neskaičiuojamos);
+- kuri nors iš 11 lentelių jau turi savo duomenų (`off_calls` 14 vietų yra visada ir perrašomos; bendros USDA porcijos neskaičiuojamos);
 - kopijoje yra žmogus, kurio nėra `auth.users` (kitas id: pakeisk seną id naujuoju visame JSON faile ir paleisk iš naujo);
-- trūksta kurios nors iš 10 lentelių; receptų sudedamoji dalis rodo USDA produktą, kurio šioje bazėje nėra.
+- trūksta kurios nors iš lentelių (išskyrus `measurements`: **senas failas, padarytas prieš atsirandant svorio ir vandens lentelei, jos rakto neturi, ir tai leidžiama – lentelė lieka tuščia**; trūkstantis bet kurios kitos lentelės raktas vis tiek atmetamas); receptų sudedamoji dalis rodo USDA produktą, kurio šioje bazėje nėra.
 
 Eilutės grąžinamos tokios, kokios buvo (kcal ir kitos išsaugotos vertės nepersiskaičiuojamos). Naudojama `jsonb_populate_recordset`.
 
@@ -75,9 +75,11 @@ Vietoj CSV galima duoti ir paprastą `.json` failą su ta pačia JSON reikšme: 
 ## 4. Atkūrimo testas
 
 `scripts/test-json-copy.sh` (paleidžiamas `scripts/test-db-plain.sh` ir CI darbe `database`) su **išgalvotais** duomenimis:
-padaro tą pačią kopiją, ištrina 10 lentelių, atkuria ir lygina kiekvienos eilutės kontrolinę sumą. Taip pat tikrina: atkūrimas į netuščią bazę atmetamas
+padaro tą pačią kopiją, ištrina 11 lentelių, atkuria ir lygina kiekvienos eilutės kontrolinę sumą. Taip pat tikrina: atkūrimas į netuščią bazę atmetamas
 ir nieko nekeičia; nežinomas žmogus atmetamas; blogas failas atmetamas; veikia `.json`; naujame projekte pakeisti USDA id surandami (su žemėlapiu faile ir su atskiru žemėlapio failu).
-Taip pat (4e): **programos failas** surenkamas tuo pačiu programos kodu (`src/data/export.ts`, `src/domain/json-copy.ts`; `scripts/json-copy-app-file.mjs`), atkuriamas į išvalytą bazę ir kiekvienos lentelės (be `off_calls`) kontrolinė suma sutampa; failas be `off_calls` rakto atmetamas. `supabase/tests/export.test.mjs` (darbas `database`, tikras PostgREST) tikrina, kad naudotojas B faile nemato nė vienos A eilutės.
+Programos eksportas lentelę, kurios dar nėra bazėje (PostgREST `PGRST205`, Postgres `42P01` arba 404 „relation does not exist“), praleidžia tik tada, kai ji įrašyta į `OPTIONAL_TABLES` (`src/data/export.ts`; dabar `measurements`): failas be to rakto, ekrane „dar nėra“. Kitos lentelės ir bet kuri kita klaida vis tiek sustabdo visą eksportą (dalinio failo nėra). Taip kopiją galima pasidaryti ir tarp migracijos sujungimo ir jos pritaikymo. Kai migracija pritaikyta, lentelę reikia išimti iš `OPTIONAL_TABLES`.
+
+Taip pat (4e): **programos failas** surenkamas tuo pačiu programos kodu (`src/data/export.ts`, `src/domain/json-copy.ts`; `scripts/json-copy-app-file.mjs`), atkuriamas į išvalytą bazę ir kiekvienos lentelės (be `off_calls`) kontrolinė suma sutampa; failas be `off_calls` rakto atmetamas; (4f) senas failas be `measurements` rakto atkuriamas (lentelė lieka tuščia), o failas be kito rakto (pvz. `targets`) atmetamas, ir `measurements` eilutė nežinomam žmogui atmetama. `supabase/tests/export.test.mjs` (darbas `database`, tikras PostgREST) tikrina, kad naudotojas B faile nemato nė vienos A eilutės.
 
 ## 5. Ko ta kopija neduoda
 

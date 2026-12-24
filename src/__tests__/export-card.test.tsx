@@ -10,7 +10,7 @@ import { resetTestWorld } from '@/test-utils/helpers';
 
 const settle = () => act(async () => { await jest.advanceTimersByTimeAsync(0); });
 const counts = (over: Partial<CopyCounts> = {}): CopyCounts => ({ ...(Object.fromEntries(COPY_TABLES.map((t) => [t, 0])) as CopyCounts), ...over });
-const file = (over: Partial<CopyCounts> = {}): CopyFile => ({ json: '{"format":"eatntrain-json-copy-1"}', counts: counts(over) });
+const file = (over: Partial<CopyCounts> = {}): CopyFile => ({ json: '{"format":"eatntrain-json-copy-1"}', counts: counts(over), skipped: [] });
 const apis = (build: ExportApi['build']) => ({ targets: { forDay: jest.fn(), save: jest.fn() }, usage: { month: jest.fn() }, export: { build } });
 const button = () => screen.getByRole('button', { name: lt.exportCopy.button });
 
@@ -31,6 +31,17 @@ describe('Profilis: Atsisiųsti visus duomenis', () => {
     expect(screen.getByText(lt.exportCopy.hint)).toBeTruthy();
     expect(screen.getByText(new RegExp('tikri jūsų duomenys'))).toBeTruthy();
     expect(build).not.toHaveBeenCalled();
+  });
+
+  it('a table the database does not have yet is shown as "dar nėra" with a note (never a silent 0), and the file is still handed over', async () => {
+    const download = jest.fn(() => true);
+    const build = jest.fn().mockResolvedValue({ ...file({ log_entries: 14 }), skipped: ['measurements'] });
+    await render(<AccountProvider apis={apis(build)}><ExportCard download={download} /></AccountProvider>);
+    await fireEvent.press(button());
+    await settle();
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(lt.exportCopy.notYet)).toBeTruthy();
+    expect(screen.getByText(lt.exportCopy.skippedNote)).toBeTruthy();
   });
 
   it('one tap: builds the file, hands it to the browser with the dated name, and shows the rows per table', async () => {

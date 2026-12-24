@@ -5,13 +5,19 @@ import { localDate } from './dates.ts';
 
 export const COPY_FORMAT = 'eatntrain-json-copy-1';
 
-/** The ten tables of the copy, in the order of scripts/json-copy-export.sql. */
-export const COPY_TABLES = ['log_entries', 'foods', 'portions', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'off_foods', 'off_calls'] as const;
+/** The eleven tables of the copy, in the order of scripts/json-copy-export.sql. */
+export const COPY_TABLES = ['log_entries', 'foods', 'portions', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'off_foods', 'off_calls', 'measurements'] as const;
 export type CopyTable = (typeof COPY_TABLES)[number];
+/**
+ * Tables that a database may not have yet (a migration still waiting to be applied). When the app reads one and finds no such table,
+ * it leaves the key out of the file; scripts/json-copy-restore.sql takes a missing key of these as an empty table. Add a table here
+ * (and to OPTIONAL_TABLES in src/data/export.ts) when its migration is merged before it is applied. Remove it again once it is applied everywhere.
+ */
+export type OptionalTable = 'measurements';
 
 export type CopyRow = Record<string, unknown>;
 /** The rows of every table, plus the USDA map (id + source + source_id of the USDA foods the rows point at). */
-export type CopyParts = Record<CopyTable, CopyRow[]> & { reference_food_map: CopyRow[] };
+export type CopyParts = Omit<Record<CopyTable, CopyRow[]>, OptionalTable> & { reference_food_map: CopyRow[]; measurements?: CopyRow[] };
 export type CopyCounts = Record<CopyTable, number>;
 
 /**
@@ -31,6 +37,8 @@ export function assembleCopy(parts: CopyParts): Record<string, unknown> {
     ai_usage: parts.ai_usage,
     off_foods: parts.off_foods,
     off_calls: [],
+    // a table the database does not have yet: no key at all (a restore reads a missing key of these as empty)
+    ...(parts.measurements ? { measurements: parts.measurements } : {}),
     reference_food_map: parts.reference_food_map,
   };
 }
@@ -44,6 +52,9 @@ export function countRows(copy: Record<string, unknown>): CopyCounts {
   }
   return out;
 }
+
+/** The tables the file has no key for (the database did not have them yet). */
+export const missingTables = (copy: Record<string, unknown>): CopyTable[] => COPY_TABLES.filter((t) => t !== 'off_calls' && !Array.isArray(copy[t]));
 
 export const totalRows = (counts: CopyCounts): number => COPY_TABLES.reduce((sum, t) => sum + counts[t], 0);
 

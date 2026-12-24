@@ -2,13 +2,14 @@
 # Test of the "one file" copy (scripts/json-copy-export.sql -> scripts/json-copy-restore.sh) on a database that has the migrations
 # and the FICTIONAL seed (made-up people and food). Needs a superuser connection and psql, python3.
 # Usage: scripts/test-json-copy.sh DB_URL
-# 1. every table has rows (otherwise the comparison proves nothing); take a fingerprint (row count + md5 of every row) of the ten tables
+# 1. every table has rows (otherwise the comparison proves nothing); take a fingerprint (row count + md5 of every row) of the eleven tables
 # 2. export (the very query of the guide), as a CSV like the one the SQL Editor gives
-# 3. empty the ten tables, restore, compare the fingerprints: every value of every row is back
+# 3. empty the eleven tables, restore, compare the fingerprints: every value of every row is back
 # 4. a second restore into a non-empty database is refused and changes nothing; a person that does not exist is refused; the plain
 #    json file works too
 # 4e. the app's own file (Profilis -> Atsisiųsti visus duomenis: src/data/export.ts, built here by the very same code) restores the same way;
 #     its off_calls is empty (accepted), a missing table key is still refused
+# 4f. an OLD file (made before the table `measurements` existed: no such key) restores too, `measurements` stays empty; any other missing key is refused
 # 5. a "new project": the USDA foods have other ids -> the entries find them again by source + source_id (from the map)
 set -euo pipefail
 url="${1:?DB_URL missing}"
@@ -30,6 +31,7 @@ fingerprint() {
       union all select 'ai_usage', count(*), md5(coalesce(string_agg(x::text, E'\n' order by x::text), '')) from public.ai_usage x
       union all select 'off_foods', count(*), md5(coalesce(string_agg(x::text, E'\n' order by x::text), '')) from public.off_foods x
       union all select 'off_calls', count(*), md5(coalesce(string_agg(x::text, E'\n' order by x::text), '')) from public.off_calls x
+      union all select 'measurements', count(*), md5(coalesce(string_agg(x::text, E'\n' order by x::text), '')) from public.measurements x
     ) s order by 1"
 }
 
@@ -43,13 +45,19 @@ delete from public.foods;
 delete from public.targets;
 delete from public.profiles;
 delete from public.ai_usage;
+delete from public.measurements;
 delete from public.off_foods;
 update public.off_calls set user_id = null, barcode = null, called_at = '1970-01-01 00:00:00+00';
 SQL
 }
 
-# made-up extra rows for the two tables the seed leaves empty (ai_usage, off_calls)
+# made-up extra rows for the tables the seed leaves empty (ai_usage, off_calls, measurements)
 psql -X -q -v ON_ERROR_STOP=1 "$url" <<'SQL'
+insert into public.measurements (user_id, kind, amount, measured_at, local_date, client_id, deleted_at)
+  select user_id, k.kind, k.amount, timestamptz '2026-12-01 08:00:00+02' + (k.n || ' hours')::interval, date '2026-12-01', k.cid::uuid, k.del
+  from (select user_id from public.profiles limit 1) p,
+       (values ('weight', 82400, 0, 'cc000000-0000-4000-8000-000000000011', null::timestamptz), ('water', 250, 1, 'cc000000-0000-4000-8000-000000000012', null::timestamptz),
+               ('water', 500, 2, 'cc000000-0000-4000-8000-000000000013', timestamptz '2026-12-01 12:00:00+00')) k(kind, amount, n, cid, del);
 insert into public.ai_usage (user_id, request_id, status, local_date, month_start, model, input_tokens, output_tokens, cost_usd, response, finished_at)
   select user_id, 'cc000000-0000-4000-8000-000000000001', 'done', date '2026-12-01', date '2026-12-01', 'test-model', 1200, 300, 0.012345, '{"fiction": true}', now()
   from public.profiles limit 1;
@@ -64,12 +72,13 @@ insert into public.log_entries (user_id, client_id, local_date, eaten_at, meal, 
 SQL
 # 1
 fingerprint > "$work/before.txt"
-for t in log_entries foods portions recipes recipe_items targets profiles ai_usage off_foods; do
+for t in log_entries foods portions recipes recipe_items targets profiles ai_usage off_foods measurements; do
   n="$(grep "^$t|" "$work/before.txt" | cut -d'|' -f2)"
   test "${n:-0}" -ge 1 || { echo "json copy test: the seed has no rows in $t" >&2; exit 1; }
 done
 test "$(q "select count(*) from public.off_calls where barcode is not null")" -ge 1 || { echo "json copy test: off_calls has no used place" >&2; exit 1; }
 test "$(q "select count(*) from public.log_entries where deleted_at is not null")" -ge 1
+test "$(q "select count(*) from public.measurements where deleted_at is not null")" -ge 1
 test "$(q "select count(*) from public.log_entries where grams is null")" -ge 1
 test "$(q "select count(*) from public.log_entries where reference_food_id is not null")" -ge 1
 # an "old" stored value that today's formula would not give: the restore must not recount it
@@ -114,7 +123,7 @@ fingerprint > "$work/after3.txt"; diff "$work/before.txt" "$work/after3.txt"
 # 4e: the app's own file ("Atsisiųsti visus duomenis", built by the app's code from the same rows) restores the same way. Its off_calls is
 # EMPTY (the server's rate limit is not the person's data): the 14 fixed places stay as they are after the wipe; every other table is back.
 mkdir -p "$work/rows"
-for t in log_entries foods portions recipes recipe_items targets profiles ai_usage off_foods reference_foods; do
+for t in log_entries foods portions recipes recipe_items targets profiles ai_usage measurements off_foods reference_foods; do
   psql -X -At -v ON_ERROR_STOP=1 "$url" -c "select coalesce(json_agg(x), '[]'::json) from public.$t x" > "$work/rows/$t.json"
 done
 node --experimental-strip-types --no-warnings "$here/json-copy-app-file.mjs" "$work/rows" "$work/app.json" > "$work/app-counts.txt"
@@ -127,7 +136,7 @@ assert app['format'] == 'eatntrain-json-copy-1', app['format']
 assert set(app) == set(sql), (sorted(app), sorted(sql))
 assert app['off_calls'] == [], 'the app file must have an empty off_calls'
 key = lambda r: r['id'] if 'id' in r else r['user_id']
-for t in ['log_entries', 'foods', 'portions', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'off_foods']:
+for t in ['log_entries', 'foods', 'portions', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'measurements', 'off_foods']:
     want = [r for r in sql[t] if t != 'portions' or r['user_id'] is not None]
     assert len(app[t]) == len(want), (t, len(app[t]), len(want))
     assert {key(r) for r in app[t]} == {key(r) for r in want}, t
@@ -149,6 +158,28 @@ PYEOF
 if "$here/json-copy-restore.sh" "$url" "$work/app-nokey.json" 2> "$work/err.txt"; then echo "json copy test: a file without the off_calls key was NOT refused" >&2; exit 1; fi
 test "$(q "select count(*) from public.log_entries")" = 0
 echo "json copy: the app's own file restores every table (empty off_calls accepted, a missing table key refused)"
+# 4f: an OLD file (no `measurements` key at all) restores; the new table stays empty; the rest is back. Another missing key is still refused.
+wipe
+python3 - "$work/app.json" "$work/app-old.json" <<'PYEOF'
+import json, sys
+d = json.load(open(sys.argv[1], encoding='utf-8')); d.pop('measurements'); json.dump(d, open(sys.argv[2], 'w', encoding='utf-8'))
+PYEOF
+"$here/json-copy-restore.sh" "$url" "$work/app-old.json"
+test "$(q "select count(*) from public.measurements")" = 0
+test "$(q "select count(*) from public.log_entries")" -ge 1
+wipe
+python3 - "$work/app.json" "$work/app-notargets.json" <<'PYEOF'
+import json, sys
+d = json.load(open(sys.argv[1], encoding='utf-8')); d.pop('targets'); json.dump(d, open(sys.argv[2], 'w', encoding='utf-8'))
+PYEOF
+if "$here/json-copy-restore.sh" "$url" "$work/app-notargets.json" 2> "$work/err.txt"; then echo "json copy test: a file without the targets key was NOT refused" >&2; exit 1; fi
+test "$(q "select count(*) from public.log_entries")" = 0
+# a measurement of a person that does not exist is refused like any other table's
+wipe
+sed "s/$uid/99999999-9999-4999-8999-999999999999/g" "$work/app.json" > "$work/app-stranger.json"
+if "$here/json-copy-restore.sh" "$url" "$work/app-stranger.json" 2>/dev/null; then echo "json copy test: a missing person was NOT refused (app file)" >&2; exit 1; fi
+test "$(q "select count(*) from public.measurements")" = 0
+echo "json copy: an old file without the measurements key restores (the table stays empty); any other missing key is refused"
 # the next step starts from the full copy again
 "$here/json-copy-restore.sh" "$url" "$work/copy.csv"
 
