@@ -12,6 +12,19 @@ export class TargetsError extends Error {
   }
 }
 
+/** A whole target made by the goal calculator (A1) and confirmed by the person: every value, why, and what it was calculated from. */
+export type CalculatedTarget = {
+  kcal: number;
+  proteinG: number;
+  fatG: number;
+  carbsG: number;
+  waterMl: number;
+  reason: string;
+  /** 'auto' as calculated; 'manual' when the person changed a number by hand before confirming. */
+  source: 'auto' | 'manual';
+  inputs: Record<string, unknown>;
+};
+
 export type TargetsApi = {
   /** The target that applies on this day: the latest one that started on or before it. null when none was ever set. */
   forDay(day: string): Promise<Target | null>;
@@ -20,6 +33,11 @@ export type TargetsApi = {
    * the target that applied until now. The same day twice (also two taps at once) updates the same row: never an error.
    */
   save(input: TargetInput, today: string): Promise<Target>;
+  /**
+   * Sets a whole calculated target from `today` on (earlier days keep theirs). The same day again (a retry, or two taps) updates the same row:
+   * writing it twice gives the same result.
+   */
+  saveCalculated(target: CalculatedTarget, today: string): Promise<Target>;
 };
 
 type Reply<T> = { data: T | null; error: { message?: string; code?: string } | null; status?: number };
@@ -62,36 +80,40 @@ export function createTargetsApi(client: TargetsClient, getUserId: () => Promise
     return rows[0] ? toTarget(rows[0]) : null;
   }
 
-  async function update(id: string, input: TargetInput): Promise<Target> {
-    const r = await run(() => client.from('targets').update({ kcal: input.kcal, protein_g: input.proteinG, reason: 'ranka' }).eq('id', id).select(TARGET_COLUMNS));
+  async function update(id: string, columns: Record<string, unknown>): Promise<Target> {
+    const r = await run(() => client.from('targets').update(columns).eq('id', id).select(TARGET_COLUMNS));
     if (r.error) return fail(r);
     const rows = (r.data ?? []) as TargetRow[];
     if (!rows[0]) throw new TargetsError('failed'); // nothing was updated (the row is not there or not ours)
     return toTarget(rows[0]);
   }
 
+  /** Today's row: changed when there is one, made when there is not (also when another tap made it a moment ago). `base` is what a new row gets besides the columns. */
+  async function writeToday(today: string, columns: Record<string, unknown>, base: (current: Target | null) => Record<string, unknown>): Promise<Target> {
+    const current = await forDay(today);
+    if (current && current.validFrom === today) return update(current.id, columns);
+    const userId = await getUserId();
+    if (!userId) throw new TargetsError('auth');
+    const r = await run(() => client.from('targets').insert({ user_id: userId, valid_from: today, ...base(current), ...columns }).select(TARGET_COLUMNS));
+    if (r.error?.code === UNIQUE_VIOLATION) {
+      // a second tap (or another tab) made today's row a moment ago: change that one
+      const now = await forDay(today);
+      if (now && now.validFrom === today) return update(now.id, columns);
+    }
+    if (r.error) return fail(r);
+    const rows = (r.data ?? []) as TargetRow[];
+    if (!rows[0]) throw new TargetsError('failed');
+    return toTarget(rows[0]);
+  }
+
   return {
     forDay,
-    async save(input, today) {
-      const current = await forDay(today);
-      if (current && current.validFrom === today) return update(current.id, input);
-      const userId = await getUserId();
-      if (!userId) throw new TargetsError('auth');
-      const r = await run(() =>
-        client.from('targets').insert({
-          user_id: userId, valid_from: today, kcal: input.kcal, protein_g: input.proteinG,
-          fat_g: current?.fatG ?? null, carbs_g: current?.carbsG ?? null, water_ml: current?.waterMl ?? null, reason: 'ranka',
-        }).select(TARGET_COLUMNS),
-      );
-      if (r.error?.code === UNIQUE_VIOLATION) {
-        // a second tap (or another tab) made today's row a moment ago: change that one
-        const now = await forDay(today);
-        if (now && now.validFrom === today) return update(now.id, input);
-      }
-      if (r.error) return fail(r);
-      const rows = (r.data ?? []) as TargetRow[];
-      if (!rows[0]) throw new TargetsError('failed');
-      return toTarget(rows[0]);
-    },
+    // by hand: kcal and protein only; fat, carbs and water are carried over. It is a manual target now, so what an earlier calculation was made from no longer describes it.
+    save: (input, today) =>
+      writeToday(today, { kcal: input.kcal, protein_g: input.proteinG, reason: 'ranka', source: 'manual', inputs: null }, (current) => ({
+        fat_g: current?.fatG ?? null, carbs_g: current?.carbsG ?? null, water_ml: current?.waterMl ?? null,
+      })),
+    saveCalculated: (t, today) =>
+      writeToday(today, { kcal: t.kcal, protein_g: t.proteinG, fat_g: t.fatG, carbs_g: t.carbsG, water_ml: t.waterMl, reason: t.reason, source: t.source, inputs: t.inputs }, () => ({})),
   };
 }

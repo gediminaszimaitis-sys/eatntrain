@@ -9,6 +9,7 @@ import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
 import { Text } from '@/components/text';
 import { useAuth } from '@/features/auth/auth-context';
 import { ExportCard } from '@/features/profile/export-card';
+import { GoalCalcCard } from '@/features/profile/goal-calc-card';
 import { GoalsCard } from '@/features/profile/goals-card';
 import { UsageCard } from '@/features/profile/usage-card';
 import { formatGrams, formatKcal, formatNumber } from '@/i18n/format';
@@ -37,6 +38,8 @@ export default function ProfileScreen() {
   const dismiss = useCallback(() => setSnack(null), []);
   const notice = () => setSnack({ text: lt.sketch.notice });
   const [signOutFailed, setSignOutFailed] = useState(false);
+  // a confirmed calculation changes the goal: the manual card above loads it again
+  const [goalsVersion, setGoalsVersion] = useState(0);
   const signOut = async () => {
     setSignOutFailed(!(await auth?.signOut()));
   };
@@ -67,7 +70,8 @@ export default function ProfileScreen() {
         </Card>
         )}
 
-        {auth ? <GoalsCard /> : null}
+        {auth ? <GoalsCard key={goalsVersion} /> : null}
+        {auth ? <GoalCalcCard onSaved={() => setGoalsVersion((v) => v + 1)} /> : null}
         {auth ? <UsageCard /> : null}
         {auth ? <ExportCard /> : null}
 
