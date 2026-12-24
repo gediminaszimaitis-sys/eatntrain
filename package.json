@@ -15,7 +15,7 @@
     "test:e2e": "playwright test",
     "db:types": "node scripts/db-types.mjs",
     "build:web:eskizai": "node scripts/build-web.mjs --target=preview",
-    "test:db": "node --experimental-strip-types --no-warnings --test supabase/tests/api.test.mjs supabase/tests/model.test.mjs supabase/tests/usda.test.mjs supabase/tests/log-meal.test.mjs supabase/tests/diary-flow.test.mjs supabase/tests/photo-usage.test.mjs supabase/tests/targets.test.mjs supabase/tests/own-foods.test.mjs supabase/tests/barcode.test.mjs supabase/tests/off-foods.test.mjs"
+    "test:db": "node --experimental-strip-types --no-warnings --test supabase/tests/api.test.mjs supabase/tests/model.test.mjs supabase/tests/usda.test.mjs supabase/tests/log-meal.test.mjs supabase/tests/diary-flow.test.mjs supabase/tests/photo-usage.test.mjs supabase/tests/targets.test.mjs supabase/tests/own-foods.test.mjs supabase/tests/barcode.test.mjs supabase/tests/off-foods.test.mjs supabase/tests/export.test.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",

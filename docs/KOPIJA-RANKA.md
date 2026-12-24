@@ -6,7 +6,17 @@ Kopiją daro savininkas pats, prieš kiekvieną ranka paleidžiamą migraciją. 
 Kopija yra **vienas CSV failas**, kurio vienoje ląstelėje (stulpelis `all_tables_json`) yra visų 10 `public` lentelių eilutės JSON pavidalu.
 Kopijoje **nėra** prisijungimo duomenų (`auth` lentelių): žmonės turi egzistuoti naujoje bazėje su tais pačiais id.
 
-## 1. Kaip padaryti kopiją
+## 0. Greitas būdas: Profilis → „Atsisiųsti visus duomenis“
+
+Programoje (naršyklėje, ir telefone): **Profilis → Visi mano duomenys → Atsisiųsti visus duomenis**. Gaunamas vienas failas `eatntrain-kopija-YYYY-MM-DD.json` (diena pagal Vilniaus laiką), to paties formato `eatntrain-json-copy-1` kaip SQL būdo kopija, tik be CSV apvalkalo. Jame tik **tavo** eilutės (jas programa skaito per RLS, kito naudotojo duomenų nemato). Failas su tikrais duomenimis: laikyk tik savo kompiuteryje, ne GitHub ir ne pokalbyje.
+
+- Baigus ekrane parodomi **eilučių skaičiai pagal lentelę**: palygink su 2 žingsniu žemiau (`portions` rodomos tik tavo, be bendrų USDA porcijų).
+- Failas nepateikiamas, jei nors vienos lentelės nepavyko perskaityti iki galo (nėra dalinės kopijos): rodoma klaida ir „Bandyti dar kartą“.
+- `off_foods` ir `reference_food_map` turi tik tai, į ką rodo tavo įrašai ir receptai. **`off_calls` visada tuščias** (tai serverio skaitiklis, ne tavo duomenys; programa jo net negali skaityti). Atkūrimas (`scripts/json-copy-restore.sh`) tuščią `off_calls` priima ir palieka 14 pastovių vietų kaip yra; **trūkstamas lentelės raktas** vis tiek atmetamas.
+- Atkurti iš šio failo galima taip pat kaip iš paprasto `.json` (žr. 3 skyrių): `scripts/json-copy-restore.sh "BAZĖS_ADRESAS" eatntrain-kopija-2026-12-24.json`.
+- SQL būdas (1 skyrius) lieka atsarginiu: jis paima **visas** lentelių eilutes, taip pat ir kitų naudotojų, jei jų būtų.
+
+## 1. Kaip padaryti kopiją per Supabase SQL
 
 1. Supabase → **SQL Editor** → **New query**.
 2. Įklijuok visą failo `scripts/json-copy-export.sql` turinį ir spausk **Run**.
@@ -67,6 +77,7 @@ Vietoj CSV galima duoti ir paprastą `.json` failą su ta pačia JSON reikšme: 
 `scripts/test-json-copy.sh` (paleidžiamas `scripts/test-db-plain.sh` ir CI darbe `database`) su **išgalvotais** duomenimis:
 padaro tą pačią kopiją, ištrina 10 lentelių, atkuria ir lygina kiekvienos eilutės kontrolinę sumą. Taip pat tikrina: atkūrimas į netuščią bazę atmetamas
 ir nieko nekeičia; nežinomas žmogus atmetamas; blogas failas atmetamas; veikia `.json`; naujame projekte pakeisti USDA id surandami (su žemėlapiu faile ir su atskiru žemėlapio failu).
+Taip pat (4e): **programos failas** surenkamas tuo pačiu programos kodu (`src/data/export.ts`, `src/domain/json-copy.ts`; `scripts/json-copy-app-file.mjs`), atkuriamas į išvalytą bazę ir kiekvienos lentelės (be `off_calls`) kontrolinė suma sutampa; failas be `off_calls` rakto atmetamas. `supabase/tests/export.test.mjs` (darbas `database`, tikras PostgREST) tikrina, kad naudotojas B faile nemato nė vienos A eilutės.
 
 ## 5. Ko ta kopija neduoda
 

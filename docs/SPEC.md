@@ -54,7 +54,7 @@ P1 reikalinga asmeninei versijai, P2 – pilnai EAT daliai, P3 – telefonų pro
 | G4 | Vitaminai ir mineralai | Nežinoma vertė rodoma kaip nežinoma, ne 0 | P2 |
 | G5 | Badavimas, kūno apimtys, savijauta, papildai, kofeinas ir alkoholis | Kiekvieną sritį galima išjungti | P2 |
 | G6 | Miegas, žingsniai, aktyvumas iš Apple Health ir Health Connect | Duomenys gaunami telefono programėlėje su naudotojo leidimu | P3 |
-| G7 | Duomenų eksportas | Visas registras atsisiunčiamas CSV formatu | P1 |
+| G7 | Duomenų eksportas | Visas registras atsisiunčiamas vienu JSON failu (`eatntrain-json-copy-1`), iš kurio duomenis galima atkurti | P1 |
 
 ### Patarėjas
 

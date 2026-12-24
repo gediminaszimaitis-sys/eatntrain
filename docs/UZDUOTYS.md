@@ -58,8 +58,9 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - Padaryta: #34 ir #35 (migracijos, pritaikytos), #36 (funkcijos `barcode-lookup` ir `photo-log`, paskelbtos), #37 (migracija `move_food_barcode`, pritaikyta), #38 (programos duomenų sluoksnis), #39 (ekranai).
 - **Būsena:** tikro telefono bandymą daro savininkas (etiketė 100 ml → įrašyta 330 ml → Diena → pataisyta 250 ml → ištrinta; gėrimo brūkšninis kodas; nuotrauka su gėrimu).
 
-### [ ] 1.4 Tikslai, vanduo, svoris, eksportas ir kopija (A1, G3, G7)
-- **Baigta, kai:** CSV eksportas atitinka bazę, o duomenų atkūrimas iš kopijos išbandytas.
+### [~] 1.4 Tikslai, vanduo, svoris, eksportas ir kopija (A1, G3, G7)
+- **Baigta, kai:** vienas JSON failas (`eatntrain-json-copy-1`) atsisiunčiamas Profilyje, jo eilučių skaičiai atitinka bazę, o atkūrimas iš jo išbandytas (savininko sprendimas 2026-12-24: JSON vietoj CSV).
+- **Eilė (4 PR, savininko patvirtinta):** PR 1 – G7 „Atsisiųsti visus duomenis“ (be migracijos) – **PR atidarytas**; PR 2 – migracija (`measurements`: svoris ir vanduo; tikslo rūšis ir tempas profilyje; tikslo šaltinis); PR 3 – A1 tikslai (Mifflin–St Jeor × aktyvumas, makro, ≤ 1 % per savaitę, tik patvirtinus); PR 4 – G3 vanduo (1 paspaudimas, 250 ml) ir svoris su tendencija. Migracijos taikomos savininko rankiniu būdu (JSON kopija, `TAIKYTI`, kodas, `KOPIJA_PAS_MANE`).
 
 ### [-] 1.5 ChatGPT istorijos importas – atidėta
 - Formatas aprašytas SPEC. Failai tik `private/`. Pirma peržiūra ir klaidų sąrašas, tada įkėlimas.
