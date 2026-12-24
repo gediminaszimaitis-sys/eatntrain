@@ -32,6 +32,7 @@ import { useRecipesApi } from '@/features/recipes/recipes-context';
 import { DishRow } from './dish-row';
 import { EntryEditor } from './entry-editor';
 import { useLoad, useRefreshOnFocus } from './use-load';
+import { WaterCard } from './water-card';
 
 const valueText = (sum: Sum, unit: string, decimals: number) =>
   sum.sum === null ? lt.live.unknownSum : `${formatNumber(sum.sum, decimals)} ${unit}`;
@@ -259,6 +260,8 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   }
 
   const { entries, totals } = state.data;
+  // the day's water goal: unknown while the target loads (no line yet), null when there is none (or it could not be read)
+  const waterTarget = target.kind === 'loading' ? undefined : target.kind === 'ready' ? (target.data?.waterMl ?? null) : null;
 
   const renderEntry = (e: DiaryEntry) => (
     <View key={e.id} style={[styles.entry, { borderTopColor: colors.border }]}>
@@ -358,6 +361,8 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
       {dateBar}
 
       <DayGoals target={target} totals={totals} entries={entries} onRetry={reloadTarget} />
+
+      <WaterCard date={date} today={today} targetMl={waterTarget} />
 
       {entries.length === 0 ? (
         <>

@@ -21,10 +21,14 @@ export type AccountBehaviour = {
   failed: number;
   /** Every goal calculator write in order: 'profile', 'weight', 'targets'. */
   goalWrites: string[];
+  /** The water/weight pages' own requests (the list, log_measurement, the delete) fail like with no internet while this is 'offline'. */
+  failMeasurements: 'offline' | null;
+  /** Every request of those pages in order: 'list', 'log', 'delete' or 'restore'. */
+  measurementCalls: string[];
 };
 export const accountBehaviour = (over: Partial<AccountBehaviour> = {}): AccountBehaviour => ({
   targets: [{ id: 'cccccccc-0000-4000-8000-000000000001', user_id: 'aaaaaaaa-0000-4000-8000-000000000001', valid_from: '2026-01-01', kcal: 2300, protein_g: 150, fat_g: 75, carbs_g: 250, water_ml: 2000, reason: 'Pradinis tikslas' }],
-  usage: [], failTargets: false, writes: [], profiles: [], measurements: [], failStep: null, failed: 0, goalWrites: [], ...over,
+  usage: [], failTargets: false, writes: [], profiles: [], measurements: [], failStep: null, failed: 0, goalWrites: [], failMeasurements: null, measurementCalls: [], ...over,
 });
 
 export async function handleAccount(route: Route, req: Request, url: URL, state: AccountBehaviour, json: (r: Route, s: number, b: unknown) => Promise<void>): Promise<boolean> {
@@ -56,19 +60,56 @@ export async function handleAccount(route: Route, req: Request, url: URL, state:
     }
     return false;
   }
+  if (url.pathname === '/rest/v1/measurements' && req.method() === 'GET' && (url.searchParams.get('select') ?? '').includes('client_id')) {
+    // the water / weight pages' list: one kind, the days asked, not deleted, paged along the id
+    state.measurementCalls.push('list');
+    if (state.failMeasurements === 'offline') {
+      await route.abort('internetdisconnected');
+      return true;
+    }
+    const kind = (url.searchParams.get('kind') ?? '').replace('eq.', '');
+    const days = url.searchParams.getAll('local_date');
+    const from = days.find((d) => d.startsWith('gte.'))?.slice(4) ?? '0000-00-00';
+    const to = days.find((d) => d.startsWith('lte.'))?.slice(4) ?? '9999-99-99';
+    const after = (url.searchParams.get('id') ?? '').replace('gt.', '');
+    const rows = state.measurements
+      .filter((m) => m.kind === kind && m.deleted_at === null && m.local_date >= from && m.local_date <= to && (!after || m.id > after))
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+      .slice(0, Number(url.searchParams.get('limit') ?? 1000));
+    await json(route, 200, rows.map(({ deleted_at: _deleted, ...m }) => m));
+    return true;
+  }
   if (url.pathname === '/rest/v1/measurements' && req.method() === 'GET') {
     const rows = state.measurements.filter((m) => m.kind === 'weight' && m.deleted_at === null).sort((a, b) => b.measured_at.localeCompare(a.measured_at));
     await json(route, 200, rows.slice(0, Number(url.searchParams.get('limit') ?? rows.length)).map((m) => ({ amount: m.amount, local_date: m.local_date })));
     return true;
   }
+  if (url.pathname === '/rest/v1/measurements' && req.method() === 'PATCH') {
+    const body = req.postDataJSON() as { deleted_at: string | null };
+    state.measurementCalls.push(body.deleted_at === null ? 'restore' : 'delete');
+    if (state.failMeasurements === 'offline') {
+      await route.abort('internetdisconnected');
+      return true;
+    }
+    const id = (url.searchParams.get('id') ?? '').replace('eq.', '');
+    const row = state.measurements.find((m) => m.id === id);
+    if (row) row.deleted_at = body.deleted_at;
+    await json(route, 200, row ? [{ id: row.id }] : []);
+    return true;
+  }
   if (url.pathname === '/rest/v1/rpc/log_measurement' && req.method() === 'POST') {
-    state.goalWrites.push('weight');
+    const b = req.postDataJSON() as { p_client_id: string; p_kind: string; p_amount: number; p_local_date: string };
+    if (b.p_kind === 'weight') state.goalWrites.push('weight'); // the goal calculator's own list of writes
+    state.measurementCalls.push('log');
+    if (state.failMeasurements === 'offline') {
+      await route.abort('internetdisconnected');
+      return true;
+    }
     if (state.failStep === 'weight') {
       state.failed += 1;
       await json(route, 500, { code: '500', message: 'boom', details: null, hint: null });
       return true;
     }
-    const b = req.postDataJSON() as { p_client_id: string; p_kind: string; p_amount: number; p_local_date: string };
     let row = state.measurements.find((m) => m.client_id === b.p_client_id);
     if (!row) {
       row = { id: `eeeeeeee-0000-4000-8000-${String(state.measurements.length + 1).padStart(12, '0')}`, kind: b.p_kind, amount: b.p_amount, local_date: b.p_local_date, measured_at: new Date().toISOString(), client_id: b.p_client_id, deleted_at: null };

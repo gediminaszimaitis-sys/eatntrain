@@ -50,12 +50,13 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectFits(page);
       await expectTabLabelsNotClipped(page);
       await shot(page, 'produktai-live-pradzia', scheme);
-      // Diena and Įrašyti use real data now (no banner); Pokytis is still fictional and say so.
+      // Diena, Įrašyti and Pokytis use real data now (no banner).
       await page.getByRole('tab', { name: lt.tabs.day }).click();
       await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
       await expect(page.getByText(lt.env.sampleData)).toHaveCount(0);
       await page.getByRole('tab', { name: lt.tabs.trends }).click();
-      await expect(page.getByText(lt.env.sampleData)).toBeVisible();
+      await expect(page.getByRole('heading', { name: lt.trends.title, level: 1 })).toBeVisible();
+      await expect(page.getByText(lt.env.sampleData)).toHaveCount(0);
     });
 
     test('search works without Lithuanian letters; list shows name, kcal and protein per 100 g', async ({ page }) => {
