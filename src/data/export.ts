@@ -50,6 +50,7 @@ const OWN_TABLES = [
   { table: 'targets', key: 'id' },
   { table: 'profiles', key: 'user_id' },
   { table: 'ai_usage', key: 'id' },
+  { table: 'measurements', key: 'id' },
 ] as const;
 
 export function createExportApi(client: ExportClient): ExportApi {
@@ -127,6 +128,7 @@ export function createExportApi(client: ExportClient): ExportApi {
         ai_usage: own.ai_usage,
         off_foods: offFoods,
         off_calls: [],
+        measurements: own.measurements,
         reference_food_map: referenceMap,
       } satisfies CopyParts);
       return { json: serializeCopy(copy), counts: countRows(copy) };

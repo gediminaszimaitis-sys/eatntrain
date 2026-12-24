@@ -53,6 +53,7 @@ const base = (): Tables => ({
   targets: [{ id: id(40), user_id: 'u' }],
   profiles: [{ user_id: id(50) }],
   ai_usage: [{ id: id(60), user_id: 'u' }],
+  measurements: [{ id: id(70), user_id: 'u', kind: 'weight', amount: 82400 }, { id: id(71), user_id: 'u', kind: 'water', amount: 250 }],
   off_foods: [{ id: id(901), name: 'OFF' }, { id: id(902), name: 'not used' }],
   reference_foods: [
     { id: id(801), source: 'usda', source_id: '1', name: 'x' },
@@ -76,7 +77,8 @@ describe('the export data code', () => {
       { id: id(802), source: 'usda', source_id: '2' },
     ]); // only id + source + source_id of the USDA foods the person's rows point at (the portion's one too, not the shared portion's)
     expect(copy.off_calls).toEqual([]);
-    expect(counts).toMatchObject({ log_entries: 2, foods: 1, portions: 1, recipes: 0, recipe_items: 1, targets: 1, profiles: 1, ai_usage: 1, off_foods: 1, off_calls: 0 });
+    expect(counts).toMatchObject({ log_entries: 2, foods: 1, portions: 1, recipes: 0, recipe_items: 1, targets: 1, profiles: 1, ai_usage: 1, off_foods: 1, off_calls: 0, measurements: 2 });
+    expect(copy.measurements.map((m: Row) => m.amount)).toEqual([82400, 250]); // grams and ml, as stored
     expect(requests.find((r) => r.table === 'portions')!.ops).toContain('not user_id is null');
     expect(requests.filter((r) => r.table === 'reference_foods').every((r) => r.columns === 'id, source, source_id')).toBe(true);
   });
@@ -123,7 +125,7 @@ describe('the export data code', () => {
   });
 
   it('a failure in ANY table gives an error and no file at all (never a partial copy)', async () => {
-    for (const table of ['log_entries', 'profiles', 'ai_usage', 'off_foods', 'reference_foods']) {
+    for (const table of ['log_entries', 'profiles', 'ai_usage', 'measurements', 'off_foods', 'reference_foods']) {
       const { client } = fake(base(), { fail: (t) => (t === table ? { code: '500', message: 'boom' } : null) });
       await expect(createExportApi(client).build()).rejects.toMatchObject({ kind: 'failed' });
     }

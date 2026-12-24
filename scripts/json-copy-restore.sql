@@ -1,7 +1,8 @@
 -- Puts the data of a "one file" copy (scripts/json-copy-export.sql) back into the EMPTY tables of a database that already has the
 -- migrations applied. Do not run it by hand: scripts/json-copy-restore.sh loads the file into _jcopy.src and runs this.
 --  * accepts an EMPTY off_calls (the app's own file has one; a MISSING table key is still refused),
---  * refuses when any of the ten tables already has data of its own (portions without an owner = the shared USDA ones are ignored),
+--  * accepts an OLD file that has no "measurements" key at all (that table did not exist yet when it was made: it counts as empty),
+--  * refuses when any of the eleven tables already has data of its own (portions without an owner = the shared USDA ones are ignored),
 --  * needs the people (auth.users) to exist with the SAME ids as in the copy (see docs/KOPIJA-RANKA.md for another id),
 --  * restores in the order the links need, every row exactly as it was (the trigger that recounts entry totals is switched off for
 --    this restore by the same setting the encrypted-backup restore uses),
@@ -21,9 +22,12 @@ with raw as (select t::jsonb as j from _jcopy.src limit 1),
      c as (select case jsonb_typeof(j) when 'string' then (j #>> '{}')::jsonb else j end as j from b)
 select j from c;
 
+-- a file made before the table `measurements` existed has no such key: an empty list (every OTHER missing table key is still refused below)
+update _doc set j = j || jsonb_build_object('measurements', '[]'::jsonb) where jsonb_typeof(j) = 'object' and not (j ? 'measurements');
+
 -- a table that was empty may come as null: it is an empty list
 update _doc set j = (
-  select j || coalesce((select jsonb_object_agg(k, '[]'::jsonb) from unnest(array['log_entries','foods','portions','recipes','recipe_items','targets','profiles','ai_usage','off_foods','off_calls']) k
+  select j || coalesce((select jsonb_object_agg(k, '[]'::jsonb) from unnest(array['log_entries','foods','portions','recipes','recipe_items','targets','profiles','ai_usage','off_foods','off_calls','measurements']) k
                         where _doc.j ->  k is not null and jsonb_typeof(_doc.j -> k) = 'null'), '{}'::jsonb));
 
 do $$
@@ -35,7 +39,7 @@ begin
   if d is null or jsonb_typeof(d) <> 'object' then
     raise exception 'The file is not a json copy (expected one json object with a key for every table).';
   end if;
-  foreach t in array array['log_entries','foods','portions','recipes','recipe_items','targets','profiles','ai_usage','off_foods','off_calls'] loop
+  foreach t in array array['log_entries','foods','portions','recipes','recipe_items','targets','profiles','ai_usage','off_foods','off_calls','measurements'] loop
     if d -> t is null or jsonb_typeof(d -> t) not in ('array', 'null') then raise exception 'The copy has no table "%" (or it is not a list).', t; end if;
     -- the table must be empty (off_calls always has its 14 fixed places; shared USDA portions have no owner)
     if t not in ('off_calls') then
@@ -52,6 +56,7 @@ begin
       union select (e ->> 'user_id')::uuid from jsonb_array_elements(d -> 'targets') e
       union select (e ->> 'user_id')::uuid from jsonb_array_elements(d -> 'profiles') e
       union select (e ->> 'user_id')::uuid from jsonb_array_elements(d -> 'ai_usage') e
+      union select (e ->> 'user_id')::uuid from jsonb_array_elements(d -> 'measurements') e
     ) u where uid is not null and not exists (select 1 from auth.users x where x.id = u.uid)) then
     raise exception 'A person of the copy does not exist in auth.users with the same id. Create the person first (docs/KOPIJA-RANKA.md).';
   end if;
@@ -93,6 +98,7 @@ update _log l set reference_food_id = null where l.reference_food_id is not null
 insert into public.log_entries select * from _log;
 
 insert into public.ai_usage select * from jsonb_populate_recordset(null::public.ai_usage, (select j -> 'ai_usage' from _doc));
+insert into public.measurements select * from jsonb_populate_recordset(null::public.measurements, (select j -> 'measurements' from _doc));
 
 -- off_calls: the 14 places always exist; they are overwritten with the copy (an empty list, as in the app's file, changes nothing)
 insert into public.off_calls (slot, user_id, barcode, called_at)
@@ -108,7 +114,7 @@ declare
   want bigint;
   got bigint;
 begin
-  foreach t in array array['log_entries','foods','portions','recipes','recipe_items','targets','profiles','ai_usage','off_foods','off_calls'] loop
+  foreach t in array array['log_entries','foods','portions','recipes','recipe_items','targets','profiles','ai_usage','off_foods','off_calls','measurements'] loop
     want := (select count(*) from jsonb_array_elements(d -> t) e where t <> 'portions' or e ->> 'user_id' is not null);
     -- the file of the app ("Atsisiųsti visus duomenis") has an EMPTY off_calls (the server's rate limit is not the person's data):
     -- the 14 fixed places then stay as they are

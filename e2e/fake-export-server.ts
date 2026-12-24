@@ -15,7 +15,7 @@ export type ExportBehaviour = {
 };
 export const exportBehaviour = (over: Partial<ExportBehaviour> = {}): ExportBehaviour => ({ tables: {}, failTable: null, delayMs: 0, pageCap: 1000, requests: [], ...over });
 
-const NAMES = new Set(['log_entries', 'foods', 'portions', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'off_foods', 'reference_foods']);
+const NAMES = new Set(['log_entries', 'foods', 'portions', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'measurements', 'off_foods', 'reference_foods']);
 
 /** True when the request was an export read (and it was answered). Other reads of the same tables (the screens' own) are left to the other made-up servers. */
 export async function handleExport(route: Route, req: Request, url: URL, state: ExportBehaviour, json: (r: Route, s: number, b: unknown) => Promise<void>): Promise<boolean> {

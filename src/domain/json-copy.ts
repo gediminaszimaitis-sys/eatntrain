@@ -5,8 +5,8 @@ import { localDate } from './dates.ts';
 
 export const COPY_FORMAT = 'eatntrain-json-copy-1';
 
-/** The ten tables of the copy, in the order of scripts/json-copy-export.sql. */
-export const COPY_TABLES = ['log_entries', 'foods', 'portions', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'off_foods', 'off_calls'] as const;
+/** The eleven tables of the copy, in the order of scripts/json-copy-export.sql. */
+export const COPY_TABLES = ['log_entries', 'foods', 'portions', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'off_foods', 'off_calls', 'measurements'] as const;
 export type CopyTable = (typeof COPY_TABLES)[number];
 
 export type CopyRow = Record<string, unknown>;
@@ -31,6 +31,7 @@ export function assembleCopy(parts: CopyParts): Record<string, unknown> {
     ai_usage: parts.ai_usage,
     off_foods: parts.off_foods,
     off_calls: [],
+    measurements: parts.measurements,
     reference_food_map: parts.reference_food_map,
   };
 }

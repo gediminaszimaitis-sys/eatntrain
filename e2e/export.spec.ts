@@ -21,6 +21,7 @@ const FULL = (): ExportBehaviour['tables'] => ({
   targets: [{ id: id(40), user_id: U, valid_from: '2026-01-01', kcal: 2300 }],
   profiles: [{ user_id: U, height_cm: 180 }],
   ai_usage: [],
+  measurements: [{ id: id(70), user_id: U, kind: 'weight', amount: 82400 }, { id: id(71), user_id: U, kind: 'water', amount: 250 }],
   off_foods: [{ id: id(900), name: 'Bandomasis OFF', barcode: '4770000000001' }],
   reference_foods: [{ id: id(800), source: 'usda', source_id: '1001', name: 'Bandomasis USDA' }],
 });
@@ -72,11 +73,12 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(copy.off_foods.map((o: { id: string }) => o.id)).toEqual([id(900)]);
       expect(copy.reference_food_map).toEqual([{ id: id(800), source: 'usda', source_id: '1001' }]);
       expect(copy.off_calls).toEqual([]);
-      for (const t of ['log_entries', 'foods', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'off_foods', 'off_calls']) expect(Array.isArray(copy[t]), t).toBe(true);
+      expect(copy.measurements.map((m: { amount: number }) => m.amount)).toEqual([82400, 250]); // grams and ml, as stored
+      for (const t of ['log_entries', 'foods', 'recipes', 'recipe_items', 'targets', 'profiles', 'ai_usage', 'off_foods', 'off_calls', 'measurements']) expect(Array.isArray(copy[t]), t).toBe(true);
       // the screen: the file name, and the rows per table (to compare with docs/KOPIJA-RANKA.md)
       await expect(page.getByText(lt.exportCopy.doneTitle(`eatntrain-kopija-${vilniusDay()}.json`))).toBeVisible();
       await expect(page.getByText(`${lt.exportCopy.tables.log_entries} (log_entries)`)).toBeVisible();
-      await expect(page.getByText(lt.exportCopy.total(3 + 1 + 1 + 1 + 1 + 1)).first()).toBeVisible(); // 3 entries, 1 food, 1 portion, 1 target, 1 profile, 1 off food
+      await expect(page.getByText(lt.exportCopy.total(3 + 1 + 1 + 1 + 1 + 1 + 2)).first()).toBeVisible(); // 3 entries, 1 food, 1 portion, 1 target, 1 profile, 1 off food, 2 measurements
       expect(data.requests.filter((t) => t === 'log_entries')).toHaveLength(2); // a page, then the empty one that ends it
       await shot(page, 'profilis-eksportas-baigta', scheme);
       await expectFits(page);

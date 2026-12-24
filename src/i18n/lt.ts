@@ -451,6 +451,7 @@ export const lt = {
       ai_usage: 'Nuotraukų žurnalas',
       off_foods: 'Open Food Facts kopijos',
       off_calls: 'Serverio skaitiklis',
+      measurements: 'Svoris ir vanduo',
     },
   },
   own: {

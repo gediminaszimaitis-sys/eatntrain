@@ -11,12 +11,13 @@ const parts = (over: Partial<CopyParts> = {}): CopyParts => ({
   ai_usage: [],
   off_foods: [{ id: 'o1' }],
   off_calls: [{ slot: 1, barcode: 'must-not-leak' }], // never goes into the file
+  measurements: [{ id: 'm1', user_id: 'u', kind: 'weight', amount: 82400 }],
   reference_food_map: [{ id: 'r1', source: 'usda', source_id: '1' }],
   ...over,
 });
 
 describe('the one-file copy (G7): format of scripts/json-copy-export.sql', () => {
-  it('has the format key, the ten tables and the USDA map; off_calls is always empty', () => {
+  it('has the format key, the eleven tables and the USDA map; off_calls is always empty', () => {
     const copy = assembleCopy(parts());
     expect(copy.format).toBe(COPY_FORMAT);
     expect(COPY_FORMAT).toBe('eatntrain-json-copy-1');
@@ -31,9 +32,9 @@ describe('the one-file copy (G7): format of scripts/json-copy-export.sql', () =>
   });
   it('counts rows per table; an empty account is all zeros; the sum is the total', () => {
     const counts = countRows(assembleCopy(parts()));
-    expect(counts).toMatchObject({ log_entries: 2, foods: 1, portions: 0, targets: 1, profiles: 1, off_foods: 1, off_calls: 0 });
-    expect(totalRows(counts)).toBe(6);
-    const empty = countRows(assembleCopy(parts({ log_entries: [], foods: [], targets: [], profiles: [], off_foods: [], reference_food_map: [] })));
+    expect(counts).toMatchObject({ log_entries: 2, foods: 1, portions: 0, targets: 1, profiles: 1, off_foods: 1, off_calls: 0, measurements: 1 });
+    expect(totalRows(counts)).toBe(7);
+    const empty = countRows(assembleCopy(parts({ log_entries: [], foods: [], targets: [], profiles: [], off_foods: [], measurements: [], reference_food_map: [] })));
     expect(totalRows(empty)).toBe(0);
     expect(Object.keys(empty)).toEqual([...COPY_TABLES]);
   });
