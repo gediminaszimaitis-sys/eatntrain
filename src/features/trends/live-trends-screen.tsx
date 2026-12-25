@@ -19,6 +19,7 @@ import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 import { dateLabel, dateShort } from '@/features/eat/day-label';
 import { WeightChart } from '@/features/eat/charts';
 import { FoodsFailure } from '@/features/foods/foods-failure';
+import { SourceTag } from '@/features/profile/source-tag';
 import { store } from '@/mock/store';
 import { SPACING } from '@/theme/layout';
 
@@ -232,6 +233,7 @@ function WeightSection({ api, records, today, days, onChanged }: { api: Measurem
         {shownRecords.map((r) => (
           <View key={r.id} style={styles.record}>
             <Text style={styles.flex}>{lt.weight.recordLine(dateShort(r.localDate), formatKg(gramsToKg(r.amount)))}</Text>
+            <SourceTag source={r.source} />
             <IconButton icon="trash-outline" label={lt.weight.removeAria(dateShort(r.localDate), formatKg(gramsToKg(r.amount)))} onPress={() => remove(r)} />
           </View>
         ))}

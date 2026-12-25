@@ -5,7 +5,7 @@ let counter = 0;
 /** A record as the database would hold it. */
 export function measurement(kind: MeasurementKind, amount: number, localDate: string, over: Partial<Measurement> = {}): Measurement {
   counter += 1;
-  return { id: `00000000-0000-4000-8000-${String(counter).padStart(12, '0')}`, kind, amount, localDate, measuredAt: `${localDate}T08:00:00.000Z`, clientId: `client-${counter}`, ...over };
+  return { id: `00000000-0000-4000-8000-${String(counter).padStart(12, '0')}`, kind, amount, localDate, measuredAt: `${localDate}T08:00:00.000Z`, clientId: `client-${counter}`, source: 'manual', ...over };
 }
 
 /**
