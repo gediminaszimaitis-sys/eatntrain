@@ -2,6 +2,7 @@
 -- migrations applied. Do not run it by hand: scripts/json-copy-restore.sh loads the file into _jcopy.src and runs this.
 --  * accepts an EMPTY off_calls (the app's own file has one; a MISSING table key is still refused),
 --  * accepts an OLD file that has no "measurements" key at all (that table did not exist yet when it was made: it counts as empty),
+--  * accepts measurement rows WITHOUT `source` / `external_key` (made before the Apple Health import existed): they come back as typed by hand ('manual'),
 --  * refuses when any of the eleven tables already has data of its own (portions without an owner = the shared USDA ones are ignored),
 --  * needs the people (auth.users) to exist with the SAME ids as in the copy (see docs/KOPIJA-RANKA.md for another id),
 --  * restores in the order the links need, every row exactly as it was (the trigger that recounts entry totals is switched off for
@@ -24,6 +25,13 @@ select j from c;
 
 -- a file made before the table `measurements` existed has no such key: an empty list (every OTHER missing table key is still refused below)
 update _doc set j = j || jsonb_build_object('measurements', '[]'::jsonb) where jsonb_typeof(j) = 'object' and not (j ? 'measurements');
+
+-- a file made before the import existed has measurement rows without `source` (and `external_key`): those rows were typed by hand ('manual').
+-- (jsonb_populate_recordset gives NULL, not the column default, for a key that is missing.)
+update _doc set j = jsonb_set(j, '{measurements}', (
+  select coalesce(jsonb_agg(case when jsonb_typeof(e) = 'object' and (not (e ? 'source') or jsonb_typeof(e -> 'source') = 'null') then e || '{"source":"manual"}'::jsonb else e end order by n), '[]'::jsonb)
+  from jsonb_array_elements(j -> 'measurements') with ordinality as t(e, n)))
+  where jsonb_typeof(j) = 'object' and jsonb_typeof(j -> 'measurements') = 'array';
 
 -- a table that was empty may come as null: it is an empty list
 update _doc set j = (

@@ -62,6 +62,12 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - **Baigta, kai:** vienas JSON failas (`eatntrain-json-copy-1`) atsisiunčiamas Profilyje, jo eilučių skaičiai atitinka bazę, o atkūrimas iš jo išbandytas (savininko sprendimas 2026-12-24: JSON vietoj CSV).
 - **Eilė (4 PR, savininko patvirtinta):** PR 1 – G7 „Atsisiųsti visus duomenis“ (be migracijos) – sujungtas (#58); PR 2 – migracija `20270102090000_measurements_goals.sql` (`measurements`: svoris gramais ir vanduo ml; tikslo rūšis ir tempas profilyje; tikslo šaltinis ir įvestys) – sujungta (#59) ir **pritaikyta 2026-12-24** (21 iš 21 migracijų); PR 3 – A1 tikslai (Mifflin–St Jeor × aktyvumas, makro, ≤ 1 % per savaitę, tik patvirtinus; `measurements` išimta iš `OPTIONAL_TABLES`) – sujungta (#60); PR 4 – G3 vanduo (1 paspaudimas, 250 ml) ir svoris su tendencija – **PR atidarytas, be migracijos; laukia telefono bandymo** (1.4 žymima baigta tik savininkui išbandžius). Migracijos taikomos savininko rankiniu būdu (JSON kopija, `TAIKYTI`, kodas, `KOPIJA_PAS_MANE`).
 
+### [~] 1.4b Apple Health importas per „Shortcuts“ (svoris ir vanduo)
+- **Tikslas:** svoris ir vanduo iš Apple Sveikatos patenka į `measurements` per „Shortcuts“ automatiką; ta pati serverio funkcija vėliau tiks tikrai iPhone programėlei (HealthKit). Savininko planas ir sprendimai patvirtinti 2027-01-05.
+- **Eilė (3 PR):** PR 1 – migracija `20270105090000_health_import.sql` (`measurements.source` ir `external_key`, raktų lentelė `health_import_keys`, funkcijos `create_health_key`, `revoke_health_key`, `health_import`) – **PR atidarytas; SECURITY DEFINER funkcijos, todėl automatinė patikra ją sustabdytų: taiko savininkas ranka (JSON kopija, `TAIKYTI`, kodas, `KOPIJA_PAS_MANE`)**; PR 2 – Edge Function `health-import` (vienetai, paketo tikrinimas, nesikeičiantis atsakymas nežinomam ir atšauktam raktui, atmeta užklausas su `Origin`); PR 3 – Profilis (sukurti, parodyti vieną kartą, atšaukti raktą), šaltinio žymos ir instrukcija lietuviškai.
+- **Pirmam importui rekomenduojama:** vanduo – 30 dienų, svoris – iki 365 dienų (kad tilptų į 500 importuotų eilučių per dieną ribą).
+- **Baigta, kai:** pakartotas siuntimas nedubliuoja, ranka įvesti įrašai niekada neperrašomi, atšauktas raktas nieko neįrašo, o savininkas įrašus iš telefono pamatė su šaltinio žyma.
+
 ### [-] 1.5 ChatGPT istorijos importas – atidėta
 - Formatas aprašytas SPEC. Failai tik `private/`. Pirma peržiūra ir klaidų sąrašas, tada įkėlimas.
 - **Baigta, kai:** pakartotas importas nesukuria dublikatų, o dienų sumos sutampa su CSV.
