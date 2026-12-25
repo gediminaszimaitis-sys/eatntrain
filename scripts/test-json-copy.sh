@@ -58,6 +58,9 @@ insert into public.measurements (user_id, kind, amount, measured_at, local_date,
   from (select user_id from public.profiles limit 1) p,
        (values ('weight', 82400, 0, 'cc000000-0000-4000-8000-000000000011', null::timestamptz), ('water', 250, 1, 'cc000000-0000-4000-8000-000000000012', null::timestamptz),
                ('water', 500, 2, 'cc000000-0000-4000-8000-000000000013', timestamptz '2026-12-01 12:00:00+00')) k(kind, amount, n, cid, del);
+insert into public.measurements (user_id, kind, amount, measured_at, local_date, client_id, source, external_key)
+  select user_id, 'water', 330, timestamptz '2026-12-01 09:30:00+00', date '2026-12-01', 'cc000000-0000-4000-8000-000000000014', 'apple_health_shortcut', 'water:1796117400:330'
+  from public.profiles limit 1;
 insert into public.ai_usage (user_id, request_id, status, local_date, month_start, model, input_tokens, output_tokens, cost_usd, response, finished_at)
   select user_id, 'cc000000-0000-4000-8000-000000000001', 'done', date '2026-12-01', date '2026-12-01', 'test-model', 1200, 300, 0.012345, '{"fiction": true}', now()
   from public.profiles limit 1;
@@ -79,6 +82,7 @@ done
 test "$(q "select count(*) from public.off_calls where barcode is not null")" -ge 1 || { echo "json copy test: off_calls has no used place" >&2; exit 1; }
 test "$(q "select count(*) from public.log_entries where deleted_at is not null")" -ge 1
 test "$(q "select count(*) from public.measurements where deleted_at is not null")" -ge 1
+test "$(q "select count(*) from public.measurements where source = 'apple_health_shortcut' and external_key = 'water:1796117400:330'")" = 1
 test "$(q "select count(*) from public.log_entries where grams is null")" -ge 1
 test "$(q "select count(*) from public.log_entries where reference_food_id is not null")" -ge 1
 # an "old" stored value that today's formula would not give: the restore must not recount it
@@ -158,6 +162,19 @@ PYEOF
 if "$here/json-copy-restore.sh" "$url" "$work/app-nokey.json" 2> "$work/err.txt"; then echo "json copy test: a file without the off_calls key was NOT refused" >&2; exit 1; fi
 test "$(q "select count(*) from public.log_entries")" = 0
 echo "json copy: the app's own file restores every table (empty off_calls accepted, a missing table key refused)"
+# 4g: an OLD file whose measurement rows have no `source` / `external_key` keys (made before the Apple Health import): they come back as typed by hand
+wipe
+python3 - "$work/app.json" "$work/app-oldcols.json" <<'PYEOF'
+import json, sys
+d = json.load(open(sys.argv[1], encoding='utf-8'))
+for row in d['measurements']:
+    row.pop('source', None); row.pop('external_key', None)
+json.dump(d, open(sys.argv[2], 'w', encoding='utf-8'))
+PYEOF
+"$here/json-copy-restore.sh" "$url" "$work/app-oldcols.json"
+test "$(q "select count(*) from public.measurements")" -ge 4
+test "$(q "select count(*) from public.measurements where source = 'manual' and external_key is null")" = "$(q "select count(*) from public.measurements")"
+echo "json copy: an old file whose measurements have no source/external_key restores them as typed by hand"
 # 4f: an OLD file (no `measurements` key at all) restores; the new table stays empty; the rest is back. Another missing key is still refused.
 wipe
 python3 - "$work/app.json" "$work/app-old.json" <<'PYEOF'
