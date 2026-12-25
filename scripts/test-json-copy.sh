@@ -68,12 +68,12 @@ update public.off_calls set user_id = (select user_id from public.profiles limit
   where slot = (select min(slot) from public.off_calls);
 SQL
 # one made-up entry that points at a USDA food (the seed has none).
-# Its day is FIXED and far in the future on purpose: the API tests that run later in the same database (supabase/tests/log-meal.test.mjs,
+# Its day is FIXED and far in the PAST on purpose (a window counted back from today only moves forward, so it never reaches a past day again; a future day would be reached one day): the API tests that run later in the same database (supabase/tests/log-meal.test.mjs,
 # diary-flow.test.mjs) use days counted back from today, and an entry of this person on one of THOSE days (this one was 2026-12-02) made
 # them fail from 2026-12-26 on, on whatever day the window reached it.
 psql -X -q -v ON_ERROR_STOP=1 "$url" <<'SQL'
 insert into public.log_entries (user_id, client_id, local_date, eaten_at, meal, name, reference_food_id, confidence, method, grams)
-  select p.user_id, 'cc000000-0000-4000-8000-000000000002', date '2027-09-02', timestamptz '2027-09-02 10:00:00+03', 'pietus', 'Bandomasis USDA', r.id, 'verified', 'manual', 150
+  select p.user_id, 'cc000000-0000-4000-8000-000000000002', date '2026-06-02', timestamptz '2026-06-02 10:00:00+03', 'pietus', 'Bandomasis USDA', r.id, 'verified', 'manual', 150
   from (select user_id from public.profiles limit 1) p, (select id from public.reference_foods order by id limit 1) r;
 SQL
 # 1
