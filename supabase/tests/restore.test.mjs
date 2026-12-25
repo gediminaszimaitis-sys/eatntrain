@@ -35,7 +35,7 @@ describe('after the restore', () => {
     assert.ok(entries.length > 0);
     assert.ok(entries.every((e) => e.user_id === A.id), 'A sees only own entries');
 
-    const day = one((await a.rpc('day_totals', { p_date: '2027-05-10' })).data);
+    const day = one((await a.rpc('day_totals', { p_date: '2026-03-10' })).data);
     assert.equal(day.entries, 2); // the third (deleted) entry is not counted
     assert.equal(day.kcal, 702); // 650 known without grams + 100 g x 52 per 100 g
     assert.equal(day.kcal_known, 2);
@@ -45,7 +45,7 @@ describe('after the restore', () => {
     assert.equal(day.fat_g_known, 0);
 
     const b = await signedIn(B);
-    const bDay = one((await b.rpc('day_totals', { p_date: '2027-05-10' })).data);
+    const bDay = one((await b.rpc('day_totals', { p_date: '2026-03-10' })).data);
     assert.equal(bDay.entries, 1);
     assert.equal(bDay.kcal, 100); // 250 g x 40 per 100 g
     assert.equal(bDay.protein_g, null);
@@ -60,7 +60,7 @@ describe('after the restore', () => {
     assert.equal(data.kcal, 111.111);
     assert.equal(data.kcal_per100, 40);
     assert.equal(data.grams, 100);
-    const day = one((await a.rpc('day_totals', { p_date: '2027-05-11' })).data);
+    const day = one((await a.rpc('day_totals', { p_date: '2026-03-11' })).data);
     assert.equal(day.kcal, 111.111);
   });
 

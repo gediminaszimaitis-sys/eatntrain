@@ -54,6 +54,8 @@ psql_ -f "$ROOT/supabase/tests/ai_usage.sql" >/dev/null
 "$ROOT/scripts/test-ai-usage-concurrency.sh" "postgresql://postgres@/postgres?host=$DIR&port=54999"
 "$ROOT/scripts/test-off-slot-concurrency.sh" "postgresql://postgres@/postgres?host=$DIR&port=54999"
 "$ROOT/scripts/test-json-copy.sh" "postgresql://postgres@/postgres?host=$DIR&port=54999"
+# same guard as in CI: nothing earlier may leave diary rows on the days the API tests (npm run test:db) treat as empty
+"$ROOT/scripts/check-api-test-days.sh" "postgresql://postgres@/postgres?host=$DIR&port=54999"
 psql_ -tA -c "select 'seed: ' || (select count(*) from auth.users) || ' naudotojai, ' || (select count(*) from public.profiles) || ' profiliai, ' || (select count(*) from public.targets) || ' tikslai'"
 
 # Backup -> restore into a second EMPTY database, then compare every value. (The same check runs on Supabase's own

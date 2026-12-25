@@ -173,7 +173,7 @@ describe('what happens to the stored values when an entry is changed', () => {
   for (const c of changes.cases) {
     it(c.name, async () => {
       const row = {
-        client_id: randomUUID(), local_date: '2027-07-01', meal: 'pietus', name: c.name.slice(0, 100),
+        client_id: randomUUID(), local_date: '2026-07-01', meal: 'pietus', name: c.name.slice(0, 100),
         confidence: 'verified', method: 'manual', grams: c.insert.grams, ...columnsOf(c.insert.per100), ...(c.insert.totals ?? {}),
       };
       const inserted = await a.from('log_entries').insert(row).select().single();
@@ -212,15 +212,15 @@ describe('days, time and repeated submits', () => {
   });
 
   it('a 00:30 snack belongs to the chosen (previous) day; an entry without time is fine', async () => {
-    const date = '2027-06-20';
+    const date = '2026-06-20';
     const { data, error } = await a.from('log_entries').insert({
-      client_id: randomUUID(), local_date: date, eaten_at: '2027-06-21T00:30:00+03:00',
+      client_id: randomUUID(), local_date: date, eaten_at: '2026-06-21T00:30:00+03:00',
       meal: 'uzkandziai', name: 'Naktinis sumuštinis', confidence: 'estimated', method: 'manual', kcal: 300,
     }).select().single();
     assert.equal(error, null, error?.message);
     ids.push(data.id);
     assert.equal(data.local_date, date);
-    assert.equal(new Date(data.eaten_at).toISOString(), '2027-06-20T21:30:00.000Z');
+    assert.equal(new Date(data.eaten_at).toISOString(), '2026-06-20T21:30:00.000Z');
     const noTime = await a.from('log_entries').insert({
       client_id: randomUUID(), local_date: date, meal: 'pietus', name: 'Be laiko', confidence: 'unclear', method: 'manual',
     }).select().single();
@@ -229,12 +229,12 @@ describe('days, time and repeated submits', () => {
     assert.equal(noTime.data.eaten_at, null);
     const day = (await a.rpc('day_totals', { p_date: date })).data;
     assert.equal((Array.isArray(day) ? day[0] : day).entries, 2);
-    const next = (await a.rpc('day_totals', { p_date: '2027-06-21' })).data;
+    const next = (await a.rpc('day_totals', { p_date: '2026-06-21' })).data;
     assert.equal((Array.isArray(next) ? next[0] : next).entries, 0);
   });
 
   it('the same submit twice makes one row', async () => {
-    const row = { client_id: randomUUID(), local_date: '2027-06-22', meal: 'pietus', name: 'Dukart', confidence: 'unclear', method: 'manual' };
+    const row = { client_id: randomUUID(), local_date: '2026-06-22', meal: 'pietus', name: 'Dukart', confidence: 'unclear', method: 'manual' };
     for (let i = 0; i < 2; i += 1) {
       const { error } = await a.from('log_entries').upsert(row, { onConflict: 'user_id,client_id', ignoreDuplicates: true });
       assert.equal(error, null, error?.message);

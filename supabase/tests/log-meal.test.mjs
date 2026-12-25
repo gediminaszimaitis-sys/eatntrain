@@ -8,6 +8,8 @@ import { before, describe, it } from 'node:test';
 
 import { createClient } from '@supabase/supabase-js';
 
+import { addDays, expectCount, testToday } from './support/test-days.mjs';
+
 const url = process.env.SUPABASE_URL ?? process.env.API_URL;
 const key = process.env.SUPABASE_KEY ?? process.env.PUBLISHABLE_KEY ?? process.env.ANON_KEY;
 assert.ok(url && key, 'Nustatyk SUPABASE_URL ir SUPABASE_KEY.');
@@ -25,12 +27,9 @@ async function signedIn(who) {
 // each test uses its own day, so tests never see each other's rows
 let dayCounter = 0;
 // days are in the recent past (inside the 60-day window; each file has its own range, they share users): days after today are "plan" and hidden from recent/frequent
-const vilniusToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vilnius' }).format(new Date());
-const day = () => {
-  const t = new Date(`${vilniusToday}T00:00:00Z`);
-  t.setUTCDate(t.getUTCDate() - (30 - ++dayCounter));
-  return t.toISOString().slice(0, 10);
-};
+// (TEST_TODAY=YYYY-MM-DD runs the file as if it were that day.)
+const today = testToday();
+const day = () => addDays(today, -(30 - ++dayCounter));
 
 describe('log_meal through the API', () => {
   let a, b, egg, bread, slice;
@@ -68,7 +67,7 @@ describe('log_meal through the API', () => {
     assert.equal(Number(r.data[1].grams), 64);
     assert.equal(r.data[1].portion_label, 'duonos riekė');
     const t = await a.rpc('day_totals', { p_date: d });
-    assert.equal(t.data[0].entries, 2);
+    await expectCount(a, d, t.data[0].entries, 2, 'day_totals.entries');
   });
 
   it('values sent with a product id are rejected; a free food is always "unclear"', async () => {
@@ -101,7 +100,7 @@ describe('log_meal through the API', () => {
     assert.equal(after.error, null);
     assert.notEqual(after.data[0].deleted_at, null, 'ištrinta eilutė neatgyja');
     const t = await a.rpc('day_totals', { p_date: d });
-    assert.equal(t.data[0].entries, 0);
+    await expectCount(a, d, t.data[0].entries, 0, 'day_totals.entries');
   });
 
   it('two identical requests at the same moment make one row', async () => {
@@ -113,7 +112,7 @@ describe('log_meal through the API', () => {
     const ids = new Set(results.flatMap((r) => r.data.map((x) => x.id)));
     assert.equal(ids.size, 2, 'tik dvi eilutės');
     const rows = await a.from('log_entries').select('id').eq('local_date', d);
-    assert.equal(rows.data.length, 2);
+    await expectCount(a, d, rows.data.length, 2, 'rows of the day');
   });
 
   it('the same client id with different content at the same moment: one wins, the other gets a 409, nothing doubles', async () => {
@@ -135,7 +134,7 @@ describe('log_meal through the API', () => {
     const r = await call(a, { p_local_date: d, p_items: [item(), { client_id: randomUUID(), name: 'x', grams: -1 }] });
     assert.ok(r.error);
     const rows = await a.from('log_entries').select('id').eq('local_date', d);
-    assert.equal(rows.data.length, 0);
+    await expectCount(a, d, rows.data.length, 0, 'rows of the day');
   });
 
   it('more than 30 items is refused', async () => {
@@ -149,7 +148,7 @@ describe('log_meal through the API', () => {
     const mine = await call(a, { p_batch_id: batch, p_local_date: d });
     assert.equal(mine.error, null);
     const seen = await b.from('log_entries').select('id').eq('local_date', d);
-    assert.equal(seen.data.length, 0);
+    await expectCount(b, d, seen.data.length, 0, 'rows B sees');
     const undo = await b.from('log_entries').update({ deleted_at: new Date().toISOString() }).eq('batch_id', batch).select();
     assert.equal(undo.data.length, 0);
     const still = await a.from('log_entries').select('deleted_at').eq('batch_id', batch);
