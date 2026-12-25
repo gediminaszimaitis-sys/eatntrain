@@ -50,6 +50,10 @@ jobs:
         if: needs.scope.outputs.docs_only != 'true'
         working-directory: supabase/functions/barcode-lookup
         run: npx --yes deno@2.9.9 check --config deno.json index.ts
+      - name: Edge Function type check, health-import (the real Deno runtime)
+        if: needs.scope.outputs.docs_only != 'true'
+        working-directory: supabase/functions/health-import
+        run: npx --yes deno@2.9.9 check --config deno.json index.ts
       - name: Playwright version (the browser cache is kept per version)
         id: pw
         if: needs.scope.outputs.docs_only != 'true'

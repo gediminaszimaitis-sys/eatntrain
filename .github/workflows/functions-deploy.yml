@@ -1,4 +1,4 @@
-# Publishes the Edge Functions "photo-log" and "barcode-lookup" to the REAL Supabase project, after the tests of main are green.
+# Publishes the Edge Functions "photo-log", "barcode-lookup" and "health-import" to the REAL Supabase project, after the tests of main are green.
 #
 # When it runs: after the workflow "check" has FINISHED SUCCESSFULLY for a push to main of THIS repository, and only
 # when that push changed something under supabase/functions/ (or when started by hand). Pull requests, other branches
@@ -85,7 +85,7 @@ jobs:
         with:
           version: 2.122.1
 
-      - name: Publish the functions (photo-log, barcode-lookup)
+      - name: Publish the functions (photo-log, barcode-lookup, health-import)
         if: steps.ready.outputs.go == 'true'
         shell: bash
         env:
@@ -93,7 +93,7 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_FUNCTIONS_TOKEN }}
         run: |
           set -euo pipefail
-          for fn in photo-log barcode-lookup; do
+          for fn in photo-log barcode-lookup health-import; do
             supabase functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_REF" --use-api --no-verify-jwt --yes
           done
 
@@ -103,14 +103,17 @@ jobs:
         run: |
           set -euo pipefail
           # no web address and no sign-in: our own code must refuse with 403 (not the platform with 404 / 5xx)
-          for fn in photo-log barcode-lookup; do
+          # health-import is not for web pages and has no origin rule to test: its own code answers 401 to a request without a key
+          for fn in photo-log barcode-lookup health-import; do
+            want=403
+            if [ "$fn" = "health-import" ]; then want=401; fi
             ok=false
             for i in 1 2 3 4 5 6; do
               code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/${fn}" -H 'content-type: application/json' -d '{}' || true)"
               echo "${fn}, bandymas $i: HTTP $code"
-              if [ "$code" = "403" ]; then ok=true; break; fi
+              if [ "$code" = "$want" ]; then ok=true; break; fi
               sleep 10
             done
-            if [ "$ok" != "true" ]; then echo "::error::Funkcija ${fn} neatsakė 403 po paskelbimo."; exit 1; fi
+            if [ "$ok" != "true" ]; then echo "::error::Funkcija ${fn} neatsakė $want po paskelbimo."; exit 1; fi
             echo "Funkcija ${fn} paskelbta ir atsako."
           done
