@@ -429,3 +429,10 @@ import_map = "./functions/photo-log/deno.json"
 enabled = true
 verify_jwt = false
 import_map = "./functions/barcode-lookup/deno.json"
+
+# Apple Health import (1.4b). It checks the PERSONAL KEY in the Authorization header itself (a Shortcut has no sign-in token), so the gateway's own
+# JWT check is switched off. It refuses any request with an Origin header (web pages).
+[functions.health-import]
+enabled = true
+verify_jwt = false
+import_map = "./functions/health-import/deno.json"
