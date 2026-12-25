@@ -101,6 +101,10 @@ describe('log_meal through the API', () => {
     assert.equal(after.error, null);
     assert.notEqual(after.data[0].deleted_at, null, 'ištrinta eilutė neatgyja');
     const t = await a.rpc('day_totals', { p_date: d });
+    if (t.data[0].entries !== 0) {
+      const rows = await a.from('log_entries').select('id,batch_id,client_id,local_date,deleted_at,created_at,method,name').eq('local_date', d);
+      console.log('DEBUG-ROWS', d, batch, JSON.stringify(rows.data), JSON.stringify(rows.error));
+    }
     assert.equal(t.data[0].entries, 0);
   });
 
