@@ -13,6 +13,8 @@ import { smoothTrend, trendChange, trendSeries } from '@/domain/trend';
 import { formatKcal, formatNumber, formatSigned, parseDecimal, withUnit } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { KcalChart, WeightChart } from '@/features/eat/charts';
+import { useAccountApis } from '@/features/profile/account-context';
+import { LiveTrendsScreen } from '@/features/trends/live-trends-screen';
 import { KCAL_TARGET, kcalDays, weights } from '@/mock/series';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
@@ -34,7 +36,13 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** The person's own weighings when signed in to the live app; the fictional sketch in the sketch build. */
 export default function TrendsScreen() {
+  const account = useAccountApis();
+  return account ? <LiveTrendsScreen api={account.measurements} /> : <SketchTrendsScreen />;
+}
+
+function SketchTrendsScreen() {
   const sketch = useSketch();
   const [range, setRange] = useState<Range>('30');
   const [open, setOpen] = useState(false);

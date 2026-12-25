@@ -19,7 +19,7 @@ function setup(over: { goals?: Partial<GoalsApi>; saveCalculated?: jest.Mock; st
     ...over.goals,
   };
   const saveCalculated = over.saveCalculated ?? jest.fn(async () => (calls.push('targets'), saved));
-  const apis = { targets: { forDay: jest.fn(), save: jest.fn(), saveCalculated }, usage: { month: jest.fn() }, export: { build: jest.fn() }, goals };
+  const apis = { targets: { forDay: jest.fn(), save: jest.fn(), saveCalculated }, usage: { month: jest.fn() }, export: { build: jest.fn() }, goals, measurements: { list: jest.fn(), log: jest.fn(), setDeleted: jest.fn() } };
   const onSaved = jest.fn();
   return { goals, saveCalculated, calls, onSaved, ui: <AccountProvider apis={apis}><GoalCalcCard onSaved={onSaved} /></AccountProvider> };
 }
