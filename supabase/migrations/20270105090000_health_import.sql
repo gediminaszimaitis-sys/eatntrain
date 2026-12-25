@@ -11,6 +11,9 @@
 --    (crypto.getRandomValues, at least 32 bytes), shows it once and sends the database only key_id (the public part) and key_hash (SHA-256 of the whole
 --    key, 64 lowercase hex characters). The key itself never reaches the server in a form that can be logged. Signed-in people can read their own rows but NOT
 --    the key_hash column (column grant), and cannot write the table directly. ONE active key per person (partial unique index).
+--    The server role (service_role, which BYPASSES row level security) gets NO table rights on health_import_keys and none on measurements
+--    (`revoke all ... from service_role`, explicit, whatever the project's default rights are): it reaches both ONLY through the functions below. No existing
+--    function or Edge Function reads or writes measurements with the service key (checked: nothing under supabase/functions or the scripts does).
 -- 3. Functions (SECURITY DEFINER, empty search_path, explicit rights):
 --    create_health_key(key_id, key_hash, label)  signed-in people: revokes the person's current active key and stores the new one, in one transaction.
 --                                                 The same (key_id, key_hash) sent again for the same person changes nothing and returns the same row.
@@ -31,6 +34,8 @@ alter table public.measurements
 
 create unique index measurements_import_key_idx on public.measurements (user_id, source, external_key) where external_key is not null;
 create index measurements_import_day_idx on public.measurements (user_id, created_at) where source <> 'manual';
+-- measurements is reached by the server role only through health_import (see the header): no direct rights, whatever the project's defaults
+revoke all on public.measurements from service_role;
 
 -- people can add only hand-typed rows (restrictive: it is ANDed with the policy that already limits the insert to the person's own rows)
 create policy measurements_insert_manual_only on public.measurements as restrictive for insert to authenticated
@@ -55,6 +60,10 @@ create policy health_import_keys_select_own on public.health_import_keys for sel
   using ((select auth.uid()) = user_id);
 
 revoke all on public.health_import_keys from anon, authenticated;
+-- The server role must not touch the keys directly either: it only RUNS health_import (below). Said out loud on purpose and not left to the project's
+-- "Automatically expose new tables" setting (off today): with that setting on, Supabase gives service_role ALL on every new table, and a key hash
+-- must stay unreadable even then. (Nothing in the app or the functions reads this table with the service key.)
+revoke all on public.health_import_keys from service_role;
 -- every column but key_hash (so "select *" is refused for people: name the columns)
 grant select (id, user_id, key_id, label, created_at, last_used_at, revoked_at) on public.health_import_keys to authenticated;
 
