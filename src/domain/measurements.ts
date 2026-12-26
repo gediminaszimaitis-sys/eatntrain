@@ -16,6 +16,8 @@ export type Measurement = {
   /** The moment (UTC, ISO text). */
   measuredAt: string;
   clientId: string;
+  /** Where the record came from: 'manual' (typed in the app), or an import such as 'apple_health_shortcut'. */
+  source: string;
 };
 
 export type MeasurementRow = {
@@ -25,13 +27,15 @@ export type MeasurementRow = {
   local_date: string;
   measured_at: string;
   client_id: string;
+  /** Missing in an old answer: counts as typed by hand. */
+  source?: string | null;
 };
-export const MEASUREMENT_COLUMNS = 'id, kind, amount, local_date, measured_at, client_id';
+export const MEASUREMENT_COLUMNS = 'id, kind, amount, local_date, measured_at, client_id, source';
 
 export function toMeasurement(r: MeasurementRow): Measurement | null {
   const amount = Number(r.amount);
   if ((r.kind !== 'weight' && r.kind !== 'water') || !Number.isFinite(amount)) return null;
-  return { id: r.id, kind: r.kind, amount, localDate: r.local_date, measuredAt: r.measured_at, clientId: r.client_id };
+  return { id: r.id, kind: r.kind, amount, localDate: r.local_date, measuredAt: r.measured_at, clientId: r.client_id, source: typeof r.source === 'string' && r.source !== '' ? r.source : 'manual' };
 }
 
 // ---- water ----
@@ -154,4 +158,15 @@ export function weightTrend(records: readonly Measurement[], today: string, days
     currentKg: enough ? endTrend : null,
     changeKg: enough && endTrend !== null && startTrend !== null ? endTrend - startTrend : null,
   };
+}
+
+// ---- where a record came from ----
+
+/** The source of records that are typed in the app. */
+export const MANUAL_SOURCE = 'manual';
+
+/** The text tag of an imported record, or null for one typed by hand. Known sources have their own name; an unknown (future) one is just "imported". */
+export function sourceTag(source: string): 'apple_health' | 'imported' | null {
+  if (source === MANUAL_SOURCE) return null;
+  return source === 'apple_health_shortcut' || source === 'apple_health_app' ? 'apple_health' : 'imported';
 }

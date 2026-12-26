@@ -14,6 +14,7 @@ import { formatMl } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { useAccountApis } from '@/features/profile/account-context';
+import { SourceTag } from '@/features/profile/source-tag';
 import { store } from '@/mock/store';
 import { SPACING } from '@/theme/layout';
 import { newId } from './describe';
@@ -158,6 +159,7 @@ function WaterCardLive({ api, date, today, targetMl }: { api: MeasurementsApi; d
             return (
               <View key={r.id} style={styles.record}>
                 <Text style={styles.flex}>{lt.water.recordLine(time, formatMl(r.amount))}</Text>
+                <SourceTag source={r.source} />
                 <IconButton icon="trash-outline" label={lt.water.removeAria(time, formatMl(r.amount))} onPress={() => removeRecord(r.id, r.amount)} />
               </View>
             );

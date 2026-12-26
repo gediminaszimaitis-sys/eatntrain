@@ -11,7 +11,7 @@ import { Confirmation, resetTestWorld } from '@/test-utils/helpers';
 const TODAY = '2026-12-24';
 const settle = () => act(async () => { await jest.advanceTimersByTimeAsync(0); });
 const accountWith = (measurements: ReturnType<typeof fakeMeasurements>['api']) => ({
-  targets: { forDay: jest.fn(), save: jest.fn(), saveCalculated: jest.fn() }, usage: { month: jest.fn() }, export: { build: jest.fn() }, goals: { load: jest.fn(), saveProfile: jest.fn(), saveWeight: jest.fn() }, measurements,
+  targets: { forDay: jest.fn(), save: jest.fn(), saveCalculated: jest.fn() }, usage: { month: jest.fn() }, export: { build: jest.fn() }, goals: { load: jest.fn(), saveProfile: jest.fn(), saveWeight: jest.fn() }, measurements, healthKeys: { address: '', active: jest.fn(), create: jest.fn(), revoke: jest.fn() },
 });
 const ui = (m: ReturnType<typeof fakeMeasurements>, props: { date?: string; targetMl?: number | null | undefined } = {}) => (
   <AccountProvider apis={accountWith(m.api)}>

@@ -5,7 +5,7 @@ import {
 
 let n = 0;
 const rec = (kind: 'weight' | 'water', amount: number, localDate: string, measuredAt = `${localDate}T08:00:00.000Z`): Measurement => ({
-  id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, kind, amount, localDate, measuredAt, clientId: `c${n}`,
+  id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, kind, amount, localDate, measuredAt, clientId: `c${n}`, source: 'manual',
 });
 const w = (kg: number, day: string, at?: string) => rec('weight', Math.round(kg * 1000), day, at);
 
@@ -44,7 +44,7 @@ describe('water', () => {
 describe('records from the database', () => {
   it('reads a row; a kind it does not know or a broken amount is dropped (null)', () => {
     expect(toMeasurement({ id: 'i', kind: 'water', amount: '250', local_date: '2026-12-24', measured_at: '2026-12-24T08:00:00Z', client_id: 'c' })).toEqual({
-      id: 'i', kind: 'water', amount: 250, localDate: '2026-12-24', measuredAt: '2026-12-24T08:00:00Z', clientId: 'c',
+      id: 'i', kind: 'water', amount: 250, localDate: '2026-12-24', measuredAt: '2026-12-24T08:00:00Z', clientId: 'c', source: 'manual',
     });
     expect(toMeasurement({ id: 'i', kind: 'sleep', amount: 1, local_date: 'd', measured_at: 'm', client_id: 'c' })).toBeNull();
     expect(toMeasurement({ id: 'i', kind: 'weight', amount: 'abc', local_date: 'd', measured_at: 'm', client_id: 'c' })).toBeNull();
