@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { createDiaryApi, DiaryError } from '../../src/data/diary.ts';
 import { repeatAmount } from '../../src/domain/diary.ts';
+import { addDays, expectCount, testToday } from './support/test-days.mjs';
 
 const url = process.env.SUPABASE_URL ?? process.env.API_URL;
 const key = process.env.SUPABASE_KEY ?? process.env.PUBLISHABLE_KEY ?? process.env.ANON_KEY;
@@ -25,19 +26,17 @@ async function signedIn(who) {
 }
 let dayCounter = 0;
 // days are in the recent past (inside the 60-day window; each file has its own range, they share users): days after today are "plan" and hidden from recent/frequent
-const vilniusToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vilnius' }).format(new Date());
-const day = () => {
-  const t = new Date(`${vilniusToday}T00:00:00Z`);
-  t.setUTCDate(t.getUTCDate() - (55 - ++dayCounter));
-  return t.toISOString().slice(0, 10);
-};
+// (TEST_TODAY=YYYY-MM-DD runs the file as if it were that day.)
+const today = testToday();
+const day = () => addDays(today, -(55 - ++dayCounter));
 
 describe('the diary path through the real API', () => {
-  let client, api, apiB, egg, portions;
+  let client, clientB, api, apiB, egg, portions;
   before(async () => {
     client = await signedIn(A);
     api = createDiaryApi(client);
-    apiB = createDiaryApi(await signedIn(B));
+    clientB = await signedIn(B);
+    apiB = createDiaryApi(clientB);
     const found = await client.rpc('search_reference_foods', { q: 'kiausinis', max_rows: 30 });
     assert.equal(found.error, null, found.error?.message);
     egg = found.data.find((f) => f.name === 'Kiaušinis (visas), žalias');
@@ -62,8 +61,8 @@ describe('the diary path through the real API', () => {
 
     // Diena
     let dayData = await api.day(d);
-    assert.equal(dayData.entries.length, 1);
-    assert.equal(dayData.totals.entries, 1);
+    await expectCount(client, d, dayData.entries.length, 1, 'Diena: entries');
+    await expectCount(client, d, dayData.totals.entries, 1, 'Diena: totals.entries');
     assert.equal(dayData.totals.kcal.known, 1);
     assert.ok(dayData.totals.kcal.sum > 0);
 
@@ -85,15 +84,15 @@ describe('the diary path through the real API', () => {
     const gone = await api.setDeleted(made.id, true);
     assert.equal(gone.deleted, true);
     dayData = await api.day(d);
-    assert.equal(dayData.entries.length, 0);
-    assert.equal(dayData.totals.entries, 0);
+    await expectCount(client, d, dayData.entries.length, 0, 'Diena: entries');
+    await expectCount(client, d, dayData.totals.entries, 0, 'Diena: totals.entries');
     assert.equal(dayData.totals.kcal.sum, null, 'tuščia diena: sumos nėra (null), ne 0');
 
     // "Atšaukti"
     const back = await api.setDeleted(made.id, false);
     assert.equal(back.deleted, false);
     dayData = await api.day(d);
-    assert.equal(dayData.entries.length, 1);
+    await expectCount(client, d, dayData.entries.length, 1, 'Diena: entries');
   });
 
   it('recent and frequent foods give the last amount, and "+" repeats exactly that', async () => {
@@ -119,26 +118,26 @@ describe('the diary path through the real API', () => {
     const [first] = await api.logMeal(request(80, cid, batch));
     const [second] = await api.logMeal(request(80, cid, batch));
     assert.equal(second.id, first.id);
-    assert.equal((await api.day(d)).entries.length, 1);
+    await expectCount(client, d, (await api.day(d)).entries.length, 1, 'Diena: entries');
 
     const err = await api.logMeal(request(90, cid, batch)).catch((e) => e);
     assert.ok(err instanceof DiaryError);
     assert.equal(err.kind, 'conflict');
     assert.equal(err.existing?.id, first.id);
     assert.equal(err.existing?.grams, 80);
-    assert.equal((await api.day(d)).entries.length, 1, 'antro įrašo nėra');
+    await expectCount(client, d, (await api.day(d)).entries.length, 1, 'antro įrašo nėra');
 
     await api.setDeleted(first.id, true);
     const [after] = await api.logMeal(request(80, cid, batch));
     assert.equal(after.id, first.id);
     assert.equal(after.deleted, true, 'ištrintas įrašas neatgyja');
-    assert.equal((await api.day(d)).entries.length, 0);
+    await expectCount(client, d, (await api.day(d)).entries.length, 0, 'Diena: entries');
   });
 
   it('another person sees nothing and cannot change or delete the entry', async () => {
     const d = day();
     const [mine] = await api.logMeal({ batchId: randomUUID(), localDate: d, meal: 'pusryciai', items: [{ clientId: randomUUID(), referenceFoodId: egg.id, amount: { kind: 'grams', grams: 40 } }] });
-    assert.equal((await apiB.day(d)).entries.length, 0);
+    await expectCount(clientB, d, (await apiB.day(d)).entries.length, 0, 'rows B sees');
     assert.equal(await apiB.entry(mine.id), null);
     await assert.rejects(apiB.updateEntry(mine.id, { amount: { kind: 'grams', grams: 1 } }));
     await assert.rejects(apiB.setDeleted(mine.id, true));

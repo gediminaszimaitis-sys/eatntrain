@@ -37,14 +37,14 @@ insert into public.foods (id, user_id, name, kcal_per100, protein_g_per100, fat_
 insert into public.log_entries (id, user_id, client_id, local_date, eaten_at, meal, name, food_id, confidence, method, grams,
   kcal_per100, protein_g_per100, kcal, deleted_at) values
   ('a1000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000001',
-   '2027-05-10', null, 'pietus', 'Restorano pietūs', null, 'estimated', 'manual', null, null, null, 650, null),
+   '2026-03-10', null, 'pietus', 'Restorano pietūs', null, 'estimated', 'manual', null, null, null, 650, null),
   ('a1000000-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000002',
-   '2027-05-10', '2027-05-10 06:30:00+00', 'pusryciai', 'Testinis jogurtas (A)', 'a0000000-0000-4000-8000-000000000001', 'verified', 'manual', 100,
+   '2026-03-10', '2026-03-10 06:30:00+00', 'pusryciai', 'Testinis jogurtas (A)', 'a0000000-0000-4000-8000-000000000001', 'verified', 'manual', 100,
    52, 0.3, null, null),
   ('a1000000-0000-4000-8000-000000000003', 'aaaaaaaa-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000003',
-   '2027-05-10', null, 'vakariene', 'Ištrintas įrašas', null, 'unclear', 'manual', null, null, null, 999, now()),
+   '2026-03-10', null, 'vakariene', 'Ištrintas įrašas', null, 'unclear', 'manual', null, null, null, 999, now()),
   ('b1000000-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000002', 'b2000000-0000-4000-8000-000000000001',
-   '2027-05-10', null, 'uzkandziai', 'Testinė duona (B)', 'b0000000-0000-4000-8000-000000000001', 'verified', 'manual', 250,
+   '2026-03-10', null, 'uzkandziai', 'Testinė duona (B)', 'b0000000-0000-4000-8000-000000000001', 'verified', 'manual', 250,
    40, null, null, null);
 
 -- Shared reference foods (normally imported later), portions, a recipe, a diary entry from the recipe, and an entry that the
@@ -69,6 +69,6 @@ insert into public.recipe_items (id, recipe_id, user_id, food_id, reference_food
 insert into public.log_entries (id, user_id, client_id, local_date, meal, name, recipe_id, confidence, method, grams,
   kcal_per100, salt_g_per100, extra_per100) values
   ('a1000000-0000-4000-8000-000000000005', 'aaaaaaaa-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000005',
-   '2027-05-12', 'vakariene', 'Testinė sriuba', 'a4000000-0000-4000-8000-000000000001', 'estimated', 'manual', 400, 80, 0.04, '{"vitamin_c_mg": 3.5}'),
+   '2026-03-12', 'vakariene', 'Testinė sriuba', 'a4000000-0000-4000-8000-000000000001', 'estimated', 'manual', 400, 80, 0.04, '{"vitamin_c_mg": 3.5}'),
   ('a1000000-0000-4000-8000-000000000004', 'aaaaaaaa-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000004',
-   '2027-05-11', 'pietus', 'Senas įrašas', null, 'verified', 'import', 100, 40, 0.13, '{}');
+   '2026-03-11', 'pietus', 'Senas įrašas', null, 'verified', 'import', 100, 40, 0.13, '{}');

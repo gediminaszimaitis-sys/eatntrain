@@ -10,6 +10,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createDiaryApi } from '../../src/data/diary.ts';
 import { createExportApi } from '../../src/data/export.ts';
 import { COPY_TABLES } from '../../src/domain/json-copy.ts';
+import { testToday } from './support/test-days.mjs';
 
 const url = process.env.SUPABASE_URL ?? process.env.API_URL;
 const key = process.env.SUPABASE_KEY ?? process.env.PUBLISHABLE_KEY ?? process.env.ANON_KEY;
@@ -39,7 +40,7 @@ describe('the "all my data" file through the real API', () => {
     assert.ok(egg, 'USDA kiaušinis turi būti bazėje');
     // a fresh entry of person A that only A may ever see
     marker = randomUUID();
-    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vilnius' }).format(new Date());
+    const day = testToday();
     await createDiaryApi(a).logMeal({ batchId: randomUUID(), localDate: day, meal: 'pusryciai', items: [{ clientId: marker, referenceFoodId: egg.id, amount: { kind: 'grams', grams: 60 } }] });
     // and a weight that only A may ever see (82,4 kg = 82400 g)
     weightMarker = randomUUID();

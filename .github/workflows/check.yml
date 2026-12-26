@@ -127,6 +127,9 @@ jobs:
         run: scripts/test-off-slot-concurrency.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
       - name: One-file JSON copy and its restore (made-up data)
         run: scripts/test-json-copy.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+      - name: No leftover diary rows on the days the API tests use
+        # An earlier step must not leave rows within today-60 .. today+15 (Vilnius): the API tests expect those days empty.
+        run: scripts/check-api-test-days.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
       - name: Login and row level security through the API
         run: |
           eval "$(supabase status -o env | sed 's/^/export /')"
