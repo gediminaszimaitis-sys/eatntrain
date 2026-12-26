@@ -88,7 +88,7 @@ describe('Profilis: Apple Sveikatos importas', () => {
     await settle();
     await press(lt.healthImport.create);
     const shown = screen.getByTestId('health-key-value').props.children as string;
-    const secret = shown.split('_').slice(2).join('_');
+    const secret = shown.slice('eth_'.length + 8 + 1);
     for (const s of [log, warn, error]) expect(JSON.stringify(s.mock.calls)).not.toContain(secret);
     const ls = (globalThis as { localStorage?: Storage }).localStorage;
     if (ls) expect(JSON.stringify({ ...ls })).not.toContain(secret);

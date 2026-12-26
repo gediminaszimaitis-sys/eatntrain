@@ -57,7 +57,7 @@ describe('import key', () => {
   it('withNewKeyId keeps the secret part and gives a fresh id and hash', async () => {
     const a = await makeImportKey(nodeCrypto);
     const b = await withNewKeyId(a, nodeCrypto);
-    expect(b.key.split('_').slice(2).join('_')).toBe(a.key.split('_').slice(2).join('_'));
+    expect(b.key.slice('eth_'.length + 8 + 1)).toBe(a.key.slice('eth_'.length + 8 + 1));
     expect(b.keyHash).toBe(await hashKey(b.key));
     expect(b.keyId).not.toBe(a.keyId);
     await expect(withNewKeyId({ ...a, key: 'nope' }, nodeCrypto)).rejects.toThrow('bad_key');
