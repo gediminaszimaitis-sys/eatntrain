@@ -43,7 +43,7 @@ fresh_and_restore() {
 [ "$(q "select count(*) from public.reference_foods where import_batch = '$batch'")" = "$total" ] || fail "start with all $total USDA foods"
 # an entry that points at a USDA food that scenario 1 drops (as the API tests do in CI): dropping must not break the comparison
 q "insert into public.log_entries (user_id, client_id, local_date, meal, name, reference_food_id, confidence, method, grams, kcal_per100)
-   select 'aaaaaaaa-0000-4000-8000-000000000001', 'b1a1a1a1-0000-4000-8000-000000000098', '2027-05-10', 'pusryciai', f.name, f.id, 'verified', 'manual', 50, f.kcal_per100
+   select 'aaaaaaaa-0000-4000-8000-000000000001', 'b1a1a1a1-0000-4000-8000-000000000098', '2026-03-10', 'pusryciai', f.name, f.id, 'verified', 'manual', 50, f.kcal_per100
    from public.reference_foods f where f.source_id = '171287'" >/dev/null
 ref_before="$(ref_hash)"
 "$root/scripts/make-backup.sh" "$url" "$work/full" >/dev/null
@@ -64,7 +64,7 @@ same "$other_before" "$(other_hash)" "scenario 1: the diary or other tables chan
 
 # 2. a backup that has half of the USDA rows and a diary entry that points at one of them (mozzarella, FDC 170845)
 q "insert into public.log_entries (user_id, client_id, local_date, meal, name, reference_food_id, confidence, method, grams, kcal_per100)
-   select 'aaaaaaaa-0000-4000-8000-000000000001', 'b1a1a1a1-0000-4000-8000-000000000099', '2027-05-11', 'pusryciai', f.name, f.id, 'verified', 'manual', 30, f.kcal_per100
+   select 'aaaaaaaa-0000-4000-8000-000000000001', 'b1a1a1a1-0000-4000-8000-000000000099', '2026-03-11', 'pusryciai', f.name, f.id, 'verified', 'manual', 30, f.kcal_per100
    from public.reference_foods f where f.source_id = '170845'" >/dev/null
 drop_usda "select id from (select id, source_id, row_number() over (order by source_id) as rn from public.reference_foods where import_batch = '$batch') x
      where rn % 2 = 0 and source_id <> '170845'"

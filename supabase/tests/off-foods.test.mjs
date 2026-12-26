@@ -37,7 +37,7 @@ describe('Open Food Facts rows and the diary, through the API', () => {
     b = await signedIn(B);
   });
   const log = (who, item, extra = {}) =>
-    who.c.rpc('log_meal', { p_batch_id: randomUUID(), p_local_date: '2027-08-02', p_meal: 'pietus', p_method: 'barcode', p_items: [item], ...extra });
+    who.c.rpc('log_meal', { p_batch_id: randomUUID(), p_local_date: '2026-08-02', p_meal: 'pietus', p_method: 'barcode', p_items: [item], ...extra });
 
   it('only the server writes off_foods; people and visitors cannot', async () => {
     const made = await server.from('off_foods').upsert(row(), { onConflict: 'barcode' }).select('id').single();
@@ -75,7 +75,7 @@ describe('Open Food Facts rows and the diary, through the API', () => {
   it('the same client_id after the OFF copy was refreshed is the same entry; another person has their own', async () => {
     const id = randomUUID();
     const batch = randomUUID();
-    const send = (who) => who.c.rpc('log_meal', { p_batch_id: batch, p_local_date: '2027-08-02', p_meal: 'pietus', p_method: 'barcode', p_items: [{ client_id: id, off_food_id: offId, confidence: 'estimated', grams: 100 }] });
+    const send = (who) => who.c.rpc('log_meal', { p_batch_id: batch, p_local_date: '2026-08-02', p_meal: 'pietus', p_method: 'barcode', p_items: [{ client_id: id, off_food_id: offId, confidence: 'estimated', grams: 100 }] });
     const first = await send(a);
     assert.equal(first.error, null, first.error?.message);
     const up = await server.from('off_foods').update({ name: 'Naujas pavadinimas', kcal_per100: 99, imported_at: new Date().toISOString() }).eq('id', offId);
