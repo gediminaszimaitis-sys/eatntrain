@@ -1,7 +1,9 @@
 # Publishes the Edge Functions "photo-log", "barcode-lookup" and "health-import" to the REAL Supabase project, after the tests of main are green.
 #
 # When it runs: after the workflow "check" has FINISHED SUCCESSFULLY for a push to main of THIS repository, and only
-# when that push changed something under supabase/functions/ (or when started by hand). Pull requests, other branches
+# when something under supabase/functions/ changed SINCE THE LAST COMMIT THAT WAS REALLY PUBLISHED (the last run of this workflow whose
+# step "Publish the functions" succeeded; scripts/functions-changed.mjs; nothing found or not reachable = publish), so a change in a
+# commit whose check was red is published with the next green commit (or when started by hand). Pull requests, other branches
 # and forks never reach it.
 #
 # The token (GitHub secret SUPABASE_FUNCTIONS_TOKEN) is a SCOPED Supabase token: one project (eatntrain), only the
@@ -21,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # to read the earlier runs of this workflow (which commit was last published)
 
 concurrency:
   group: functions-deploy
@@ -42,9 +45,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          # the commit whose tests passed (not "the latest main"); two commits so the change can be seen
+          # the commit whose tests passed (not "the latest main"); the older commit to compare with is fetched by scripts/functions-changed.mjs
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-          fetch-depth: 2
+          fetch-depth: 1
 
       # The project id is a repository VARIABLE (not a secret), so the log would show it (also in the dashboard link the Supabase tool prints).
       # This repository is public: hide it.
@@ -57,15 +60,13 @@ jobs:
       - name: Did the functions change?
         id: changed
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if git diff --name-only HEAD~1 HEAD -- supabase/functions supabase/config.toml | grep -q .; then
-            echo "yes=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "yes=false" >> "$GITHUB_OUTPUT"
-            echo "Nieko nekeista kataloge supabase/functions: skelbti nereikia."
-          fi
+          # compared with the LAST PUBLISHED commit (not only the last commit): a change after a red check is not lost
+          node scripts/functions-changed.mjs
 
       - name: Is everything needed set?
         id: ready
