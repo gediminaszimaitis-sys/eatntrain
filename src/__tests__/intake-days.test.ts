@@ -14,7 +14,18 @@ describe('which days count (owner rule 2026-12-27)', () => {
     const low2 = classifyDay('2027-02-10', [e(300), e(400)]);
     expect(low2.status).toBe('counted');
     expect(low2.kcal).toBe(700);
-    expect(classifyDay('2027-02-10', [e(100), e(50)]).status).toBe('counted'); // even 150 kcal in 2 entries: only ONE entry under 500 is "not logged"
+    expect(classifyDay('2027-02-10', [e(125), e(125)]).status).toBe('counted'); // 250 kcal in 2 entries still counts (the whole day is not under 200)
+  });
+  it('a whole day under 200 kcal (coffee and tea, 0 kcal) is "tiny_day"; exactly 200 counts; one lonely entry stays "not_logged"', () => {
+    const d = classifyDay('2027-02-10', [e(0), e(0)]);
+    expect(d.status).toBe('tiny_day');
+    expect(d.kcal).toBeNull();
+    expect(classifyDay('2027-02-10', [e(100), e(50)]).status).toBe('tiny_day'); // 150
+    expect(classifyDay('2027-02-10', [e(100), e(99)]).status).toBe('tiny_day'); // 199
+    expect(classifyDay('2027-02-10', [e(100), e(100)]).status).toBe('counted'); // exactly 200
+    expect(classifyDay('2027-02-10', [e(250), e(0)]).status).toBe('counted'); // 250 in 2 entries
+    expect(classifyDay('2027-02-10', [e(10)]).status).toBe('not_logged'); // the lonely-entry rule comes first
+    expect(summarize([d, classifyDay('2027-02-11', [e(900), e(900)])]).excluded).toEqual({ days: 1, unknownKcal: 0, notLogged: 0, tinyDay: 1, noEntries: 0 });
   });
   it('exactly one entry under 500 kcal is "not logged"; one entry of 500 kcal or more counts', () => {
     expect(classifyDay('2027-02-10', [e(300)]).status).toBe('not_logged');
@@ -58,7 +69,7 @@ describe('days of a range', () => {
   });
   it('summarizes: counted, excluded by reason, average of the counted days only', () => {
     const s = summarize(intakeDays(entries, '2027-02-10', '2027-02-12'));
-    expect(s).toEqual({ days: 3, counted: 1, excluded: { days: 2, unknownKcal: 0, notLogged: 1, noEntries: 1 }, someUnknown: 0, avgKcal: 1700 });
+    expect(s).toEqual({ days: 3, counted: 1, excluded: { days: 2, unknownKcal: 0, notLogged: 1, tinyDay: 0, noEntries: 1 }, someUnknown: 0, avgKcal: 1700 });
     expect(summarize([]).avgKcal).toBeNull();
     expect(summarize(intakeDays([], '2027-02-10', '2027-02-11')).avgKcal).toBeNull(); // nothing logged: unknown, not 0
   });

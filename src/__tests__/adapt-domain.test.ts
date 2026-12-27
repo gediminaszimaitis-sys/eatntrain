@@ -81,7 +81,7 @@ describe('the worked example of the owner: 2 300 kcal, trend −1,0 kg in 28 day
     expect(r.evidence.windowStart).toBe('2027-02-01');
     expect(r.evidence.windowEnd).toBe(END);
     expect(r.evidence.countedDays).toBe(28);
-    expect(r.evidence.excluded).toEqual({ days: 0, unknownKcal: 0, notLogged: 0, noEntries: 0 });
+    expect(r.evidence.excluded).toEqual({ days: 0, unknownKcal: 0, notLogged: 0, tinyDay: 0, noEntries: 0 });
   });
   it('an automatic target gets all macros from the A1 formula; water stays', () => {
     const m = macrosFor(2135, 80, 'lose');
@@ -236,7 +236,7 @@ describe('which window: 28 days from 20 counted days, else 14 days from 10', () 
     const r = suggest(adaptTargets(wide(2300, 20)));
     expect(r.evidence.windowDays).toBe(28);
     expect(r.evidence.countedDays).toBe(20);
-    expect(r.evidence.excluded).toEqual({ days: 8, unknownKcal: 0, notLogged: 0, noEntries: 8 });
+    expect(r.evidence.excluded).toEqual({ days: 8, unknownKcal: 0, notLogged: 0, tinyDay: 0, noEntries: 8 });
     expect(renderReason(r, lt.advisor.adapt)).toContain('Per 28 d.: įskaičiuota dienų – 20, neįskaičiuota – 8 (8 – be įrašų).');
   });
   it('19 counted days in 28 but 14 in the last 14: the 14-day window', () => {
@@ -268,6 +268,18 @@ describe('which window: 28 days from 20 counted days, else 14 days from 10', () 
 });
 
 describe('days that are not counted are named in the reason', () => {
+  it('days under 200 kcal (coffee and tea) are a reason of their own, with their number', () => {
+    const entries: IntakeEntry[] = [];
+    dayList(28).forEach((d, i) => {
+      if (i < 3) entries.push({ localDate: d, kcal: 0 }, { localDate: d, kcal: 0 }); // three coffee-and-tea days
+      else entries.push(...dayEntries(d, 2300));
+    });
+    const r = suggest(adaptTargets(base({ entries })));
+    expect(r.evidence.excluded).toEqual({ days: 3, unknownKcal: 0, notLogged: 0, tinyDay: 3, noEntries: 0 });
+    expect(r.evidence.avgKcal).toBe(2300); // the zero days did not pull the average down
+    expect(renderReason(r, lt.advisor.adapt)).toContain('neįskaičiuota – 3 (3 – per mažai kcal visai dienai (mažiau nei 200), tikriausiai neįrašytos).');
+    expect(weeklyInputsJson(r).excluded_tiny_day).toBe(3);
+  });
   it('unknown kcal (over 10 %), one small entry and no entries, each with its number', () => {
     const entries: IntakeEntry[] = [];
     dayList(28).forEach((d, i) => {
@@ -277,7 +289,7 @@ describe('days that are not counted are named in the reason', () => {
       else entries.push(...dayEntries(d, 2300));
     });
     const r = suggest(adaptTargets(base({ entries })));
-    expect(r.evidence.excluded).toEqual({ days: 8, unknownKcal: 4, notLogged: 2, noEntries: 2 });
+    expect(r.evidence.excluded).toEqual({ days: 8, unknownKcal: 4, notLogged: 2, tinyDay: 0, noEntries: 2 });
     expect(r.evidence.countedDays).toBe(20);
     expect(renderReason(r, lt.advisor.adapt)).toContain('neįskaičiuota – 8 (4 – daugiau nei 10 % įrašų be kcal, 2 – neįrašytos (tik vienas mažas įrašas), 2 – be įrašų).');
   });

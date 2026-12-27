@@ -1424,6 +1424,7 @@ export const lt = {
           : `Per ${windowDays} d.: įskaičiuota dienų – ${counted}, neįskaičiuota – 0.`,
       excludedUnknown: (n: number) => `${n} – daugiau nei 10 % įrašų be kcal`,
       excludedNotLogged: (n: number) => `${n} – neįrašytos (tik vienas mažas įrašas)`,
+      excludedTinyDay: (n: number) => `${n} – per mažai kcal visai dienai (mažiau nei 200), tikriausiai neįrašytos`,
       excludedNoEntries: (n: number) => `${n} – be įrašų`,
       someUnknown: (n: number) => `Įskaičiuotų dienų, kuriose buvo įrašų be kcal (jų kcal nesumuotos): ${n}.`,
       energyLine: (avgKcal: string, weight: string, tdee: string) => `Vidutiniškai suvalgyta ${avgKcal} kcal per dieną, svoris ${weight}, tad sąnaudos ≈ ${tdee} kcal per dieną.`,

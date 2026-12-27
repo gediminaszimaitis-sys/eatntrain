@@ -91,7 +91,7 @@ export type Evidence = {
   windowStart: string;
   windowEnd: string;
   countedDays: number;
-  excluded: { days: number; unknownKcal: number; notLogged: number; noEntries: number };
+  excluded: { days: number; unknownKcal: number; notLogged: number; tinyDay: number; noEntries: number };
   /** Counted days that had some entries without kcal (their sum is a little too low). */
   someUnknownDays: number;
   avgKcal: number;
@@ -312,6 +312,7 @@ export type WeeklyInputsJson = {
   excluded_days: number;
   excluded_unknown_kcal: number;
   excluded_not_logged: number;
+  excluded_tiny_day: number;
   excluded_no_entries: number;
   some_unknown_days: number;
   avg_kcal: number;
@@ -331,7 +332,7 @@ export function weeklyInputsJson(s: Suggestion): WeeklyInputsJson {
   const e = s.evidence;
   return {
     kind: 'weekly', window_start: e.windowStart, window_end: e.windowEnd, window_days: e.windowDays, counted_days: e.countedDays,
-    excluded_days: e.excluded.days, excluded_unknown_kcal: e.excluded.unknownKcal, excluded_not_logged: e.excluded.notLogged, excluded_no_entries: e.excluded.noEntries,
+    excluded_days: e.excluded.days, excluded_unknown_kcal: e.excluded.unknownKcal, excluded_not_logged: e.excluded.notLogged, excluded_tiny_day: e.excluded.tinyDay, excluded_no_entries: e.excluded.noEntries,
     some_unknown_days: e.someUnknownDays, avg_kcal: e.avgKcal, weight_start_g: Math.round(e.weightStartKg * 1000), weight_end_g: Math.round(e.weightEndKg * 1000),
     tdee: e.tdee, bmr: e.bmr, previous_kcal: s.previousKcal, ideal_kcal: s.idealKcal, goal: s.goal, rate_pct: s.ratePct, step_limited: s.stepLimited, clamp: s.clamp,
   };
@@ -343,6 +344,7 @@ export type AdaptTexts = {
   windowLine: (windowDays: number, counted: number, excluded: number, detail: string) => string;
   excludedUnknown: (n: number) => string;
   excludedNotLogged: (n: number) => string;
+  excludedTinyDay: (n: number) => string;
   excludedNoEntries: (n: number) => string;
   someUnknown: (n: number) => string;
   energyLine: (avgKcal: string, weight: string, tdee: string) => string;
@@ -364,6 +366,7 @@ export function renderReason(s: Suggestion, t: AdaptTexts): string {
   const parts: string[] = [];
   if (e.excluded.unknownKcal > 0) parts.push(t.excludedUnknown(e.excluded.unknownKcal));
   if (e.excluded.notLogged > 0) parts.push(t.excludedNotLogged(e.excluded.notLogged));
+  if (e.excluded.tinyDay > 0) parts.push(t.excludedTinyDay(e.excluded.tinyDay));
   if (e.excluded.noEntries > 0) parts.push(t.excludedNoEntries(e.excluded.noEntries));
   const lines: string[] = [t.windowLine(e.windowDays, e.countedDays, e.excluded.days, parts.join(', '))];
   if (e.someUnknownDays > 0) lines.push(t.someUnknown(e.someUnknownDays));
