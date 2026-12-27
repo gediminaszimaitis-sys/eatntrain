@@ -1414,4 +1414,61 @@ export const lt = {
     wrongHint: 'Sukursime jūsų produktą su tuo pačiu kodu. Open Food Facts skaičiai į jį nekopijuojami, o jūsų produktas bus pirmesnis už šį.',
     barcodeLine: (code: string) => `Brūkšninis kodas ${code}`,
   },
+  advisor: {
+    // Patarėjas (A2 savaitinis tikslų perskaičiavimas, A5 savaitės apžvalga): the sentences that the formulas fill with numbers.
+    // The reason of a suggested target (saved with the target): ALWAYS says how many days were not counted and why.
+    adapt: {
+      windowLine: (windowDays: number, counted: number, excluded: number, detail: string) =>
+        excluded > 0
+          ? `Per ${windowDays} d.: įskaičiuota dienų – ${counted}, neįskaičiuota – ${excluded} (${detail}).`
+          : `Per ${windowDays} d.: įskaičiuota dienų – ${counted}, neįskaičiuota – 0.`,
+      excludedUnknown: (n: number) => `${n} – daugiau nei 10 % įrašų be kcal`,
+      excludedNotLogged: (n: number) => `${n} – neįrašytos (tik vienas mažas įrašas)`,
+      excludedTinyDay: (n: number) => `${n} – per mažai kcal visai dienai (mažiau nei 200), tikriausiai neįrašytos`,
+      excludedNoEntries: (n: number) => `${n} – be įrašų`,
+      someUnknown: (n: number) => `Įskaičiuotų dienų, kuriose buvo įrašų be kcal (jų kcal nesumuotos): ${n}.`,
+      energyLine: (avgKcal: string, weight: string, tdee: string) => `Vidutiniškai suvalgyta ${avgKcal} kcal per dieną, svoris ${weight}, tad sąnaudos ≈ ${tdee} kcal per dieną.`,
+      weightDown: (kg: string) => `sumažėjo ${kg} kg`,
+      weightUp: (kg: string) => `padidėjo ${kg} kg`,
+      weightFlat: 'beveik nepasikeitė',
+      changeLine: (previous: string, next: string) => `Kalorijų tikslas keičiamas ${previous} → ${next} kcal.`,
+      stepLimited: (maxStep: string) => `Vienu žingsniu keičiama ne daugiau kaip ${maxStep} kcal.`,
+      clampBmr: 'Tikslas nemažinamas žemiau ramybės energijos.',
+      clampRateCap: 'Tikslas nemažina svorio sparčiau nei 1 % per savaitę.',
+    },
+    // The weekly review: one trend, one problem, one action.
+    week: {
+      trend: {
+        unknown: 'Šią savaitę per mažai svėrimų, tendencijos pasakyti negalima.',
+        down: (kg: string) => `Svoris pagal tendenciją sumažėjo ${kg} kg.`,
+        flat: 'Svoris pagal tendenciją beveik nepasikeitė.',
+        up: (kg: string) => `Svoris pagal tendenciją padidėjo ${kg} kg.`,
+      },
+      vsGoal: {
+        on_track: 'Tai atitinka tikslą.',
+        faster: 'Tai spartesnis pokytis, nei numatyta tiksle.',
+        slower: 'Tai lėtesnis pokytis, nei numatyta tiksle.',
+        opposite: 'Tai priešinga tikslo krypčiai.',
+        drifting: 'Tikslas – išlaikyti svorį, o jis keičiasi.',
+      },
+      problem: {
+        few_data: (counted: number, needed: number) => `Pilnų dienų per mažai: ${counted} iš ${needed} reikalingų, tad apžvalga netiksli.`,
+        kcal_over: (avg: string, target: string) => `Vidutiniškai suvalgyta ${avg} kcal per dieną, tikslas – ${target} kcal: valgyta daugiau.`,
+        kcal_under: (avg: string, target: string) => `Vidutiniškai suvalgyta ${avg} kcal per dieną, tikslas – ${target} kcal: valgyta mažiau.`,
+        protein_low: (avg: string, target: string) => `Vidutiniškai baltymų – ${avg} g per dieną, tikslas – ${target} g.`,
+        unknown_share: (pct: string) => `${pct} % įrašų be kalorijų, todėl sumos nepilnos.`,
+        water_low: (avg: string, target: string) => `Vidutiniškai išgerta ${avg} ml per dieną, tikslas – ${target} ml.`,
+        none: 'Didelių problemų nematyti.',
+      },
+      action: {
+        log_more: (days: number) => `Įrašykite visus valgymus bent ${days} dienas per savaitę.`,
+        kcal_less: (gap: string) => `Kitą savaitę stenkitės valgyti apie ${gap} kcal per dieną mažiau.`,
+        kcal_more: (gap: string) => `Kitą savaitę stenkitės valgyti apie ${gap} kcal per dieną daugiau.`,
+        more_protein: (gap: string) => `Pridėkite apie ${gap} g baltymų per dieną.`,
+        know_values: 'Rinkitės produktus su žinomomis vertėmis arba pasverkite porciją.',
+        more_water: (gap: string) => `Išgerkite apie ${gap} ml vandens per dieną daugiau.`,
+        keep_going: 'Tęskite taip pat.',
+      },
+    },
+  },
 } as const;
