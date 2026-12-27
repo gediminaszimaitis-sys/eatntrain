@@ -28,7 +28,7 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 
 ## 1 etapas. Registras ir istorija
 
-> **Eiliškumo pakeitimas (2026-12-18, savininko sprendimas).** Dabar: 1.2 PR 3 (įrašymas ir tikra Diena), iškart po jo – 1.6 „Fotografuoti“ pačioje EAT. **Atidėta:** 1.2 PR 2 (likę produktai) ir PR 4–7, 1.3 (brūkšninis kodas), 1.5 (ChatGPT istorija), 2.1 (Claude jungtis/MCP). Atidėtų užduočių turinys nekeičiamas, jos laukia savininko nurodymo.
+> **Eiliškumo pakeitimas (2026-12-18, savininko sprendimas).** Dabar: 1.2 PR 3 (įrašymas ir tikra Diena), iškart po jo – 1.6 „Fotografuoti“ pačioje EAT. **Atidėta:** 1.2 PR 2 (likę produktai) ir PR 4–7, 1.3 (brūkšninis kodas), 1.5 (ChatGPT istorija – vėliau atsisakyta 2026-12-27), 2.1 (Claude jungtis/MCP). Atidėtų užduočių turinys nekeičiamas, jos laukia savininko nurodymo.
 
 ### [x] 1.1 Duomenų modelis ir skaičiavimai
 - Lentelės `foods`, `reference_foods` (USDA), `off_foods` (Open Food Facts, atskirai), `portions`, `recipes`, `recipe_items`, `log_entries` su RLS, žymomis vietoj trynimo ir verčių kopija įraše; diena `local_date` – naudotojo pasirinkta; gramai gali būti nežinomi.
@@ -68,7 +68,7 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - **Pirmam importui rekomenduojama:** vanduo – 30 dienų, svoris – iki 365 dienų (kad tilptų į 500 importuotų eilučių per dieną ribą).
 - **Baigta, kai:** pakartotas siuntimas nedubliuoja, ranka įvesti įrašai niekada neperrašomi, atšauktas raktas nieko neįrašo, o savininkas įrašus iš telefono pamatė su šaltinio žyma.
 
-### [-] 1.5 ChatGPT istorijos importas – atidėta
+### [-] 1.5 ChatGPT istorijos importas – ATSISAKYTA (savininko sprendimas 2026-12-27; nedaroma)
 - Formatas aprašytas SPEC. Failai tik `private/`. Pirma peržiūra ir klaidų sąrašas, tada įkėlimas.
 - **Baigta, kai:** pakartotas importas nesukuria dublikatų, o dienų sumos sutampa su CSV.
 
