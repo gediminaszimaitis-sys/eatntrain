@@ -3,7 +3,8 @@ import type { Request, Route } from '@playwright/test';
 /** Made-up targets and AI usage behind the made-up Supabase address (same shapes as the real tables, see the migrations). */
 export type TargetRow = { id: string; user_id: string; valid_from: string; kcal: number | null; protein_g: number | null; fat_g: number | null; carbs_g: number | null; water_ml: number | null; reason: string | null; source?: string | null; inputs?: Record<string, unknown> | null };
 export type ProfileRow = Record<string, unknown>;
-export type MeasurementRow = { id: string; kind: string; amount: number; local_date: string; measured_at: string; client_id: string; deleted_at: string | null };
+export type MeasurementRow = { id: string; kind: string; amount: number; local_date: string; measured_at: string; client_id: string; deleted_at: string | null; source?: string };
+export type HealthKeyRow = { id: string; key_id: string; key_hash: string; label: string | null; created_at: string; last_used_at: string | null; revoked_at: string | null };
 export type UsageRow = { status: string; cost_usd: number | string | null; month_start: string };
 
 export type AccountBehaviour = {
@@ -25,10 +26,19 @@ export type AccountBehaviour = {
   failMeasurements: 'offline' | null;
   /** Every request of those pages in order: 'list', 'log', 'delete' or 'restore'. */
   measurementCalls: string[];
+  /** The Apple Health import keys (the table the person may read, except key_hash which the fake never sends) and every request that touched them. */
+  healthKeys: HealthKeyRow[];
+  healthKeyCalls: string[];
+  /** The `select` of every list request: it must never name key_hash. */
+  healthKeySelects: string[];
+  /** The next create_health_key calls (this many) fail like with no internet. */
+  failKeyCreate: number;
+  /** Answers key_id_taken once to the first create_health_key. */
+  keyIdTakenOnce: boolean;
 };
 export const accountBehaviour = (over: Partial<AccountBehaviour> = {}): AccountBehaviour => ({
   targets: [{ id: 'cccccccc-0000-4000-8000-000000000001', user_id: 'aaaaaaaa-0000-4000-8000-000000000001', valid_from: '2026-01-01', kcal: 2300, protein_g: 150, fat_g: 75, carbs_g: 250, water_ml: 2000, reason: 'Pradinis tikslas' }],
-  usage: [], failTargets: false, writes: [], profiles: [], measurements: [], failStep: null, failed: 0, goalWrites: [], failMeasurements: null, measurementCalls: [], ...over,
+  usage: [], failTargets: false, writes: [], profiles: [], measurements: [], failStep: null, failed: 0, goalWrites: [], failMeasurements: null, measurementCalls: [], healthKeys: [], healthKeyCalls: [], healthKeySelects: [], failKeyCreate: 0, keyIdTakenOnce: false, ...over,
 });
 
 export async function handleAccount(route: Route, req: Request, url: URL, state: AccountBehaviour, json: (r: Route, s: number, b: unknown) => Promise<void>): Promise<boolean> {
@@ -59,6 +69,47 @@ export async function handleAccount(route: Route, req: Request, url: URL, state:
       return true;
     }
     return false;
+  }
+  if (url.pathname === '/rest/v1/health_import_keys' && req.method() === 'GET') {
+    state.healthKeyCalls.push('list');
+    state.healthKeySelects.push(url.searchParams.get('select') ?? '');
+    const rows = state.healthKeys.filter((k) => k.revoked_at === null);
+    await json(route, 200, rows.map(({ key_hash: _hash, ...k }) => k));
+    return true;
+  }
+  if (url.pathname === '/rest/v1/rpc/create_health_key' && req.method() === 'POST') {
+    const b = req.postDataJSON() as { p_key_id: string; p_key_hash: string; p_label: string | null };
+    state.healthKeyCalls.push('create');
+    if (state.failKeyCreate > 0) {
+      state.failKeyCreate -= 1;
+      await route.abort('internetdisconnected');
+      return true;
+    }
+    if (state.keyIdTakenOnce) {
+      state.keyIdTakenOnce = false;
+      await json(route, 409, { code: 'PT409', message: 'key_id_taken', details: null, hint: null });
+      return true;
+    }
+    let row = state.healthKeys.find((k) => k.key_id === b.p_key_id);
+    if (row && row.key_hash !== b.p_key_hash) {
+      await json(route, 409, { code: 'PT409', message: 'key_id_taken', details: null, hint: null });
+      return true;
+    }
+    if (!row) {
+      for (const k of state.healthKeys) if (k.revoked_at === null) k.revoked_at = new Date().toISOString();
+      row = { id: `99999999-0000-4000-8000-${String(state.healthKeys.length + 1).padStart(12, '0')}`, key_id: b.p_key_id, key_hash: b.p_key_hash, label: b.p_label, created_at: new Date().toISOString(), last_used_at: null, revoked_at: null };
+      state.healthKeys.push(row);
+    }
+    await json(route, 200, { id: row.id, key_id: row.key_id, label: row.label, created_at: row.created_at, revoked_at: row.revoked_at });
+    return true;
+  }
+  if (url.pathname === '/rest/v1/rpc/revoke_health_key' && req.method() === 'POST') {
+    const b = req.postDataJSON() as { p_id: string };
+    state.healthKeyCalls.push('revoke');
+    const row = state.healthKeys.find((k) => k.id === b.p_id);
+    if (row && row.revoked_at === null) row.revoked_at = new Date().toISOString();
+    await json(route, 200, null);
+    return true;
   }
   if (url.pathname === '/rest/v1/measurements' && req.method() === 'GET' && (url.searchParams.get('select') ?? '').includes('client_id')) {
     // the water / weight pages' list: one kind, the days asked, not deleted, paged along the id

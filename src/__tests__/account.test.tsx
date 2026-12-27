@@ -195,7 +195,7 @@ describe('Profilis cards', () => {
     usage: { month },
     export: { build: jest.fn() },
     goals: { load: jest.fn(), saveProfile: jest.fn(), saveWeight: jest.fn() },
-    measurements: { list: jest.fn(), log: jest.fn(), setDeleted: jest.fn() },
+    measurements: { list: jest.fn(), log: jest.fn(), setDeleted: jest.fn() }, healthKeys: { address: '', active: jest.fn(), create: jest.fn(), revoke: jest.fn() },
   });
 
   it('shows the current target, validates, and two quick taps make ONE save', async () => {

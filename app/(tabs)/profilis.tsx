@@ -8,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
 import { Text } from '@/components/text';
 import { useAuth } from '@/features/auth/auth-context';
+import { HealthImportCard } from '@/features/profile/health-import-card';
 import { ExportCard } from '@/features/profile/export-card';
 import { GoalCalcCard } from '@/features/profile/goal-calc-card';
 import { GoalsCard } from '@/features/profile/goals-card';
@@ -73,6 +74,7 @@ export default function ProfileScreen() {
         {auth ? <GoalsCard key={goalsVersion} /> : null}
         {auth ? <GoalCalcCard onSaved={() => setGoalsVersion((v) => v + 1)} /> : null}
         {auth ? <UsageCard /> : null}
+        {auth ? <HealthImportCard /> : null}
         {auth ? <ExportCard /> : null}
 
         {auth ? null : (
