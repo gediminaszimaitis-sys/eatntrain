@@ -35,10 +35,12 @@ export type AccountBehaviour = {
   failKeyCreate: number;
   /** Answers key_id_taken once to the first create_health_key. */
   keyIdTakenOnce: boolean;
+  /** The next targets POST is stored, but its answer never arrives (the connection drops on the way back), once. */
+  loseNextTargetReply: boolean;
 };
 export const accountBehaviour = (over: Partial<AccountBehaviour> = {}): AccountBehaviour => ({
   targets: [{ id: 'cccccccc-0000-4000-8000-000000000001', user_id: 'aaaaaaaa-0000-4000-8000-000000000001', valid_from: '2026-01-01', kcal: 2300, protein_g: 150, fat_g: 75, carbs_g: 250, water_ml: 2000, reason: 'Pradinis tikslas' }],
-  usage: [], failTargets: false, writes: [], profiles: [], measurements: [], failStep: null, failed: 0, goalWrites: [], failMeasurements: null, measurementCalls: [], healthKeys: [], healthKeyCalls: [], healthKeySelects: [], failKeyCreate: 0, keyIdTakenOnce: false, ...over,
+  usage: [], failTargets: false, writes: [], profiles: [], measurements: [], failStep: null, failed: 0, goalWrites: [], failMeasurements: null, measurementCalls: [], healthKeys: [], healthKeyCalls: [], healthKeySelects: [], failKeyCreate: 0, keyIdTakenOnce: false, loseNextTargetReply: false, ...over,
 });
 
 export async function handleAccount(route: Route, req: Request, url: URL, state: AccountBehaviour, json: (r: Route, s: number, b: unknown) => Promise<void>): Promise<boolean> {
@@ -196,6 +198,11 @@ export async function handleAccount(route: Route, req: Request, url: URL, state:
     }
     const row = { id: `cccccccc-0000-4000-8000-${String(state.targets.length + 1).padStart(12, '0')}`, ...b } as TargetRow;
     state.targets.push(row);
+    if (state.loseNextTargetReply) {
+      state.loseNextTargetReply = false;
+      await route.abort('internetdisconnected');
+      return true;
+    }
     await json(route, 201, [row]);
     return true;
   }

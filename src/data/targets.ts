@@ -15,10 +15,11 @@ export class TargetsError extends Error {
 /** A whole target made by the goal calculator (A1) and confirmed by the person: every value, why, and what it was calculated from. */
 export type CalculatedTarget = {
   kcal: number;
-  proteinG: number;
-  fatG: number;
-  carbsG: number;
-  waterMl: number;
+  proteinG: number | null;
+  fatG: number | null;
+  carbsG: number | null;
+  /** null when the target has no water value (the weekly recalculation carries the old one over). */
+  waterMl: number | null;
   reason: string;
   /** 'auto' as calculated; 'manual' when the person changed a number by hand before confirming. */
   source: 'auto' | 'manual';

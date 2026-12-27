@@ -1436,6 +1436,53 @@ export const lt = {
       clampBmr: 'Tikslas nemažinamas žemiau ramybės energijos.',
       clampRateCap: 'Tikslas nemažina svorio sparčiau nei 1 % per savaitę.',
     },
+    // The card in Pokytis: "Siūlomas naujas tikslas" (A2). Nothing changes until the person confirms.
+    card: {
+      title: 'Siūlomas naujas tikslas',
+      loadOffline: 'Nėra interneto ryšio, siūlymo nepavyko apskaičiuoti.',
+      loadAuth: 'Baigėsi prisijungimas. Prisijunkite iš naujo.',
+      loadFailed: 'Siūlymo nepavyko apskaičiuoti.',
+      loadRetry: 'Bandyti apskaičiuoti dar kartą',
+      noTarget: 'Savaitinis perskaičiavimas veikia, kai yra kalorijų tikslas. Pirmiausia apskaičiuokite tikslus Profilyje.',
+      insufficientTitle: 'Kol kas nieko nesiūloma',
+      insufficientIntro: 'Per mažai duomenų patikimam skaičiavimui, todėl tikslas nekeičiamas. Ko trūksta:',
+      fewDays: (counted28: number, counted14: number, need28: number, need14: number) =>
+        `Pilnų dienų: ${counted28} iš ${need28} per 28 d. (arba ${counted14} iš ${need14} per 14 d.).`,
+      fewWeights: (weighIns: number, span: number, needIns: number, needSpan: number) =>
+        `Svėrimo dienų: ${weighIns} (reikia bent ${needIns}), tarp pirmo ir paskutinio svėrimo – ${span} d. (reikia bent ${needSpan}).`,
+      noStartWeight: 'Nėra svorio prieš skaičiuojamą laikotarpį: per 31 dieną iki jo nebuvo nė vieno svėrimo.',
+      noProfile: 'Profilyje trūksta ūgio, gimimo metų, lyties ar tikslo. Užpildykite juos „Apskaičiuoti tikslus“.',
+      implausible: (tdee: string) =>
+        `Išmatuotos sąnaudos (≈ ${tdee} kcal per dieną) neatrodo tikėtinos: jos turi būti tarp ramybės energijos ir 2,5 karto didesnio skaičiaus. Dažniausia priežastis – neįrašyti valgymai ar svoris.`,
+      tooSoon: (date: string) => `Naujas siūlymas bus nuo ${date}: dabartinis tikslas vertinamas pagal pilną savaitę.`,
+      fitsTitle: 'Dabartinis tikslas tinka',
+      fits: (avg: string, tdee: string, ideal: string, current: string) =>
+        `Vidutiniškai suvalgyta ${avg} kcal per dieną, sąnaudos ≈ ${tdee} kcal. Pagal formulę tikslas būtų ${ideal} kcal, dabar – ${current} kcal. Skirtumas mažesnis nei 50 kcal, tad nieko nekeičiame.`,
+      kcalChange: (previous: string, next: string, diff: string) => `Kalorijos: ${previous} → ${next} kcal (${diff})`,
+      willSave: 'Bus išsaugota:',
+      kcal: 'Kalorijos',
+      protein: 'Baltymai',
+      fat: 'Riebalai',
+      carbs: 'Angliavandeniai',
+      water: 'Vanduo',
+      waterSame: 'nesikeičia',
+      autoNote: 'Dabartinis tikslas apskaičiuotas programos: kiti skaičiai perskaičiuojami pagal tą pačią formulę kaip pradiniai tikslai.',
+      manualNote: 'Dabartinis tikslas įvestas ranka: baltymai lieka tokie patys, kalorijos, riebalai (25 % kalorijų) ir angliavandeniai (likusi dalis) perskaičiuojami.',
+      fatCut: 'Riebalai sumažinti, kad tilptų į kalorijas.',
+      proteinOverKcal: 'Baltymų kalorijos viršija naują kalorijų tikslą, todėl riebalai ir angliavandeniai – 0. Pasitikrinkite skaičius.',
+      unsaved: 'Tai tik pasiūlymas. Nieko nekeisime, kol nepatvirtinsite. Naujas tikslas galioja nuo šiandien, ankstesnės dienos nesikeičia.',
+      confirm: 'Patvirtinti',
+      saving: 'Saugoma…',
+      dismiss: 'Atmesti',
+      dismissed: 'Siūlymas atmestas iki kito pirmadienio. Atmetimas prisimenamas tik šiame įrenginyje.',
+      showAgain: 'Rodyti vėl',
+      failOffline: 'Nėra interneto ryšio, tikslas nepakeistas.',
+      failAuth: 'Baigėsi prisijungimas, tikslas nepakeistas. Prisijunkite iš naujo.',
+      failFailed: 'Nepavyko pakeisti tikslo.',
+      failRetry: 'Bandyti patvirtinti dar kartą',
+      doneTitle: 'Tikslas pakeistas',
+      done: (kcal: string) => `Naujas kalorijų tikslas nuo šiandien: ${kcal}. Jį matysite Dienoje ir Profilyje.`,
+    },
     // The weekly review: one trend, one problem, one action.
     week: {
       trend: {

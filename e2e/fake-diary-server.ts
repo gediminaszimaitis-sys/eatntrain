@@ -41,8 +41,10 @@ export type DiaryBehaviour = {
   foodWrites: { method: string; body: Record<string, unknown> }[];
   /** Stored Open Food Facts products (the off_foods table): the server function "barcode-lookup" puts them here. */
   offFoods: Record<string, unknown>[];
+  /** The `select` of every RANGE read of log_entries (the weekly recalculation): it must never be `*`. */
+  rangeSelects: string[];
 } & RecipesState;
-export const diaryBehaviour = (): DiaryBehaviour => ({ ...recipesState(), rows: [], failNextLog: false, loseNextReply: false, patches: [], logCalls: 0, logBodies: [], copyBodies: [], foods: [], foodWrites: [], offFoods: [] });
+export const diaryBehaviour = (): DiaryBehaviour => ({ ...recipesState(), rangeSelects: [], rows: [], failNextLog: false, loseNextReply: false, patches: [], logCalls: 0, logBodies: [], copyBodies: [], foods: [], foodWrites: [], offFoods: [] });
 
 const food = (id: string) => FAKE_FOODS.find((f) => f.id === id)!;
 const pick = (state: DiaryBehaviour, item: { food_id?: string; off_food_id?: string; reference_food_id?: string | null }) => (item.off_food_id ? state.offFoods.find((f) => f.id === item.off_food_id) : item.food_id ? state.foods.find((f) => f.id === item.food_id) : item.reference_food_id ? food(item.reference_food_id) : undefined);
@@ -249,6 +251,20 @@ export async function handleDiary(route: Route, req: Request, url: URL, state: D
   if (path === '/rest/v1/log_entries') {
     const wantObject = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
     const reply = (rows: Row[]) => (wantObject ? (rows[0] ? json(route, 200, rows[0]) : json(route, 406, { code: 'PGRST116', message: 'no rows', details: null, hint: null })) : json(route, 200, rows));
+    if (req.method() === 'GET' && url.searchParams.getAll('local_date').some((v) => v.startsWith('gte.') || v.startsWith('lte.'))) {
+      // the weekly recalculation: a range of days, not deleted, paged along the id (a page of at most `limit` rows after `id`)
+      state.rangeSelects.push(url.searchParams.get('select') ?? '');
+      const days = url.searchParams.getAll('local_date');
+      const from = days.find((d) => d.startsWith('gte.'))?.slice(4) ?? '0000-00-00';
+      const to = days.find((d) => d.startsWith('lte.'))?.slice(4) ?? '9999-99-99';
+      const after = (url.searchParams.get('id') ?? '').replace('gt.', '');
+      const hit = state.rows
+        .filter((r) => r.local_date >= from && r.local_date <= to && r.deleted_at === null && (!after || r.id > after))
+        .sort((a, b) => (a.id < b.id ? -1 : 1))
+        .slice(0, Number(url.searchParams.get('limit') ?? 1000));
+      await json(route, 200, hit.map((r) => ({ id: r.id, local_date: r.local_date, kcal: r.kcal ?? null, protein_g: r.protein_g ?? null })));
+      return true;
+    }
     if (req.method() === 'GET') {
       const day = url.searchParams.get('local_date')?.replace('eq.', '');
       const id = url.searchParams.get('id')?.replace('eq.', '');
