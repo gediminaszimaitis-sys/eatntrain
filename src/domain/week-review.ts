@@ -12,7 +12,7 @@ import { formatNumber } from '../i18n/format.ts';
 import { weightFacts } from './adapt.ts';
 import { addDays, weekdayIndex } from './dates.ts';
 import type { Goal } from './goals.ts';
-import { intakeDays, summarize, type IntakeEntry } from './intake-days.ts';
+import { intakeDays, summarize, type IntakeDay, type IntakeEntry, type IntakeSummary } from './intake-days.ts';
 import type { Measurement } from './measurements.ts';
 
 /** Fewer counted days than this in the week: "too little logged". */
@@ -100,6 +100,29 @@ export type WeekReview = {
 const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 const rounded = (n: number): number => Math.round(n);
 
+/** The protein average of the counted days where EVERY entry has protein (a partial sum would be too low); null: fewer than 3 such days. */
+function proteinAverage(days: readonly IntakeDay[]): { avg: number; days: number } | null {
+  const proteinDays = days.filter((d) => d.status === 'counted' && d.proteinG !== null);
+  if (proteinDays.length < MIN_DAYS_WITH_DATA) return null;
+  return { avg: proteinDays.reduce((s, d) => s + (d.proteinG as number), 0) / proteinDays.length, days: proteinDays.length };
+}
+
+/** The water average of the days that have a water record; null: fewer than 3 such days (a day without a record is not a day of 0 ml). */
+function waterAverage(measurements: readonly Measurement[], week: WeekRange): { avg: number; days: number } | null {
+  const perDay = new Map<string, number>();
+  for (const m of measurements) {
+    if (m.kind === 'water' && m.localDate >= week.start && m.localDate <= week.end) perDay.set(m.localDate, (perDay.get(m.localDate) ?? 0) + m.amount);
+  }
+  if (perDay.size < MIN_DAYS_WITH_DATA) return null;
+  return { avg: [...perDay.values()].reduce((s, v) => s + v, 0) / perDay.size, days: perDay.size };
+}
+
+/** The entries of the week and how many of them have no kcal. */
+function unknownShare(entries: readonly IntakeEntry[], week: WeekRange): { unknown: number; entries: number } {
+  const inWeek = entries.filter((e) => e.localDate >= week.start && e.localDate <= week.end);
+  return { unknown: inWeek.filter((e) => !isNum(e.kcal)).length, entries: inWeek.length };
+}
+
 function weekTrend(range: WeekRange, measurements: readonly Measurement[], profile: WeekProfile): WeekTrend {
   const f = weightFacts(measurements, range.start, range.end);
   const base = f.startKg ?? f.firstKg;
@@ -153,38 +176,28 @@ export function weekReview(input: WeekInput): WeekReview {
 
   // 3. protein under 90 % of the target (only days where every entry has protein; at least 3 such days)
   if (problem.code === 'none' && target !== null && isNum(target.proteinG) && target.proteinG > 0) {
-    const proteinDays = days.filter((d) => d.status === 'counted' && d.proteinG !== null);
-    if (proteinDays.length >= MIN_DAYS_WITH_DATA) {
-      const avg = proteinDays.reduce((s, d) => s + (d.proteinG as number), 0) / proteinDays.length;
-      if (avg < target.proteinG * PROTEIN_LOW_SHARE) {
-        problem = { code: 'protein_low', avgG: rounded(avg), targetG: rounded(target.proteinG), gapG: rounded(target.proteinG - avg) };
-        action = { code: 'more_protein', gapG: rounded(target.proteinG - avg) };
-      }
+    const protein = proteinAverage(days);
+    if (protein !== null && protein.avg < target.proteinG * PROTEIN_LOW_SHARE) {
+      problem = { code: 'protein_low', avgG: rounded(protein.avg), targetG: rounded(target.proteinG), gapG: rounded(target.proteinG - protein.avg) };
+      action = { code: 'more_protein', gapG: rounded(target.proteinG - protein.avg) };
     }
   }
 
   // 4. more than 20 % of the week's entries without kcal
   if (problem.code === 'none') {
-    const inWeek = input.entries.filter((e) => e.localDate >= week.start && e.localDate <= week.end);
-    const unknown = inWeek.filter((e) => !isNum(e.kcal)).length;
-    if (inWeek.length > 0 && unknown * 5 > inWeek.length) {
-      problem = { code: 'unknown_share', sharePct: rounded((unknown / inWeek.length) * 100), unknown, entries: inWeek.length };
+    const share = unknownShare(input.entries, week);
+    if (share.entries > 0 && share.unknown * 5 > share.entries) {
+      problem = { code: 'unknown_share', sharePct: rounded((share.unknown / share.entries) * 100), unknown: share.unknown, entries: share.entries };
       action = { code: 'know_values' };
     }
   }
 
   // 5. water under 70 % of the target (only days with a water record; at least 3 such days)
   if (problem.code === 'none' && target !== null && isNum(target.waterMl) && target.waterMl > 0) {
-    const perDay = new Map<string, number>();
-    for (const m of input.measurements) {
-      if (m.kind === 'water' && m.localDate >= week.start && m.localDate <= week.end) perDay.set(m.localDate, (perDay.get(m.localDate) ?? 0) + m.amount);
-    }
-    if (perDay.size >= MIN_DAYS_WITH_DATA) {
-      const avg = [...perDay.values()].reduce((s, v) => s + v, 0) / perDay.size;
-      if (avg < target.waterMl * WATER_LOW_SHARE) {
-        problem = { code: 'water_low', avgMl: rounded(avg), targetMl: target.waterMl, gapMl: rounded(target.waterMl - avg) };
-        action = { code: 'more_water', gapMl: rounded(target.waterMl - avg) };
-      }
+    const water = waterAverage(input.measurements, week);
+    if (water !== null && water.avg < target.waterMl * WATER_LOW_SHARE) {
+      problem = { code: 'water_low', avgMl: rounded(water.avg), targetMl: target.waterMl, gapMl: rounded(target.waterMl - water.avg) };
+      action = { code: 'more_water', gapMl: rounded(target.waterMl - water.avg) };
     }
   }
 
@@ -192,6 +205,62 @@ export function weekReview(input: WeekInput): WeekReview {
     week, countedDays: sum.counted, avgKcal: avgExact === null ? null : rounded(avgExact), trend, problem, action,
     previous: { week: previous, countedDays: prevSum.counted, avgKcal: prevSum.avgKcal === null ? null : rounded(prevSum.avgKcal), changeKg: prevTrend.changeKg },
   };
+}
+
+// ---- the numbers behind the review, for "kaip skaičiuota" on the screen (the same helpers as above, so they cannot disagree with the review) ----
+
+export type WeekNumbers = {
+  week: WeekRange;
+  /** Days of the week (7) and how the counting went (the same rule as A2: why a day was not counted). */
+  summary: IntakeSummary;
+  /** Average kcal of the counted days (whole kcal) and the target; null = unknown. */
+  avgKcal: number | null;
+  targetKcal: number | null;
+  /** The protein average over the days where every entry has protein, and how many days that is; null when fewer than 3 days (or no target data). */
+  protein: { avgG: number; days: number } | null;
+  targetProteinG: number | null;
+  /** Entries of the week and those without kcal. */
+  entries: number;
+  unknownEntries: number;
+  /** The water average over the days that have a water record, and how many days that is; null when fewer than 3 days. */
+  water: { avgMl: number; days: number } | null;
+  targetWaterMl: number | null;
+  /** The smoothed weight change over the week (kg), what the goal asks (kg) and the weigh-in days. */
+  changeKg: number | null;
+  expectedKg: number | null;
+  weighIns: number;
+  /** What is missing for a full review: the target (kcal, protein and water checks are skipped) and the goal (the trend cannot be compared). */
+  missing: { target: boolean; goal: boolean };
+};
+
+export function weekNumbers(input: WeekInput): WeekNumbers {
+  const { week } = weekOf(input.today);
+  const days = intakeDays(input.entries, week.start, week.end);
+  const summary = summarize(days);
+  const trend = weekTrend(week, input.measurements, input.profile);
+  const protein = proteinAverage(days);
+  const water = waterAverage(input.measurements, week);
+  const share = unknownShare(input.entries, week);
+  const t = input.target;
+  const known = (v: number | null | undefined): number | null => (isNum(v) && v > 0 ? v : null);
+  return {
+    week, summary, avgKcal: summary.avgKcal === null ? null : rounded(summary.avgKcal), targetKcal: known(t?.kcal),
+    protein: protein === null ? null : { avgG: rounded(protein.avg), days: protein.days }, targetProteinG: known(t?.proteinG),
+    entries: share.entries, unknownEntries: share.unknown,
+    water: water === null ? null : { avgMl: rounded(water.avg), days: water.days }, targetWaterMl: known(t?.waterMl),
+    changeKg: trend.changeKg, expectedKg: trend.expectedKg, weighIns: trend.weighIns,
+    missing: { target: t === null || (known(t.kcal) === null && known(t.proteinG) === null && known(t.waterMl) === null), goal: input.profile.goal === null },
+  };
+}
+
+/**
+ * Whether there is anything to review at all: false when the two weeks (the last completed week and the one before it) have no diary entry,
+ * no weighing and no water record. Then the first review is still to come ("after the first full week").
+ */
+export function hasWeekData(input: WeekInput): boolean {
+  const { week, previous } = weekOf(input.today);
+  return input.entries.some((e) => e.localDate >= previous.start && e.localDate <= week.end)
+    || input.measurements.some((m) => m.localDate >= previous.start && m.localDate <= week.end);
 }
 
 // ---- the three sentences. The words live in src/i18n/lt.ts; this only picks and fills them. ----

@@ -1,7 +1,7 @@
 import { addDays, weekdayIndex } from '@/domain/dates';
 import type { IntakeEntry } from '@/domain/intake-days';
 import type { Measurement } from '@/domain/measurements';
-import { renderWeekReview, weekOf, weekReview, type WeekInput, type WeekProfile, type WeekTarget } from '@/domain/week-review';
+import { hasWeekData, renderWeekReview, weekNumbers, weekOf, weekReview, type WeekInput, type WeekProfile, type WeekTarget } from '@/domain/week-review';
 import { lt } from '@/i18n/lt';
 
 // 2027-03-01 is a Monday: the last completed week is Monday 2027-02-22 … Sunday 2027-02-28
@@ -211,5 +211,56 @@ describe('the sentences', () => {
   });
   it('is the same on every call', () => {
     expect(weekReview(input())).toEqual(weekReview(input()));
+  });
+});
+
+describe('the numbers behind the review (\"kaip skaičiuota\")', () => {
+  it('agree with the review: the same counted days, average and weight change', () => {
+    const i = input({ entries: week(WEEK, 2000, 100), measurements: [...constantWeights(80), ...WEEK.map((d) => water(d, 1500))] });
+    const r = weekReview(i);
+    const n = weekNumbers(i);
+    expect(n.week).toEqual(r.week);
+    expect(n.summary.counted).toBe(r.countedDays);
+    expect(n.avgKcal).toBe(r.avgKcal);
+    expect(n.changeKg).toBe(r.trend.changeKg);
+    expect(n).toMatchObject({ targetKcal: 2200, targetProteinG: 150, targetWaterMl: 2400, protein: { avgG: 100, days: 7 }, water: { avgMl: 1500, days: 7 }, entries: 21, unknownEntries: 0, weighIns: 7 });
+    expect(r.problem).toMatchObject({ code: 'protein_low', avgG: 100, targetG: 150 }); // 2000 is only 9 % under 2200, so the first problem is the one these numbers show: protein
+  });
+  it('unknown stays unknown: no protein / water / weights is null, never 0', () => {
+    const n = weekNumbers(input({ entries: week(WEEK, 2200, null), measurements: [] }));
+    expect(n.protein).toBeNull();
+    expect(n.water).toBeNull();
+    expect(n.changeKg).toBeNull();
+    expect(n.weighIns).toBe(0);
+    const two = weekNumbers(input({ measurements: [water(WEEK[0], 2000), water(WEEK[1], 2000)] })); // only 2 days of water
+    expect(two.water).toBeNull();
+  });
+  it('without any counted day there is no average', () => {
+    const n = weekNumbers(input({ entries: [{ localDate: WEEK[0], kcal: 300 }] })); // one lonely small entry
+    expect(n.avgKcal).toBeNull();
+    expect(n.summary.excluded.notLogged).toBe(1);
+  });
+  it('counts the entries without kcal (the share the review warns about)', () => {
+    const n = weekNumbers(input({ entries: [...week(WEEK.slice(0, 5), 2200), { localDate: WEEK[6], kcal: null }, { localDate: WEEK[6], kcal: 400 }] }));
+    expect(n).toMatchObject({ entries: 17, unknownEntries: 1 });
+  });
+  it('says what is missing: the target and the goal', () => {
+    expect(weekNumbers(input({ target: null, profile: profile({ goal: null }) })).missing).toEqual({ target: true, goal: true });
+    expect(weekNumbers(input({ target: { kcal: null, proteinG: null, waterMl: null } })).missing).toEqual({ target: true, goal: false });
+    expect(weekNumbers(input({ target: { kcal: 2200, proteinG: null, waterMl: null } })).missing).toEqual({ target: false, goal: false });
+    expect(weekNumbers(input()).missing).toEqual({ target: false, goal: false });
+  });
+});
+
+describe('is there anything to review yet', () => {
+  it('no entries and no records in the two weeks: not yet (the first full week has not passed)', () => {
+    expect(hasWeekData(input({ entries: [], measurements: [] }))).toBe(false);
+    // data of THIS week (after the last completed Sunday) or from long ago does not count
+    expect(hasWeekData(input({ entries: [{ localDate: TODAY, kcal: 500 }, { localDate: '2027-02-01', kcal: 500 }], measurements: [weighIn('2027-02-01', 80), weighIn(TODAY, 80)] }))).toBe(false);
+  });
+  it('one entry, weighing or water record in either of the two weeks is enough (a week with too little data is a "few data" review, not an empty one)', () => {
+    expect(hasWeekData(input({ entries: [{ localDate: WEEK[3], kcal: 500 }], measurements: [] }))).toBe(true);
+    expect(hasWeekData(input({ entries: [], measurements: [weighIn(PREVIOUS[0], 80)] }))).toBe(true);
+    expect(hasWeekData(input({ entries: [], measurements: [water(WEEK[6], 250)] }))).toBe(true);
   });
 });

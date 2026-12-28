@@ -1483,6 +1483,40 @@ export const lt = {
       doneTitle: 'Tikslas pakeistas',
       done: (kcal: string) => `Naujas kalorijų tikslas nuo šiandien: ${kcal}. Jį matysite Dienoje ir Profilyje.`,
     },
+    // The card of the weekly review (A5) in Pokytis.
+    weekCard: {
+      title: 'Savaitės apžvalga',
+      range: (from: string, to: string) => `Praėjusi savaitė: ${from} – ${to}`,
+      empty: 'Pirmoji apžvalga atsiras po pirmos pilnos savaitės.',
+      emptyHint: 'Apžvalga rodoma kiekvieną pirmadienį apie praėjusią savaitę (pirmadienis–sekmadienis), kai yra įrašų.',
+      trendLabel: 'Tendencija',
+      problemLabel: 'Problema',
+      actionLabel: 'Veiksmas',
+      loadOffline: 'Nėra interneto ryšio, apžvalgos nepavyko parodyti.',
+      loadAuth: 'Baigėsi prisijungimas. Prisijunkite iš naujo.',
+      loadFailed: 'Apžvalgos nepavyko parodyti.',
+      loadRetry: 'Bandyti parodyti apžvalgą dar kartą',
+      missingTarget: 'Nėra tikslo, todėl kalorijų, baltymų ir vandens nepatikrinta. Pirmiausia apskaičiuokite tikslus Profilyje.',
+      missingGoal: 'Profilyje nenurodyta, ar norite lieknėti, išlaikyti svorį ar priaugti, todėl svorio pokytis su tikslu nepalygintas.',
+      howShow: 'Kaip skaičiuota',
+      howHide: 'Slėpti skaičiavimą',
+      howIntro: 'Skaičiai, iš kurių sudaryta apžvalga. Ji skaičiuojama formulėmis, ne dirbtiniu intelektu, ir nieko nekeičia.',
+      days: (counted: number, excluded: number, detail: string) =>
+        excluded > 0 ? `Įskaičiuota dienų: ${counted} iš 7, neįskaičiuota ${excluded} (${detail}).` : `Įskaičiuota dienų: ${counted} iš 7.`,
+      avgKcal: (avg: string, target: string | null) => (target === null ? `Vidutiniškai kcal per dieną: ${avg}.` : `Vidutiniškai kcal per dieną: ${avg} (tikslas ${target}).`),
+      avgKcalNone: 'Vidutiniškai kcal per dieną: nėra įskaičiuotų dienų.',
+      protein: (avg: string, days: number, target: string | null) =>
+        target === null ? `Baltymų vidurkis: ${avg} per dieną (dienų: ${days}).` : `Baltymų vidurkis: ${avg} per dieną (dienų: ${days}), tikslas ${target}.`,
+      proteinNone: 'Baltymų vidurkis: nepakanka dienų, kuriose visi įrašai turi baltymų (reikia bent 3).',
+      unknown: (unknown: number, entries: number) => `Įrašų be kcal: ${unknown} iš ${entries}.`,
+      water: (avg: string, days: number, target: string | null) =>
+        target === null ? `Vandens vidurkis: ${avg} per dieną (dienų su įrašu: ${days}).` : `Vandens vidurkis: ${avg} per dieną (dienų su įrašu: ${days}), tikslas ${target}.`,
+      waterNone: 'Vandens vidurkis: nepakanka dienų su vandens įrašais (reikia bent 3).',
+      weight: (change: string, expected: string | null, weighIns: number) =>
+        expected === null ? `Svorio tendencijos pokytis: ${change} (svėrimo dienų: ${weighIns}).` : `Svorio tendencijos pokytis: ${change}; pagal tikslą numatyta ${expected} (svėrimo dienų: ${weighIns}).`,
+      weightNone: (weighIns: number) => `Svorio tendencija: per mažai svėrimo dienų (${weighIns}, reikia bent 2).`,
+      previous: (counted: number, avg: string | null) => (avg === null ? `Ankstesnė savaitė: įskaičiuota dienų ${counted}.` : `Ankstesnė savaitė: įskaičiuota dienų ${counted}, vidutiniškai ${avg} kcal per dieną.`),
+    },
     // The weekly review: one trend, one problem, one action.
     week: {
       trend: {
