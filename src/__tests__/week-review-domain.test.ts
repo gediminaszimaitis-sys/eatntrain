@@ -1,7 +1,7 @@
 import { addDays, weekdayIndex } from '@/domain/dates';
 import type { IntakeEntry } from '@/domain/intake-days';
 import type { Measurement } from '@/domain/measurements';
-import { renderWeekReview, weekOf, weekReview, type WeekInput, type WeekProfile, type WeekTarget } from '@/domain/week-review';
+import { hasWeekData, renderWeekReview, targetOn, weekNumbers, weekOf, weekReview, type WeekInput, type WeekProfile, type WeekTarget } from '@/domain/week-review';
 import { lt } from '@/i18n/lt';
 
 // 2027-03-01 is a Monday: the last completed week is Monday 2027-02-22 … Sunday 2027-02-28
@@ -9,7 +9,7 @@ const TODAY = '2027-03-01';
 const WEEK = Array.from({ length: 7 }, (_, i) => addDays('2027-02-22', i));
 const PREVIOUS = Array.from({ length: 7 }, (_, i) => addDays('2027-02-15', i));
 
-const target = (over: Partial<WeekTarget> = {}): WeekTarget => ({ kcal: 2200, proteinG: 150, waterMl: 2400, ...over });
+const target = (over: Partial<WeekTarget> = {}): WeekTarget => ({ validFrom: '2027-01-01', kcal: 2200, proteinG: 150, waterMl: 2400, ...over });
 const profile = (over: Partial<WeekProfile> = {}): WeekProfile => ({ goal: 'lose', ratePct: 0.5, ...over });
 
 /** Three entries a day: kcal in total `kcal`, protein in total `protein` (null = unknown). */
@@ -26,7 +26,7 @@ const water = (date: string, ml: number): Measurement => ({ id: `m${++seq}`, kin
 const constantWeights = (kg: number): Measurement[] => [...Array.from({ length: 20 }, (_, i) => weighIn(addDays('2027-02-01', i), kg)), ...WEEK.map((d) => weighIn(d, kg))];
 
 const input = (over: Partial<WeekInput> = {}): WeekInput => ({
-  today: TODAY, entries: week(WEEK, 2200), measurements: constantWeights(80), profile: profile(), target: target(), ...over,
+  today: TODAY, entries: week(WEEK, 2200), measurements: constantWeights(80), profile: profile(), targets: [target()], ...over,
 });
 
 describe('the week', () => {
@@ -117,8 +117,8 @@ describe('ONE problem, by a fixed priority', () => {
     expect(weekReview(input({ entries: week(WEEK, 2423) })).problem.code).toBe('kcal_off');
   });
   it('without a kcal target this check is skipped', () => {
-    expect(weekReview(input({ entries: week(WEEK, 4000), target: target({ kcal: null }) })).problem.code).not.toBe('kcal_off');
-    expect(weekReview(input({ entries: week(WEEK, 4000), target: null })).problem.code).toBe('none');
+    expect(weekReview(input({ entries: week(WEEK, 4000), targets: [target({ kcal: null })] })).problem.code).not.toBe('kcal_off');
+    expect(weekReview(input({ entries: week(WEEK, 4000), targets: [] })).problem.code).toBe('none');
   });
   it('3. protein under 90 % of the target, the gap in grams', () => {
     const r = weekReview(input({ entries: week(WEEK, 2200, 120) })); // 120 of 150 = 80 %
@@ -211,5 +211,150 @@ describe('the sentences', () => {
   });
   it('is the same on every call', () => {
     expect(weekReview(input())).toEqual(weekReview(input()));
+  });
+});
+
+describe('the numbers behind the review (\"kaip skaičiuota\")', () => {
+  it('agree with the review: the same counted days, average and weight change', () => {
+    const i = input({ entries: week(WEEK, 2000, 100), measurements: [...constantWeights(80), ...WEEK.map((d) => water(d, 1500))] });
+    const r = weekReview(i);
+    const n = weekNumbers(i);
+    expect(n.week).toEqual(r.week);
+    expect(n.summary.counted).toBe(r.countedDays);
+    expect(n.avgKcal).toBe(r.avgKcal);
+    expect(n.changeKg).toBe(r.trend.changeKg);
+    expect(n).toMatchObject({ targetKcal: 2200, targetProteinG: 150, targetWaterMl: 2400, protein: { avgG: 100, days: 7 }, water: { avgMl: 1500, days: 7 }, entries: 21, unknownEntries: 0, weighIns: 7 });
+    expect(r.problem).toMatchObject({ code: 'protein_low', avgG: 100, targetG: 150 }); // 2000 is only 9 % under 2200, so the first problem is the one these numbers show: protein
+  });
+  it('unknown stays unknown: no protein / water / weights is null, never 0', () => {
+    const n = weekNumbers(input({ entries: week(WEEK, 2200, null), measurements: [] }));
+    expect(n.protein).toBeNull();
+    expect(n.water).toBeNull();
+    expect(n.changeKg).toBeNull();
+    expect(n.weighIns).toBe(0);
+    const two = weekNumbers(input({ measurements: [water(WEEK[0], 2000), water(WEEK[1], 2000)] })); // only 2 days of water
+    expect(two.water).toBeNull();
+  });
+  it('without any counted day there is no average', () => {
+    const n = weekNumbers(input({ entries: [{ localDate: WEEK[0], kcal: 300 }] })); // one lonely small entry
+    expect(n.avgKcal).toBeNull();
+    expect(n.summary.excluded.notLogged).toBe(1);
+  });
+  it('counts the entries without kcal (the share the review warns about)', () => {
+    const n = weekNumbers(input({ entries: [...week(WEEK.slice(0, 5), 2200), { localDate: WEEK[6], kcal: null }, { localDate: WEEK[6], kcal: 400 }] }));
+    expect(n).toMatchObject({ entries: 17, unknownEntries: 1 });
+  });
+  it('says what is missing: the target and the goal', () => {
+    expect(weekNumbers(input({ targets: [], profile: profile({ goal: null }) })).missing).toEqual({ target: true, goal: true });
+    expect(weekNumbers(input({ targets: [target({ kcal: null, proteinG: null, waterMl: null })] })).missing).toEqual({ target: true, goal: false });
+    expect(weekNumbers(input({ targets: [target({ kcal: 2200, proteinG: null, waterMl: null })] })).missing).toEqual({ target: false, goal: false });
+    expect(weekNumbers(input()).missing).toEqual({ target: false, goal: false });
+  });
+});
+
+describe('is there anything to review yet', () => {
+  it('no entries and no records in the two weeks: not yet (the first full week has not passed)', () => {
+    expect(hasWeekData(input({ entries: [], measurements: [] }))).toBe(false);
+    // data of THIS week (after the last completed Sunday) or from long ago does not count
+    expect(hasWeekData(input({ entries: [{ localDate: TODAY, kcal: 500 }, { localDate: '2027-02-01', kcal: 500 }], measurements: [weighIn('2027-02-01', 80), weighIn(TODAY, 80)] }))).toBe(false);
+  });
+  it('one entry, weighing or water record in either of the two weeks is enough (a week with too little data is a "few data" review, not an empty one)', () => {
+    expect(hasWeekData(input({ entries: [{ localDate: WEEK[3], kcal: 500 }], measurements: [] }))).toBe(true);
+    expect(hasWeekData(input({ entries: [], measurements: [weighIn(PREVIOUS[0], 80)] }))).toBe(true);
+    expect(hasWeekData(input({ entries: [], measurements: [water(WEEK[6], 250)] }))).toBe(true);
+  });
+});
+
+// ---- each day against the target IN FORCE THAT DAY (owner 2026-12-28), not today's target ----
+describe('each day is judged by the target of that day', () => {
+  const [MON, TUE, WED, THU, , , SUN] = WEEK;
+  /** Days with their own kcal (and protein). */
+  const perDay = (kcals: number[], proteins: (number | null)[] = kcals.map(() => 150)): IntakeEntry[] => WEEK.flatMap((d, i) => day(d, kcals[i], proteins[i]));
+  const t = (validFrom: string, kcal: number | null, proteinG: number | null = 150, waterMl: number | null = 2400): WeekTarget => ({ validFrom, kcal, proteinG, waterMl });
+
+  it('targetOn: the newest row with validFrom <= day; the day a target starts already uses it; before the first one there is none; any order', () => {
+    const rows = [t('2027-02-24', 2135), t('2027-01-01', 2000)]; // not sorted
+    expect(targetOn('2027-02-23', rows)?.kcal).toBe(2000);
+    expect(targetOn('2027-02-24', rows)?.kcal).toBe(2135); // validFrom == day counts for that day
+    expect(targetOn('2027-02-25', rows)?.kcal).toBe(2135);
+    expect(targetOn('2026-12-31', rows)).toBeNull();
+    expect(targetOn('2027-02-24', [])).toBeNull();
+  });
+
+  it('a target changed on Wednesday: 2 000 until Tuesday, 2 135 from Wednesday; eating 2 100 every day is NOT a problem, the average of the daily deviations is about +4', () => {
+    const targets = [t('2027-01-01', 2000), t('2027-02-24', 2135)];
+    const i = input({ entries: week(WEEK, 2100), targets });
+    expect(weekReview(i).problem.code).toBe('none');
+    const n = weekNumbers(i);
+    expect(n.avgDeviationKcal).toBe(4); // (+100 +100 −35 ×5) / 7 = +3,57
+    expect(n.targetKcal).toBe(2096); // the average of the targets of the compared days: (2 × 2 000 + 5 × 2 135) / 7
+    expect(n.targetSegments).toEqual([
+      { from: MON, to: TUE, kcal: 2000, proteinG: 150, waterMl: 2400 },
+      { from: WED, to: SUN, kcal: 2135, proteinG: 150, waterMl: 2400 },
+    ]);
+    expect(n.countedDaysWithoutTarget).toBe(0);
+  });
+
+  it('a target changed on the LAST day (Sunday): eating each day exactly the target of that day is no problem; judged by the final target alone it WOULD have been a false "under 10 %" (the old behaviour)', () => {
+    const targets = [t('2027-01-01', 1600), t('2027-02-28', 2200)];
+    const ate = perDay([1600, 1600, 1600, 1600, 1600, 1600, 2200]);
+    expect(weekReview(input({ entries: ate, targets })).problem.code).toBe('none');
+    const old = weekReview(input({ entries: ate, targets: [t('2027-01-01', 2200)] })); // today's target for the whole week
+    expect(old.problem).toMatchObject({ code: 'kcal_off', direction: 'under' });
+  });
+
+  it('the same for protein and water: each day against its own target (the old way would have said "low")', () => {
+    const targets = [t('2027-01-01', 2200, 100, 1500), t('2027-02-28', 2200, 200, 3000)];
+    const ate = perDay(WEEK.map(() => 2200), [100, 100, 100, 100, 100, 100, 200]);
+    const waterAte = WEEK.map((d, i) => water(d, i === 6 ? 3000 : 1500));
+    expect(weekReview(input({ entries: ate, targets, measurements: [...constantWeights(80), ...waterAte] })).problem.code).toBe('none');
+    const old = weekReview(input({ entries: ate, targets: [t('2027-01-01', 2200, 200, 3000)], measurements: [...constantWeights(80), ...waterAte] }));
+    expect(old.problem.code).toBe('protein_low');
+    const oldWater = weekReview(input({ entries: week(WEEK, 2200, 200), targets: [t('2027-01-01', 2200, 200, 3000)], measurements: [...constantWeights(80), ...waterAte] }));
+    expect(oldWater.problem.code).toBe('water_low');
+  });
+
+  it('the average of the daily deviations decides: really over the target of each day is still found, and the gap is that average', () => {
+    const targets = [t('2027-01-01', 2000), t('2027-02-24', 2135)];
+    const r = weekReview(input({ entries: perDay([2400, 2400, 2500, 2500, 2500, 2500, 2500]), targets }));
+    // deviations: +400 +400 +365 ×5 = 2 625 / 7 = 375 ; the average target is 2 096,4 ; 375 / 2 096 = 17,9 % > 10 %
+    expect(r.problem).toMatchObject({ code: 'kcal_off', direction: 'over', avgKcal: 2471, targetKcal: 2096, gapKcal: 375 });
+    expect(r.action).toEqual({ code: 'toward_kcal', direction: 'less', gapKcal: 375 });
+  });
+
+  it('a change on the first day of the week: one target all week; a change that was before the previous week only: one target in both weeks', () => {
+    const first = weekNumbers(input({ targets: [t('2027-01-01', 2000), t(MON, 2135)] }));
+    expect(first.targetSegments).toEqual([{ from: MON, to: SUN, kcal: 2135, proteinG: 150, waterMl: 2400 }]);
+    expect(first.previousTargetSegments).toEqual([{ from: PREVIOUS[0], to: PREVIOUS[6], kcal: 2000, proteinG: 150, waterMl: 2400 }]);
+    const old = weekNumbers(input({ targets: [t('2027-01-01', 2000), t('2027-02-10', 2135)] }));
+    expect(old.targetSegments).toHaveLength(1);
+    expect(old.previousTargetSegments).toHaveLength(1);
+    expect(old.targetKcal).toBe(2135);
+  });
+
+  it('days before the first target have no target: they are left out of the comparison (never compared with 0 or with the later target) and the numbers say how many', () => {
+    const targets = [t(THU, 2200)];
+    const ate = perDay([5000, 5000, 5000, 2200, 2200, 2200, 2200]); // the first three days are far over, but there was no target yet
+    const i = input({ entries: ate, targets });
+    expect(weekReview(i).problem.code).toBe('none');
+    const n = weekNumbers(i);
+    expect(n.countedDaysWithoutTarget).toBe(3);
+    expect(n.avgDeviationKcal).toBe(0);
+    expect(n.targetSegments).toEqual([{ from: THU, to: SUN, kcal: 2200, proteinG: 150, waterMl: 2400 }]);
+    expect(n.missing.target).toBe(false);
+    expect(weekNumbers(input({ targets: [t('2027-03-05', 2200)] })).missing.target).toBe(true); // the only target starts after the week
+    expect(weekNumbers(input({ targets: [t('2027-03-05', 2200)] })).countedDaysWithoutTarget).toBe(7);
+  });
+
+  it('no deviation can be told without any target: null, never 0', () => {
+    const n = weekNumbers(input({ targets: [] }));
+    expect(n.avgDeviationKcal).toBeNull();
+    expect(n.targetKcal).toBeNull();
+    expect(n.targetSegments).toEqual([]);
+  });
+
+  it('with one target all week the new rule gives the old numbers (average / target)', () => {
+    const r = weekReview(input({ entries: week(WEEK, 2500) }));
+    expect(r.problem).toEqual({ code: 'kcal_off', direction: 'over', avgKcal: 2500, targetKcal: 2200, gapKcal: 300 });
   });
 });

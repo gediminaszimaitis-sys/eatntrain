@@ -1,4 +1,4 @@
-// A2: what the weekly recalculation reads. It only READS (the diary, the weights, the profile and the current target) and hands them to
+// A2 and A5: what the weekly recalculation and the weekly review read. It only READS (the diary, the weights, the profile and the current target) and hands them to
 // src/domain/adapt.ts. The write of a confirmed suggestion goes through the same targets API as the goal calculator (A1).
 // (Plain TypeScript without enums or constructor shortcuts, like the other data files.)
 import type { AdaptInput, CurrentTarget } from '../domain/adapt.ts';
@@ -7,6 +7,7 @@ import { addDays } from '../domain/dates.ts';
 import type { Goal, Sex } from '../domain/goals.ts';
 import type { IntakeEntry } from '../domain/intake-days.ts';
 import type { Measurement } from '../domain/measurements.ts';
+import { weekOf, type WeekInput, type WeekTarget } from '../domain/week-review.ts';
 import { classifyFailure } from './diary.ts';
 import type { MeasurementsApi } from './measurements.ts';
 
@@ -26,6 +27,16 @@ export type AdvisorApi = {
    * the weights of the last 60 days, the profile and the target that applies today. Throws AdvisorError.
    */
   load(today: string): Promise<AdaptInput>;
+};
+
+export type WeekReviewApi = {
+  /**
+   * Everything the weekly review needs for `today` (Europe/Vilnius): the diary entries of the last completed week and the one before it
+   * (not deleted), the weights of the last 60 days, the water records of those two weeks, the profile and the TARGET HISTORY of those two weeks:
+   * the target in force on the first day of the earlier week plus every target that started after it (each day is judged by the target of that
+   * day, owner 2026-12-28). Throws AdvisorError.
+   */
+  load(today: string): Promise<WeekInput>;
 };
 
 type Reply = { data: unknown; error: { message?: string; code?: string; details?: string } | null; status?: number };
@@ -48,6 +59,7 @@ const PAGE = 1000;
 /** Only the columns the calculation needs. Never `select *`. */
 export const ENTRY_COLUMNS = 'id, local_date, kcal, protein_g';
 export const TARGET_SOURCE_COLUMNS = 'valid_from, kcal, protein_g, fat_g, carbs_g, water_ml, source';
+export const TARGET_HISTORY_COLUMNS = 'valid_from, kcal, protein_g, water_ml';
 export const PROFILE_COLUMNS = 'height_cm, birth_year, sex, goal, goal_rate_pct';
 /** Days of weights that are read: the 28-day window, the day before it and the 30 days that warm the smoothing up. */
 export const WEIGHT_DAYS_BACK = 60;
@@ -59,7 +71,17 @@ const num = (v: unknown): number | null => {
 };
 const pick = <T extends string>(v: unknown, allowed: readonly T[]): T | null => (typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : null);
 
-export function createAdvisorApi(client: AdvisorClient, measurements: Pick<MeasurementsApi, 'list'>): AdvisorApi {
+type Readers = {
+  entries(from: string, to: string): Promise<IntakeEntry[]>;
+  currentTarget(today: string): Promise<CurrentTarget | null>;
+  targetHistory(from: string, to: string): Promise<WeekTarget[]>;
+  profile(): Promise<AdaptInput['profile']>;
+  weights(today: string): Promise<Measurement[]>;
+  water(from: string, to: string): Promise<Measurement[]>;
+};
+
+/** The reads that A2 and A5 share. Every failure becomes an AdvisorError. */
+function createReaders(client: AdvisorClient, measurements: Pick<MeasurementsApi, 'list'>): Readers {
   async function run(q: () => PromiseLike<Reply>): Promise<Reply> {
     let r: Reply;
     try {
@@ -108,6 +130,18 @@ export function createAdvisorApi(client: AdvisorClient, measurements: Pick<Measu
     };
   }
 
+  /** The target in force on `from` (the newest row with valid_from <= from) and every row that started after it up to `to`. */
+  async function targetHistory(from: string, to: string): Promise<WeekTarget[]> {
+    const inForce = await run(() => client.from('targets').select(TARGET_HISTORY_COLUMNS).lte('valid_from', from).order('valid_from', { ascending: false }).limit(1).retry(false));
+    const later = await run(() => client.from('targets').select(TARGET_HISTORY_COLUMNS).gt('valid_from', from).lte('valid_from', to).order('valid_from', { ascending: true }).limit(100).retry(false));
+    const out: WeekTarget[] = [];
+    for (const t of [...rows(inForce), ...rows(later)]) {
+      if (typeof t.valid_from !== 'string') continue;
+      out.push({ validFrom: t.valid_from, kcal: num(t.kcal), proteinG: num(t.protein_g), waterMl: num(t.water_ml) });
+    }
+    return out;
+  }
+
   async function profile() {
     const r = await run(() => client.from('profiles').select(PROFILE_COLUMNS).limit(1).retry(false));
     const p = rows(r)[0];
@@ -120,22 +154,49 @@ export function createAdvisorApi(client: AdvisorClient, measurements: Pick<Measu
     };
   }
 
-  async function weights(today: string): Promise<Measurement[]> {
+  async function records(kind: 'weight' | 'water', from: string, to: string): Promise<Measurement[]> {
     try {
-      return await measurements.list('weight', addDays(today, -WEIGHT_DAYS_BACK), today);
+      return await measurements.list(kind, from, to);
     } catch (e) {
-      const kind = (e as { kind?: unknown } | null)?.kind;
-      throw new AdvisorError(kind === 'offline' || kind === 'auth' ? kind : 'failed');
+      const k = (e as { kind?: unknown } | null)?.kind;
+      throw new AdvisorError(k === 'offline' || k === 'auth' ? k : 'failed');
     }
   }
+  const weights = (today: string): Promise<Measurement[]> => records('weight', addDays(today, -WEIGHT_DAYS_BACK), today);
 
+  return { entries, currentTarget, targetHistory, profile, weights, water: (from, to) => records('water', from, to) };
+}
+
+export function createAdvisorApi(client: AdvisorClient, measurements: Pick<MeasurementsApi, 'list'>): AdvisorApi {
+  const read = createReaders(client, measurements);
   return {
     async load(today) {
-      const target = await currentTarget(today);
-      const prof = await profile();
-      const diary = await entries(addDays(today, -WINDOW_LONG_DAYS), addDays(today, -1));
-      const w = await weights(today);
+      const target = await read.currentTarget(today);
+      const prof = await read.profile();
+      const diary = await read.entries(addDays(today, -WINDOW_LONG_DAYS), addDays(today, -1));
+      const w = await read.weights(today);
       return { today, entries: diary, weights: w, profile: prof, target };
+    },
+  };
+}
+
+export function createWeekReviewApi(client: AdvisorClient, measurements: Pick<MeasurementsApi, 'list'>): WeekReviewApi {
+  const read = createReaders(client, measurements);
+  return {
+    async load(today) {
+      const { week, previous } = weekOf(today);
+      const targets = await read.targetHistory(previous.start, week.end);
+      const prof = await read.profile();
+      const diary = await read.entries(previous.start, week.end);
+      const w = await read.weights(today);
+      const water = await read.water(previous.start, week.end);
+      return {
+        today,
+        entries: diary,
+        measurements: [...w, ...water],
+        profile: { goal: prof.goal, ratePct: prof.ratePct },
+        targets,
+      };
     },
   };
 }

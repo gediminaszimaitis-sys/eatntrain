@@ -3,6 +3,7 @@ import type { AdaptInput, CurrentTarget } from '@/domain/adapt';
 import { addDays } from '@/domain/dates';
 import type { IntakeEntry } from '@/domain/intake-days';
 import type { Measurement } from '@/domain/measurements';
+import type { WeekInput } from '@/domain/week-review';
 
 /** A Monday; the 28-day window ends yesterday, 2027-02-28. */
 export const A_TODAY = '2027-03-01';
@@ -48,5 +49,29 @@ export const suggestInput = (over: Partial<AdaptInput> = {}): AdaptInput => ({
   weights: linearWeights(81, 80),
   profile: { heightCm: 180, birthYear: 1990, sex: 'male', goal: 'lose', ratePct: 0.5 },
   target: aTarget(),
+  ...over,
+});
+
+// ---- the weekly review (A5): made-up weeks; A_TODAY is a Monday, so the last completed week is 2027-02-22 … 2027-02-28 ----
+export const WEEK_DAYS: string[] = Array.from({ length: 7 }, (_, i) => addDays('2027-02-22', i));
+/** Three entries a day with `kcal` in total and `protein` g in total (null = unknown), on the given days. */
+export const weekDay = (date: string, kcal: number, protein: number | null = 150): IntakeEntry[] => {
+  const k = Math.round(kcal / 3);
+  const p = protein === null ? null : Math.round(protein / 3);
+  return [
+    { localDate: date, kcal: k, proteinG: p },
+    { localDate: date, kcal: k, proteinG: p },
+    { localDate: date, kcal: kcal - 2 * k, proteinG: protein === null ? null : protein - 2 * (p as number) },
+  ];
+};
+export const weekEntries = (kcal: number, protein: number | null = 150, days: string[] = WEEK_DAYS): IntakeEntry[] => days.flatMap((d) => weekDay(d, kcal, protein));
+/** A flat 80 kg week (a weighing every day) with the 20 days before it. */
+export const flatWeek = (): Measurement[] => [...Array.from({ length: 20 }, (_, i) => weigh(addDays('2027-02-01', i), 80)), ...WEEK_DAYS.map((d) => weigh(d, 80))];
+export const weekInput = (over: Partial<WeekInput> = {}): WeekInput => ({
+  today: A_TODAY,
+  entries: weekEntries(2200),
+  measurements: flatWeek(),
+  profile: { goal: 'lose', ratePct: 0.5 },
+  targets: [{ validFrom: '2027-01-01', kcal: 2200, proteinG: 150, waterMl: 2400 }],
   ...over,
 });

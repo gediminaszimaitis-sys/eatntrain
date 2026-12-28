@@ -1,4 +1,4 @@
-import { AdvisorError, createAdvisorApi, ENTRY_COLUMNS, PROFILE_COLUMNS, TARGET_SOURCE_COLUMNS, WEIGHT_DAYS_BACK, type AdvisorClient } from '@/data/advisor';
+import { AdvisorError, createAdvisorApi, createWeekReviewApi, ENTRY_COLUMNS, PROFILE_COLUMNS, TARGET_HISTORY_COLUMNS, TARGET_SOURCE_COLUMNS, WEIGHT_DAYS_BACK, type AdvisorClient } from '@/data/advisor';
 import { MeasurementsError } from '@/data/measurements';
 import { addDays } from '@/domain/dates';
 import { measurement } from '@/test-utils/fake-measurements';
@@ -144,5 +144,102 @@ describe('advisor data: what the weekly recalculation reads', () => {
     const w = weights([80000, '2027-02-27']);
     const input = await createAdvisorApi(fake().client, { list: jest.fn(async () => w) }).load(TODAY);
     expect(input.weights).toEqual(w);
+  });
+});
+
+describe('week review data (A5): what the weekly review reads', () => {
+  const weekRange = (api: ReturnType<typeof fake>) => api.calls.find((c) => c.table === 'log_entries')!.filters.filter(([op]) => op === 'gte' || op === 'lte');
+
+  it('reads only the columns it needs (never *), not deleted entries, the last completed week and the one before it; weights of 60 days and water of the two weeks', async () => {
+    const f = fake({ targets: [{ valid_from: '2027-02-01', kcal: 2000, protein_g: '160.0', fat_g: '55.6', carbs_g: '200.0', water_ml: 2400, source: 'auto' }] });
+    const list = jest.fn(async () => []);
+    await createWeekReviewApi(f.client, { list }).load(TODAY); // Monday 2027-03-01
+    for (const c of f.calls) expect(c.select).not.toContain('*');
+    expect(f.calls.map((c) => [c.table, c.select])).toEqual([['targets', TARGET_HISTORY_COLUMNS], ['targets', TARGET_HISTORY_COLUMNS], ['profiles', PROFILE_COLUMNS], ['log_entries', ENTRY_COLUMNS]]);
+    expect(TARGET_HISTORY_COLUMNS).toBe('valid_from, kcal, protein_g, water_ml');
+    // the target in force on the first day of the earlier week (newest row up to that day) …
+    expect(f.calls[0]).toMatchObject({ filters: [['lte', 'valid_from', '2027-02-15']], order: 'valid_from desc', limit: 1 });
+    // … and every target that started after it, up to the end of the reviewed week
+    expect(f.calls[1]).toMatchObject({ filters: [['gt', 'valid_from', '2027-02-15'], ['lte', 'valid_from', '2027-02-28']], order: 'valid_from asc' });
+    expect(weekRange(f)).toEqual([['gte', 'local_date', '2027-02-15'], ['lte', 'local_date', '2027-02-28']]);
+    expect(f.calls.find((c) => c.table === 'log_entries')!.filters).toContainEqual(['is', 'deleted_at', null]);
+    expect(list).toHaveBeenCalledWith('weight', addDays(TODAY, -WEIGHT_DAYS_BACK), TODAY);
+    expect(list).toHaveBeenCalledWith('water', '2027-02-15', '2027-02-28');
+  });
+
+  it('gives the domain what weekReview wants: entries, weights and water together, the goal and rate only, the target history; unknown stays null', async () => {
+    const f = fake({
+      targets: [
+        { valid_from: '2027-01-01', kcal: 2500, protein_g: null, water_ml: null, source: null }, // older than the one in force on 2027-02-15
+        { valid_from: '2027-02-01', kcal: 2000, protein_g: '160.0', fat_g: '55.6', carbs_g: '200.0', water_ml: null, source: 'manual' }, // in force on 2027-02-15
+        { valid_from: '2027-02-24', kcal: 2135, protein_g: null, water_ml: 2400, source: 'auto' }, // changed on a Wednesday of the reviewed week
+        { valid_from: '2027-03-05', kcal: 1800, protein_g: null, water_ml: 2000, source: 'auto' }, // starts after the reviewed week
+      ],
+      profiles: [{ height_cm: '180.0', birth_year: 1990, sex: 'male', goal: 'lose', goal_rate_pct: '0.50' }],
+      entries: [
+        { id: 'a', local_date: '2027-02-27', kcal: '640.5', protein_g: '30.0' },
+        { id: 'b', local_date: '2027-02-20', kcal: null, protein_g: null }, // the week before
+        { id: 'c', local_date: '2027-03-01', kcal: '500', protein_g: '1' }, // today: not in a completed week
+        { id: 'd', local_date: '2027-02-14', kcal: '500', protein_g: '1' }, // before the two weeks
+        { id: 'e', local_date: '2027-02-26', kcal: '100', protein_g: null, deleted_at: '2027-02-26T10:00:00Z' }, // deleted
+      ],
+    });
+    const w = weights([80000, '2027-02-27']);
+    const waterRec = measurement('water', 250, '2027-02-27');
+    const list = jest.fn(async (kind: string) => (kind === 'weight' ? w : [waterRec]));
+    const input = await createWeekReviewApi(f.client, { list }).load(TODAY);
+    expect(input.today).toBe(TODAY);
+    expect(input.entries).toEqual([{ localDate: '2027-02-27', kcal: 640.5, proteinG: 30 }, { localDate: '2027-02-20', kcal: null, proteinG: null }]);
+    expect(input.measurements).toEqual([...w, waterRec]);
+    expect(input.profile).toEqual({ goal: 'lose', ratePct: 0.5 });
+    expect(input.targets).toEqual([
+      { validFrom: '2027-02-01', kcal: 2000, proteinG: 160, waterMl: null },
+      { validFrom: '2027-02-24', kcal: 2135, proteinG: null, waterMl: 2400 },
+    ]);
+  });
+
+  it('no target and no profile: no targets and a profile of nulls', async () => {
+    const input = await createWeekReviewApi(fake().client, noWeights).load(TODAY);
+    expect(input.targets).toEqual([]);
+    expect(input.profile).toEqual({ goal: null, ratePct: null });
+    expect(input.entries).toEqual([]);
+  });
+
+  it('the week changes at Vilnius Monday: Sunday still reviews the week before, Monday the week that has just ended; the days of a summer-time change are plain dates', async () => {
+    const ranges: Record<string, [string, string]> = {
+      '2027-03-07': ['2027-02-15', '2027-02-28'], // Sunday: this week is not complete
+      '2027-03-08': ['2027-02-22', '2027-03-07'], // Monday
+      '2027-03-29': ['2027-03-15', '2027-03-28'], // Monday after the clocks went forward (2027-03-28)
+      '2027-11-01': ['2027-10-18', '2027-10-31'], // Monday after the clocks went back (2027-10-31)
+    };
+    for (const [today, [from, to]] of Object.entries(ranges)) {
+      const f = fake();
+      await createWeekReviewApi(f.client, noWeights).load(today);
+      expect(weekRange(f)).toEqual([['gte', 'local_date', from], ['lte', 'local_date', to]]);
+    }
+  });
+
+  it('pages along the id like the other reads (2 500 entries in two weeks: three pages and the empty one)', async () => {
+    const entries = Array.from({ length: 2500 }, (_, i) => ({ id: `e${String(i).padStart(5, '0')}`, local_date: '2027-02-20', kcal: '100', protein_g: null }));
+    const f = fake({ entries });
+    const input = await createWeekReviewApi(f.client, noWeights).load(TODAY);
+    expect(input.entries).toHaveLength(2500);
+    const pages = f.calls.filter((c) => c.table === 'log_entries');
+    expect(pages).toHaveLength(4);
+    expect(pages.every((p) => p.limit === 1000 && p.order === 'id asc')).toBe(true);
+  });
+
+  it('error mapping: no internet, an expired login, anything else; a failed water or weight read keeps its kind', async () => {
+    const offline = await createWeekReviewApi(fake({ fail: (t) => (t === 'log_entries' ? new TypeError('Failed to fetch') : null) }).client, noWeights).load(TODAY).catch((e) => e);
+    expect(offline).toBeInstanceOf(AdvisorError);
+    expect(offline.kind).toBe('offline');
+    const auth = await createWeekReviewApi(fake({ fail: (t) => (t === 'targets' ? { data: null, error: { code: 'PGRST301', message: 'JWT expired' }, status: 401 } : null) }).client, noWeights).load(TODAY).catch((e) => e);
+    expect(auth.kind).toBe('auth');
+    const failed = await createWeekReviewApi(fake({ fail: (t) => (t === 'profiles' ? { data: null, error: { code: 'XX000', message: 'boom' }, status: 500 } : null) }).client, noWeights).load(TODAY).catch((e) => e);
+    expect(failed.kind).toBe('failed');
+    const waterOffline = await createWeekReviewApi(fake().client, { list: jest.fn(async (kind: string) => { if (kind === 'water') throw new MeasurementsError('offline'); return []; }) }).load(TODAY).catch((e) => e);
+    expect(waterOffline.kind).toBe('offline');
+    const weightOdd = await createWeekReviewApi(fake().client, { list: jest.fn(async () => { throw new Error('x'); }) }).load(TODAY).catch((e) => e);
+    expect(weightOdd.kind).toBe('failed');
   });
 });

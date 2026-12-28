@@ -23,6 +23,7 @@ import { useAccountApis } from '@/features/profile/account-context';
 import { SourceTag } from '@/features/profile/source-tag';
 import { store } from '@/mock/store';
 import { AdvisorCard } from './advisor-card';
+import { WeekReviewCard } from './week-review-card';
 import { SPACING } from '@/theme/layout';
 
 type Range = '7' | '30' | '90';
@@ -52,6 +53,7 @@ export function LiveTrendsScreen({ api }: { api: MeasurementsApi }) {
 
   return (
     <Screen title={lt.trends.title}>
+      {account?.weekReview ? <WeekReviewCard api={account.weekReview} /> : null}
       {account?.advisor ? <AdvisorCard advisor={account.advisor} targets={account.targets} /> : null}
       <ChipRow options={RANGES} value={range} onChange={setRange} label={lt.trends.title} />
       <Button label={lt.trends.logWeight} icon="scale-outline" variant={open ? 'secondary' : 'primary'} onPress={() => setOpen((o) => !o)} fullWidth />
