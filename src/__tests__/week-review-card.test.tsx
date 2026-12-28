@@ -91,7 +91,7 @@ describe('Pokytis: Savaitės apžvalga (A5)', () => {
   });
 
   it('no target: the review is still there and says what is missing', async () => {
-    const { view } = setup(weekInput({ target: null }));
+    const { view } = setup(weekInput({ targets: [] }));
     await render(view);
     await settle();
     expect(screen.getByText('ℹ ' + t.missingTarget)).toBeTruthy();
@@ -128,6 +128,40 @@ describe('Pokytis: Savaitės apžvalga (A5)', () => {
     expect(screen.getByText(lt.goalCalc.medical)).toBeTruthy();
     await press(t.howHide);
     expect(screen.queryByText(t.howIntro)).toBeNull();
+  });
+
+  it('"Kaip skaičiuota": one target all week says nothing about several targets; a target changed on Wednesday is shown as a list and no false problem is raised', async () => {
+    const one = setup(weekInput());
+    await render(one.view);
+    await settle();
+    await press(t.howShow);
+    expect(screen.queryByTestId('week-targets')).toBeNull();
+    expect(screen.getByText(/Vidutinis nuokrypis nuo kiekvienos dienos tikslo: 0 kcal per dieną\./)).toBeTruthy();
+  });
+
+  it('a target changed on Wednesday (2 000 → 2 135): the numbers list both targets with their days; eating 2 100 every day is no problem', async () => {
+    const targets = [
+      { validFrom: '2027-01-01', kcal: 2000, proteinG: 150, waterMl: 2400 },
+      { validFrom: WEEK_DAYS[2], kcal: 2135, proteinG: 150, waterMl: 2400 },
+    ];
+    const { view } = setup(weekInput({ entries: weekEntries(2100), targets }));
+    await render(view);
+    await settle();
+    expect(screen.getByText(sentences(weekInput({ entries: weekEntries(2100), targets })).problem)).toBeTruthy();
+    expect(screen.getByText(lt.advisor.week.problem.none)).toBeTruthy();
+    await press(t.howShow);
+    expect(screen.getByTestId('week-targets').props.children).toMatch(/Savaitėje galiojo keli tikslai \(2\): /);
+    expect(screen.getByTestId('week-targets').props.children).toContain(dateShort(WEEK_DAYS[2]));
+    expect(screen.getByText(/Vidutinis nuokrypis nuo kiekvienos dienos tikslo: \+4 kcal per dieną\./)).toBeTruthy();
+  });
+
+  it('days before the first target are said so (left out of the comparison)', async () => {
+    const targets = [{ validFrom: WEEK_DAYS[3], kcal: 2200, proteinG: 150, waterMl: 2400 }];
+    const { view } = setup(weekInput({ targets }));
+    await render(view);
+    await settle();
+    await press(t.howShow);
+    expect(screen.getByText(t.daysWithoutTarget(3))).toBeTruthy();
   });
 
   it('"Kaip skaičiuota": no protein, water or weight data is said so, never shown as 0', async () => {

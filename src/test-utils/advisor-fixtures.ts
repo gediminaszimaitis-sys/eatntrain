@@ -72,6 +72,6 @@ export const weekInput = (over: Partial<WeekInput> = {}): WeekInput => ({
   entries: weekEntries(2200),
   measurements: flatWeek(),
   profile: { goal: 'lose', ratePct: 0.5 },
-  target: { kcal: 2200, proteinG: 150, waterMl: 2400 },
+  targets: [{ validFrom: '2027-01-01', kcal: 2200, proteinG: 150, waterMl: 2400 }],
   ...over,
 });

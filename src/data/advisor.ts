@@ -7,7 +7,7 @@ import { addDays } from '../domain/dates.ts';
 import type { Goal, Sex } from '../domain/goals.ts';
 import type { IntakeEntry } from '../domain/intake-days.ts';
 import type { Measurement } from '../domain/measurements.ts';
-import { weekOf, type WeekInput } from '../domain/week-review.ts';
+import { weekOf, type WeekInput, type WeekTarget } from '../domain/week-review.ts';
 import { classifyFailure } from './diary.ts';
 import type { MeasurementsApi } from './measurements.ts';
 
@@ -32,8 +32,9 @@ export type AdvisorApi = {
 export type WeekReviewApi = {
   /**
    * Everything the weekly review needs for `today` (Europe/Vilnius): the diary entries of the last completed week and the one before it
-   * (not deleted), the weights of the last 60 days, the water records of those two weeks, the profile and the target that applies today
-   * (the target of today is used for the whole week: it is the one the person is judged against now). Throws AdvisorError.
+   * (not deleted), the weights of the last 60 days, the water records of those two weeks, the profile and the TARGET HISTORY of those two weeks:
+   * the target in force on the first day of the earlier week plus every target that started after it (each day is judged by the target of that
+   * day, owner 2026-12-28). Throws AdvisorError.
    */
   load(today: string): Promise<WeekInput>;
 };
@@ -58,6 +59,7 @@ const PAGE = 1000;
 /** Only the columns the calculation needs. Never `select *`. */
 export const ENTRY_COLUMNS = 'id, local_date, kcal, protein_g';
 export const TARGET_SOURCE_COLUMNS = 'valid_from, kcal, protein_g, fat_g, carbs_g, water_ml, source';
+export const TARGET_HISTORY_COLUMNS = 'valid_from, kcal, protein_g, water_ml';
 export const PROFILE_COLUMNS = 'height_cm, birth_year, sex, goal, goal_rate_pct';
 /** Days of weights that are read: the 28-day window, the day before it and the 30 days that warm the smoothing up. */
 export const WEIGHT_DAYS_BACK = 60;
@@ -72,6 +74,7 @@ const pick = <T extends string>(v: unknown, allowed: readonly T[]): T | null => 
 type Readers = {
   entries(from: string, to: string): Promise<IntakeEntry[]>;
   currentTarget(today: string): Promise<CurrentTarget | null>;
+  targetHistory(from: string, to: string): Promise<WeekTarget[]>;
   profile(): Promise<AdaptInput['profile']>;
   weights(today: string): Promise<Measurement[]>;
   water(from: string, to: string): Promise<Measurement[]>;
@@ -127,6 +130,18 @@ function createReaders(client: AdvisorClient, measurements: Pick<MeasurementsApi
     };
   }
 
+  /** The target in force on `from` (the newest row with valid_from <= from) and every row that started after it up to `to`. */
+  async function targetHistory(from: string, to: string): Promise<WeekTarget[]> {
+    const inForce = await run(() => client.from('targets').select(TARGET_HISTORY_COLUMNS).lte('valid_from', from).order('valid_from', { ascending: false }).limit(1).retry(false));
+    const later = await run(() => client.from('targets').select(TARGET_HISTORY_COLUMNS).gt('valid_from', from).lte('valid_from', to).order('valid_from', { ascending: true }).limit(100).retry(false));
+    const out: WeekTarget[] = [];
+    for (const t of [...rows(inForce), ...rows(later)]) {
+      if (typeof t.valid_from !== 'string') continue;
+      out.push({ validFrom: t.valid_from, kcal: num(t.kcal), proteinG: num(t.protein_g), waterMl: num(t.water_ml) });
+    }
+    return out;
+  }
+
   async function profile() {
     const r = await run(() => client.from('profiles').select(PROFILE_COLUMNS).limit(1).retry(false));
     const p = rows(r)[0];
@@ -149,7 +164,7 @@ function createReaders(client: AdvisorClient, measurements: Pick<MeasurementsApi
   }
   const weights = (today: string): Promise<Measurement[]> => records('weight', addDays(today, -WEIGHT_DAYS_BACK), today);
 
-  return { entries, currentTarget, profile, weights, water: (from, to) => records('water', from, to) };
+  return { entries, currentTarget, targetHistory, profile, weights, water: (from, to) => records('water', from, to) };
 }
 
 export function createAdvisorApi(client: AdvisorClient, measurements: Pick<MeasurementsApi, 'list'>): AdvisorApi {
@@ -170,7 +185,7 @@ export function createWeekReviewApi(client: AdvisorClient, measurements: Pick<Me
   return {
     async load(today) {
       const { week, previous } = weekOf(today);
-      const target = await read.currentTarget(today);
+      const targets = await read.targetHistory(previous.start, week.end);
       const prof = await read.profile();
       const diary = await read.entries(previous.start, week.end);
       const w = await read.weights(today);
@@ -180,7 +195,7 @@ export function createWeekReviewApi(client: AdvisorClient, measurements: Pick<Me
         entries: diary,
         measurements: [...w, ...water],
         profile: { goal: prof.goal, ratePct: prof.ratePct },
-        target: target ? { kcal: target.kcal, proteinG: target.proteinG, waterMl: target.waterMl } : null,
+        targets,
       };
     },
   };

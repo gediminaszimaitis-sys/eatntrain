@@ -184,8 +184,11 @@ export async function handleAccount(route: Route, req: Request, url: URL, state:
     return true;
   }
   if (req.method() === 'GET') {
-    const lte = (url.searchParams.get('valid_from') ?? '').replace('lte.', '');
-    const rows = state.targets.filter((t) => !lte || t.valid_from <= lte).sort((a, b) => b.valid_from.localeCompare(a.valid_from));
+    // every valid_from filter of the request (lte./lt./gte./gt.; the weekly review asks for a range with two of them)
+    const filters = url.searchParams.getAll('valid_from').map((f) => ({ op: f.slice(0, f.indexOf('.')), v: f.slice(f.indexOf('.') + 1) }));
+    const ok = (day: string) => filters.every(({ op, v }) => (op === 'lte' ? day <= v : op === 'lt' ? day < v : op === 'gte' ? day >= v : op === 'gt' ? day > v : true));
+    const asc = (url.searchParams.get('order') ?? '').endsWith('.asc');
+    const rows = state.targets.filter((t) => ok(t.valid_from)).sort((a, b) => (asc ? 1 : -1) * a.valid_from.localeCompare(b.valid_from));
     await json(route, 200, rows.slice(0, Number(url.searchParams.get('limit') ?? rows.length)));
     return true;
   }

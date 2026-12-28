@@ -1,4 +1,4 @@
-import { AdvisorError, createAdvisorApi, createWeekReviewApi, ENTRY_COLUMNS, PROFILE_COLUMNS, TARGET_SOURCE_COLUMNS, WEIGHT_DAYS_BACK, type AdvisorClient } from '@/data/advisor';
+import { AdvisorError, createAdvisorApi, createWeekReviewApi, ENTRY_COLUMNS, PROFILE_COLUMNS, TARGET_HISTORY_COLUMNS, TARGET_SOURCE_COLUMNS, WEIGHT_DAYS_BACK, type AdvisorClient } from '@/data/advisor';
 import { MeasurementsError } from '@/data/measurements';
 import { addDays } from '@/domain/dates';
 import { measurement } from '@/test-utils/fake-measurements';
@@ -155,18 +155,25 @@ describe('week review data (A5): what the weekly review reads', () => {
     const list = jest.fn(async () => []);
     await createWeekReviewApi(f.client, { list }).load(TODAY); // Monday 2027-03-01
     for (const c of f.calls) expect(c.select).not.toContain('*');
-    expect(f.calls.map((c) => [c.table, c.select])).toEqual([['targets', TARGET_SOURCE_COLUMNS], ['profiles', PROFILE_COLUMNS], ['log_entries', ENTRY_COLUMNS]]);
+    expect(f.calls.map((c) => [c.table, c.select])).toEqual([['targets', TARGET_HISTORY_COLUMNS], ['targets', TARGET_HISTORY_COLUMNS], ['profiles', PROFILE_COLUMNS], ['log_entries', ENTRY_COLUMNS]]);
+    expect(TARGET_HISTORY_COLUMNS).toBe('valid_from, kcal, protein_g, water_ml');
+    // the target in force on the first day of the earlier week (newest row up to that day) …
+    expect(f.calls[0]).toMatchObject({ filters: [['lte', 'valid_from', '2027-02-15']], order: 'valid_from desc', limit: 1 });
+    // … and every target that started after it, up to the end of the reviewed week
+    expect(f.calls[1]).toMatchObject({ filters: [['gt', 'valid_from', '2027-02-15'], ['lte', 'valid_from', '2027-02-28']], order: 'valid_from asc' });
     expect(weekRange(f)).toEqual([['gte', 'local_date', '2027-02-15'], ['lte', 'local_date', '2027-02-28']]);
     expect(f.calls.find((c) => c.table === 'log_entries')!.filters).toContainEqual(['is', 'deleted_at', null]);
     expect(list).toHaveBeenCalledWith('weight', addDays(TODAY, -WEIGHT_DAYS_BACK), TODAY);
     expect(list).toHaveBeenCalledWith('water', '2027-02-15', '2027-02-28');
   });
 
-  it('gives the domain what weekReview wants: entries, weights and water together, the goal and rate only, three target values; unknown stays null', async () => {
+  it('gives the domain what weekReview wants: entries, weights and water together, the goal and rate only, the target history; unknown stays null', async () => {
     const f = fake({
       targets: [
-        { valid_from: '2027-02-01', kcal: 2000, protein_g: '160.0', fat_g: '55.6', carbs_g: '200.0', water_ml: null, source: 'manual' },
-        { valid_from: '2027-03-05', kcal: 1800, protein_g: null, water_ml: 2000, source: 'auto' }, // starts after today
+        { valid_from: '2027-01-01', kcal: 2500, protein_g: null, water_ml: null, source: null }, // older than the one in force on 2027-02-15
+        { valid_from: '2027-02-01', kcal: 2000, protein_g: '160.0', fat_g: '55.6', carbs_g: '200.0', water_ml: null, source: 'manual' }, // in force on 2027-02-15
+        { valid_from: '2027-02-24', kcal: 2135, protein_g: null, water_ml: 2400, source: 'auto' }, // changed on a Wednesday of the reviewed week
+        { valid_from: '2027-03-05', kcal: 1800, protein_g: null, water_ml: 2000, source: 'auto' }, // starts after the reviewed week
       ],
       profiles: [{ height_cm: '180.0', birth_year: 1990, sex: 'male', goal: 'lose', goal_rate_pct: '0.50' }],
       entries: [
@@ -185,12 +192,15 @@ describe('week review data (A5): what the weekly review reads', () => {
     expect(input.entries).toEqual([{ localDate: '2027-02-27', kcal: 640.5, proteinG: 30 }, { localDate: '2027-02-20', kcal: null, proteinG: null }]);
     expect(input.measurements).toEqual([...w, waterRec]);
     expect(input.profile).toEqual({ goal: 'lose', ratePct: 0.5 });
-    expect(input.target).toEqual({ kcal: 2000, proteinG: 160, waterMl: null });
+    expect(input.targets).toEqual([
+      { validFrom: '2027-02-01', kcal: 2000, proteinG: 160, waterMl: null },
+      { validFrom: '2027-02-24', kcal: 2135, proteinG: null, waterMl: 2400 },
+    ]);
   });
 
-  it('no target and no profile: a null target and a profile of nulls', async () => {
+  it('no target and no profile: no targets and a profile of nulls', async () => {
     const input = await createWeekReviewApi(fake().client, noWeights).load(TODAY);
-    expect(input.target).toBeNull();
+    expect(input.targets).toEqual([]);
     expect(input.profile).toEqual({ goal: null, ratePct: null });
     expect(input.entries).toEqual([]);
   });

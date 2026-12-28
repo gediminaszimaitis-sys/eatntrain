@@ -133,6 +133,24 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText(t.water(formatMl(1000), 7, formatMl(2400)))).toBeVisible();
     });
 
+    test('a target changed in the middle of the week: each day is judged by its own target (no false problem) and "Kaip skaičiuota" lists both targets', async ({ page }) => {
+      // 2 000 kcal until Tuesday, 2 135 kcal from Wednesday (a confirmed A2 change); eating 2 100 kcal every day
+      const base = account();
+      const targets = [{ ...TARGET, kcal: 2000 }, { ...TARGET, id: 'cccccccc-0000-4000-8000-000000000002', valid_from: weekDays[2], kcal: 2135 }];
+      const { state } = await startTrends(page, { ...base, targets }, diary(weekDays, 2100, 150));
+      await expect(page.getByText(w.problem.none)).toBeVisible();
+      await expect(page.getByText(w.action.keep_going)).toBeVisible();
+      await page.getByRole('button', { name: t.howShow }).click();
+      const line = page.getByTestId('week-targets');
+      await expect(line).toBeVisible();
+      await expect(line).toContainText('Savaitėje galiojo keli tikslai (2)');
+      await expect(line).toContainText(`${short(weekDays[0])} – ${short(weekDays[1])}`);
+      await expect(line).toContainText(`${short(weekDays[2])} – ${short(weekDays[6])}`);
+      await expect(page.getByText(/Vidutinis nuokrypis nuo kiekvienos dienos tikslo: \+4 kcal per dieną\./)).toBeVisible();
+      await expectFits(page);
+      expect(state.writes).toEqual([]);
+    });
+
     test('too little logged is the problem of the week (a review, not an error)', async ({ page }) => {
       await startTrends(page, account(), diary(weekDays.slice(0, 2), 2200, 150));
       await expect(page.getByText(w.problem.few_data(2, 5))).toBeVisible();

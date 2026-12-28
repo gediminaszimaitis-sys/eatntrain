@@ -1505,6 +1505,12 @@ export const lt = {
         excluded > 0 ? `Įskaičiuota dienų: ${counted} iš 7, neįskaičiuota ${excluded} (${detail}).` : `Įskaičiuota dienų: ${counted} iš 7.`,
       avgKcal: (avg: string, target: string | null) => (target === null ? `Vidutiniškai kcal per dieną: ${avg}.` : `Vidutiniškai kcal per dieną: ${avg} (tikslas ${target}).`),
       avgKcalNone: 'Vidutiniškai kcal per dieną: nėra įskaičiuotų dienų.',
+      // each day is judged by the target that was in force THAT day (owner 2026-12-28)
+      deviation: (dev: string) => `Vidutinis nuokrypis nuo kiekvienos dienos tikslo: ${dev} kcal per dieną.`,
+      daysWithoutTarget: (n: number) => `Dienų, kai dar nebuvo jokio tikslo (į palyginimą neįtraukta): ${n}.`,
+      targetSegment: (kcal: string, from: string, to: string) => `${kcal} (${from} – ${to})`,
+      targetsChanged: (count: number, list: string) => `Savaitėje galiojo keli tikslai (${count}): ${list}. Kiekviena diena lyginta su tą dieną galiojusiu tikslu.`,
+      previousTargetsChanged: (count: number, list: string) => `Ankstesnę savaitę galiojo keli tikslai (${count}): ${list}.`,
       protein: (avg: string, days: number, target: string | null) =>
         target === null ? `Baltymų vidurkis: ${avg} per dieną (dienų: ${days}).` : `Baltymų vidurkis: ${avg} per dieną (dienų: ${days}), tikslas ${target}.`,
       proteinNone: 'Baltymų vidurkis: nepakanka dienų, kuriose visi įrašai turi baltymų (reikia bent 3).',

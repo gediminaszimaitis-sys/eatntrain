@@ -6,7 +6,7 @@ import { Card } from '@/components/card';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import type { WeekReviewApi } from '@/data/advisor';
-import { hasWeekData, renderWeekReview, weekNumbers, weekReview, type WeekInput } from '@/domain/week-review';
+import { hasWeekData, renderWeekReview, weekNumbers, weekReview, type TargetSegment, type WeekInput } from '@/domain/week-review';
 import { formatGrams, formatKcal, formatMl, formatNumber, formatSigned } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { useToday } from '@/features/diary/describe';
@@ -17,6 +17,10 @@ import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
 
 const t = lt.advisor.weekCard;
+
+/** "2 000 kcal (vasario 22 d. – vasario 23 d.); 2 135 kcal (…)": the targets of a week as a numbered list of stretches. */
+const segmentList = (segments: readonly TargetSegment[]): string =>
+  segments.map((g) => t.targetSegment(g.kcal === null ? lt.common.unknown : formatKcal(g.kcal), dateShort(g.from), dateShort(g.to))).join('; ');
 
 /**
  * Pokytis: "Savaitės apžvalga" (A5): the last completed week (Monday–Sunday, Vilnius): ONE trend, ONE problem, ONE action, all from the same numbers
@@ -110,6 +114,10 @@ function Body({ input }: { input: WeekInput }) {
               ? t.avgKcalNone
               : t.avgKcal(formatKcal(numbers.avgKcal), numbers.targetKcal === null ? null : formatKcal(numbers.targetKcal))}
           </Text>
+          {numbers.avgDeviationKcal !== null ? <Text>{t.deviation(formatSigned(numbers.avgDeviationKcal))}</Text> : null}
+          {numbers.countedDaysWithoutTarget > 0 ? <Text>{t.daysWithoutTarget(numbers.countedDaysWithoutTarget)}</Text> : null}
+          {numbers.targetSegments.length >= 2 ? <Text testID="week-targets">{t.targetsChanged(numbers.targetSegments.length, segmentList(numbers.targetSegments))}</Text> : null}
+          {numbers.previousTargetSegments.length >= 2 ? <Text>{t.previousTargetsChanged(numbers.previousTargetSegments.length, segmentList(numbers.previousTargetSegments))}</Text> : null}
           <Text>
             {numbers.protein === null
               ? t.proteinNone
