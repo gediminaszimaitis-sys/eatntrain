@@ -136,7 +136,6 @@ export type AdaptResult =
   | { status: 'ok_no_change'; kcal: number; idealKcal: number; evidence: Evidence }
   | Suggestion;
 
-const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 const KCAL_PER_KG_PER_DAY = KCAL_PER_KG / 7;
 
@@ -357,18 +356,23 @@ export type AdaptTexts = {
   clampRateCap: string;
 };
 
+/** "Per 28 d.: įskaičiuota dienų – 22, neįskaičiuota – 6 (…)": how many days were not counted and why. Said everywhere a result is shown. */
+export function renderWindow(e: Evidence, t: AdaptTexts): string {
+  const parts: string[] = [];
+  if (e.excluded.unknownKcal > 0) parts.push(t.excludedUnknown(e.excluded.unknownKcal));
+  if (e.excluded.notLogged > 0) parts.push(t.excludedNotLogged(e.excluded.notLogged));
+  if (e.excluded.tinyDay > 0) parts.push(t.excludedTinyDay(e.excluded.tinyDay));
+  if (e.excluded.noEntries > 0) parts.push(t.excludedNoEntries(e.excluded.noEntries));
+  return t.windowLine(e.windowDays, e.countedDays, e.excluded.days, parts.join(', '));
+}
+
 /**
  * The reason that is saved with the target and shown before the person confirms. ALWAYS says how many days were not counted and why.
  * At most 500 characters (the database has no limit; the screen shows it whole).
  */
 export function renderReason(s: Suggestion, t: AdaptTexts): string {
   const e = s.evidence;
-  const parts: string[] = [];
-  if (e.excluded.unknownKcal > 0) parts.push(t.excludedUnknown(e.excluded.unknownKcal));
-  if (e.excluded.notLogged > 0) parts.push(t.excludedNotLogged(e.excluded.notLogged));
-  if (e.excluded.tinyDay > 0) parts.push(t.excludedTinyDay(e.excluded.tinyDay));
-  if (e.excluded.noEntries > 0) parts.push(t.excludedNoEntries(e.excluded.noEntries));
-  const lines: string[] = [t.windowLine(e.windowDays, e.countedDays, e.excluded.days, parts.join(', '))];
+  const lines: string[] = [renderWindow(e, t)];
   if (e.someUnknownDays > 0) lines.push(t.someUnknown(e.someUnknownDays));
   const kg = formatNumber(Math.abs(e.weightChangeKg), 1);
   const weight = kg === '0' ? t.weightFlat : e.weightChangeKg < 0 ? t.weightDown(kg) : t.weightUp(kg);

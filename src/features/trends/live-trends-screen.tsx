@@ -19,8 +19,10 @@ import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 import { dateLabel, dateShort } from '@/features/eat/day-label';
 import { WeightChart } from '@/features/eat/charts';
 import { FoodsFailure } from '@/features/foods/foods-failure';
+import { useAccountApis } from '@/features/profile/account-context';
 import { SourceTag } from '@/features/profile/source-tag';
 import { store } from '@/mock/store';
+import { AdvisorCard } from './advisor-card';
 import { SPACING } from '@/theme/layout';
 
 type Range = '7' | '30' | '90';
@@ -36,6 +38,7 @@ type Failure = { attempt: Attempt; kind: 'offline' | 'auth' | 'failed'; reason: 
 /** Pokytis with the person's own weighings: a form, the trend of the last 7 / 30 / 90 days, the records. No fictional numbers. */
 export function LiveTrendsScreen({ api }: { api: MeasurementsApi }) {
   const today = useToday();
+  const account = useAccountApis();
   const [range, setRange] = useState<Range>('30');
   const days = Number(range);
 
@@ -49,6 +52,7 @@ export function LiveTrendsScreen({ api }: { api: MeasurementsApi }) {
 
   return (
     <Screen title={lt.trends.title}>
+      {account?.advisor ? <AdvisorCard advisor={account.advisor} targets={account.targets} /> : null}
       <ChipRow options={RANGES} value={range} onChange={setRange} label={lt.trends.title} />
       <Button label={lt.trends.logWeight} icon="scale-outline" variant={open ? 'secondary' : 'primary'} onPress={() => setOpen((o) => !o)} fullWidth />
       {open ? <WeightForm api={api} today={today} onSaved={() => { setOpen(false); reload(); }} /> : null}
