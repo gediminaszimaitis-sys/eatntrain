@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -17,6 +17,7 @@ import { formatGrams, formatKcal, formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { TARGETS } from '@/mock/day';
 import { SketchGate } from '@/sketch/sketch-gate';
+import { useRouter } from 'expo-router';
 import { useSketch } from '@/sketch/use-sketch';
 import { SPACING } from '@/theme/layout';
 import { useTheme } from '@/theme/use-theme';
@@ -33,6 +34,7 @@ function Row({ label, value }: { label: string; value: string }) {
 export default function ProfileScreen() {
   const { colors } = useTheme();
   const sketch = useSketch();
+  const router = useRouter();
   const auth = useAuth(); // null in the sketch build
   const email = auth?.state.status === 'signedIn' ? auth.state.email : null;
   const [snack, setSnack] = useState<SnackbarMessage | null>(null);
@@ -107,6 +109,9 @@ export default function ProfileScreen() {
           {auth ? null : <Button label={lt.profile.signOut} variant="secondary" icon="log-out-outline" onPress={notice} />}
         </Card>
         {auth ? null : <Text variant="caption" tone="textMuted">{lt.sketch.fictional}</Text>}
+        <Pressable accessibilityRole="link" onPress={() => router.push('/dizainas')} style={styles.designLink}>
+          <Text variant="caption" tone="textMuted" style={styles.underline}>{lt.design.link}</Text>
+        </Pressable>
       </Screen>
     </SketchGate>
   );
@@ -115,4 +120,6 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 32 },
   flex: { flex: 1 },
+  designLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  underline: { textDecorationLine: 'underline' },
 });
