@@ -6,6 +6,7 @@ import { Card } from '@/components/card';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { TargetsError } from '@/data/targets';
 import { parseTargetInput, type Target, type TargetInput, type TargetInputProblem } from '@/domain/targets';
 import { formatGrams, formatKcal } from '@/i18n/format';
@@ -91,9 +92,9 @@ function GoalsForm({ initial, today, save: saveTarget }: { initial: Target | nul
           <TextField label={lt.goals.kcalLabel} value={kcal} onChangeText={setKcal} inputMode="numeric" maxLength={5} error={kcalError} />
           <TextField label={lt.goals.proteinLabel} value={protein} onChangeText={setProtein} inputMode="decimal" maxLength={6} error={problems.protein ? lt.goals.errProteinRange : undefined} />
           {problems.none ? (
-            <Text tone="danger" role="alert">
-              {'⚠ ' + lt.goals.errNone}
-            </Text>
+            <Notice tone="danger" role="alert">
+              {lt.goals.errNone}
+            </Notice>
           ) : null}
           <Text variant="caption" tone="textMuted">
             {lt.goals.formHint}
@@ -101,9 +102,9 @@ function GoalsForm({ initial, today, save: saveTarget }: { initial: Target | nul
           <Button label={saving ? lt.goals.saving : lt.goals.save} onPress={() => void save()} disabled={saving} fullWidth />
           {message ? (
             <View style={styles.msg}>
-              <Text tone={message.tone === 'ok' ? 'primary' : 'danger'} role={message.tone === 'ok' ? 'status' : 'alert'}>
-                {(message.tone === 'ok' ? '✓ ' : '⚠ ') + message.text}
-              </Text>
+              <Notice tone={message.tone === 'ok' ? 'ok' : 'danger'} role={message.tone === 'ok' ? 'status' : 'alert'}>
+                {message.text}
+              </Notice>
             </View>
           ) : null}
     </>

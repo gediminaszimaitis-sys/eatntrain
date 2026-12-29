@@ -5,6 +5,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import type { AdvisorApi } from '@/data/advisor';
 import type { TargetsApi } from '@/data/targets';
 import {
@@ -78,9 +79,9 @@ export function AdvisorCard({ advisor, targets }: { advisor: AdvisorApi; targets
       ) : null}
       {done !== null ? (
         <View style={styles.gap} accessibilityLiveRegion="polite">
-          <Text variant="strong" role="status">
-            {'✓ ' + t.doneTitle}
-          </Text>
+          <Notice tone="ok" variant="strong" role="status">
+            {t.doneTitle}
+          </Notice>
           <Text>{t.done(formatKcal(done))}</Text>
         </View>
       ) : null}
@@ -141,7 +142,7 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
     case 'ok_no_change':
       return (
         <View style={styles.gap}>
-          <Text variant="strong">{'✓ ' + t.fitsTitle}</Text>
+          <Notice tone="ok" variant="strong">{t.fitsTitle}</Notice>
           <Text>{renderWindow(result.evidence, lt.advisor.adapt)}</Text>
           <Text>{t.fits(formatNumber(result.evidence.avgKcal), formatNumber(result.evidence.tdee), formatNumber(result.idealKcal), formatNumber(result.kcal))}</Text>
         </View>
@@ -173,8 +174,8 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
           <Text variant="caption" tone="textMuted">
             {manual ? t.manualNote : t.autoNote}
           </Text>
-          {s.macrosClamp === 'fat_cut' ? <Text variant="caption">{'⚠ ' + t.fatCut}</Text> : null}
-          {s.macrosClamp === 'protein_over_kcal' ? <Text variant="caption">{'⚠ ' + t.proteinOverKcal}</Text> : null}
+          {s.macrosClamp === 'fat_cut' ? <Notice variant="caption">{t.fatCut}</Notice> : null}
+          {s.macrosClamp === 'protein_over_kcal' ? <Notice variant="caption">{t.proteinOverKcal}</Notice> : null}
           <Text variant="caption" tone="textMuted">
             {t.unsaved}
           </Text>
@@ -183,9 +184,9 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
           </Text>
           {failure ? (
             <View style={styles.gap}>
-              <Text tone="danger" role="alert">
-                {'⚠ ' + (failure === 'offline' ? t.failOffline : failure === 'auth' ? t.failAuth : t.failFailed)}
-              </Text>
+              <Notice tone="danger" role="alert">
+                {(failure === 'offline' ? t.failOffline : failure === 'auth' ? t.failAuth : t.failFailed)}
+              </Notice>
             </View>
           ) : null}
           <Button label={saving ? t.saving : failure ? t.failRetry : t.confirm} onPress={() => onConfirm(s)} disabled={saving} fullWidth />

@@ -7,7 +7,7 @@ import type { MealId } from '@/domain/meals';
 import { formatGrams, formatKcal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { MIN_TOUCH, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { getFood } from '@/mock/foods';
 import { entryKcal, type MockEntry } from '@/mock/day';
 import { StatusTag } from './status-tag';
@@ -23,7 +23,7 @@ type Props = {
 };
 
 export function MealSection({ meal, entries, copyLabel, onAdd, onCopy, onOpenEntry }: Props) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const name = lt.meals[meal];
   const subtotal = entries.reduce((a, e) => a + entryKcal(e), 0);
   return (
@@ -56,7 +56,7 @@ export function MealSection({ meal, entries, copyLabel, onAdd, onCopy, onOpenEnt
               accessibilityRole="link"
               accessibilityLabel={`${lt.day.entryOpen}: ${food.name}`}
               onPress={() => onOpenEntry(e)}
-              style={[styles.entry, { borderTopColor: colors.border }]}
+              style={[styles.entry, { borderTopColor: tok.color.line }]}
             >
               <View style={styles.entryText}>
                 <Text variant="strong" lines={2}>{food.name}</Text>

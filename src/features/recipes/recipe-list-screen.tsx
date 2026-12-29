@@ -14,13 +14,13 @@ import { lt } from '@/i18n/lt';
 import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { MIN_TOUCH, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { perServingKcal } from './recipe-values';
 
 /** The person's recipes: a list with the server's values, and a button for a new one. */
 export function RecipeListScreen({ api }: { api: RecipesApi }) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const tok = useTokens();
   const r = lt.recipes;
   const load = useCallback(() => api.list(), [api]);
   const loaded = useLoad(load, 'list', { keepOnReload: true });
@@ -44,7 +44,7 @@ export function RecipeListScreen({ api }: { api: RecipesApi }) {
               accessibilityRole="button"
               accessibilityLabel={`${r.rowOpen}: ${recipe.name}`}
               onPress={() => router.push({ pathname: '/receptas', params: { id: recipe.id } })}
-              style={[styles.row, { borderBottomColor: colors.border }]}
+              style={[styles.row, { borderBottomColor: tok.color.line }]}
             >
               <Text variant="strong" lines={2}>{recipe.name}</Text>
               <View style={styles.meta}>

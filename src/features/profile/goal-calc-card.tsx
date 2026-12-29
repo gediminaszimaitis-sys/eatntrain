@@ -7,6 +7,7 @@ import { ChipRow } from '@/components/chip-row';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { confirmGoals, GoalsError, type GoalsStart, type GoalsStep } from '@/data/goals';
 import {
   ACTIVITIES, calculateTargets, DEFAULT_RATE_PCT, editTextsOf, goalProblems, GOALS, inputsJson, parseEdits, parseWeightKg, RATE_STEPS, SEXES, sameValues, shouldRecordWeight,
@@ -101,9 +102,9 @@ export function GoalCalcCard({ onSaved }: { onSaved?: () => void }) {
       {phase.kind === 'loading' ? <ScreenState kind="loading" /> : null}
       {phase.kind === 'loadError' ? (
         <View style={styles.gap}>
-          <Text tone="danger" role="alert">
-            {'⚠ ' + (phase.reason === 'offline' ? lt.goalCalc.loadOffline : phase.reason === 'auth' ? lt.goalCalc.loadAuth : lt.goalCalc.loadFailed)}
-          </Text>
+          <Notice tone="danger" role="alert">
+            {(phase.reason === 'offline' ? lt.goalCalc.loadOffline : phase.reason === 'auth' ? lt.goalCalc.loadAuth : lt.goalCalc.loadFailed)}
+          </Notice>
           <Button label={lt.goalCalc.retry} onPress={() => void open()} fullWidth />
         </View>
       ) : null}
@@ -183,9 +184,9 @@ export function GoalCalcCard({ onSaved }: { onSaved?: () => void }) {
       ) : null}
       {phase.kind === 'done' ? (
         <View style={styles.gap} accessibilityLiveRegion="polite">
-          <Text variant="strong" role="status">
-            {'✓ ' + lt.goalCalc.doneTitle}
-          </Text>
+          <Notice tone="ok" variant="strong" role="status">
+            {lt.goalCalc.doneTitle}
+          </Notice>
           <Text>
             {lt.goalCalc.doneValues(
               phase.target.kcal === null ? lt.common.unknown : formatKcal(phase.target.kcal),
@@ -204,9 +205,9 @@ export function GoalCalcCard({ onSaved }: { onSaved?: () => void }) {
 }
 
 const Problem = ({ text }: { text: string }) => (
-  <Text variant="caption" tone="danger" role="alert">
-    {'⚠ ' + text}
-  </Text>
+  <Notice variant="caption" tone="danger" role="alert">
+    {text}
+  </Notice>
 );
 
 const FIELD_ERRORS: Record<EditProblem, string> = { kcal: lt.goalCalc.errKcal, protein: lt.goalCalc.errGrams, fat: lt.goalCalc.errGrams, carbs: lt.goalCalc.errGrams, water: lt.goalCalc.errWater };
@@ -259,12 +260,12 @@ function Result({ calc, initial, onBack, onCancel, confirm }: { calc: Calculatio
       {field('fat', lt.goalCalc.fat, 'decimal')}
       {field('carbs', lt.goalCalc.carbs, 'decimal')}
       {field('water', lt.goalCalc.water, 'numeric')}
-      {c.clamp === 'bmr' ? <Notice text={lt.goalCalc.clampBmr(formatKcal(c.kcal), rate, formatNumber(c.effectiveRatePct, 2))} /> : null}
-      {c.clamp === 'kcal_min' ? <Notice text={lt.goalCalc.clampMin} /> : null}
-      {c.clamp === 'kcal_max' ? <Notice text={lt.goalCalc.clampMax} /> : null}
-      {warnings?.belowBmr ? <Notice text={lt.goalCalc.warnBelowBmr(formatKcal(Math.round(c.bmr)))} /> : null}
-      {warnings?.fasterThanLimit ? <Notice text={lt.goalCalc.warnFaster} /> : null}
-      {warnings?.macrosDiffer ? <Notice text={lt.goalCalc.warnMacros} /> : null}
+      {c.clamp === 'bmr' ? <Caveat text={lt.goalCalc.clampBmr(formatKcal(c.kcal), rate, formatNumber(c.effectiveRatePct, 2))} /> : null}
+      {c.clamp === 'kcal_min' ? <Caveat text={lt.goalCalc.clampMin} /> : null}
+      {c.clamp === 'kcal_max' ? <Caveat text={lt.goalCalc.clampMax} /> : null}
+      {warnings?.belowBmr ? <Caveat text={lt.goalCalc.warnBelowBmr(formatKcal(Math.round(c.bmr)))} /> : null}
+      {warnings?.fasterThanLimit ? <Caveat text={lt.goalCalc.warnFaster} /> : null}
+      {warnings?.macrosDiffer ? <Caveat text={lt.goalCalc.warnMacros} /> : null}
       {edited ? <Text tone="textMuted">{lt.goalCalc.edited}</Text> : null}
       <Text variant="captionStrong" tone="textMuted">
         {lt.goalCalc.howTitle}
@@ -287,9 +288,9 @@ function Result({ calc, initial, onBack, onCancel, confirm }: { calc: Calculatio
       </Text>
       {failure ? (
         <View style={styles.gap}>
-          <Text tone="danger" role="alert">
-            {'⚠ ' + (failure.kind === 'offline' ? lt.goalCalc.failOffline : failure.kind === 'auth' ? lt.goalCalc.failAuth : lt.goalCalc.failFailed) + ' ' + (failure.step === 'targets' ? lt.goalCalc.failTargets : failure.step === 'weight' ? lt.goalCalc.failWeight : lt.goalCalc.failProfile)}
-          </Text>
+          <Notice tone="danger" role="alert">
+            {(failure.kind === 'offline' ? lt.goalCalc.failOffline : failure.kind === 'auth' ? lt.goalCalc.failAuth : lt.goalCalc.failFailed) + ' ' + (failure.step === 'targets' ? lt.goalCalc.failTargets : failure.step === 'weight' ? lt.goalCalc.failWeight : lt.goalCalc.failProfile)}
+          </Notice>
           <Text variant="caption" tone="textMuted">
             {lt.goalCalc.failRetry}
           </Text>
@@ -302,10 +303,10 @@ function Result({ calc, initial, onBack, onCancel, confirm }: { calc: Calculatio
   );
 }
 
-const Notice = ({ text }: { text: string }) => (
-  <Text role="alert" variant="caption">
-    {'⚠ ' + text}
-  </Text>
+const Caveat = ({ text }: { text: string }) => (
+  <Notice role="alert" variant="caption">
+    {text}
+  </Notice>
 );
 
 const styles = StyleSheet.create({ gap: { gap: SPACING.sm } });

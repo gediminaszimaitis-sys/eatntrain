@@ -9,6 +9,7 @@ import { ChipRow } from '@/components/chip-row';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { OwnFoodsError, type OwnFoodInput } from '@/data/own-foods';
 import { ML_MAX, parseAmountInput, type Basis } from '@/domain/diary';
 import {
@@ -284,16 +285,16 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
         </>
       ) : null}
       {problems?.sum ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + problemText(problems.sum)}
-        </Text>
+        <Notice tone="danger" role="alert">
+          {problemText(problems.sum)}
+        </Notice>
       ) : null}
 
       {warns.length > 0 ? (
         <Card>
-          <Text variant="h2" role="status">
-            {'⚠ ' + lt.own.warn.title}
-          </Text>
+          <Notice variant="h2" role="status">
+            {lt.own.warn.title}
+          </Notice>
           {warns.map((w) => (
             <Text key={w.kind}>
               {w.kind === 'kcal-mismatch'
@@ -325,9 +326,9 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
 
       {codeAsk && scannedCode ? (
         <Card>
-          <Text variant="h2" role="alert">
-            {'⚠ ' + lt.scan.replaceTitle(codeAsk.name)}
-          </Text>
+          <Notice variant="h2" role="alert">
+            {lt.scan.replaceTitle(codeAsk.name)}
+          </Notice>
           <Text>{lt.scan.replaceOld(showBarcode(codeAsk.old))}</Text>
           <Text>{lt.scan.replaceNew(showBarcode(scannedCode))}</Text>
           <Button label={lt.scan.replaceConfirm} onPress={() => void save(codeAsk.updateId, true, true)} disabled={busy} fullWidth />
@@ -338,9 +339,9 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
 
       {taken ? (
         <Card>
-          <Text variant="h2" role="alert">
-            {'⚠ ' + (taken.holder ? lt.scan.taken(taken.holder.name) : lt.scan.takenUnknown)}
-          </Text>
+          <Notice variant="h2" role="alert">
+            {(taken.holder ? lt.scan.taken(taken.holder.name) : lt.scan.takenUnknown)}
+          </Notice>
           <Text>{lt.scan.takenSaveHint}</Text>
           <Button label={lt.scan.saveWithoutCode} onPress={() => void save(taken.updateId, false, true)} disabled={busy} fullWidth />
         </Card>
@@ -382,14 +383,14 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
       ) : null}
 
       {problems ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + p.fix}
-        </Text>
+        <Notice tone="danger" role="alert">
+          {p.fix}
+        </Notice>
       ) : null}
       {failure ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + failure}
-        </Text>
+        <Notice tone="danger" role="alert">
+          {failure}
+        </Notice>
       ) : null}
       <Button label={busy ? lt.own.saving : lt.own.save} onPress={() => void save(null)} disabled={busy || same !== null || codeAsk !== null || moveAsk !== null} fullWidth />
     </Screen>

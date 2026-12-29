@@ -175,7 +175,7 @@ describe('"Išsaugoti kaip receptą" in Diena', () => {
     const input = recipes.save.mock.calls[0][0];
     expect(input).toMatchObject({ name: NAME, servings: 1, finalWeightG: 150, weighed: false });
     expect(input.items.map((i) => [i.kind, i.productId, i.grams])).toEqual([['usda', 'r-a', 100], ['own', 'f-b', 50]]);
-    expect(screen.getByText('✓ ' + lt.dish.recipeDone(NAME))).toBeTruthy();
+    expect(screen.getByText(lt.dish.recipeDone(NAME))).toBeTruthy();
     await press(lt.dish.recipeOpen);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/receptas', params: { id: input.id } });
     expect(d.api.setDeleted).not.toHaveBeenCalled();
@@ -201,14 +201,14 @@ describe('"Išsaugoti kaip receptą" in Diena', () => {
     await open(full(), recipes);
     await press(lt.dish.recipeButtonAria(NAME));
     await press(lt.dish.recipeSave);
-    expect(screen.getByText('⚠ ' + lt.recipes.saveRefused.unit_mismatch)).toBeTruthy();
+    expect(screen.getByText(lt.recipes.saveRefused.unit_mismatch)).toBeTruthy();
   });
 
   it('a part with only the AI estimate blocks the saving, is named, offers "Išsaugoti kaip savą produktą", and is left out only by "Be šių eilučių"', async () => {
     const recipes = recipesApi();
     await open([part('a', { name: 'Vištiena', referenceFoodId: 'r-a', grams: 100 }), part('b', { name: 'Padažas', referenceFoodId: null, foodId: null, grams: 30, confidence: 'unclear' })], recipes);
     await press(lt.dish.recipeButtonAria(NAME));
-    expect(screen.getByText('⚠ ' + lt.dish.recipeProblem.no_product('Padažas'))).toBeTruthy();
+    expect(screen.getByText(lt.dish.recipeProblem.no_product('Padažas'))).toBeTruthy();
     expect(screen.getByText(lt.dish.recipeNoProductDay)).toBeTruthy();
     expect(screen.getByRole('button', { name: lt.dish.recipeSave }).props.accessibilityState.disabled).toBe(true);
     await press(lt.dish.recipeOwnProductAria('Padažas'));
@@ -224,7 +224,7 @@ describe('"Išsaugoti kaip receptą" in Diena', () => {
     const recipes = recipesApi();
     await open([part('a', { name: 'Vištiena', referenceFoodId: 'r-a', grams: 100 }), part('b', { name: 'Sultys', referenceFoodId: null, foodId: 'f-b', basis: 'ml', grams: null, ml: 200 })], recipes);
     await press(lt.dish.recipeButtonAria(NAME));
-    expect(screen.getByText('⚠ ' + lt.dish.recipeProblem.drink('Sultys'))).toBeTruthy();
+    expect(screen.getByText(lt.dish.recipeProblem.drink('Sultys'))).toBeTruthy();
     await press(lt.dish.recipeLeaveOutAria('Sultys'));
     expect(screen.getByRole('button', { name: lt.dish.recipeSave }).props.accessibilityState.disabled).toBe(false);
     await press(lt.dish.recipeBringBackAria('Sultys'));

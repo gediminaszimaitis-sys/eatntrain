@@ -91,7 +91,7 @@ describe('"Kaip gruod. 15" (copy a meal from the day before): two presses', () =
     const d = fakeDiary(yesterdayLunch(), { cutLinks: ['y2'] });
     await open(d);
     await press(asLunch);
-    expect(screen.getByText(`⚠ ${lt.copy.linkCut(1, 'įrašas')}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.copy.linkCut(1, 'įrašas')}`)).toBeTruthy();
     expect(screen.getByText(lt.copy.linkCutHint)).toBeTruthy();
     await press(lt.copy.confirm(2, 'įrašai'));
     expect(d.api.copyEntries).toHaveBeenCalledTimes(1);
@@ -102,7 +102,7 @@ describe('"Kaip gruod. 15" (copy a meal from the day before): two presses', () =
     await open(d);
     d.rows.find((e) => e.id === 'y1')!.deleted = true;
     await press(asLunch);
-    expect(screen.getByText(`⚠ ${lt.copy.gone}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.copy.gone}`)).toBeTruthy();
     expect(screen.getByRole('button', { name: lt.copy.confirm(2, 'įrašai') }).props.accessibilityState.disabled).toBe(true);
   });
 
@@ -112,7 +112,7 @@ describe('"Kaip gruod. 15" (copy a meal from the day before): two presses', () =
     await open(d);
     await press(asLunch);
     await press(lt.copy.confirm(2, 'įrašai'));
-    expect(screen.getByText(`⚠ ${lt.copy.offline}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.copy.offline}`)).toBeTruthy();
     expect(d.rows.filter((e) => e.localDate === '2026-12-16')).toHaveLength(0);
     await press(lt.copy.confirm(2, 'įrašai'));
     const [first, second] = d.api.copyEntries.mock.calls.map((c) => c[0].batchId);

@@ -23,7 +23,7 @@ import { Tag } from '@/components/tag';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
 import { MIN_TOUCH, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { CopyPanel, type Copied } from './copy-panel';
 import { DayGoals } from './day-goals';
 import { dayWord, entryAmountText, useToday } from './describe';
@@ -54,7 +54,7 @@ function SumRow({ label, sum, unit, decimals = 1 }: { label: string; sum: Sum; u
 }
 
 function Totals({ totals, entries }: { totals: DayTotals; entries: DiaryEntry[] }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const unverified = unverifiedKcal(entries);
   const hasUnverified = unverified.kcal > 0 || unverified.unknown > 0;
   return (
@@ -67,7 +67,7 @@ function Totals({ totals, entries }: { totals: DayTotals; entries: DiaryEntry[] 
       <SumRow label={lt.day.fat} sum={totals.fat} unit="g" />
       <SumRow label={lt.day.carbs} sum={totals.carbs} unit="g" />
       <View style={styles.oneLine}>
-        <Icon name={hasUnverified ? 'neaisku' : 'patikrinta'} size={22} color={hasUnverified ? colors.warning : colors.primary} />
+        <Icon name={hasUnverified ? 'neaisku' : 'patikrinta'} size={22} color={hasUnverified ? tok.state.unclear.text : tok.color.primary} />
         <Text variant="strong" tone={hasUnverified ? 'warning' : 'primary'}>
           {hasUnverified
             ? [unverified.kcal > 0 ? lt.live.unverifiedLine(formatKcal(unverified.kcal)) : null, unverified.unknown > 0 ? lt.live.unverifiedUnknown(unverified.unknown) : null]
@@ -82,7 +82,7 @@ function Totals({ totals, entries }: { totals: DayTotals; entries: DiaryEntry[] 
 
 /** Diena with real data: the entries of one day, sums with how much of the data is known, edit and delete with "Atšaukti". */
 export function LiveDayScreen({ api }: { api: DiaryApi }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const router = useRouter();
   const params = useLocalSearchParams<{ diena?: string; taisyti?: string }>();
   // Real today: read every 30 s and when the person comes back to the app.
@@ -264,7 +264,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   const waterTarget = target.kind === 'loading' ? undefined : target.kind === 'ready' ? (target.data?.waterMl ?? null) : null;
 
   const renderEntry = (e: DiaryEntry) => (
-    <View key={e.id} style={[styles.entry, { borderTopColor: colors.border }]}>
+    <View key={e.id} style={[styles.entry, { borderTopColor: tok.color.line }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: editing === e.id }}

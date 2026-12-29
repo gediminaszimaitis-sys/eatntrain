@@ -63,7 +63,7 @@ describe('Profilis: Apskaičiuoti tikslus', () => {
     await render(s.ui);
     await fireEvent.press(screen.getByRole('button', { name: lt.goalCalc.start }));
     await settle();
-    expect(screen.getByText('⚠ ' + lt.goalCalc.loadOffline)).toBeTruthy();
+    expect(screen.getByText(lt.goalCalc.loadOffline)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: lt.goalCalc.retry }));
     await settle();
     expect(screen.getByLabelText(lt.goalCalc.height)).toBeTruthy();
@@ -77,7 +77,7 @@ describe('Profilis: Apskaičiuoti tikslus', () => {
     await fireEvent.press(screen.getByRole('button', { name: lt.goalCalc.calculate }));
     await settle();
     for (const text of [lt.goalCalc.errHeight, lt.goalCalc.errBirthYear, lt.goalCalc.errWeight]) expect(screen.getByText(text)).toBeTruthy();
-    for (const text of [lt.goalCalc.errSex, lt.goalCalc.errActivity, lt.goalCalc.errGoal]) expect(screen.getByText('⚠ ' + text)).toBeTruthy();
+    for (const text of [lt.goalCalc.errSex, lt.goalCalc.errActivity, lt.goalCalc.errGoal]) expect(screen.getByText(text)).toBeTruthy();
     expect(screen.queryByText(lt.goalCalc.unsavedNote)).toBeNull();
   });
 
@@ -104,7 +104,7 @@ describe('Profilis: Apskaičiuoti tikslus', () => {
     expect(today).toBe('2026-12-24');
     expect(target).toMatchObject({ kcal: 2273, proteinG: 160, source: 'auto', reason: 'Apskaičiuota: Mifflin–St Jeor × 1,55, mažinti 0,5 %/sav.', inputs: expect.objectContaining({ weight_g: 80000, goal: 'lose', rate_pct: 0.5 }) });
     expect(s.onSaved).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('✓ ' + lt.goalCalc.doneTitle)).toBeTruthy();
+    expect(screen.getByText(lt.goalCalc.doneTitle)).toBeTruthy();
   });
 
   it('a number changed by hand makes the target manual, with its own reason; a bad number blocks the confirmation with a message', async () => {
@@ -145,11 +145,11 @@ describe('Profilis: Apskaičiuoti tikslus', () => {
     await fillForm();
     await fireEvent.press(screen.getByRole('button', { name: lt.goalCalc.confirm }));
     await settle();
-    expect(screen.getByText(`⚠ ${lt.goalCalc.failOffline} ${lt.goalCalc.failTargets}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.goalCalc.failOffline} ${lt.goalCalc.failTargets}`)).toBeTruthy();
     expect(s.onSaved).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: lt.goalCalc.confirm }));
     await settle();
-    expect(screen.getByText('✓ ' + lt.goalCalc.doneTitle)).toBeTruthy();
+    expect(screen.getByText(lt.goalCalc.doneTitle)).toBeTruthy();
     const ids = (s.goals.saveWeight as jest.Mock).mock.calls.map((c) => c[0].clientId);
     expect(ids).toHaveLength(2);
     expect(ids[0]).toBe(ids[1]); // the retry sends the same id: the database adds no second weight

@@ -11,6 +11,7 @@ import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { DiaryError, type DiaryApi, type DiaryErrorKind } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
 import { RecipesError, type RecipesApi, type RecipesErrorKind } from '@/data/recipes';
@@ -282,14 +283,14 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
           </View>
         ))}
         {submitted && form.items.length === 0 ? (
-          <Text tone="danger" role="alert">
-            {'⚠ ' + r.ingredientsNeeded}
-          </Text>
+          <Notice tone="danger" role="alert">
+            {r.ingredientsNeeded}
+          </Notice>
         ) : null}
         {notice ? (
-          <Text tone="warning" role="alert">
-            {'⚠ ' + notice}
-          </Text>
+          <Notice tone="warning" role="alert">
+            {notice}
+          </Notice>
         ) : null}
         {searching ? <ProductSearch foods={foods} title={r.searchTitle} onPick={pick} onClose={() => setSearching(false)} /> : <Button label={r.addIngredient} icon="irasyti" variant="secondary" onPress={() => setSearching(true)} fullWidth />}
         <Text variant="caption" tone="textMuted">
@@ -300,9 +301,9 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
       <RecipeValuesCard values={saved?.values ?? null} unsaved={dirty && saved !== null} />
 
       {refused ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + refused}
-        </Text>
+        <Notice tone="danger" role="alert">
+          {refused}
+        </Notice>
       ) : null}
       {saveError}
       <Button label={busy ? r.saving : r.save} onPress={() => void save()} disabled={busy} fullWidth />
@@ -411,9 +412,9 @@ function RecipeLog({ diary, recipe, blocked }: { diary: DiaryApi | null; recipe:
       {empty ? <Text tone="warning">{r.logNoIngredients}</Text> : null}
       {amountText ? <Text variant="strong" role="status">{r.logSummary(amountText, lt.meals[meal], dayWord(day, today))}</Text> : null}
       {refused ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + refused}
-        </Text>
+        <Notice tone="danger" role="alert">
+          {refused}
+        </Notice>
       ) : null}
       {failure ? <FoodsFailure reason={failure === 'conflict' ? 'failed' : failure} onRetry={() => void send()} /> : null}
       {conflict ? (

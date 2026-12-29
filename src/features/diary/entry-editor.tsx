@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { DiaryError, type DiaryApi } from '@/data/diary';
 import { GRAMS_MAX, ML_MAX, parseAmountInput, type DiaryEntry } from '@/domain/diary';
 import type { MealId } from '@/domain/meals';
@@ -107,9 +108,9 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
       ) : null}
       <MealPicker value={meal} onChange={setMeal} />
       {error ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + error}
-        </Text>
+        <Notice tone="danger" role="alert">
+          {error}
+        </Notice>
       ) : null}
       <View style={styles.actions}>
         <Button label={busy ? lt.live.saving : lt.live.save} onPress={() => void save()} disabled={busy} />

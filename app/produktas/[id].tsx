@@ -17,6 +17,7 @@ import { lt } from '@/i18n/lt';
 import { MealPicker } from '@/features/eat/meal-picker';
 import { StatusTag } from '@/features/eat/status-tag';
 import { Tag } from '@/components/tag';
+import { Notice } from '@/components/notice';
 import { getFood } from '@/mock/foods';
 import { useFoodsApi } from '@/features/foods/foods-context';
 import { useDiaryApi } from '@/features/diary/diary-context';
@@ -26,7 +27,7 @@ import { DayBanner } from '@/features/eat/day-banner';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 
 const MAX_GRAMS = 5000;
 
@@ -54,7 +55,7 @@ export default function ProductScreen() {
 }
 
 function SketchProductScreen() {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const router = useRouter();
   const sketch = useSketch();
   const { id, valgis, diena, irasas } = useLocalSearchParams<{ id: string; valgis?: string; diena?: string; irasas?: string }>();
@@ -176,9 +177,9 @@ function SketchProductScreen() {
               style={[
                 styles.input,
                 {
-                  color: colors.text,
-                  backgroundColor: colors.background,
-                  borderColor: error ? colors.danger : colors.border,
+                  color: tok.color.text,
+                  backgroundColor: tok.color.bg,
+                  borderColor: error ? tok.state.error.text : tok.color.line,
                   borderWidth: error ? 2 : 1,
                 },
               ]}
@@ -187,9 +188,9 @@ function SketchProductScreen() {
             <IconButton icon="irasyti" label={lt.product.plus10} onPress={() => step(10)} />
           </View>
           {error ? (
-            <Text variant="caption" tone="danger" role="alert">
-              {'⚠ ' + error}
-            </Text>
+            <Notice variant="caption" tone="danger" role="alert">
+              {error}
+            </Notice>
           ) : null}
           <Text variant="captionStrong" tone="textMuted">
             {lt.product.portions}

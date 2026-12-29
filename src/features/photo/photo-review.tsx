@@ -11,6 +11,8 @@ import { ScreenState } from '@/components/screen-state';
 import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Icon } from '@/components/icon';
+import { Notice } from '@/components/notice';
 import { failText } from '@/features/diary/entry-editor';
 import { DiaryError, type DiaryApi, type DiaryErrorKind, type LogItem } from '@/data/diary';
 import type { PhotoErrorKind } from '@/data/photo';
@@ -32,7 +34,7 @@ import { StatusTag } from '@/features/eat/status-tag';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { DishCard } from './dish-card';
 import { DishRecipe } from './dish-recipe';
 import { ProductSearch } from './product-search';
@@ -95,7 +97,7 @@ type Props = {
  */
 export function PhotoReview({ response, session, onSession, foods, diary, day, today, meal, onMealChange, onBack, onRefine, describeProblem }: Props) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const tok = useTokens();
   const [lines, setLines] = useState<Line[]>(session.lines);
   const [fraction, setFraction] = useState<number>(session.fraction);
   const [searching, setSearching] = useState<string | null>(null); // a line key, or 'add'
@@ -197,7 +199,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
       <Text tone="textMuted">{lt.photo.reviewHint}</Text>
       {response.dropped > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.droppedHint(response.dropped)}</Text> : null}
       {values.error ? <FoodsFailure reason={values.error} onRetry={values.retry} titles={{ offline: lt.photo.foodsFailedTitle, auth: lt.photo.foodsFailedTitle, failed: lt.photo.foodsFailedTitle }} /> : null}
-      {refused ? <Text tone="danger" role="alert">{'⚠ ' + refused}</Text> : null}
+      {refused ? <Notice tone="danger" role="alert">{refused}</Notice> : null}
       {problem ? (
         <ScreenState
           kind="empty"
@@ -222,10 +224,11 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
                 aria-checked={fraction === f}
                 accessibilityLabel={lt.photo.fractionLabel[f]}
                 onPress={() => chooseFraction(f)}
-                style={[styles.fraction, { borderColor: fraction === f ? colors.primary : colors.border, backgroundColor: fraction === f ? colors.primarySoft : colors.surface }]}
+                style={[styles.fraction, { borderColor: fraction === f ? tok.color.primary : tok.color.line, backgroundColor: fraction === f ? tok.color.accentSoft : tok.color.surface }]}
               >
+                {fraction === f ? <Icon name="varnele" size={16} color={tok.color.primary} /> : null}
                 <Text variant="strong" tone={fraction === f ? 'primary' : 'text'}>
-                  {(fraction === f ? '✓ ' : '') + lt.photo.fractionLabel[f]}
+                  {lt.photo.fractionLabel[f]}
                 </Text>
               </Pressable>
             ))}
@@ -311,7 +314,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
             {lt.photo.hiddenHint}
           </Text>
           {hidden.map((l) => (
-            <View key={l.key} style={[styles.hiddenRow, { borderBottomColor: colors.border }]}>
+            <View key={l.key} style={[styles.hiddenRow, { borderBottomColor: tok.color.line }]}>
               <View style={styles.flex}>
                 <Text variant="strong" lines={2}>{l.name}</Text>
                 <Text variant="caption" tone="textMuted">{`${l.grams} g · ${lt.photo.aiGrams(l.aiGrams === null ? '' : formatGrams(l.aiGrams, 1))}`}</Text>
@@ -380,7 +383,7 @@ type LineProps = {
 };
 
 export function LineCard({ extra, line, food, foods, searching, checking, fraction, onSearch, onCheck, onChange, onRemove }: LineProps) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const status = capStatus(lineStatus(line), line.foodSource === 'own' && food ? trustCap(food) : null);
   const need = readiness(line);
   const v = lineValues(line, food);
@@ -401,7 +404,7 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
       </View>
 
       {line.warning && choosing ? (
-        <View style={[styles.warn, { borderColor: colors.warning }]} accessibilityRole="alert">
+        <View style={[styles.warn, { borderColor: tok.state.unclear.text }]} accessibilityRole="alert">
           <Text variant="captionStrong">
             {line.warning === 'state_mismatch' ? lt.photo.warnMismatch(line.name, lt.photo.prepared[line.prepared], first?.state || lt.photo.prepared.unknown) : lt.photo.warnUnclear(line.name)}
           </Text>
@@ -423,7 +426,7 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
               accessibilityState={{ checked: false }}
               accessibilityLabel={lt.photo.candidateLabel(c.name, c.state) + (c.food_id === line.suggestedFoodId ? `, ${lt.photo.suggested}` : '')}
               onPress={() => onChange((l) => chooseFood(l, { id: c.food_id, name: c.name, source: c.source, unit: c.unit }))}
-              style={[styles.option, { borderColor: colors.border, backgroundColor: colors.surface }]}
+              style={[styles.option, { borderColor: tok.color.line, backgroundColor: tok.color.surface }]}
             >
               <Text style={styles.flex}>{lt.photo.candidateLabel(c.name, c.state)}</Text>
               {c.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
@@ -486,7 +489,7 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
       ) : null}
 
       {checking && !choosing && !isMl ? (
-        <View style={[styles.check, { borderColor: colors.border }]}>
+        <View style={[styles.check, { borderColor: tok.color.line }]}>
           {line.foodId ? <Checkbox label={lt.photo.checkProduct} checked={line.confirmed} onChange={(c) => onChange((l) => ({ ...l, confirmed: c }))} /> : null}
           <Checkbox label={lt.photo.checkWeighed} checked={line.weighed} disabled={!line.foodId} onChange={(c) => onChange((l) => ({ ...l, weighed: c }))} />
           {line.weighed ? (

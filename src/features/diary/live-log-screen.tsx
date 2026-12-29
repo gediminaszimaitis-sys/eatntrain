@@ -28,7 +28,7 @@ import { useRecipeMatches } from '@/features/recipes/use-recipe-matches';
 import { useFoodSearch } from '@/features/foods/use-food-search';
 import { store } from '@/mock/store';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { ConflictCard } from './conflict-card';
 import { amountText, dayWord, entryAmountText, formatMl1, newId, useOpenDay, useToday } from './describe';
 import { failText } from './entry-editor';
@@ -48,7 +48,7 @@ type Pending = { clientId: string; batchId: string };
  * There are no scan or paste buttons here: they do not work yet.
  */
 export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryApi }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const router = useRouter();
   const { valgis, diena } = useLocalSearchParams<{ valgis?: string; diena?: string }>();
   const { day, setDay } = useOpenDay(diena);
@@ -226,10 +226,10 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
         accessibilityState={{ expanded: mealOpen }}
         accessibilityLabel={`${lt.log.mealRow}: ${lt.meals[meal]}`}
         onPress={() => setMealOpen((o) => !o)}
-        style={[styles.mealRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        style={[styles.mealRow, { backgroundColor: tok.color.surface, borderColor: tok.color.line }]}
       >
         <Text variant="strong" style={styles.flex}>{`${lt.log.mealRow}: ${lt.meals[meal]}`}</Text>
-        <Icon name={mealOpen ? 'aukstyn' : 'zemyn'} size={22} color={colors.text} />
+        <Icon name={mealOpen ? 'aukstyn' : 'zemyn'} size={22} color={tok.color.text} />
       </Pressable>
       {mealOpen ? (
         <MealPicker
@@ -285,7 +285,7 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
                   const line = lt.live.rowAmount(rowAmount(f), lt.meals[meal], dayWord(day, today));
                   const sending = busyKey?.startsWith(`${f.productId}|`) === true;
                   return (
-                    <View key={f.productId} style={[styles.row, { borderBottomColor: colors.border }]}>
+                    <View key={f.productId} style={[styles.row, { borderBottomColor: tok.color.line }]}>
                       <Pressable accessibilityRole="link" accessibilityLabel={lt.live.rowOpen(f.name)} onPress={() => open(f)} style={styles.main}>
                         <Text variant="strong" lines={2}>{f.name}</Text>
                         {f.kind === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}

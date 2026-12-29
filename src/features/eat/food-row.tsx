@@ -5,7 +5,7 @@ import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
 import { lt } from '@/i18n/lt';
 import { MIN_TOUCH, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import type { MockFood } from '@/mock/foods';
 
 type Props = {
@@ -19,9 +19,9 @@ type Props = {
 };
 
 export function FoodRow({ food, subtitle, onOpen, onAdd, addLabel, showSource }: Props) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   return (
-    <View style={[styles.row, { borderBottomColor: colors.border }]}>
+    <View style={[styles.row, { borderBottomColor: tok.color.line }]}>
       <Pressable accessibilityRole="link" onPress={onOpen} style={styles.main}>
         <Text variant="strong" lines={2}>
           {food.name}

@@ -19,7 +19,7 @@ import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { Toast } from '@/components/toast';
 import { lt } from '@/i18n/lt';
-import type { ThemeName } from '@/theme/colors';
+import type { ThemeName } from '@/theme/tokens';
 import { contrastPairs, pairRatio } from '@/theme/pairs';
 import { RADII, SPACE } from '@/theme/shapes';
 import { ThemeOverrideContext, useTokens } from '@/theme/theme-override';

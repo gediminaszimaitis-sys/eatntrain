@@ -163,14 +163,14 @@ describe('Product screen with real data', () => {
     const same = food('Sūris', { note: 'Tikslesnės vertės – etiketėje.', doubtful: true });
     await open(api({ get: jest.fn().mockResolvedValue(same) }));
     expect(screen.getByText('Tikslesnės vertės – etiketėje.')).toBeTruthy();
-    expect(screen.queryByText(`⚠ ${lt.product.live.doubtful}`)).toBeNull();
+    expect(screen.queryByText(`${lt.product.live.doubtful}`)).toBeNull();
   });
 
   it('shows the doubt warning (new wording) next to a note about something else', async () => {
     const other = food('Sūris', { note: 'JAV produktas.', doubtful: true });
     await open(api({ get: jest.fn().mockResolvedValue(other) }));
     expect(screen.getByText('JAV produktas.')).toBeTruthy();
-    expect(screen.getByText('⚠ Jūsų produkto vertės gali skirtis. Tikslesnės – etiketėje.')).toBeTruthy();
+    expect(screen.getByText('Jūsų produkto vertės gali skirtis. Tikslesnės – etiketėje.')).toBeTruthy();
   });
 
   it('writes saturated fat in full', async () => {

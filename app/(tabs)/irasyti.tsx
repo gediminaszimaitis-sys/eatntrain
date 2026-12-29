@@ -28,7 +28,7 @@ import { useFoodsApi } from '@/features/foods/foods-context';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 
 type Mode = 'frequent' | 'recent' | 'code' | 'paste';
 const MODES = [
@@ -49,7 +49,7 @@ export default function LogScreen() {
 }
 
 function SketchLogScreen() {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const router = useRouter();
   const sketch = useSketch();
   const { valgis, diena } = useLocalSearchParams<{ valgis?: string; diena?: string }>();
@@ -143,10 +143,10 @@ function SketchLogScreen() {
           accessibilityState={{ expanded: mealOpen }}
           accessibilityLabel={`${lt.log.mealRow}: ${lt.meals[meal]}`}
           onPress={() => setMealOpen((o) => !o)}
-          style={[styles.mealRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          style={[styles.mealRow, { backgroundColor: tok.color.surface, borderColor: tok.color.line }]}
         >
           <Text variant="strong" style={styles.flex}>{`${lt.log.mealRow}: ${lt.meals[meal]}`}</Text>
-          <Icon name={mealOpen ? 'aukstyn' : 'zemyn'} size={22} color={colors.text} />
+          <Icon name={mealOpen ? 'aukstyn' : 'zemyn'} size={22} color={tok.color.text} />
         </Pressable>
         {mealOpen ? (
           <MealPicker

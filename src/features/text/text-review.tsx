@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import { DiaryError, type DiaryApi, type DiaryErrorKind } from '@/data/diary';
 import type { PhotoErrorKind } from '@/data/photo';
 import type { FoodsApi } from '@/data/foods';
@@ -33,7 +34,7 @@ import { ProductSearch } from '@/features/photo/product-search';
 import { useFoodValues } from '@/features/photo/use-food-values';
 import { store } from '@/mock/store';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import type { TextSession } from './text-draft';
 
 export const newTextSession = (requestId: string, lines: TextLine[]): TextSession => ({ requestId, lines, overrides: {}, batchIds: {}, logged: [], loggedCount: 0, touched: false });
@@ -64,7 +65,7 @@ type Props = {
 /** The review of a described meal: lines under a heading per day and meal, each heading with its own day and meal to change. */
 export function TextReview({ response, session, onSession, foods, diary, defaults, today, onBack, onLabel, onRefine, describeProblem }: Props) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const tok = useTokens();
   const [lines, setLines] = useState<TextLine[]>(session.lines);
   const [overrides, setOverrides] = useState(session.overrides);
   const [logged, setLogged] = useState<string[]>(session.logged);
@@ -165,7 +166,7 @@ export function TextReview({ response, session, onSession, foods, diary, default
       {response.dropped > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.droppedHint(response.dropped)}</Text> : null}
       {logged.length > 0 ? <Text variant="caption" tone="textMuted">{lt.text.loggedCount(logged.length)}</Text> : null}
       {values.error ? <FoodsFailure reason={values.error} onRetry={values.retry} titles={{ offline: lt.photo.foodsFailedTitle, auth: lt.photo.foodsFailedTitle, failed: lt.photo.foodsFailedTitle }} /> : null}
-      {refused ? <Text tone="danger" role="alert">{'⚠ ' + refused}</Text> : null}
+      {refused ? <Notice tone="danger" role="alert">{refused}</Notice> : null}
       {problem ? (
         <ScreenState
           kind="empty"
@@ -221,7 +222,7 @@ export function TextReview({ response, session, onSession, foods, diary, default
                       <>
                         <Suggestions foods={foods} line={line} onPick={(f) => update(line.key, (l) => ({ ...chooseFood(l, { id: f.id, name: f.name, source: f.source, basis: f.basis }), day: l.day, meal: l.meal }))} />
                         {estimateOnly(line) ? (
-                          <View style={[styles.labelBox, { borderColor: colors.border }]}>
+                          <View style={[styles.labelBox, { borderColor: tok.color.line }]}>
                             <Text variant="caption" tone="textMuted">{lt.text.estimateOnly}</Text>
                             <Text variant="caption" tone="textMuted">{lt.text.labelHint}</Text>
                             <Button label={lt.text.labelButton} icon="nuotrauka" variant="secondary" onPress={() => onLabel(line.key)} fullWidth />
@@ -299,7 +300,7 @@ export function TextReview({ response, session, onSession, foods, diary, default
 
 /** Products found by the line's name (own products and the product table). Never picked for the person. */
 function Suggestions({ foods, line, onPick }: { foods: FoodsApi; line: TextLine; onPick: (f: import('@/domain/reference-food').ReferenceFood) => void }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const search = useFoodSearch(foods, line.name);
   if (search.state.kind !== 'results') return null;
   return (
@@ -313,7 +314,7 @@ function Suggestions({ foods, line, onPick }: { foods: FoodsApi; line: TextLine;
           accessibilityState={{ checked: false }}
           accessibilityLabel={f.name}
           onPress={() => onPick(f)}
-          style={[styles.option, { borderColor: colors.border, backgroundColor: colors.surface }]}
+          style={[styles.option, { borderColor: tok.color.line, backgroundColor: tok.color.surface }]}
         >
           <Text style={styles.flex}>{f.name}</Text>
           {f.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}

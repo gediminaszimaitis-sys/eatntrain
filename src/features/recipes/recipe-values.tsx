@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import { type NutrientKey, type NutrientValues } from '@/domain/entry-totals';
 import { perServing, type RecipeValues } from '@/domain/recipe-server';
 import { formatAmount, formatGrams } from '@/i18n/format';
@@ -59,19 +60,19 @@ export function RecipeValuesCard({ values, unsaved }: { values: RecipeValues | n
         <StatusTag status={values.confidence} />
       </View>
       {values.valuesImpossible ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + r.valuesImpossible}
-        </Text>
+        <Notice tone="danger" role="alert">
+          {r.valuesImpossible}
+        </Notice>
       ) : null}
       {values.weightIsAssumed && values.weightG !== null ? (
-        <Text tone="warning" role="alert">
-          {'⚠ ' + r.valuesAssumed(formatGrams(values.weightG, 1))}
-        </Text>
+        <Notice tone="warning" role="alert">
+          {r.valuesAssumed(formatGrams(values.weightG, 1))}
+        </Notice>
       ) : null}
       {values.mlItems > 0 ? (
-        <Text tone="warning" role="alert">
-          {'⚠ ' + r.valuesMl}
-        </Text>
+        <Notice tone="warning" role="alert">
+          {r.valuesMl}
+        </Notice>
       ) : null}
       <View style={styles.row}>
         <Text variant="captionStrong" tone="textMuted" style={styles.name}>

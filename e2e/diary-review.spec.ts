@@ -145,8 +145,8 @@ test.describe('2. Įrašyti → "Atšaukti" → "Atgal" → "Įrašyti"', () => 
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([diary.rows[0]]) });
     });
     await page.getByRole('button', { name: lt.live.formSubmit }).click();
-    await expect(page.getByText(`⚠ ${lt.live.wasDeleted(EGG)}`)).toBeVisible();
-    await expect(page.getByText(/^✓ Įrašyta: /)).toHaveCount(0);
+    await expect(page.getByText(`${lt.live.wasDeleted(EGG)}`)).toBeVisible();
+    await expect(page.getByText(/^Įrašyta: /)).toHaveCount(0);
     await expect(page.getByText(/grąžinti dienoje/)).toHaveCount(0);
     expect(live(diary)).toHaveLength(0);
 

@@ -79,7 +79,7 @@ describe('ScanPanel', () => {
     const { onCode } = await setup();
     await change(lt.scan.manualLabel, INTERNAL);
     await press(lt.scan.manualButton);
-    expect(screen.getByText('⚠ ' + lt.scan.internalTitle)).toBeTruthy();
+    expect(screen.getByText(lt.scan.internalTitle)).toBeTruthy();
     expect(onCode).not.toHaveBeenCalled();
   });
   it('a UPC-A code is passed on stored as 13 digits, with its format kept', async () => {
@@ -220,7 +220,7 @@ describe('ScanScreen', () => {
     await press(lt.scan.addToExisting);
     await fireEvent.press(screen.getByText('Mano jogurtas'));
     await settle();
-    expect(screen.getByText('⚠ ' + lt.scan.replaceTitle('Mano jogurtas'))).toBeTruthy();
+    expect(screen.getByText(lt.scan.replaceTitle('Mano jogurtas'))).toBeTruthy();
     expect(screen.getByText(lt.scan.replaceOld('4 006381 333931'))).toBeTruthy();
     expect(screen.getByText(lt.scan.replaceNew('5 901234 123457'))).toBeTruthy();
     expect(api.setBarcode).not.toHaveBeenCalled();
@@ -251,7 +251,7 @@ describe('ScanScreen', () => {
     const api = fakeOwn({ setBarcode: jest.fn().mockRejectedValue(new OwnFoodsError('barcode-taken', holder)) });
     await open(api);
     await scan();
-    expect(screen.getByText('⚠ ' + lt.scan.taken('Kitas produktas'))).toBeTruthy();
+    expect(screen.getByText(lt.scan.taken('Kitas produktas'))).toBeTruthy();
     await press(lt.scan.openHolder);
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/produktas/33333333-3333-4333-8333-333333333333' });
     expect(router.replace).toHaveBeenCalledTimes(1);

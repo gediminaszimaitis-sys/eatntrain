@@ -246,7 +246,7 @@ describe('adding from a label photo', () => {
     const { own } = await openLabel(LABEL);
     (own.api.create as jest.Mock).mockRejectedValueOnce(new Error('x'));
     await press(lt.own.save);
-    expect(screen.getByText('⚠ ' + lt.own.failed)).toBeTruthy();
+    expect(screen.getByText(lt.own.failed)).toBeTruthy();
     await press(lt.own.save);
     const calls = (own.api.create as jest.Mock).mock.calls;
     expect(calls).toHaveLength(2);
@@ -333,7 +333,7 @@ describe('a scanned code and a product with the same name', () => {
     await press(lt.own.save);
     await press(lt.own.sameUpdate);
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByText('⚠ ' + lt.scan.replaceTitle('Jogurtas'))).toBeTruthy();
+    expect(screen.getByText(lt.scan.replaceTitle('Jogurtas'))).toBeTruthy();
     expect(screen.getByText(lt.scan.replaceOld('4 006381 333931'))).toBeTruthy();
     expect(screen.getByText(lt.scan.replaceNew('5 901234 123457'))).toBeTruthy();
     await press(lt.scan.replaceConfirm);
@@ -359,8 +359,8 @@ describe('a scanned code and a product with the same name', () => {
     const onSave = jest.fn().mockRejectedValueOnce(new OwnFoodsError('barcode-taken', holder)).mockResolvedValueOnce(undefined);
     await render(<OwnFoodForm title="t" start={startOf()} existing={[]} editing={null} allowGuessOrigin={false} onSave={onSave} onBack={jest.fn()} scannedCode={NEW} />);
     await press(lt.own.save);
-    expect(screen.getByText('⚠ ' + lt.scan.taken('Kitas produktas'))).toBeTruthy();
-    expect(screen.queryByText('⚠ ' + lt.own.failed)).toBeNull();
+    expect(screen.getByText(lt.scan.taken('Kitas produktas'))).toBeTruthy();
+    expect(screen.queryByText(lt.own.failed)).toBeNull();
     await press(lt.scan.saveWithoutCode);
     expect(onSave).toHaveBeenLastCalledWith(expect.anything(), null, false);
   });
@@ -368,7 +368,7 @@ describe('a scanned code and a product with the same name', () => {
     const onSave = jest.fn().mockRejectedValue(new OwnFoodsError('barcode-taken', null));
     await render(<OwnFoodForm title="t" start={startOf()} existing={[]} editing={null} allowGuessOrigin={false} onSave={onSave} onBack={jest.fn()} scannedCode={NEW} />);
     await press(lt.own.save);
-    expect(screen.getByText('⚠ ' + lt.scan.takenUnknown)).toBeTruthy();
+    expect(screen.getByText(lt.scan.takenUnknown)).toBeTruthy();
   });
 
   const screenWith = async (existing: OwnFood[], params: Record<string, string> = {}) => {

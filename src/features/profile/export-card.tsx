@@ -5,6 +5,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import type { ExportErrorKind, ExportProgress } from '@/data/export';
 import { COPY_TABLES, copyFileName, totalRows, type CopyCounts, type CopyTable } from '@/domain/json-copy';
 import { formatNumber } from '@/i18n/format';
@@ -56,9 +57,9 @@ export function ExportCard({ download = downloadTextFile }: { download?: (name: 
         {lt.exportCopy.title}
       </Text>
       <Text>{lt.exportCopy.hint}</Text>
-      <Text tone="warning" variant="captionStrong">
-        {'⚠ ' + lt.exportCopy.warning}
-      </Text>
+      <Notice tone="warning" variant="captionStrong">
+        {lt.exportCopy.warning}
+      </Notice>
       {Platform.OS !== 'web' ? (
         <Text tone="textMuted">{lt.exportCopy.webOnly}</Text>
       ) : state.kind === 'error' ? null : (
@@ -72,9 +73,9 @@ export function ExportCard({ download = downloadTextFile }: { download?: (name: 
       ) : null}
       {state.kind === 'error' ? (
         <View style={styles.gap}>
-          <Text tone="danger" role="alert">
-            {'⚠ ' + errorText(state.reason)}
-          </Text>
+          <Notice tone="danger" role="alert">
+            {errorText(state.reason)}
+          </Notice>
           <Button label={lt.exportCopy.retry} onPress={() => void start()} />
         </View>
       ) : null}

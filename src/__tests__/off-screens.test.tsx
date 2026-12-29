@@ -174,11 +174,11 @@ describe('product page: Open Food Facts', () => {
   });
   it('an old copy says it is old, with its date and why it was not refreshed', async () => {
     await openProduct(food({}, { stale: true, refresh: 'off_unavailable' }));
-    expect(screen.getByText('⚠ ' + lt.off.stale('2026-12-10') + ' ' + lt.off.staleReason.off_unavailable)).toBeTruthy();
+    expect(screen.getByText(lt.off.stale('2026-12-10') + ' ' + lt.off.staleReason.off_unavailable)).toBeTruthy();
   });
   it('numbers that do not fit together get the warning (kcal against macros)', async () => {
     await openProduct(food({ kcal_per100: 900 }));
-    expect(screen.getByText('⚠ ' + lt.off.warnTitle)).toBeTruthy();
+    expect(screen.getByText(lt.off.warnTitle)).toBeTruthy();
   });
   it('"Vertės neteisingos": only the name, the maker and the code go to the label flow, with day and meal', async () => {
     await openProduct(food(), { valgis: 'pietus', diena: '2026-12-15' });
@@ -229,22 +229,22 @@ describe('an old copy: scan -> product page', () => {
     // the product page: its own read of the stored row carries no state from the function
     jest.clearAllMocks();
     await openProduct(toOffFood(offRow(OLD)), call.params);
-    expect(screen.getByText('⚠ ' + lt.off.stale('2026-10-01') + ' ' + lt.off.staleReason.off_unavailable)).toBeTruthy();
+    expect(screen.getByText(lt.off.stale('2026-10-01') + ' ' + lt.off.staleReason.off_unavailable)).toBeTruthy();
     expect(screen.getByText(lt.off.takenOn('2026-10-01'))).toBeTruthy();
   });
   it('an old copy opened without the reason (the recent list) says it is old, and does not claim a failed refresh', async () => {
     await openProduct(toOffFood(offRow(OLD)));
-    expect(screen.getByText('⚠ ' + lt.off.oldCopy('2026-10-01'))).toBeTruthy();
+    expect(screen.getByText(lt.off.oldCopy('2026-10-01'))).toBeTruthy();
     expect(screen.queryByText(new RegExp(lt.off.stale('2026-10-01').slice(0, 20)))).toBeNull();
   });
   it('a young copy shows no warning; a reason in the link of a young copy, or an unknown reason, is ignored', async () => {
     await openProduct(toOffFood(offRow()), { senas: 'off_unavailable' });
-    expect(screen.queryByText(/⚠ Ši kopija|⚠ Open Food Facts dabar/)).toBeNull();
+    expect(screen.queryByText(/Ši kopija|Open Food Facts dabar/)).toBeNull();
   });
   it('an unknown reason in the link is not shown as text', async () => {
     await openProduct(toOffFood(offRow(OLD)), { senas: '<b>x</b>' });
     expect(screen.queryByText(/<b>/)).toBeNull();
-    expect(screen.getByText('⚠ ' + lt.off.oldCopy('2026-10-01'))).toBeTruthy();
+    expect(screen.getByText(lt.off.oldCopy('2026-10-01'))).toBeTruthy();
   });
   it('the age is counted from the date: 29 days is young, 31 days is old', () => {
     const now = Date.parse('2026-12-16T10:00:00Z');

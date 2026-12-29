@@ -15,7 +15,7 @@ import { StatusTag } from '@/features/eat/status-tag';
 import { DishRecipeForm } from '@/features/recipes/dish-recipe-form';
 import { store } from '@/mock/store';
 import { MIN_TOUCH, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 
 const d = lt.dish;
 /** The value of a sum (unknown stays unknown); a sum that only some parts know says how many. */
@@ -37,7 +37,7 @@ type Props = {
  * parts know it), the weakest tag, "Rodyti sudėtį", delete of the whole dish and "Išsaugoti kaip receptą".
  */
 export function DishRow({ item, api, recipes, children, onDeleted }: Props) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [recipeOpen, setRecipeOpen] = useState(false);
@@ -73,7 +73,7 @@ export function DishRow({ item, api, recipes, children, onDeleted }: Props) {
     ) : null;
 
   return (
-    <View style={[styles.wrap, { borderTopColor: colors.border }]} accessibilityLabel={d.dayRowAria(item.name)}>
+    <View style={[styles.wrap, { borderTopColor: tok.color.line }]} accessibilityLabel={d.dayRowAria(item.name)}>
       <View style={styles.head}>
         <View style={styles.flex}>
           <Text variant="strong" lines={2}>{item.name}</Text>

@@ -6,12 +6,13 @@ import { Card } from '@/components/card';
 import { Collapsible } from '@/components/collapsible';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import type { HealthKey } from '@/data/health-keys';
 import { makeImportKey, withNewKeyId, type NewImportKey } from '@/domain/import-key';
 import { dateShort } from '@/features/eat/day-label';
 import { lt } from '@/i18n/lt';
 import { SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 import { useLoad } from '@/features/diary/use-load';
 import { useAccountApis } from './account-context';
 
@@ -46,7 +47,7 @@ async function copyText(text: string): Promise<boolean> {
  */
 export function HealthImportCard() {
   const apis = useAccountApis();
-  const { colors } = useTheme();
+  const tok = useTokens();
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [copied, setCopied] = useState<string | null>(null);
   const pending = useRef<NewImportKey | null>(null); // the key being saved (memory only); dropped as soon as the save worked
@@ -117,16 +118,16 @@ export function HealthImportCard() {
       {shown ? (
         <View style={styles.gap}>
           <Text variant="strong">{lt.healthImport.shownTitle}</Text>
-          <Text tone="warning" variant="captionStrong" role="alert">
-            {'⚠ ' + lt.healthImport.shownWarn}
-          </Text>
+          <Notice tone="warning" variant="captionStrong" role="alert">
+            {lt.healthImport.shownWarn}
+          </Notice>
           <Text tone="warning" variant="captionStrong">
             {lt.healthImport.shownWarn2}
           </Text>
           <Text variant="caption" tone="textMuted">
             {lt.healthImport.keyBoxLabel}
           </Text>
-          <View style={[styles.box, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+          <View style={[styles.box, { borderColor: tok.color.line, backgroundColor: tok.color.surface }]}>
             <Text selectable testID="health-key-value" style={styles.mono}>
               {shown}
             </Text>
@@ -135,7 +136,7 @@ export function HealthImportCard() {
           <Text variant="caption" tone="textMuted">
             {lt.healthImport.addressLabel}
           </Text>
-          <View style={[styles.box, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+          <View style={[styles.box, { borderColor: tok.color.line, backgroundColor: tok.color.surface }]}>
             <Text selectable style={styles.mono}>
               {api.address}
             </Text>
@@ -158,9 +159,9 @@ export function HealthImportCard() {
           {load.kind === 'loading' ? <ScreenState kind="loading" /> : null}
           {load.kind === 'error' ? (
             <View style={styles.gap}>
-              <Text tone="danger" role="alert">
-                {'⚠ ' + (load.reason === 'offline' ? lt.healthImport.loadOffline : load.reason === 'auth' ? lt.healthImport.loadAuth : lt.healthImport.loadFailed)}
-              </Text>
+              <Notice tone="danger" role="alert">
+                {(load.reason === 'offline' ? lt.healthImport.loadOffline : load.reason === 'auth' ? lt.healthImport.loadAuth : lt.healthImport.loadFailed)}
+              </Notice>
               <Button label={lt.healthImport.retry} variant="secondary" onPress={reload} />
             </View>
           ) : null}
@@ -184,9 +185,9 @@ export function HealthImportCard() {
           {phase.kind === 'confirmReplace' ? (
             <View style={styles.gap}>
               <Text variant="strong">{lt.healthImport.replaceTitle}</Text>
-              <Text tone="warning" variant="captionStrong">
-                {'⚠ ' + lt.healthImport.replaceWarn}
-              </Text>
+              <Notice tone="warning" variant="captionStrong">
+                {lt.healthImport.replaceWarn}
+              </Notice>
               <Button label={lt.healthImport.replaceYes} onPress={() => void create()} />
               <Button label={lt.healthImport.cancel} variant="secondary" onPress={() => setPhase({ kind: 'idle' })} />
             </View>
@@ -194,18 +195,18 @@ export function HealthImportCard() {
           {phase.kind === 'confirmRevoke' ? (
             <View style={styles.gap}>
               <Text variant="strong">{lt.healthImport.revokeTitle}</Text>
-              <Text tone="warning" variant="captionStrong">
-                {'⚠ ' + lt.healthImport.revokeWarn}
-              </Text>
+              <Notice tone="warning" variant="captionStrong">
+                {lt.healthImport.revokeWarn}
+              </Notice>
               <Button label={lt.healthImport.revokeYes} onPress={() => void revoke()} />
               <Button label={lt.healthImport.cancel} variant="secondary" onPress={() => setPhase({ kind: 'idle' })} />
             </View>
           ) : null}
           {phase.kind === 'error' ? (
             <View style={styles.gap}>
-              <Text tone="danger" role="alert">
-                {'⚠ ' + errorText(phase.reason)}
-              </Text>
+              <Notice tone="danger" role="alert">
+                {errorText(phase.reason)}
+              </Notice>
               <Button label={lt.healthImport.retry} onPress={() => void (phase.retry === 'create' ? create() : revoke())} />
               <Button
                 label={lt.healthImport.cancel}

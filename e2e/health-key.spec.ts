@@ -66,7 +66,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const key = await keyText(page);
       const m = KEY_RE.exec(key);
       expect(m, key).not.toBeNull();
-      await expect(page.getByText('⚠ ' + lt.healthImport.shownWarn)).toBeVisible();
+      await expect(page.getByText(lt.healthImport.shownWarn)).toBeVisible();
       await expect(page.getByText(lt.healthImport.shownWarn2)).toBeVisible();
       await expect(page.getByText('/functions/v1/health-import', { exact: false })).toBeVisible();
       await expectFits(page);
@@ -112,7 +112,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText(lt.healthImport.keyIdLine('oldkey_1'))).toBeVisible();
       await expect(page.getByText(lt.healthImport.lastUsedLine('gruodžio 24 d.'))).toBeVisible();
       await page.getByRole('button', { name: lt.healthImport.replaceTitle }).click();
-      await expect(page.getByText('⚠ ' + lt.healthImport.replaceWarn)).toBeVisible();
+      await expect(page.getByText(lt.healthImport.replaceWarn)).toBeVisible();
       expect(state.healthKeyCalls).not.toContain('create');
       await shot(page, 'profilis-apple-sveikata-keisti', scheme);
       await page.getByRole('button', { name: lt.healthImport.replaceYes }).click();
@@ -125,7 +125,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const old = { id: '99999999-0000-4000-8000-000000000009', key_id: 'oldkey_1', key_hash: 'b'.repeat(64), label: null, created_at: '2026-12-20T09:00:00Z', last_used_at: null, revoked_at: null };
       const { state } = await startProfile(page, { healthKeys: [old] });
       await page.getByRole('button', { name: lt.healthImport.revoke }).click();
-      await expect(page.getByText('⚠ ' + lt.healthImport.revokeWarn)).toBeVisible();
+      await expect(page.getByText(lt.healthImport.revokeWarn)).toBeVisible();
       expect(state.healthKeyCalls).not.toContain('revoke');
       await page.getByRole('button', { name: lt.healthImport.revokeYes }).click();
       await expect(page.getByText(lt.healthImport.noKey)).toBeVisible();
@@ -135,7 +135,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test('no internet while saving: an error and a retry that makes ONE key, shown only after it is saved', async ({ page }) => {
       const { state, seen } = await startProfile(page, { failKeyCreate: 1 });
       await page.getByRole('button', { name: lt.healthImport.create }).click();
-      await expect(page.getByText('⚠ ' + lt.healthImport.errOffline)).toBeVisible();
+      await expect(page.getByText(lt.healthImport.errOffline)).toBeVisible();
       await expect(page.getByTestId('health-key-value')).toHaveCount(0);
       await shot(page, 'profilis-apple-sveikata-klaida', scheme);
       await page.getByRole('button', { name: lt.healthImport.retry }).click();

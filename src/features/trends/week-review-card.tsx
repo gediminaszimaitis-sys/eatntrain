@@ -14,7 +14,7 @@ import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 import { dateShort } from '@/features/eat/day-label';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 
 const t = lt.advisor.weekCard;
 
@@ -58,7 +58,7 @@ function Body({ input }: { input: WeekInput }) {
   const rendered = useMemo(() => renderWeekReview(review, lt.advisor.week), [review]);
   const numbers = useMemo(() => weekNumbers(input), [input]);
   const any = useMemo(() => hasWeekData(input), [input]);
-  const { colors } = useTheme();
+  const tok = useTokens();
 
   if (!any) {
     return (
@@ -96,12 +96,12 @@ function Body({ input }: { input: WeekInput }) {
         accessibilityLabel={open ? t.howHide : t.howShow}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
-        style={[styles.toggle, { borderColor: colors.primary }]}
+        style={[styles.toggle, { borderColor: tok.color.primary }]}
       >
-        <Text variant="strong" style={[styles.toggleText, { color: colors.primary }]}>
+        <Text variant="strong" style={[styles.toggleText, { color: tok.color.primary }]}>
           {open ? t.howHide : t.howShow}
         </Text>
-        <Icon name={open ? 'aukstyn' : 'zemyn'} size={22} color={colors.primary} />
+        <Icon name={open ? 'aukstyn' : 'zemyn'} size={22} color={tok.color.primary} />
       </Pressable>
       {open ? (
         <View style={styles.gap}>

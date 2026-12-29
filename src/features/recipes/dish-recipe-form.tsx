@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { RecipesError, type RecipesApi, type RecipesErrorKind } from '@/data/recipes';
 import { parseAmountInput } from '@/domain/diary';
 import { planRecipe, toIngredients, type PartProblem, type RecipePart } from '@/domain/dish-recipe';
@@ -103,7 +104,7 @@ export function DishRecipeForm({ api, dishName, parts, renderFix, noProductNote,
     return (
       <Card>
         <View accessibilityRole="alert" style={styles.gap}>
-          <Text variant="h2" role="heading" aria-level={3}>{'✓ ' + d.recipeDone(saved.recipe.name)}</Text>
+          <Notice tone="ok" variant="h2">{d.recipeDone(saved.recipe.name)}</Notice>
           <Text tone="textMuted">{d.recipeDoneHint}</Text>
         </View>
         <View style={styles.actions}>
@@ -129,7 +130,7 @@ export function DishRecipeForm({ api, dishName, parts, renderFix, noProductNote,
       ))}
       {plan.stuck.map(({ part, problem }) => (
         <View key={part.key} style={styles.stuck} accessibilityRole="alert">
-          <Text variant="strong" tone="warning">{'⚠ ' + d.recipeProblem[problem](part.name)}</Text>
+          <Notice variant="strong" tone="warning">{d.recipeProblem[problem](part.name)}</Notice>
           {problem === 'no_product' && noProductNote ? <Text variant="caption" tone="textMuted">{noProductNote}</Text> : null}
           {renderFix ? renderFix(part, problem) : null}
           <Button label={d.recipeLeaveOut} accessibilityLabel={d.recipeLeaveOutAria(part.name)} variant="secondary" onPress={() => toggle(part.key, true)} />
@@ -142,11 +143,11 @@ export function DishRecipeForm({ api, dishName, parts, renderFix, noProductNote,
           <Button label={d.recipeBringBack} accessibilityLabel={d.recipeBringBackAria(p.name)} variant="secondary" onPress={() => toggle(p.key, false)} />
         </View>
       ))}
-      {plan.ingredients.length === 0 && plan.stuck.length === 0 ? <Text tone="warning" role="alert">{'⚠ ' + d.recipeNothing}</Text> : null}
-      {plan.tooMany ? <Text tone="warning" role="alert">{'⚠ ' + d.recipeTooMany}</Text> : null}
+      {plan.ingredients.length === 0 && plan.stuck.length === 0 ? <Notice tone="warning" role="alert">{d.recipeNothing}</Notice> : null}
+      {plan.tooMany ? <Notice tone="warning" role="alert">{d.recipeTooMany}</Notice> : null}
       {plan.stuck.length > 0 ? <Text variant="caption" tone="warning">{d.recipeStuck(plan.stuck.length)}</Text> : null}
 
-      {refused ? <Text tone="danger" role="alert">{'⚠ ' + refused}</Text> : null}
+      {refused ? <Notice tone="danger" role="alert">{refused}</Notice> : null}
       {failure ? (
         <FoodsFailure reason={failure} onRetry={() => void save()} titles={{ offline: lt.foods.search.offlineTitle, auth: lt.foods.search.authTitle, failed: d.recipeFailed }} />
       ) : null}

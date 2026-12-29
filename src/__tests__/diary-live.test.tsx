@@ -162,7 +162,7 @@ describe('logging a product (product screen)', () => {
     d.api.logMeal.mockResolvedValueOnce([entry({ id: 'gone', deleted: true })]);
     await open(d);
     await press(lt.live.formSubmit);
-    expect(screen.getByText(`⚠ ${lt.live.wasDeleted('Kiaušinis (visas), žalias')}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.live.wasDeleted('Kiaušinis (visas), žalias')}`)).toBeTruthy();
     expect(screen.queryByText(/Įrašyta:/)).toBeNull();
     expect(router.navigate).not.toHaveBeenCalled();
   });

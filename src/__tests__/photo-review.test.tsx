@@ -336,7 +336,7 @@ describe('Patikslinti in the photo review', () => {
     await fireEvent.changeText(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`), '120');
     await write('mažiau');
     await press(lt.refine.button);
-    expect(screen.getByText('⚠ klaida day_limit')).toBeTruthy();
+    expect(screen.getByText('klaida day_limit')).toBeTruthy();
     expect(screen.getByText(lt.refine.failed)).toBeTruthy();
     expect(screen.getByLabelText(`${lt.photo.lineGrams}: kiaušinis`).props.value).toBe('120');
     expect(screen.getByLabelText(`${lt.photo.lineGrams}: padažas`).props.value).toBe('40'); // the old lines are still there

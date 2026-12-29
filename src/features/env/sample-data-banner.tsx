@@ -4,17 +4,17 @@ import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { lt } from '@/i18n/lt';
 import { RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 
 /** Permanent note on every screen that still shows fictional data (it goes away when the screen uses real data). */
 export function SampleDataBanner() {
-  const { colors } = useTheme();
+  const tok = useTokens();
   return (
     <View
       testID="sample-data-banner"
-      style={[styles.box, { borderColor: colors.warning, backgroundColor: colors.surface }]}
+      style={[styles.box, { borderColor: tok.state.unclear.text, backgroundColor: tok.color.surface }]}
     >
-      <Icon name="pavyzdys" size={16} color={colors.warning} />
+      <Icon name="pavyzdys" size={16} color={tok.state.unclear.text} />
       <Text variant="captionStrong" tone="warning" style={styles.text}>
         {lt.env.sampleData}
       </Text>

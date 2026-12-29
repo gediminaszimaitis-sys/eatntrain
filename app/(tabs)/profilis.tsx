@@ -7,6 +7,7 @@ import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { Toast, type ToastMessage } from '@/components/toast';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import { useAuth } from '@/features/auth/auth-context';
 import { HealthImportCard } from '@/features/profile/health-import-card';
 import { ExportCard } from '@/features/profile/export-card';
@@ -20,7 +21,7 @@ import { SketchGate } from '@/sketch/sketch-gate';
 import { useRouter } from 'expo-router';
 import { useSketch } from '@/sketch/use-sketch';
 import { SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -32,7 +33,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export default function ProfileScreen() {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const sketch = useSketch();
   const router = useRouter();
   const auth = useAuth(); // null in the sketch build
@@ -56,9 +57,9 @@ export default function ProfileScreen() {
             <Text>{email ? `${lt.auth.signedInAs}: ${email}` : lt.auth.signedInAs}</Text>
             <Button label={lt.profile.signOut} variant="secondary" icon="atsijungti" onPress={signOut} />
             {signOutFailed ? (
-              <Text tone="danger" role="alert">
-                {'⚠ ' + lt.auth.signOutFailed}
-              </Text>
+              <Notice tone="danger" role="alert">
+                {lt.auth.signOutFailed}
+              </Notice>
             ) : null}
           </Card>
         ) : null}
@@ -94,7 +95,7 @@ export default function ProfileScreen() {
         <Card>
           <Text variant="h2" role="heading" aria-level={2}>{lt.profile.connections}</Text>
           <View style={styles.row}>
-            <Icon name="uzdaryti" size={22} color={colors.textMuted} />
+            <Icon name="uzdaryti" size={22} color={tok.color.textMuted} />
             <Text variant="strong" style={styles.flex}>{`${lt.profile.claude}: ${lt.profile.notConnected}`}</Text>
           </View>
           <Button label={lt.profile.connect} variant="secondary" icon="nuoroda" onPress={notice} />

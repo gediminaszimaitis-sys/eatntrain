@@ -7,6 +7,7 @@ import { Chip } from '@/components/chip';
 import { Button } from '@/components/button';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { DiaryError, type DiaryApi, type DiaryErrorKind } from '@/data/diary';
 import { localDate, localHour } from '@/domain/dates';
 import {
@@ -263,16 +264,16 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
 
       {deletedEntry ? (
         <View style={styles.block}>
-          <Text tone="warning" role="alert">
-            {'⚠ ' + lt.live.wasDeleted(deletedEntry.name)}
-          </Text>
+          <Notice tone="warning" role="alert">
+            {lt.live.wasDeleted(deletedEntry.name)}
+          </Notice>
           <Button label={lt.live.logAgain} variant="secondary" onPress={() => void send(true)} disabled={busy} fullWidth />
         </View>
       ) : null}
       {refused ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + refused}
-        </Text>
+        <Notice tone="danger" role="alert">
+          {refused}
+        </Notice>
       ) : null}
       {failure ? <FoodsFailure reason={failure === 'conflict' ? 'failed' : failure} onRetry={() => void send(false)} /> : null}
       {conflict ? (

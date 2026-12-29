@@ -155,7 +155,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('heading', { name: /Duona, viso grūdo/, level: 1 })).toBeVisible();
       await expect(page.getByText('Tikslesnės vertės – jūsų produkto etiketėje.')).toBeVisible();
       // the note already says it: the general line is not repeated
-      await expect(page.getByText(`⚠ ${lt.product.live.doubtful}`)).toHaveCount(0);
+      await expect(page.getByText(`${lt.product.live.doubtful}`)).toHaveCount(0);
       await expect(page.getByText('252 kcal', { exact: true })).toBeVisible();
       await expectFits(page);
       await shot(page, 'produktas-live-abejotinas', scheme);

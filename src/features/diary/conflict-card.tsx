@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import type { DiaryEntry } from '@/domain/diary';
 import { lt } from '@/i18n/lt';
 import { SPACING } from '@/theme/layout';
@@ -16,7 +17,7 @@ export function ConflictCard({ existing, today, onKeep, onFix }: { existing: Dia
   return (
     <Card>
       <View accessibilityRole="alert" style={styles.box}>
-        <Text variant="h2">{'⚠ ' + lt.live.conflictTitle}</Text>
+        <Notice variant="h2">{lt.live.conflictTitle}</Notice>
         <Text tone="textMuted">{lt.live.conflictHint}</Text>
         {existing ? (
           <Text variant="strong">{lt.live.conflictExisting(existing.name, entryAmountText(existing), lt.meals[existing.meal], dayWord(existing.localDate, today))}</Text>

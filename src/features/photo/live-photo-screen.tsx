@@ -10,6 +10,7 @@ import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import type { DiaryApi } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
 import { PHOTO_WAIT_MS, PhotoError, type PhotoApi, type PhotoErrorKind } from '@/data/photo';
@@ -342,7 +343,7 @@ export function ProblemCard({ problem }: { problem: Problem }) {
   return (
     <Card>
       <View accessibilityRole="alert" style={styles.problem}>
-        <Text variant="h2">{(problem.kind === 'cancelled' ? '' : '⚠ ') + text.title}</Text>
+        {problem.kind === 'cancelled' ? <Text variant="h2">{text.title}</Text> : <Notice variant="h2">{text.title}</Notice>}
         <Text tone="textMuted">{text.hint}</Text>
       </View>
     </Card>

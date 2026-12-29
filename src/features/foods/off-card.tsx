@@ -5,6 +5,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import { offWarnings } from '@/domain/off-warnings';
 import { showBarcode } from '@/domain/barcode';
 import type { OffFood } from '@/domain/off-food';
@@ -40,14 +41,14 @@ export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, 
     <>
       {noKcal ? (
         <Card>
-          <Text variant="h2" role="alert">{'⚠ ' + lt.off.noKcalTitle}</Text>
+          <Notice variant="h2" role="alert">{lt.off.noKcalTitle}</Notice>
           <Text>{lt.off.noKcalHint}</Text>
           <Button label={lt.off.wrongButton} icon="nuotrauka" onPress={() => goLabel()} fullWidth />
         </Card>
       ) : null}
       {warns.length > 0 ? (
         <Card>
-          <Text variant="h2" role="alert">{'⚠ ' + lt.off.warnTitle}</Text>
+          <Notice variant="h2" role="alert">{lt.off.warnTitle}</Notice>
           {warns.map((w) => (
             <Text key={w.kind}>
               {w.kind === 'kcal-mismatch'
@@ -67,9 +68,9 @@ export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, 
         <Text>{lt.off.estimated}</Text>
         <Text tone="textMuted">{lt.off.takenOn(day(meta.importedAt))}</Text>
         {meta.stale ? (
-          <Text role="alert" tone="warning">
-            {'⚠ ' + (meta.refresh ? lt.off.stale(day(meta.importedAt)) + ' ' + reasonText(meta.refresh) : lt.off.oldCopy(day(meta.importedAt)))}
-          </Text>
+          <Notice role="alert" tone="warning">
+            {(meta.refresh ? lt.off.stale(day(meta.importedAt)) + ' ' + reasonText(meta.refresh) : lt.off.oldCopy(day(meta.importedAt)))}
+          </Notice>
         ) : null}
         <Text variant="caption" tone="textMuted">{lt.off.license}</Text>
         <View style={styles.actions}>

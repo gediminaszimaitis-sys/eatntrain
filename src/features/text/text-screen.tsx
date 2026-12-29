@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import type { DiaryApi } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
 import { PHOTO_WAIT_MS, PhotoError, type PhotoApi, type PhotoErrorKind } from '@/data/photo';
@@ -290,7 +291,7 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
           {problem ? (
             showProblem ? (
               <Card>
-                <Text variant="h2" role="alert">{(problem.kind === 'cancelled' ? '' : '⚠ ') + showProblem.title}</Text>
+                {problem.kind === 'cancelled' ? <Text variant="h2" role="alert">{showProblem.title}</Text> : <Notice variant="h2" role="alert">{showProblem.title}</Notice>}
                 <Text tone="textMuted">{showProblem.hint}</Text>
               </Card>
             ) : (

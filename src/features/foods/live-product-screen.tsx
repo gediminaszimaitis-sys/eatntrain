@@ -9,6 +9,7 @@ import { Tag } from '@/components/tag';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import type { DiaryApi } from '@/data/diary';
 import { FoodsError, type FoodsApi, type FoodsErrorKind } from '@/data/foods';
 import { OwnFoodsError } from '@/data/own-foods';
@@ -212,7 +213,7 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
           ) : null}
         </Card>
       ) : null}
-      {food.doubtful && !(food.note && /etiket/i.test(food.note)) ? <Text>{'⚠ ' + p.live.doubtful}</Text> : null}
+      {food.doubtful && !(food.note && /etiket/i.test(food.note)) ? <Notice>{p.live.doubtful}</Notice> : null}
       {food.note ? (
         <Card>
           <Text variant="captionStrong" tone="textMuted">

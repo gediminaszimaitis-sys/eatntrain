@@ -110,7 +110,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test('"Išsaugoti kaip receptą": the AI-estimate part blocks, "Be šių eilučių" leaves it out on purpose, the recipe is saved once and opens', async ({ page }) => {
       const diary = await loggedDish(page, [egg, rice, sauce]);
       await page.getByRole('button', { name: lt.dish.recipeButtonAria(DISH) }).click();
-      await expect(page.getByText('⚠ ' + lt.dish.recipeProblem.no_product('padažas'))).toBeVisible();
+      await expect(page.getByText(lt.dish.recipeProblem.no_product('padažas'))).toBeVisible();
       await expect(page.getByRole('button', { name: lt.dish.recipeSave })).toBeDisabled();
       await shot(page, 'patiekalas-receptas-blokas', scheme);
       await expectFits(page);
@@ -120,7 +120,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const save = page.getByRole('button', { name: lt.dish.recipeSave });
       await expect(save).toBeEnabled();
       await save.dblclick(); // a double tap saves once
-      await expect(page.getByText('✓ ' + lt.dish.recipeDone(DISH))).toBeVisible();
+      await expect(page.getByText(lt.dish.recipeDone(DISH))).toBeVisible();
       await shot(page, 'patiekalas-receptas-issaugotas', scheme);
       await expectFits(page);
       expect(diary.saveBodies).toHaveLength(1);
@@ -138,9 +138,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: lt.dish.recipeButtonAria(DISH) }).click();
       diary.refuseNextSave = 'servings_out_of_range';
       await page.getByRole('button', { name: lt.dish.recipeSave }).click();
-      await expect(page.getByText('⚠ ' + lt.recipes.saveRefused.servings_out_of_range)).toBeVisible();
+      await expect(page.getByText(lt.recipes.saveRefused.servings_out_of_range)).toBeVisible();
       await page.getByRole('button', { name: lt.dish.recipeSave }).click();
-      await expect(page.getByText('✓ ' + lt.dish.recipeDone(DISH))).toBeVisible();
+      await expect(page.getByText(lt.dish.recipeDone(DISH))).toBeVisible();
       expect(diary.saveBodies).toHaveLength(2);
       const [a, b] = diary.saveBodies as { p_recipe_id: string; p_items: { item_id: string }[] }[];
       expect(b.p_recipe_id).toBe(a.p_recipe_id); // the same recipe and the same ingredient ids

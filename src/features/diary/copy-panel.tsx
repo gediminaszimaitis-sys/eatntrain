@@ -6,6 +6,7 @@ import { Card } from '@/components/card';
 import { ChipRow } from '@/components/chip-row';
 import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import { DiaryError, type DiaryApi } from '@/data/diary';
 import { addDays } from '@/domain/dates';
 import { canCopyTogether, COPY_MAX, entriesWord, firstCopyDay, isFutureDay, lastPlanDay, summarizeCopy } from '@/domain/copy';
@@ -165,9 +166,9 @@ export function CopyPanel({ api, today, sources, title, initial, choose, onClose
 
         {cut.length > 0 ? (
           <View style={styles.block} testID="copy-link-cut">
-            <Text variant="strong" tone="warning">
-              {`⚠ ${lt.copy.linkCut(cut.length, entriesWord(cut.length))}`}
-            </Text>
+            <Notice variant="strong" tone="warning">
+              {lt.copy.linkCut(cut.length, entriesWord(cut.length))}
+            </Notice>
             <Text variant="caption">{cut.map((e) => e.name).join(', ')}</Text>
             <Text variant="caption" tone="textMuted">
               {lt.copy.linkCutHint}
@@ -176,28 +177,28 @@ export function CopyPanel({ api, today, sources, title, initial, choose, onClose
         ) : null}
 
         {tooMany ? (
-          <Text variant="strong" tone="warning">
-            {`⚠ ${lt.copy.tooMany(COPY_MAX)}`}
-          </Text>
+          <Notice variant="strong" tone="warning">
+            {lt.copy.tooMany(COPY_MAX)}
+          </Notice>
         ) : null}
         {preview.state.kind === 'loading' ? <Text tone="textMuted">{lt.copy.previewLoading}</Text> : null}
         {preview.state.kind === 'error' ? (
           <View style={styles.block}>
-            <Text variant="strong" tone="warning">
-              {`⚠ ${lt.copy.previewFailed}`}
-            </Text>
+            <Notice variant="strong" tone="warning">
+              {lt.copy.previewFailed}
+            </Notice>
             <Button label={lt.copy.retry} variant="secondary" onPress={preview.reload} />
           </View>
         ) : null}
         {gone ? (
-          <Text variant="strong" tone="warning">
-            {`⚠ ${lt.copy.gone}`}
-          </Text>
+          <Notice variant="strong" tone="warning">
+            {lt.copy.gone}
+          </Notice>
         ) : null}
         {problem ? (
-          <Text variant="strong" tone="warning" accessibilityLiveRegion="polite">
-            {`⚠ ${problem}`}
-          </Text>
+          <Notice variant="strong" tone="warning" role="status">
+            {problem}
+          </Notice>
         ) : null}
 
         <View style={styles.row}>

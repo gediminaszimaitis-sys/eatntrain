@@ -6,6 +6,7 @@ import { Card } from '@/components/card';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { parseBarcode, type BarcodeParsed } from '@/domain/barcode';
 import { createScanFilter } from '@/domain/scan-filter';
 import { lt } from '@/i18n/lt';
@@ -142,17 +143,17 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
 
       {internal ? (
         <Card>
-          <Text variant="h2" role="alert">
-            {'⚠ ' + s.internalTitle}
-          </Text>
+          <Notice variant="h2" role="alert">
+            {s.internalTitle}
+          </Notice>
           <Text tone="textMuted">{s.internalHint}</Text>
         </Card>
       ) : null}
 
       <Button label={s.photoButton} icon="nuotrauka" variant="secondary" onPress={() => void takePhoto()} fullWidth />
       {photo?.kind === 'reading' ? <Text tone="textMuted" role="status">{s.photoReading}</Text> : null}
-      {photo?.kind === 'none' ? <Text role="alert">{'⚠ ' + s.photoNone}</Text> : null}
-      {photo?.kind === 'failed' ? <Text role="alert">{'⚠ ' + s.photoFailed}</Text> : null}
+      {photo?.kind === 'none' ? <Notice role="alert">{s.photoNone}</Notice> : null}
+      {photo?.kind === 'failed' ? <Notice role="alert">{s.photoFailed}</Notice> : null}
 
       <TextField
         label={s.manualLabel}

@@ -6,6 +6,7 @@ import { Card } from '@/components/card';
 import { ProgressBar } from '@/components/progress-bar';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { PHOTO_WAIT_MS, PhotoError, type PhotoErrorKind } from '@/data/photo';
 import { CORRECTION_MAX, cleanCorrection } from '@/domain/photo';
 import { lt } from '@/i18n/lt';
@@ -93,7 +94,7 @@ export function RefineCard({ onRefine, keptCount, describe }: Props) {
       )}
       {problem ? (
         <View accessibilityRole="alert" style={styles.gap}>
-          <Text variant="strong" tone="danger">{`⚠ ${problem.title}`}</Text>
+          <Notice variant="strong" tone="danger">{problem.title}</Notice>
           <Text tone="textMuted">{problem.hint}</Text>
           <Text variant="caption" tone="textMuted">{lt.refine.failed}</Text>
         </View>

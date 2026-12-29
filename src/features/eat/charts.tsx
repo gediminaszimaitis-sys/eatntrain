@@ -5,7 +5,7 @@ import { Text } from '@/components/text';
 import { formatKg, formatKcal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 
 const H = 150;
 
@@ -17,7 +17,7 @@ type WeightProps = {
 
 /** Weight chart drawn with plain views: dots = weigh-ins, line = trend. */
 export function WeightChart({ weights, trend, summary }: WeightProps) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const [w, setW] = useState(0);
   const known = [...weights, ...trend].filter((v): v is number => v !== null);
   const lo = Math.floor(Math.min(...known) * 2) / 2;
@@ -43,7 +43,7 @@ export function WeightChart({ weights, trend, summary }: WeightProps) {
         <Text variant="caption" tone="textMuted">{formatKg(lo)}</Text>
       </View>
       <View
-        style={[styles.plot, { height: H, borderColor: colors.border }]}
+        style={[styles.plot, { height: H, borderColor: tok.color.line }]}
         onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
       >
         {w > 0 &&
@@ -51,7 +51,7 @@ export function WeightChart({ weights, trend, summary }: WeightProps) {
             v === null ? null : (
               <View
                 key={`d${i}`}
-                style={[styles.dot, { left: x(i) - 2, top: y(v) - 2, backgroundColor: colors.textMuted }]}
+                style={[styles.dot, { left: x(i) - 2, top: y(v) - 2, backgroundColor: tok.color.textMuted }]}
               />
             ),
           )}
@@ -65,7 +65,7 @@ export function WeightChart({ weights, trend, summary }: WeightProps) {
                   left: s.left,
                   top: s.top - 1,
                   width: s.len + 0.5,
-                  backgroundColor: colors.primary,
+                  backgroundColor: tok.color.primary,
                   transform: [{ rotate: `${s.angle}rad` }],
                 },
               ]}
@@ -80,7 +80,7 @@ type KcalProps = { days: readonly { kcal: number; full: boolean }[]; target: num
 
 /** Daily kcal bars: filled = full day, hollow with outline = incomplete day. */
 export function KcalChart({ days, target, summary }: KcalProps) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const max = Math.max(target * 1.25, ...days.map((d) => d.kcal));
   const pct = (v: number) => `${(v / max) * 100}%` as `${number}%`;
   return (
@@ -89,7 +89,7 @@ export function KcalChart({ days, target, summary }: KcalProps) {
         <Text variant="caption" tone="textMuted">{formatKcal(Math.round(max / 100) * 100)}</Text>
         <Text variant="caption" tone="textMuted">{formatKcal(0)}</Text>
       </View>
-      <View style={[styles.plot, styles.bars, { height: H, borderColor: colors.border }]}>
+      <View style={[styles.plot, styles.bars, { height: H, borderColor: tok.color.line }]}>
         {days.map((d, i) => (
           <View key={i} style={styles.barSlot}>
             <View
@@ -97,13 +97,13 @@ export function KcalChart({ days, target, summary }: KcalProps) {
                 styles.bar,
                 { height: pct(d.kcal) },
                 d.full
-                  ? { backgroundColor: colors.primary }
-                  : { borderColor: colors.primary, borderWidth: 1.5, backgroundColor: 'transparent' },
+                  ? { backgroundColor: tok.color.primary }
+                  : { borderColor: tok.color.primary, borderWidth: 1.5, backgroundColor: 'transparent' },
               ]}
             />
           </View>
         ))}
-        <View style={[styles.targetLine, { bottom: pct(target), borderColor: colors.text }]} />
+        <View style={[styles.targetLine, { bottom: pct(target), borderColor: tok.color.text }]} />
       </View>
     </View>
   );
