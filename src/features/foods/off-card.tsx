@@ -11,7 +11,7 @@ import { showBarcode } from '@/domain/barcode';
 import type { OffFood } from '@/domain/off-food';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 
 const day = (iso: string) => iso.slice(0, 10);
 
@@ -68,11 +68,11 @@ export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, 
         <Text>{lt.off.estimated}</Text>
         <Text tone="textMuted">{lt.off.takenOn(day(meta.importedAt))}</Text>
         {meta.stale ? (
-          <Notice role="alert" tone="warning">
+          <Notice role="alert" tone="unclear">
             {(meta.refresh ? lt.off.stale(day(meta.importedAt)) + ' ' + reasonText(meta.refresh) : lt.off.oldCopy(day(meta.importedAt)))}
           </Notice>
         ) : null}
-        <Text variant="caption" tone="textMuted">{lt.off.license}</Text>
+        <Text variant="small" tone="textMuted">{lt.off.license}</Text>
         <View style={styles.actions}>
           <Button label={lt.off.sourceLink} icon="isore" variant="secondary" onPress={() => void Linking.openURL(meta.sourceUrl)} fullWidth />
         </View>
@@ -85,4 +85,4 @@ export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, 
   );
 }
 
-const styles = StyleSheet.create({ actions: { gap: SPACING.sm } });
+const styles = StyleSheet.create({ actions: { gap: SPACE.sm } });

@@ -7,8 +7,9 @@ import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { Notice } from '@/components/notice';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+
 import { useAuth } from './auth-context';
+import { SPACE } from '@/theme/shapes';
 
 export function LoginScreen() {
   const auth = useAuth();
@@ -64,7 +65,7 @@ export function LoginScreen() {
         onSubmitEditing={submit}
       />
       {errors.form ? (
-        <Notice tone="danger" role="alert" style={styles.form}>
+        <Notice tone="error" role="alert" style={styles.form}>
           {errors.form}
         </Notice>
       ) : null}
@@ -73,4 +74,4 @@ export function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({ form: { marginTop: SPACING.xs } });
+const styles = StyleSheet.create({ form: { marginTop: SPACE.xs } });

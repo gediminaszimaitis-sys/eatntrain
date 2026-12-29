@@ -239,7 +239,7 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
             {lt.text.consentTitle}
           </Text>
           <Text>{lt.text.consentBody}</Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.text.consentNote}
           </Text>
           <Button
@@ -269,7 +269,7 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
             editable={stage === 'write'}
             error={tooLong ? lt.text.tooLong(TEXT_MAX) : undefined}
           />
-          <Text variant="caption" tone={tooLong ? 'danger' : 'textMuted'} role="status">
+          <Text variant="small" tone={tooLong ? 'error' : 'textMuted'} role="status">
             {lt.text.counter(text.replace(/\s+/g, ' ').trim().length, TEXT_MAX)}
           </Text>
         </>
@@ -328,7 +328,7 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
               fullWidth
             />
           ) : null}
-          {cleaned === null && text.trim() === '' ? <Text variant="caption" tone="textMuted">{lt.text.empty}</Text> : null}
+          {cleaned === null && text.trim() === '' ? <Text variant="small" tone="textMuted">{lt.text.empty}</Text> : null}
           {sentText !== null ? <Button label={lt.text.startOver} variant="secondary" onPress={startOver} fullWidth /> : null}
           <Button label={lt.text.manual} variant="secondary" onPress={goManual} fullWidth />
         </>

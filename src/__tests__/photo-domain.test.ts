@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
+
 import {
   applyFraction, typeGrams, withFraction, activeLines, blockers, canLog, chooseFood, hiddenFatLines, lineGrams, lineStatus, lineValues, linesFromResponse, logItems, manualLine, mealSums, parseGrams, parsePhotoResponse,
-  readiness, type Line, type PhotoItem, type PhotoResponse,
+  readiness, STATE_COOKED, STATE_RAW, type Line, type PhotoItem, type PhotoResponse,
 } from '@/domain/photo';
 import { toReferenceFood } from '@/domain/reference-food';
 
@@ -145,9 +147,9 @@ export type { PhotoResponse };
 
 describe('states of the candidates', () => {
   it('the two state words are the ones the server writes', () => {
-    const catalog = require('fs').readFileSync('supabase/functions/photo-log/catalog.ts', 'utf8') as string;
-    expect(catalog).toContain(`'${require('../domain/photo').STATE_RAW}'`);
-    expect(catalog).toContain(`'${require('../domain/photo').STATE_COOKED}'`);
+    const catalog = readFileSync('supabase/functions/photo-log/catalog.ts', 'utf8') as string;
+    expect(catalog).toContain(`'${STATE_RAW}'`);
+    expect(catalog).toContain(`'${STATE_COOKED}'`);
   });
 });
 

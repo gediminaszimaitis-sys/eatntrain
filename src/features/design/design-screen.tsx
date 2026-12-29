@@ -21,7 +21,7 @@ import { Toast } from '@/components/toast';
 import { lt } from '@/i18n/lt';
 import type { ThemeName } from '@/theme/tokens';
 import { contrastPairs, pairRatio } from '@/theme/pairs';
-import { RADII, SPACE } from '@/theme/shapes';
+import { HAIR, RADII, SPACE } from '@/theme/shapes';
 import { ThemeOverrideContext, useTokens } from '@/theme/theme-override';
 import { FONT, TYPE, type TypeVariant } from '@/theme/typography';
 import { useCustomFonts } from '@/theme/use-font-gate';
@@ -321,12 +321,12 @@ const styles = StyleSheet.create({
   ringCell: { gap: SPACE.xs, alignItems: 'center' },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.md, alignItems: 'center' },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.md },
-  swatch: { width: 100, gap: 2 },
+  swatch: { width: 100, gap: HAIR },
   chipBox: { height: 36, borderRadius: RADII.tag, borderWidth: 1 },
   shapeBox: { width: 56, height: 56, borderWidth: 1.5 },
   pairRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   pairSample: { width: 36, height: 28, borderRadius: RADII.tag, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  fontBox: { gap: 2 },
+  fontBox: { gap: HAIR },
   fontSample: { lineHeight: 26 },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   iconName: { width: 82 },

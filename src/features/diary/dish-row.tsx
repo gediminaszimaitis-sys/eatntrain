@@ -14,7 +14,8 @@ import { lt } from '@/i18n/lt';
 import { StatusTag } from '@/features/eat/status-tag';
 import { DishRecipeForm } from '@/features/recipes/dish-recipe-form';
 import { store } from '@/mock/store';
-import { MIN_TOUCH, SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
 import { useTokens } from '@/theme/theme-override';
 
 const d = lt.dish;
@@ -76,8 +77,8 @@ export function DishRow({ item, api, recipes, children, onDeleted }: Props) {
     <View style={[styles.wrap, { borderTopColor: tok.color.line }]} accessibilityLabel={d.dayRowAria(item.name)}>
       <View style={styles.head}>
         <View style={styles.flex}>
-          <Text variant="strong" lines={2}>{item.name}</Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="bodyStrong" lines={2}>{item.name}</Text>
+          <Text variant="small" tone="textMuted">
             {[
               `${d.kind} · ${d.dayParts(t.parts)}`,
               t.grams.sum === null ? d.dayWeightUnknown : d.dayWeight(`${formatNumber(t.grams.sum, 1)} g`),
@@ -85,15 +86,15 @@ export function DishRow({ item, api, recipes, children, onDeleted }: Props) {
               known(t.kcal, (n) => formatKcal(Math.round(n))),
             ].filter(Boolean).join(' · ')}
           </Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {d.dayMacros(
               known(t.protein, (n) => `${formatNumber(n, 1)} g`, true),
               known(t.fat, (n) => `${formatNumber(n, 1)} g`, true),
               known(t.carbs, (n) => `${formatNumber(n, 1)} g`, true),
             )}
           </Text>
-          {t.kcal.known < t.kcal.total ? <Text variant="caption" tone="textMuted">{d.dayKnown(t.kcal.known, t.kcal.total)}</Text> : null}
-          <Text variant="caption" tone="textMuted">{d.dayWorst}</Text>
+          {t.kcal.known < t.kcal.total ? <Text variant="small" tone="textMuted">{d.dayKnown(t.kcal.known, t.kcal.total)}</Text> : null}
+          <Text variant="small" tone="textMuted">{d.dayWorst}</Text>
         </View>
         <StatusTag status={t.status} />
       </View>
@@ -119,9 +120,9 @@ export function DishRow({ item, api, recipes, children, onDeleted }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: SPACING.xs, gap: SPACING.sm },
-  head: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  wrap: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: SPACE.xs, gap: SPACE.sm },
+  head: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   flex: { flex: 1 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
-  parts: { paddingLeft: SPACING.md },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  parts: { paddingLeft: SPACE.lg },
 });

@@ -12,7 +12,7 @@ import type { MealId } from '@/domain/meals';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { MealPicker } from '@/features/eat/meal-picker';
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 
 type Props = {
   api: DiaryApi;
@@ -88,7 +88,7 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
 
   return (
     <View style={styles.box} testID="entry-editor">
-      <Text variant="captionStrong" tone="textMuted">
+      <Text variant="smallStrong" tone="textMuted">
         {`${lt.live.editEntry}: ${entry.name}`}
       </Text>
       <TextField
@@ -102,13 +102,13 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
         error={gramsError}
       />
       {entry.portionLabel ? (
-        <Text variant="caption" tone="textMuted">
+        <Text variant="small" tone="textMuted">
           {lt.live.gramsHint}
         </Text>
       ) : null}
       <MealPicker value={meal} onChange={setMeal} />
       {error ? (
-        <Notice tone="danger" role="alert">
+        <Notice tone="error" role="alert">
           {error}
         </Notice>
       ) : null}
@@ -125,6 +125,6 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
 }
 
 const styles = StyleSheet.create({
-  box: { gap: SPACING.sm, paddingVertical: SPACING.sm },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  box: { gap: SPACE.sm, paddingVertical: SPACE.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });

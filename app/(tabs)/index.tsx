@@ -24,7 +24,8 @@ import { useDiaryApi } from '@/features/diary/diary-context';
 import { LiveDayScreen } from '@/features/diary/live-day-screen';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
-import { MIN_TOUCH, SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
 import { useTokens } from '@/theme/theme-override';
 
 function NutrientRow({ label, sum, unit }: { label: string; sum: KnownSum; unit: string }) {
@@ -33,12 +34,12 @@ function NutrientRow({ label, sum, unit }: { label: string; sum: KnownSum; unit:
   return (
     <View style={styles.row}>
       <View style={styles.flex}>
-        <Text variant="strong">{label}</Text>
-        <Text variant="caption" tone="textMuted">
+        <Text variant="bodyStrong">{label}</Text>
+        <Text variant="small" tone="textMuted">
           {`${lt.day.known}: ${sum.known} ${lt.day.of} ${sum.total}`}
         </Text>
       </View>
-      <Text variant="strong">{value}</Text>
+      <Text variant="bodyStrong">{value}</Text>
     </View>
   );
 }
@@ -102,7 +103,7 @@ function SketchDayScreen() {
         <View style={styles.dateBar}>
           <IconButton icon="atgal" label={lt.day.prev} onPress={() => goDay(previous)} />
           <View style={styles.dateMid}>
-            <Text variant="strong" style={styles.dateText} accessibilityLiveRegion="polite">
+            <Text variant="bodyStrong" style={styles.dateText} accessibilityLiveRegion="polite">
               {dateLabel(date)}
             </Text>
             {isToday ? null : (
@@ -150,7 +151,7 @@ function SketchDayScreen() {
         {entries.length > 0 ? (
           <View style={styles.oneLine}>
             <Icon name={unverified > 0 ? 'neaisku' : 'patikrinta'} size={22} color={unverified > 0 ? tok.state.unclear.text : tok.color.primary} />
-            <Text variant="strong" tone={unverified > 0 ? 'warning' : 'primary'}>
+            <Text variant="bodyStrong" tone={unverified > 0 ? 'unclear' : 'primary'}>
               {unverified > 0 ? `${lt.day.unverified}: ${formatKcal(unverified)}` : lt.day.allVerified}
             </Text>
           </View>
@@ -186,7 +187,7 @@ function SketchDayScreen() {
             {lt.day.water}
           </Text>
           <View style={styles.row}>
-            <Text variant="strong" style={styles.flex}>
+            <Text variant="bodyStrong" style={styles.flex}>
               {waterText}
             </Text>
             <Button label="+250 ml" accessibilityLabel={lt.day.addWater} variant="secondary" onPress={addWater} />
@@ -196,7 +197,7 @@ function SketchDayScreen() {
 
         {/* 6. Collapsed extra nutrients */}
         <Collapsible title={lt.day.more}>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.day.moreHint}
           </Text>
           <NutrientRow label={lt.day.fiber} sum={totals.fiber} unit="g" />
@@ -210,10 +211,10 @@ function SketchDayScreen() {
 }
 
 const styles = StyleSheet.create({
-  dateBar: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  dateMid: { flex: 1, alignItems: 'center', gap: SPACING.xs, minHeight: MIN_TOUCH, justifyContent: 'center' },
+  dateBar: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  dateMid: { flex: 1, alignItems: 'center', gap: SPACE.xs, minHeight: MIN_TOUCH, justifyContent: 'center' },
   dateText: { textAlign: 'center' },
-  oneLine: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 28 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  oneLine: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, minHeight: 28 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   flex: { flex: 1 },
 });

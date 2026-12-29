@@ -11,7 +11,8 @@ import type { HealthKey } from '@/data/health-keys';
 import { makeImportKey, withNewKeyId, type NewImportKey } from '@/domain/import-key';
 import { dateShort } from '@/features/eat/day-label';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+
+import { RADII, SPACE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
 import { useLoad } from '@/features/diary/use-load';
 import { useAccountApis } from './account-context';
@@ -117,33 +118,33 @@ export function HealthImportCard() {
 
       {shown ? (
         <View style={styles.gap}>
-          <Text variant="strong">{lt.healthImport.shownTitle}</Text>
-          <Notice tone="warning" variant="captionStrong" role="alert">
+          <Text variant="bodyStrong">{lt.healthImport.shownTitle}</Text>
+          <Notice tone="unclear" variant="smallStrong" role="alert">
             {lt.healthImport.shownWarn}
           </Notice>
-          <Text tone="warning" variant="captionStrong">
+          <Text tone="unclear" variant="smallStrong">
             {lt.healthImport.shownWarn2}
           </Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.healthImport.keyBoxLabel}
           </Text>
-          <View style={[styles.box, { borderColor: tok.color.line, backgroundColor: tok.color.surface }]}>
+          <View style={[styles.box, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}>
             <Text selectable testID="health-key-value" style={styles.mono}>
               {shown}
             </Text>
           </View>
           <Button label={lt.healthImport.copyKey} accessibilityLabel={lt.healthImport.copyKey} icon="kopijuoti" variant="secondary" onPress={() => void copy('key', shown)} />
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.healthImport.addressLabel}
           </Text>
-          <View style={[styles.box, { borderColor: tok.color.line, backgroundColor: tok.color.surface }]}>
+          <View style={[styles.box, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}>
             <Text selectable style={styles.mono}>
               {api.address}
             </Text>
           </View>
           <Button label={lt.healthImport.copyAddress} accessibilityLabel={lt.healthImport.copyAddress} icon="kopijuoti" variant="secondary" onPress={() => void copy('address', api.address)} />
-          {copied === 'failed' ? <Text tone="danger" role="alert">{lt.healthImport.copyFailed}</Text> : copied ? <Text role="status">{lt.healthImport.copied}</Text> : null}
-          <Text variant="caption" tone="textMuted">
+          {copied === 'failed' ? <Text tone="error" role="alert">{lt.healthImport.copyFailed}</Text> : copied ? <Text role="status">{lt.healthImport.copied}</Text> : null}
+          <Text variant="small" tone="textMuted">
             {lt.healthImport.savedHint}
           </Text>
           <Button
@@ -159,7 +160,7 @@ export function HealthImportCard() {
           {load.kind === 'loading' ? <ScreenState kind="loading" /> : null}
           {load.kind === 'error' ? (
             <View style={styles.gap}>
-              <Notice tone="danger" role="alert">
+              <Notice tone="error" role="alert">
                 {(load.reason === 'offline' ? lt.healthImport.loadOffline : load.reason === 'auth' ? lt.healthImport.loadAuth : lt.healthImport.loadFailed)}
               </Notice>
               <Button label={lt.healthImport.retry} variant="secondary" onPress={reload} />
@@ -168,11 +169,11 @@ export function HealthImportCard() {
           {load.kind === 'ready' && phase.kind !== 'creating' && phase.kind !== 'revoking' ? (
             active ? (
               <View style={styles.gap}>
-                <Text variant="strong">{lt.healthImport.activeTitle}</Text>
+                <Text variant="bodyStrong">{lt.healthImport.activeTitle}</Text>
                 <Text>{lt.healthImport.keyIdLine(active.keyId)}</Text>
                 <Text>{lt.healthImport.createdLine(dayOf(active.createdAt))}</Text>
                 <Text>{active.lastUsedAt ? lt.healthImport.lastUsedLine(dayOf(active.lastUsedAt)) : lt.healthImport.neverUsed}</Text>
-                <Text variant="caption" tone="textMuted">
+                <Text variant="small" tone="textMuted">
                   {lt.healthImport.activeNote}
                 </Text>
               </View>
@@ -184,8 +185,8 @@ export function HealthImportCard() {
 
           {phase.kind === 'confirmReplace' ? (
             <View style={styles.gap}>
-              <Text variant="strong">{lt.healthImport.replaceTitle}</Text>
-              <Notice tone="warning" variant="captionStrong">
+              <Text variant="bodyStrong">{lt.healthImport.replaceTitle}</Text>
+              <Notice tone="unclear" variant="smallStrong">
                 {lt.healthImport.replaceWarn}
               </Notice>
               <Button label={lt.healthImport.replaceYes} onPress={() => void create()} />
@@ -194,8 +195,8 @@ export function HealthImportCard() {
           ) : null}
           {phase.kind === 'confirmRevoke' ? (
             <View style={styles.gap}>
-              <Text variant="strong">{lt.healthImport.revokeTitle}</Text>
-              <Notice tone="warning" variant="captionStrong">
+              <Text variant="bodyStrong">{lt.healthImport.revokeTitle}</Text>
+              <Notice tone="unclear" variant="smallStrong">
                 {lt.healthImport.revokeWarn}
               </Notice>
               <Button label={lt.healthImport.revokeYes} onPress={() => void revoke()} />
@@ -204,7 +205,7 @@ export function HealthImportCard() {
           ) : null}
           {phase.kind === 'error' ? (
             <View style={styles.gap}>
-              <Notice tone="danger" role="alert">
+              <Notice tone="error" role="alert">
                 {errorText(phase.reason)}
               </Notice>
               <Button label={lt.healthImport.retry} onPress={() => void (phase.retry === 'create' ? create() : revoke())} />
@@ -239,21 +240,21 @@ export function HealthImportHowTo() {
   return (
     <Collapsible title={h.howTitle}>
       <Text>{h.howIntro}</Text>
-      <Text tone="warning" variant="captionStrong">
+      <Text tone="unclear" variant="smallStrong">
         {h.howBefore}
       </Text>
       {h.steps.map((s, i) => (
         <Text key={i}>{`${i + 1}. ${s}`}</Text>
       ))}
-      <Text variant="strong">{h.lockedTitle}</Text>
+      <Text variant="bodyStrong">{h.lockedTitle}</Text>
       <Text>{h.locked}</Text>
-      <Text variant="strong">{h.firstTitle}</Text>
+      <Text variant="bodyStrong">{h.firstTitle}</Text>
       {h.first.map((s, i) => (
         <Text key={i}>{`• ${s}`}</Text>
       ))}
-      <Text variant="strong">{h.keyTitle}</Text>
+      <Text variant="bodyStrong">{h.keyTitle}</Text>
       <Text>{h.key}</Text>
-      <Text variant="strong">{h.answerTitle}</Text>
+      <Text variant="bodyStrong">{h.answerTitle}</Text>
       <Text>{h.answerIntro}</Text>
       {h.reasons.map((s, i) => (
         <Text key={i}>{`• ${s}`}</Text>
@@ -264,7 +265,7 @@ export function HealthImportHowTo() {
 }
 
 const styles = StyleSheet.create({
-  gap: { gap: SPACING.sm },
-  box: { borderWidth: 1, borderRadius: 8, padding: SPACING.sm },
+  gap: { gap: SPACE.sm },
+  box: { borderWidth: 1, borderRadius: RADII.button, padding: SPACE.sm },
   mono: { fontFamily: Platform.select({ web: 'ui-monospace, Menlo, Consolas, monospace', default: 'monospace' }), fontSize: 14, wordBreak: 'break-all' } as never,
 });

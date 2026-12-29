@@ -150,3 +150,71 @@ export async function noTextOverflow(page: Page, ignore: readonly string[] = [])
   });
   return found.filter((line) => !ignore.some((k) => line.includes(k)));
 }
+
+/** Places where text does not fit. EMPTY at the end of UI.1: a new problem is a bug of the screen, not a line to add here. */
+export const KNOWN_ISSUES: Record<string, readonly string[]> = {};
+
+/**
+ * Text is readable in the current theme: every visible text has at least `min` : 1 contrast against the colour it really lies on
+ * (the first opaque background up its parents, semi-transparent ones blended), so black on dark or lime on white is found.
+ * Text over a picture (the photo, the camera) and disabled controls are skipped. Returns one line per problem (empty = fine).
+ */
+export async function textContrastProblems(page: Page, min = 3): Promise<string[]> {
+  return page.evaluate((minRatio) => {
+    type Rgba = [number, number, number, number];
+    const parse = (c: string): Rgba | null => {
+      const m = c.match(/rgba?\(([^)]+)\)/);
+      if (m) {
+        const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+        return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+      }
+      return null;
+    };
+    const lum = ([r, g, b]: number[]) => {
+      const f = (v: number) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const blend = (top: Rgba, bottom: number[]): number[] => [0, 1, 2].map((i) => top[i] * top[3] + bottom[i] * (1 - top[3]));
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const seen = new Set<Element>();
+    const media = Array.from(document.querySelectorAll('img,video,canvas')).map((m) => m.getBoundingClientRect()).filter((r) => r.width > 60 && r.height > 60);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent?.trim();
+      const el = n.parentElement;
+      if (!text || !el || seen.has(el)) continue;
+      seen.add(el);
+      const st = getComputedStyle(el);
+      if (st.visibility === 'hidden' || st.display === 'none') continue;
+      const box = el.getBoundingClientRect();
+      if (box.width <= 1 || box.height <= 1) continue;
+      if (el.closest('[aria-disabled=true],[disabled]')) continue;
+      if (media.some((r) => box.left < r.right && box.right > r.left && box.top < r.bottom && box.bottom > r.top)) continue;
+      // the colour the text lies on: walk up and blend the backgrounds until one is opaque
+      const layers: Rgba[] = [];
+      let opaque = false;
+      for (let p: HTMLElement | null = el; p; p = p.parentElement) {
+        const bg = parse(getComputedStyle(p).backgroundColor);
+        if (bg && bg[3] > 0) {
+          layers.push(bg);
+          if (bg[3] >= 1) {
+            opaque = true;
+            break;
+          }
+        }
+      }
+      let under: number[] = opaque ? [0, 0, 0] : [255, 255, 255];
+      for (let i = layers.length - 1; i >= 0; i -= 1) under = layers[i][3] >= 1 ? layers[i].slice(0, 3) : blend(layers[i], under);
+      const fg = parse(st.color);
+      if (!fg) continue;
+      const text3 = blend(fg, under);
+      const [hi, lo] = [lum(text3), lum(under)].sort((a, b) => b - a);
+      const ratio = (hi + 0.05) / (lo + 0.05);
+      if (ratio < minRatio) out.push(`${text.slice(0, 40)}: contrast ${ratio.toFixed(2)} (text rgb(${text3.map(Math.round)}) on rgb(${under.map(Math.round)}))`);
+    }
+    return out;
+  }, min);
+}

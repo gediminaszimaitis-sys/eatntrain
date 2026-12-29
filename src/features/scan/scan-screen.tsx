@@ -18,11 +18,12 @@ import { FoodsFailure } from '@/features/foods/foods-failure';
 import { ReferenceFoodRow } from '@/features/foods/reference-food-row';
 import { lt } from '@/i18n/lt';
 import { store } from '@/mock/store';
-import { SPACING } from '@/theme/layout';
+
 import type { CameraProps } from './camera-view';
 import { zxingDecoder, type Decoder } from './decoder';
 import { OffLookup } from './off-lookup';
 import { ScanPanel, type GoodCode } from './scan-panel';
+import { SPACE } from '@/theme/shapes';
 
 type Camera = (props: CameraProps) => React.ReactElement | null;
 
@@ -213,4 +214,4 @@ function Attach({ api, foodId, code, carry, onAgain }: { api: OwnFoodsApi; foodI
   );
 }
 
-const styles = StyleSheet.create({ wrap: { gap: SPACING.md } });
+const styles = StyleSheet.create({ wrap: { gap: SPACE.lg } });

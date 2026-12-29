@@ -11,7 +11,7 @@ import { TextField } from '@/components/text-field';
 import { Text } from '@/components/text';
 import type { FoodsApi } from '@/data/foods';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+
 import { FoodsFailure } from './foods-failure';
 import { ReferenceFoodRow } from './reference-food-row';
 import { SEARCH_LIMIT } from '@/data/foods';
@@ -20,6 +20,7 @@ import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 import { useRecipesApi } from '@/features/recipes/recipes-context';
 import { RecipeRow } from '@/features/recipes/recipe-row';
 import { useRecipeMatches } from '@/features/recipes/use-recipe-matches';
+import { SPACE } from '@/theme/shapes';
 
 /** Produktai with real data: USDA reference foods, searched in the database. No sample-data banner here. */
 export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
@@ -53,7 +54,7 @@ export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
         </View>
         {query ? <IconButton icon="uzdaryti" label={s.clear} onPress={() => setQuery('')} /> : null}
       </View>
-      <Text variant="caption" tone="textMuted">
+      <Text variant="small" tone="textMuted">
         {s.hint}
       </Text>
       {own ? <Button label={lt.scan.scanButton} icon="kodas" onPress={() => router.push('/skenuoti')} fullWidth /> : null}
@@ -64,7 +65,7 @@ export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
         <Card>
           <Text variant="h2">{s.startTitle}</Text>
           <Text tone="textMuted">{s.startHint}</Text>
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {s.examples}
           </Text>
           <View style={styles.chips}>
@@ -103,14 +104,14 @@ export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
 
       {state.kind === 'results' ? (
         <View accessibilityLabel={s.resultsLabel}>
-          <Text variant="captionStrong" tone="textMuted" role="status">
+          <Text variant="smallStrong" tone="textMuted" role="status">
             {s.resultCount(state.foods.length)}
           </Text>
           {state.foods.map((f) => (
             <ReferenceFoodRow key={f.id} food={f} onOpen={() => router.push(`/produktas/${f.id}`)} />
           ))}
           {state.foods.length >= SEARCH_LIMIT ? (
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small" tone="textMuted">
               {s.mayHaveMore}
             </Text>
           ) : null}
@@ -121,7 +122,7 @@ export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
 }
 
 const styles = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACING.sm },
+  search: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.sm },
   flex: { flex: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });

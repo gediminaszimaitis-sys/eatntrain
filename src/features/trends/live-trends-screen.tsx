@@ -24,7 +24,7 @@ import { SourceTag } from '@/features/profile/source-tag';
 import { store } from '@/mock/store';
 import { AdvisorCard } from './advisor-card';
 import { WeekReviewCard } from './week-review-card';
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 
 type Range = '7' | '30' | '90';
 const RANGES = [
@@ -142,18 +142,18 @@ function WeightForm({ api, today, onSaved }: { api: MeasurementsApi; today: stri
       <TextField label={lt.trends.weightLabel} value={text} onChangeText={(v) => { setText(v); setError(undefined); }} placeholder={lt.trends.weightPlaceholder} inputMode="decimal" error={error} />
       <View accessibilityRole="toolbar" accessibilityLabel={lt.weight.dayLabel} style={styles.dayBar}>
         <IconButton icon="atgal" label={lt.weight.prevDay} disabled={date <= addDays(today, -WEIGHT_DAYS_BACK)} onPress={() => setDate(addDays(date, -1))} />
-        <Text variant="strong" style={styles.dayText} accessibilityLiveRegion="polite">
+        <Text variant="bodyStrong" style={styles.dayText} accessibilityLiveRegion="polite">
           {dateLabel(date)}
         </Text>
         <IconButton icon="pirmyn" label={lt.weight.nextDay} disabled={date >= today} onPress={() => setDate(addDays(date, 1))} />
       </View>
-      <Text variant="caption" tone="textMuted">
+      <Text variant="small" tone="textMuted">
         {lt.weight.weightHint}
       </Text>
       <Button label={busy ? lt.weight.saving : lt.common.save} onPress={save} disabled={busy} />
       {failure ? (
         <View style={styles.failure} accessibilityLiveRegion="polite">
-          <Text tone="warning" variant="strong">
+          <Text tone="unclear" variant="bodyStrong">
             {failureText(failure)}
           </Text>
           <View style={styles.row}>
@@ -211,23 +211,23 @@ function WeightSection({ api, records, today, days, onChanged }: { api: Measurem
         {trend.enough ? (
           <>
             <WeightChart weights={trend.points.map((p) => p.kg)} trend={trend.points.map((p) => p.trendKg)} summary={summary} />
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small" tone="textMuted">
               {lt.trends.legendRaw}
             </Text>
-            <Text variant="captionStrong" tone="textMuted">
+            <Text variant="smallStrong" tone="textMuted">
               {lt.trends.summary}
             </Text>
             <Row label={lt.weight.current} value={trend.currentKg === null ? lt.common.unknown : formatKg(trend.currentKg)} />
             <Row label={lt.weight.changeOver(days)} value={trend.changeKg === null ? lt.common.unknown : `${formatSigned(trend.changeKg, 1)} kg`} />
             <Row label={lt.weight.weighIns} value={formatNumber(trend.weighIns)} />
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small" tone="textMuted">
               {lt.weight.smoothed}
             </Text>
           </>
         ) : (
           <>
-            <Text variant="strong">{lt.weight.notEnough}</Text>
-            <Text variant="caption" tone="textMuted">
+            <Text variant="bodyStrong">{lt.weight.notEnough}</Text>
+            <Text variant="small" tone="textMuted">
               {lt.weight.notEnoughCount(trend.weighIns, days)}
             </Text>
           </>
@@ -252,16 +252,16 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
       <Text style={styles.flex}>{label}</Text>
-      <Text variant="strong">{value}</Text>
+      <Text variant="bodyStrong">{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, flexWrap: 'wrap' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, flexWrap: 'wrap' },
   flex: { flex: 1 },
-  dayBar: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  dayBar: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   dayText: { flex: 1, textAlign: 'center' },
-  failure: { gap: SPACING.sm },
-  record: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  failure: { gap: SPACE.sm },
+  record: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
 });

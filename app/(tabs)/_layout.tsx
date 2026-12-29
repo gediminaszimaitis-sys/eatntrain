@@ -6,7 +6,8 @@ import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { store } from '@/mock/store';
 import { TABS } from '@/navigation/tabs';
-import { MIN_FONT, TAB_BAR_HEIGHT } from '@/theme/layout';
+import { TAB_BAR_HEIGHT } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
 
 export default function TabsLayout() {
@@ -23,8 +24,8 @@ export default function TabsLayout() {
           backgroundColor: t0.color.surface,
           borderTopColor: t0.color.line,
           height: TAB_BAR_HEIGHT + insets.bottom,
-          paddingTop: 6,
-          paddingBottom: 6 + insets.bottom,
+          paddingTop: SPACE.sm,
+          paddingBottom: SPACE.sm + insets.bottom,
         },
         tabBarItemStyle: { paddingHorizontal: 0 },
         tabBarLabelPosition: 'below-icon',
@@ -55,10 +56,10 @@ export default function TabsLayout() {
             ),
             tabBarLabel: ({ focused, color }) => (
               <Text
-                variant={focused ? 'smallStrong' : 'micro'}
+                variant={focused ? 'tabStrong' : 'tab'}
                 numberOfLines={1}
-                // lineHeight leaves room for descenders (ę, į, y, ų) so the bottom of the letters is not cut.
-                style={{ fontSize: MIN_FONT, lineHeight: 18, flexShrink: 0, color: color as string }}
+                // the variant's line height leaves room for descenders (ę, į, y, ų) so the bottom of the letters is not cut.
+                style={{ flexShrink: 0, color: color as string }}
               >
                 {t.title}
               </Text>

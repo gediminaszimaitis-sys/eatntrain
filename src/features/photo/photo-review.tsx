@@ -33,7 +33,8 @@ import { trustCap } from '@/domain/own-food';
 import { StatusTag } from '@/features/eat/status-tag';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
-import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
+import { HAIR, RADII, SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
 import { useTokens } from '@/theme/theme-override';
 import { DishCard } from './dish-card';
 import { DishRecipe } from './dish-recipe';
@@ -176,17 +177,17 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
   const footer = (
     <View style={styles.footer}>
       {!ready && active.length > 0 && !values.loading ? (
-        <Text variant="caption" tone="warning" role="alert">
+        <Text variant="small" tone="unclear" role="alert">
           {[block.grams > 0 ? lt.photo.blockedGrams(block.grams) : null, block.ml > 0 ? lt.photo.blockedMl(block.ml) : null].filter(Boolean).join(' · ')}
         </Text>
       ) : null}
-      {ready && pending.suggested > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.fastSuggested(pending.suggested)}</Text> : null}
-      {ready && pending.unclear > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.fastUnclear(pending.unclear)}</Text> : null}
+      {ready && pending.suggested > 0 ? <Text variant="small" tone="textMuted">{lt.photo.fastSuggested(pending.suggested)}</Text> : null}
+      {ready && pending.unclear > 0 ? <Text variant="small" tone="textMuted">{lt.photo.fastUnclear(pending.unclear)}</Text> : null}
       {waiting.length > 0 && !values.loading ? (
         <View accessibilityRole="alert">
-          <Text variant="captionStrong" tone="warning">{lt.photo.waitingTitle}</Text>
+          <Text variant="smallStrong" tone="unclear">{lt.photo.waitingTitle}</Text>
           {waiting.map((l) => (
-            <Text key={l.key} variant="caption" tone="warning">{lt.photo.waitingLine(l.foodName ?? l.name)}</Text>
+            <Text key={l.key} variant="small" tone="unclear">{lt.photo.waitingLine(l.foodName ?? l.name)}</Text>
           ))}
         </View>
       ) : null}
@@ -197,9 +198,9 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
   return (
     <Screen title={lt.photo.reviewTitle} top={<BackButton onPress={onBack} />} footer={footer} bottomSafeArea>
       <Text tone="textMuted">{lt.photo.reviewHint}</Text>
-      {response.dropped > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.droppedHint(response.dropped)}</Text> : null}
+      {response.dropped > 0 ? <Text variant="small" tone="textMuted">{lt.photo.droppedHint(response.dropped)}</Text> : null}
       {values.error ? <FoodsFailure reason={values.error} onRetry={values.retry} titles={{ offline: lt.photo.foodsFailedTitle, auth: lt.photo.foodsFailedTitle, failed: lt.photo.foodsFailedTitle }} /> : null}
-      {refused ? <Notice tone="danger" role="alert">{refused}</Notice> : null}
+      {refused ? <Notice tone="error" role="alert">{refused}</Notice> : null}
       {problem ? (
         <ScreenState
           kind="empty"
@@ -224,16 +225,16 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
                 aria-checked={fraction === f}
                 accessibilityLabel={lt.photo.fractionLabel[f]}
                 onPress={() => chooseFraction(f)}
-                style={[styles.fraction, { borderColor: fraction === f ? tok.color.primary : tok.color.line, backgroundColor: fraction === f ? tok.color.accentSoft : tok.color.surface }]}
+                style={[styles.fraction, { borderColor: fraction === f ? tok.color.primary : tok.color.lineStrong, backgroundColor: fraction === f ? tok.color.accentSoft : tok.color.surface }]}
               >
                 {fraction === f ? <Icon name="varnele" size={16} color={tok.color.primary} /> : null}
-                <Text variant="strong" tone={fraction === f ? 'primary' : 'text'}>
+                <Text variant="bodyStrong" tone={fraction === f ? 'primary' : 'text'}>
                   {lt.photo.fractionLabel[f]}
                 </Text>
               </Pressable>
             ))}
           </View>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.photo.fractionHint}
           </Text>
         </View>
@@ -310,14 +311,14 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
           <Text variant="h2" role="heading" aria-level={2}>
             {lt.photo.hiddenTitle}
           </Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.photo.hiddenHint}
           </Text>
           {hidden.map((l) => (
             <View key={l.key} style={[styles.hiddenRow, { borderBottomColor: tok.color.line }]}>
               <View style={styles.flex}>
-                <Text variant="strong" lines={2}>{l.name}</Text>
-                <Text variant="caption" tone="textMuted">{`${l.grams} g · ${lt.photo.aiGrams(l.aiGrams === null ? '' : formatGrams(l.aiGrams, 1))}`}</Text>
+                <Text variant="bodyStrong" lines={2}>{l.name}</Text>
+                <Text variant="small" tone="textMuted">{`${l.grams} g · ${lt.photo.aiGrams(l.aiGrams === null ? '' : formatGrams(l.aiGrams, 1))}`}</Text>
               </View>
               <Button label={lt.photo.add} accessibilityLabel={lt.photo.addAria(l.name)} variant="secondary" onPress={() => update(l.key, (x) => ({ ...x, included: true }))} />
             </View>
@@ -333,9 +334,9 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
         <SumRow label={lt.day.protein} sum={sums.protein} unit="g" decimals={1} />
         <SumRow label={lt.day.fat} sum={sums.fat} unit="g" decimals={1} />
         <SumRow label={lt.day.carbs} sum={sums.carbs} unit="g" decimals={1} />
-        <Text variant="strong">{`${lt.photo.mealRow}: ${lt.meals[meal]}`}</Text>
+        <Text variant="bodyStrong">{`${lt.photo.mealRow}: ${lt.meals[meal]}`}</Text>
         <MealPicker value={meal} onChange={onMealChange} />
-        <Text variant="strong">{`${lt.photo.dayRow}: ${dayWord(day, today)}`}</Text>
+        <Text variant="bodyStrong">{`${lt.photo.dayRow}: ${dayWord(day, today)}`}</Text>
       </Card>
     </Screen>
   );
@@ -345,14 +346,14 @@ export function SumRow({ label, sum, unit, decimals }: { label: string; sum: Kno
   return (
     <View style={styles.sumRow}>
       <View style={styles.flex}>
-        <Text variant="strong">{label}</Text>
+        <Text variant="bodyStrong">{label}</Text>
         {sum.known < sum.total ? (
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.photo.totalKnown(sum.known, sum.total)}
           </Text>
         ) : null}
       </View>
-      <Text variant="strong">{sumText(sum, unit, decimals)}</Text>
+      <Text variant="bodyStrong">{sumText(sum, unit, decimals)}</Text>
     </View>
   );
 }
@@ -405,7 +406,7 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
 
       {line.warning && choosing ? (
         <View style={[styles.warn, { borderColor: tok.state.unclear.text }]} accessibilityRole="alert">
-          <Text variant="captionStrong">
+          <Text variant="smallStrong">
             {line.warning === 'state_mismatch' ? lt.photo.warnMismatch(line.name, lt.photo.prepared[line.prepared], first?.state || lt.photo.prepared.unknown) : lt.photo.warnUnclear(line.name)}
           </Text>
         </View>
@@ -413,9 +414,9 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
 
       {choosing ? (
         <View style={styles.gap} accessibilityRole="radiogroup" accessibilityLabel={lt.photo.chooseQuestion(line.name)}>
-          <Text variant="strong">{lt.photo.chooseQuestion(line.name)}</Text>
+          <Text variant="bodyStrong">{lt.photo.chooseQuestion(line.name)}</Text>
           {hasBothStates(line.candidates) ? (
-            <Text variant="strong" tone="warning" role="alert">
+            <Text variant="bodyStrong" tone="unclear" role="alert">
               {lt.photo.checkStates}
             </Text>
           ) : null}
@@ -426,7 +427,7 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
               accessibilityState={{ checked: false }}
               accessibilityLabel={lt.photo.candidateLabel(c.name, c.state) + (c.food_id === line.suggestedFoodId ? `, ${lt.photo.suggested}` : '')}
               onPress={() => onChange((l) => chooseFood(l, { id: c.food_id, name: c.name, source: c.source, unit: c.unit }))}
-              style={[styles.option, { borderColor: tok.color.line, backgroundColor: tok.color.surface }]}
+              style={[styles.option, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}
             >
               <Text style={styles.flex}>{lt.photo.candidateLabel(c.name, c.state)}</Text>
               {c.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
@@ -434,7 +435,7 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
               {c.food_id === line.suggestedFoodId ? <Tag label={lt.photo.suggested} icon="pasiulymas" /> : null}
             </Pressable>
           ))}
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.photo.chooseNeeded}
           </Text>
         </View>
@@ -446,7 +447,7 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
       )}
 
       {line.foodId === null && line.match === 'none' ? (
-        <Text variant="caption" tone="textMuted">
+        <Text variant="small" tone="textMuted">
           {lt.photo.noMatchHint}
         </Text>
       ) : null}
@@ -475,13 +476,13 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
             />
           )}
           <View style={styles.valueRow}>
-            <Text variant="strong">{kcalText}</Text>
+            <Text variant="bodyStrong">{kcalText}</Text>
             {line.aiGrams !== null ? (
-              <Text variant="caption" tone="textMuted">{isMl ? lt.photo.aiGuessMl(formatGrams(line.aiGrams, 1)) : lt.photo.aiGrams(formatGrams(line.aiGrams, 1))}</Text>
+              <Text variant="small" tone="textMuted">{isMl ? lt.photo.aiGuessMl(formatGrams(line.aiGrams, 1)) : lt.photo.aiGrams(formatGrams(line.aiGrams, 1))}</Text>
             ) : null}
           </View>
           {line.weighed && line.origin === 'ai' && fraction < 1 ? (
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small" tone="textMuted">
               {lt.photo.fractionWeighed}
             </Text>
           ) : null}
@@ -502,7 +503,7 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
               error={parseGrams(line.weighedGrams) === null ? lt.photo.lineGramsError : undefined}
             />
           ) : null}
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.photo.checkHint}
           </Text>
         </View>
@@ -533,17 +534,17 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACING.xs },
-  footer: { gap: SPACING.xs },
-  gap: { gap: SPACING.sm },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  sumRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  valueRow: { gap: 2 },
-  hiddenRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.xs, borderBottomWidth: StyleSheet.hairlineWidth },
-  warn: { borderWidth: 2, borderRadius: RADIUS, padding: SPACING.sm },
-  fractionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
-  fraction: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, borderWidth: 1, borderRadius: RADIUS, paddingHorizontal: SPACING.md, justifyContent: 'center', alignItems: 'center' },
-  option: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: RADIUS, paddingHorizontal: SPACING.md, justifyContent: 'center', flexDirection: 'row', alignItems: 'center' },
-  check: { gap: SPACING.xs, borderWidth: 1, borderRadius: RADIUS, padding: SPACING.sm },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.xs },
+  footer: { gap: SPACE.xs },
+  gap: { gap: SPACE.sm },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  sumRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  valueRow: { gap: HAIR },
+  hiddenRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingVertical: SPACE.xs, borderBottomWidth: StyleSheet.hairlineWidth },
+  warn: { borderWidth: 2, borderRadius: RADII.card, padding: SPACE.sm },
+  fractionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  fraction: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, borderWidth: 1, borderRadius: RADII.card, paddingHorizontal: SPACE.lg, justifyContent: 'center', alignItems: 'center' },
+  option: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: RADII.card, paddingHorizontal: SPACE.lg, justifyContent: 'center', flexDirection: 'row', alignItems: 'center' },
+  check: { gap: SPACE.xs, borderWidth: 1, borderRadius: RADII.card, padding: SPACE.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });

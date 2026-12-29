@@ -15,9 +15,10 @@ import { MEAL_IDS, type MealId } from '@/domain/meals';
 import { formatKcal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { dateLabel } from '@/features/eat/day-label';
-import { SPACING } from '@/theme/layout';
+
 import { dayWord, entryAmountText, newId } from './describe';
 import { useLoad } from './use-load';
+import { SPACE } from '@/theme/shapes';
 
 export type CopyTarget = { date: string; meal: MealId | null };
 export type Copied = { batchId: string; count: number; target: CopyTarget };
@@ -108,95 +109,95 @@ export function CopyPanel({ api, today, sources, title, initial, choose, onClose
 
         {choose ? (
           <View style={styles.block}>
-            <Text variant="strong">{lt.copy.target}</Text>
+            <Text variant="bodyStrong">{lt.copy.target}</Text>
             <ChipRow options={quick} value={quick.find((q) => q.value === date)?.value ?? ''} onChange={setDate} label={lt.copy.target} />
             <View style={styles.row}>
               <IconButton icon="atgal" label={lt.copy.prevDay} disabled={date <= min} onPress={() => setDate(addDays(date, -1))} />
-              <Text variant="strong" style={styles.flexCenter} accessibilityLiveRegion="polite">
+              <Text variant="bodyStrong" style={styles.flexCenter} accessibilityLiveRegion="polite">
                 {dateLabel(date)}
               </Text>
               <IconButton icon="pirmyn" label={lt.copy.nextDay} disabled={date >= max} onPress={() => setDate(addDays(date, 1))} />
             </View>
             {initial.meal !== null ? (
               <>
-                <Text variant="strong">{lt.copy.targetMeal}</Text>
+                <Text variant="bodyStrong">{lt.copy.targetMeal}</Text>
                 <ChipRow options={MEAL_IDS.map((m) => ({ value: m, label: lt.meals[m] }))} value={meal ?? initial.meal} onChange={setMeal} label={lt.copy.targetMeal} />
               </>
             ) : (
-              <Text variant="caption" tone="textMuted">
+              <Text variant="small" tone="textMuted">
                 {lt.copy.targetDayMeals}
               </Text>
             )}
           </View>
         ) : null}
 
-        <Text variant="strong">{lt.copy.targetLine(dayWord(date, today), meal ? lt.meals[meal] : null)}</Text>
+        <Text variant="bodyStrong">{lt.copy.targetLine(dayWord(date, today), meal ? lt.meals[meal] : null)}</Text>
         {future ? (
           <View style={styles.block}>
             <Tag label={lt.copy.planTag} icon="diena" />
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small" tone="textMuted">
               {lt.copy.planHint}
             </Text>
           </View>
         ) : null}
 
-        <Text variant="strong">{lt.copy.willAdd(summary.count, word)}</Text>
-        <Text variant="caption" tone="textMuted">
+        <Text variant="bodyStrong">{lt.copy.willAdd(summary.count, word)}</Text>
+        <Text variant="small" tone="textMuted">
           {summary.kcal === null ? lt.copy.sumUnknown : lt.copy.sumKcal(formatKcal(summary.kcal))}
           {summary.known > 0 && summary.known < summary.count ? ` · ${lt.live.knownOf(summary.known, summary.count)}` : ''}
         </Text>
         <View>
           {sources.slice(0, SHOWN).map((e) => (
-            <Text key={e.id} variant="caption">
+            <Text key={e.id} variant="small">
               {`${e.name} · ${entryAmountText(e)}`}
             </Text>
           ))}
           {sources.length > SHOWN ? (
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small" tone="textMuted">
               {lt.copy.moreEntries(sources.length - SHOWN)}
             </Text>
           ) : null}
         </View>
 
         {existing === null ? null : (
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {existing === 0 ? lt.copy.existingNone : (meal === null ? lt.copy.existingDay : lt.copy.existingMeal)(existing, entriesWord(existing))}
           </Text>
         )}
 
         {cut.length > 0 ? (
           <View style={styles.block} testID="copy-link-cut">
-            <Notice variant="strong" tone="warning">
+            <Notice variant="bodyStrong" tone="unclear">
               {lt.copy.linkCut(cut.length, entriesWord(cut.length))}
             </Notice>
-            <Text variant="caption">{cut.map((e) => e.name).join(', ')}</Text>
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small">{cut.map((e) => e.name).join(', ')}</Text>
+            <Text variant="small" tone="textMuted">
               {lt.copy.linkCutHint}
             </Text>
           </View>
         ) : null}
 
         {tooMany ? (
-          <Notice variant="strong" tone="warning">
+          <Notice variant="bodyStrong" tone="unclear">
             {lt.copy.tooMany(COPY_MAX)}
           </Notice>
         ) : null}
         {preview.state.kind === 'loading' ? <Text tone="textMuted">{lt.copy.previewLoading}</Text> : null}
         {preview.state.kind === 'error' ? (
           <View style={styles.block}>
-            <Notice variant="strong" tone="warning">
+            <Notice variant="bodyStrong" tone="unclear">
               {lt.copy.previewFailed}
             </Notice>
             <Button label={lt.copy.retry} variant="secondary" onPress={preview.reload} />
           </View>
         ) : null}
         {gone ? (
-          <Notice variant="strong" tone="warning">
+          <Notice variant="bodyStrong" tone="unclear">
             {lt.copy.gone}
           </Notice>
         ) : null}
         {problem ? (
-          <Notice variant="strong" tone="warning" role="status">
+          <Notice variant="bodyStrong" tone="unclear" role="status">
             {problem}
           </Notice>
         ) : null}
@@ -218,9 +219,9 @@ export function CopyPanel({ api, today, sources, title, initial, choose, onClose
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: SPACING.sm },
-  block: { gap: SPACING.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  panel: { gap: SPACE.sm },
+  block: { gap: SPACE.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   flex: { flex: 1 },
   flexCenter: { flex: 1, textAlign: 'center' },
 });

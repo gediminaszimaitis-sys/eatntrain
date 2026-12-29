@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { jpegMetadata } from '../src/domain/photo-image';
 import { lt } from '../src/i18n/lt';
 import { diaryBehaviour, type DiaryBehaviour } from './fake-diary-server';
-import { fakeSupabase, foodsBehaviour, photoBehaviour, signIn, type PhotoBehaviour } from './fake-supabase';
+import { fakeSupabase, foodsBehaviour, photoBehaviour, signIn } from './fake-supabase';
 import { minFontSize, shot } from './helpers';
 
 // Own products: add by hand or from a label photo, check, change, delete, log. The published build with a made-up server.
@@ -78,7 +78,7 @@ async function readLabel(page: Page, size = { w: 2400, h: 1800 }) {
   await page.getByRole('button', { name: lt.photo.send }).click();
 }
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
-const own = (diary: DiaryBehaviour) => diary.foods as Array<Record<string, unknown>>;
+const own = (diary: DiaryBehaviour) => diary.foods as Record<string, unknown>[];
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`own products, ${scheme}`, () => {
@@ -124,7 +124,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await field(page, lt.live.formGramsLabel).fill('200');
       await page.getByRole('button', { name: lt.live.formSubmit }).click();
       await expect(page.getByText(/Mano sriuba/).first()).toBeVisible();
-      const item = (diary.logBodies[0] as { p_items: Array<Record<string, unknown>> }).p_items[0];
+      const item = (diary.logBodies[0] as { p_items: Record<string, unknown>[] }).p_items[0];
       expect(item).toMatchObject({ food_id: own(diary)[0].id, grams: 200 });
       expect(item).not.toHaveProperty('reference_food_id');
       expect(diary.rows[0]).toMatchObject({ confidence: 'estimated', food_id: own(diary)[0].id });

@@ -29,7 +29,7 @@ export function UsageCard() {
       <Text variant="h2" role="heading" aria-level={2}>
         {lt.aiUsage.title}
       </Text>
-      <Text variant="captionStrong" tone="textMuted">
+      <Text variant="smallStrong" tone="textMuted">
         {lt.aiUsage.month(MONTHS[Number(month.slice(5, 7)) - 1])}
       </Text>
       {load.kind === 'loading' ? <ScreenState kind="loading" /> : null}
@@ -39,14 +39,14 @@ export function UsageCard() {
           <Text tone="textMuted">{lt.aiUsage.none}</Text>
         ) : (
           <>
-            <Text variant="strong">{lt.aiUsage.photos(usage.photos)}</Text>
-            <Text variant="strong">{lt.aiUsage.cost(`${usage.costUnknown > 0 ? '≥ ' : ''}${usd(usage.costUsd)}`)}</Text>
+            <Text variant="bodyStrong">{lt.aiUsage.photos(usage.photos)}</Text>
+            <Text variant="bodyStrong">{lt.aiUsage.cost(`${usage.costUnknown > 0 ? '≥ ' : ''}${usd(usage.costUsd)}`)}</Text>
             {usage.failed > 0 ? <Text tone="textMuted">{lt.aiUsage.failedLine(usage.failed, usage.failedCostUsd > 0 ? usd(usage.failedCostUsd) : '')}</Text> : null}
-            {usage.costUnknown > 0 ? <Text tone="warning">{lt.aiUsage.costUnknown(usage.costUnknown)}</Text> : null}
+            {usage.costUnknown > 0 ? <Text tone="unclear">{lt.aiUsage.costUnknown(usage.costUnknown)}</Text> : null}
           </>
         )
       ) : null}
-      <Text variant="caption" tone="textMuted">
+      <Text variant="small" tone="textMuted">
         {lt.aiUsage.hint}
       </Text>
     </Card>

@@ -13,7 +13,8 @@ import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 import { FoodsFailure } from '@/features/foods/foods-failure';
-import { MIN_TOUCH, SPACING } from '@/theme/layout';
+import { HAIR, SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
 import { useTokens } from '@/theme/theme-override';
 import { perServingKcal } from './recipe-values';
 
@@ -46,12 +47,12 @@ export function RecipeListScreen({ api }: { api: RecipesApi }) {
               onPress={() => router.push({ pathname: '/receptas', params: { id: recipe.id } })}
               style={[styles.row, { borderBottomColor: tok.color.line }]}
             >
-              <Text variant="strong" lines={2}>{recipe.name}</Text>
+              <Text variant="bodyStrong" lines={2}>{recipe.name}</Text>
               <View style={styles.meta}>
-                <Text variant="caption" tone="textMuted">
+                <Text variant="small" tone="textMuted">
                   {r.rowServings(formatNumber(recipe.servings, 2))}
                 </Text>
-                <Text variant="caption" tone="textMuted">
+                <Text variant="small" tone="textMuted">
                   {perServingKcal(values)}
                 </Text>
               </View>
@@ -64,6 +65,6 @@ export function RecipeListScreen({ api }: { api: RecipesApi }) {
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingVertical: SPACING.xs, borderBottomWidth: StyleSheet.hairlineWidth, gap: 2 },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  row: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingVertical: SPACE.xs, borderBottomWidth: StyleSheet.hairlineWidth, gap: HAIR },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });

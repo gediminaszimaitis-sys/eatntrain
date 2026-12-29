@@ -54,7 +54,7 @@ export function DaySummary({ kcal, protein, minis }: { kcal: Goal; protein: Goal
       {minis.filter((m) => m.note).map((m) => (
         <View key={m.key} style={styles.row}>
           <Icon name="ispejimas" size={16} color={t.state.unclear.text} />
-          <Text variant="small" tone="warning" style={styles.flex}>
+          <Text variant="small" tone="unclear" style={styles.flex}>
             {`${m.title}: ${m.note}`}
           </Text>
         </View>

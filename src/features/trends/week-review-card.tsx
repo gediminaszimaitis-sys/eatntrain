@@ -13,7 +13,8 @@ import { useToday } from '@/features/diary/describe';
 import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 import { dateShort } from '@/features/eat/day-label';
 import { FoodsFailure } from '@/features/foods/foods-failure';
-import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
+import { HAIR, RADII, SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
 import { useTokens } from '@/theme/theme-override';
 
 const t = lt.advisor.weekCard;
@@ -63,7 +64,7 @@ function Body({ input }: { input: WeekInput }) {
   if (!any) {
     return (
       <View style={styles.gap}>
-        <Text variant="strong">{t.empty}</Text>
+        <Text variant="bodyStrong">{t.empty}</Text>
         <Text tone="textMuted">{t.emptyHint}</Text>
       </View>
     );
@@ -88,8 +89,8 @@ function Body({ input }: { input: WeekInput }) {
       <Line label={t.trendLabel} text={rendered.trend} />
       <Line label={t.problemLabel} text={rendered.problem} />
       <Line label={t.actionLabel} text={rendered.action} />
-      {numbers.missing.target ? <Text variant="caption">{'ℹ ' + t.missingTarget}</Text> : null}
-      {numbers.missing.goal ? <Text variant="caption">{'ℹ ' + t.missingGoal}</Text> : null}
+      {numbers.missing.target ? <Text variant="small">{'ℹ ' + t.missingTarget}</Text> : null}
+      {numbers.missing.goal ? <Text variant="small">{'ℹ ' + t.missingGoal}</Text> : null}
 
       <Pressable
         accessibilityRole="button"
@@ -98,14 +99,14 @@ function Body({ input }: { input: WeekInput }) {
         onPress={() => setOpen((o) => !o)}
         style={[styles.toggle, { borderColor: tok.color.primary }]}
       >
-        <Text variant="strong" style={[styles.toggleText, { color: tok.color.primary }]}>
+        <Text variant="bodyStrong" style={[styles.toggleText, { color: tok.color.primary }]}>
           {open ? t.howHide : t.howShow}
         </Text>
         <Icon name={open ? 'aukstyn' : 'zemyn'} size={22} color={tok.color.primary} />
       </Pressable>
       {open ? (
         <View style={styles.gap}>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {t.howIntro}
           </Text>
           <Text>{t.days(numbers.summary.counted, ex.days, why.join(', '))}</Text>
@@ -139,7 +140,7 @@ function Body({ input }: { input: WeekInput }) {
                 )}
           </Text>
           <Text>{t.previous(prev.countedDays, prev.avgKcal === null ? null : formatNumber(prev.avgKcal))}</Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.goalCalc.medical}
           </Text>
         </View>
@@ -151,7 +152,7 @@ function Body({ input }: { input: WeekInput }) {
 function Line({ label, text }: { label: string; text: string }) {
   return (
     <View style={styles.line}>
-      <Text variant="captionStrong" tone="textMuted">
+      <Text variant="smallStrong" tone="textMuted">
         {label}
       </Text>
       <Text>{text}</Text>
@@ -160,8 +161,8 @@ function Line({ label, text }: { label: string; text: string }) {
 }
 
 const styles = StyleSheet.create({
-  gap: { gap: SPACING.sm },
-  line: { gap: 2 },
-  toggle: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, borderWidth: 2, borderRadius: RADIUS, paddingHorizontal: SPACING.md },
+  gap: { gap: SPACE.sm },
+  line: { gap: HAIR },
+  toggle: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, borderWidth: 2, borderRadius: RADII.card, paddingHorizontal: SPACE.lg },
   toggleText: { flex: 1 },
 });

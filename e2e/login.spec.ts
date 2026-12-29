@@ -4,7 +4,6 @@ import { lt } from '../src/i18n/lt';
 import { fakeSupabase, GOOD, signIn } from './fake-supabase';
 import { shownOnTop } from './helpers';
 
-const s = lt.foods.search;
 
 test.describe('published build: login', () => {
   test.use({ baseURL: 'http://localhost:8082' });

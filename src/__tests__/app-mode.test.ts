@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import { resolveMode } from '@/config/app-mode';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -115,12 +117,11 @@ describe('build plan (scripts/lib/build-plan.cjs)', () => {
 });
 
 describe('npm run build:web on another branch', () => {
-  const { spawnSync } = require('node:child_process');
   const run = (env: Record<string, string>) => {
     const r = spawnSync('npm', ['run', '--silent', 'build:web', '--', '--plan'], {
-      cwd: require('node:path').resolve(__dirname, '../..'),
+      cwd: resolve(__dirname, '../..'),
       encoding: 'utf8',
-      env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env },
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env } as unknown as NodeJS.ProcessEnv,
     });
     return { code: r.status, out: r.stdout.trim(), err: r.stderr };
   };

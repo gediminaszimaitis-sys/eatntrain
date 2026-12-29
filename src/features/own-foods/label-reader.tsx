@@ -13,6 +13,7 @@ import { newId } from '@/features/diary/describe';
 import { giveConsent, hasConsent } from '@/features/photo/consent';
 import { ProblemCard, RETRY, type Problem } from '@/features/photo/live-photo-screen';
 import { pickPhoto, prepareLabelImage, PrepareError, type PreparedImage } from '@/features/photo/prepare-image';
+import { RADII } from '@/theme/shapes';
 
 type Stage = 'consent' | 'start' | 'preparing' | 'ready' | 'sending' | 'none';
 
@@ -90,7 +91,7 @@ export function LabelReader({ photo, onRead, onHand, onBack }: { photo: PhotoApi
             {lt.photo.consentTitle}
           </Text>
           <Text>{lt.photo.consentBody}</Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.photo.consentNote}
           </Text>
           <Button label={lt.photo.consentYes} onPress={() => { giveConsent(); setStage('start'); }} fullWidth />
@@ -149,4 +150,4 @@ export function LabelReader({ photo, onRead, onHand, onBack }: { photo: PhotoApi
   );
 }
 
-const styles = StyleSheet.create({ preview: { width: '100%', height: 220, borderRadius: 12 } });
+const styles = StyleSheet.create({ preview: { width: '100%', height: 220, borderRadius: RADII.card } });

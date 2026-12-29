@@ -161,7 +161,7 @@ const BOTH: LabelResult = {
 };
 
 function fakeOwn(existing: OwnFood[] = []) {
-  const created: Array<{ id: string; name: string; form: string | null }> = [];
+  const created: { id: string; name: string; form: string | null }[] = [];
   const api: OwnFoodsApi = {
     list: jest.fn(async () => existing),
     search: jest.fn(async () => []),

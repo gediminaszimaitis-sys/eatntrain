@@ -20,10 +20,11 @@ import type { PhotoResponse, PreviousPayload } from '@/domain/photo';
 import { lt } from '@/i18n/lt';
 import { useAuth } from '@/features/auth/auth-context';
 import { newId, useOpenDay, useToday } from '@/features/diary/describe';
-import { SPACING } from '@/theme/layout';
+
 import { giveConsent, hasConsent } from './consent';
 import { newSession, PhotoReview, type ReviewSession } from './photo-review';
 import { pickPhoto, prepareImage, PrepareError, type PreparedImage, type PrepareErrorKind } from './prepare-image';
+import { RADII, SPACE } from '@/theme/shapes';
 
 export type Problem = { kind: PhotoErrorKind } | { kind: 'prepare'; why: PrepareErrorKind };
 type Stage = 'consent' | 'start' | 'preparing' | 'ready' | 'sending' | 'review' | 'empty';
@@ -235,7 +236,7 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
             {lt.photo.consentTitle}
           </Text>
           <Text>{lt.photo.consentBody}</Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.photo.consentNote}
           </Text>
           <Button
@@ -257,7 +258,7 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
           </Text>
           <Text tone="textMuted">{lt.photo.startHint}</Text>
           <TextField label={lt.photo.noteLabel} value={note} onChangeText={(t) => setNote(t.slice(0, NOTE_MAX))} placeholder={lt.photo.notePlaceholder} maxLength={NOTE_MAX} multiline />
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.photo.noteHint}
           </Text>
           {stage === 'preparing' ? (
@@ -351,6 +352,6 @@ export function ProblemCard({ problem }: { problem: Problem }) {
 }
 
 const styles = StyleSheet.create({
-  preview: { width: '100%', height: 220, borderRadius: 12 },
-  problem: { gap: SPACING.xs },
+  preview: { width: '100%', height: 220, borderRadius: RADII.card },
+  problem: { gap: SPACE.xs },
 });

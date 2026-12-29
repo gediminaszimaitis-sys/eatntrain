@@ -9,7 +9,6 @@ import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
 test.use({ baseURL: 'http://localhost:8082' });
 
 const EGG = 'Kiaušinis';
-const exact = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s')}$`);
 const D17_MORNING = new Date('2026-12-17T08:00:00Z'); // 10:00 in Vilnius
 const D18_MORNING = new Date('2026-12-18T08:00:00Z');
 

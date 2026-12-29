@@ -11,7 +11,7 @@ export function ConfigErrorScreen({ problems }: { problems: ConfigProblem[] }) {
         {lt.config.hint}
       </Text>
       {problems.map((p) => (
-        <Text key={p.name} variant="strong">
+        <Text key={p.name} variant="bodyStrong">
           {`${lt.config[p.kind]}: ${p.name}`}
         </Text>
       ))}

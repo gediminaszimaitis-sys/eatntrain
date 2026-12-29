@@ -17,8 +17,9 @@ import type { Target } from '@/domain/targets';
 import { formatGrams, formatKcal, formatMl, formatNumber, parseDecimal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { newId, useToday } from '@/features/diary/describe';
-import { SPACING } from '@/theme/layout';
+
 import { useAccountApis } from './account-context';
+import { SPACE } from '@/theme/shapes';
 
 const asText = (n: number | null, decimals = 1): string => (n === null ? '' : String(Math.round(n * 10 ** decimals) / 10 ** decimals).replace('.', ','));
 const rateKey = (n: number): string => String(n);
@@ -102,7 +103,7 @@ export function GoalCalcCard({ onSaved }: { onSaved?: () => void }) {
       {phase.kind === 'loading' ? <ScreenState kind="loading" /> : null}
       {phase.kind === 'loadError' ? (
         <View style={styles.gap}>
-          <Notice tone="danger" role="alert">
+          <Notice tone="error" role="alert">
             {(phase.reason === 'offline' ? lt.goalCalc.loadOffline : phase.reason === 'auth' ? lt.goalCalc.loadAuth : lt.goalCalc.loadFailed)}
           </Notice>
           <Button label={lt.goalCalc.retry} onPress={() => void open()} fullWidth />
@@ -116,34 +117,34 @@ export function GoalCalcCard({ onSaved }: { onSaved?: () => void }) {
             error={problems.birth_year ? lt.goalCalc.errBirthYear : problems.age ? lt.goalCalc.errAge : undefined}
           />
           <TextField label={lt.goalCalc.weight} value={form.weight} onChangeText={(weight) => set({ weight })} inputMode="decimal" maxLength={6} error={problems.weight ? lt.goalCalc.errWeight : undefined} />
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.goalCalc.weightHint}
           </Text>
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {lt.goalCalc.sex}
           </Text>
           <ChipRow<Sex | ''> label={lt.goalCalc.sex} value={form.sex} onChange={(sex) => set({ sex })} options={SEXES.map((v) => ({ value: v, label: lt.goalCalc.sexes[v] }))} />
           {problems.sex ? <Problem text={lt.goalCalc.errSex} /> : null}
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {lt.goalCalc.activity}
           </Text>
           <ChipRow<Activity | ''> label={lt.goalCalc.activity} value={form.activity} onChange={(activity) => set({ activity })} options={ACTIVITIES.map((v) => ({ value: v, label: lt.goalCalc.activities[v] }))} />
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.goalCalc.activityHint}
           </Text>
           {problems.activity ? <Problem text={lt.goalCalc.errActivity} /> : null}
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {lt.goalCalc.goal}
           </Text>
           <ChipRow<Goal | ''> label={lt.goalCalc.goal} value={form.goal} onChange={(g) => g !== '' && pickGoal(g)} options={GOALS.map((v) => ({ value: v, label: lt.goalCalc.goalOptions[v] }))} />
           {problems.goal ? <Problem text={lt.goalCalc.errGoal} /> : null}
           {form.goal === 'lose' || form.goal === 'gain' ? (
             <>
-              <Text variant="captionStrong" tone="textMuted">
+              <Text variant="smallStrong" tone="textMuted">
                 {lt.goalCalc.rate}
               </Text>
               <ChipRow label={lt.goalCalc.rate} value={form.rate} onChange={(rate) => set({ rate })} options={RATE_STEPS.map((n) => ({ value: rateKey(n), label: rateLabel(n) }))} />
-              <Text variant="caption" tone="textMuted">
+              <Text variant="small" tone="textMuted">
                 {lt.goalCalc.rateHint}
               </Text>
               {problems.rate ? <Problem text={lt.goalCalc.errRate} /> : null}
@@ -184,7 +185,7 @@ export function GoalCalcCard({ onSaved }: { onSaved?: () => void }) {
       ) : null}
       {phase.kind === 'done' ? (
         <View style={styles.gap} accessibilityLiveRegion="polite">
-          <Notice tone="ok" variant="strong" role="status">
+          <Notice tone="ok" variant="bodyStrong" role="status">
             {lt.goalCalc.doneTitle}
           </Notice>
           <Text>
@@ -205,7 +206,7 @@ export function GoalCalcCard({ onSaved }: { onSaved?: () => void }) {
 }
 
 const Problem = ({ text }: { text: string }) => (
-  <Notice variant="caption" tone="danger" role="alert">
+  <Notice variant="small" tone="error" role="alert">
     {text}
   </Notice>
 );
@@ -251,7 +252,7 @@ function Result({ calc, initial, onBack, onCancel, confirm }: { calc: Calculatio
 
   return (
     <View style={styles.gap}>
-      <Text variant="strong">{lt.goalCalc.resultTitle}</Text>
+      <Text variant="bodyStrong">{lt.goalCalc.resultTitle}</Text>
       <Text tone="textMuted">{lt.goalCalc.unsavedNote}</Text>
       <Text>{`${lt.goalCalc.bmrLabel}: ${formatKcal(Math.round(c.bmr))}`}</Text>
       <Text>{`${lt.goalCalc.tdeeLabel}: ${formatKcal(Math.round(c.tdee))}`}</Text>
@@ -267,31 +268,31 @@ function Result({ calc, initial, onBack, onCancel, confirm }: { calc: Calculatio
       {warnings?.fasterThanLimit ? <Caveat text={lt.goalCalc.warnFaster} /> : null}
       {warnings?.macrosDiffer ? <Caveat text={lt.goalCalc.warnMacros} /> : null}
       {edited ? <Text tone="textMuted">{lt.goalCalc.edited}</Text> : null}
-      <Text variant="captionStrong" tone="textMuted">
+      <Text variant="smallStrong" tone="textMuted">
         {lt.goalCalc.howTitle}
       </Text>
-      <Text variant="caption" tone="textMuted">
+      <Text variant="small" tone="textMuted">
         {lt.goalCalc.how(formatKcal(Math.round(c.bmr)), c.age, formatNumber(c.factor, 3), formatKcal(Math.round(c.tdee)))}
       </Text>
-      <Text variant="caption" tone="textMuted">
+      <Text variant="small" tone="textMuted">
         {c.inputs.goal === 'maintain'
           ? lt.goalCalc.howMaintain
           : c.inputs.goal === 'lose'
           ? lt.goalCalc.howLose(rate, kgPerWeek, formatKcal(Math.round(c.changeKcal)))
           : lt.goalCalc.howGain(rate, kgPerWeek, formatKcal(Math.round(c.changeKcal)))}
       </Text>
-      <Text variant="caption" tone="textMuted">
+      <Text variant="small" tone="textMuted">
         {lt.goalCalc.howMacros(c.inputs.goal === 'lose' ? '2,0 g/kg' : '1,6 g/kg', '30 ml/kg')}
       </Text>
-      <Text variant="caption" tone="textMuted">
+      <Text variant="small" tone="textMuted">
         {lt.goalCalc.medical}
       </Text>
       {failure ? (
         <View style={styles.gap}>
-          <Notice tone="danger" role="alert">
+          <Notice tone="error" role="alert">
             {(failure.kind === 'offline' ? lt.goalCalc.failOffline : failure.kind === 'auth' ? lt.goalCalc.failAuth : lt.goalCalc.failFailed) + ' ' + (failure.step === 'targets' ? lt.goalCalc.failTargets : failure.step === 'weight' ? lt.goalCalc.failWeight : lt.goalCalc.failProfile)}
           </Notice>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.goalCalc.failRetry}
           </Text>
         </View>
@@ -304,9 +305,9 @@ function Result({ calc, initial, onBack, onCancel, confirm }: { calc: Calculatio
 }
 
 const Caveat = ({ text }: { text: string }) => (
-  <Notice role="alert" variant="caption">
+  <Notice role="alert" variant="small">
     {text}
   </Notice>
 );
 
-const styles = StyleSheet.create({ gap: { gap: SPACING.sm } });
+const styles = StyleSheet.create({ gap: { gap: SPACE.sm } });

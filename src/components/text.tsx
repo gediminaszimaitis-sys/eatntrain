@@ -5,26 +5,16 @@ import type { Tokens } from '@/theme/tokens';
 import { typeStyle, type TypeVariant } from '@/theme/typography';
 import { useCustomFonts } from '@/theme/use-font-gate';
 
-/** The old variant names still work; each is one step of the new type scale (src/theme/typography.ts). */
-export const LEGACY_VARIANTS = {
-  title: 'h1',
-  strong: 'bodyStrong',
-  caption: 'small',
-  captionStrong: 'smallStrong',
-} as const satisfies Record<string, TypeVariant>;
-export type TextVariant = TypeVariant | keyof typeof LEGACY_VARIANTS;
+export type TextVariant = TypeVariant;
 
-/** `danger` and `warning` are the old names of the error text and the "unclear" text colours. */
-export type TextTone = 'text' | 'textMuted' | 'primary' | 'onPrimary' | 'onAccent' | 'onInk' | 'error' | 'over' | 'danger' | 'warning';
+/** `error`: error text; `unclear`: the amber of the "Neaišku" state, also used for cautions; `over`: only for "more than the goal". */
+export type TextTone = 'text' | 'textMuted' | 'primary' | 'onPrimary' | 'onAccent' | 'onInk' | 'error' | 'unclear' | 'over';
 
 export function toneColor(t: Tokens, tone: TextTone): string {
-  if (tone === 'error' || tone === 'danger') return t.state.error.text;
-  if (tone === 'warning') return t.state.unclear.text;
-  if (tone === 'over') return t.color.over;
+  if (tone === 'error') return t.state.error.text;
+  if (tone === 'unclear') return t.state.unclear.text;
   return t.color[tone];
 }
-
-export const variantOf = (v: TextVariant): TypeVariant => (v in LEGACY_VARIANTS ? LEGACY_VARIANTS[v as keyof typeof LEGACY_VARIANTS] : (v as TypeVariant));
 
 type Props = TextProps & {
   variant?: TextVariant;
@@ -37,5 +27,5 @@ type Props = TextProps & {
 export function Text({ variant = 'body', tone = 'text', lines, style, ...rest }: Props) {
   const t = useTokens();
   const custom = useCustomFonts();
-  return <RNText {...(lines ? { numberOfLines: lines, ellipsizeMode: 'tail' as const } : null)} {...rest} style={[typeStyle(variantOf(variant), custom), { color: toneColor(t, tone) }, style]} />;
+  return <RNText {...(lines ? { numberOfLines: lines, ellipsizeMode: 'tail' as const } : null)} {...rest} style={[typeStyle(variant, custom), { color: toneColor(t, tone) }, style]} />;
 }

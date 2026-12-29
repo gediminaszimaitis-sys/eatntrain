@@ -10,10 +10,11 @@ import { Notice } from '@/components/notice';
 import { parseBarcode, type BarcodeParsed } from '@/domain/barcode';
 import { createScanFilter } from '@/domain/scan-filter';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+
 import { pickPhoto } from '@/features/photo/prepare-image';
 import { CameraView, type CameraProps, type CameraStatus } from './camera-view';
 import type { Decoder } from './decoder';
+import { SPACE } from '@/theme/shapes';
 
 /** A code that is usable as a product code: valid digits, and not an in-store / variable-weight code. */
 export type GoodCode = Extract<BarcodeParsed, { ok: true }> & { kind: 'product' };
@@ -174,4 +175,4 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
   );
 }
 
-const styles = StyleSheet.create({ wrap: { gap: SPACING.md } });
+const styles = StyleSheet.create({ wrap: { gap: SPACE.lg } });

@@ -18,8 +18,9 @@ import { useToday } from '@/features/diary/describe';
 import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 import { dateShort } from '@/features/eat/day-label';
 import { FoodsFailure } from '@/features/foods/foods-failure';
-import { SPACING } from '@/theme/layout';
+
 import { dismissForThisWeek, isDismissed, showAgain } from './advisor-dismiss';
+import { SPACE } from '@/theme/shapes';
 
 const t = lt.advisor.card;
 type SaveFailure = 'offline' | 'auth' | 'failed';
@@ -79,7 +80,7 @@ export function AdvisorCard({ advisor, targets }: { advisor: AdvisorApi; targets
       ) : null}
       {done !== null ? (
         <View style={styles.gap} accessibilityLiveRegion="polite">
-          <Notice tone="ok" variant="strong" role="status">
+          <Notice tone="ok" variant="bodyStrong" role="status">
             {t.doneTitle}
           </Notice>
           <Text>{t.done(formatKcal(done))}</Text>
@@ -120,7 +121,7 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
       const c = result.counts;
       return (
         <View style={styles.gap}>
-          <Text variant="strong">{t.insufficientTitle}</Text>
+          <Text variant="bodyStrong">{t.insufficientTitle}</Text>
           <Text tone="textMuted">{t.insufficientIntro}</Text>
           {result.reasons.map((r) => (
             <Text key={r}>
@@ -142,7 +143,7 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
     case 'ok_no_change':
       return (
         <View style={styles.gap}>
-          <Notice tone="ok" variant="strong">{t.fitsTitle}</Notice>
+          <Notice tone="ok" variant="bodyStrong">{t.fitsTitle}</Notice>
           <Text>{renderWindow(result.evidence, lt.advisor.adapt)}</Text>
           <Text>{t.fits(formatNumber(result.evidence.avgKcal), formatNumber(result.evidence.tdee), formatNumber(result.idealKcal), formatNumber(result.kcal))}</Text>
         </View>
@@ -161,9 +162,9 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
       const diff = s.kcal - s.previousKcal;
       return (
         <View style={styles.gap}>
-          <Text variant="strong">{t.kcalChange(formatNumber(s.previousKcal), formatNumber(s.kcal), formatSigned(diff))}</Text>
+          <Text variant="bodyStrong">{t.kcalChange(formatNumber(s.previousKcal), formatNumber(s.kcal), formatSigned(diff))}</Text>
           <Text>{renderReason(s, lt.advisor.adapt)}</Text>
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {t.willSave}
           </Text>
           <Text>{`${t.kcal}: ${formatKcal(s.kcal)}`}</Text>
@@ -171,20 +172,20 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
           <Text>{`${t.fat}: ${s.fatG === null ? lt.common.unknown : formatGrams(s.fatG, 1)}`}</Text>
           <Text>{`${t.carbs}: ${s.carbsG === null ? lt.common.unknown : formatGrams(s.carbsG, 1)}`}</Text>
           <Text>{`${t.water}: ${s.waterMl === null ? lt.common.unknown : formatMl(s.waterMl)} (${t.waterSame})`}</Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {manual ? t.manualNote : t.autoNote}
           </Text>
-          {s.macrosClamp === 'fat_cut' ? <Notice variant="caption">{t.fatCut}</Notice> : null}
-          {s.macrosClamp === 'protein_over_kcal' ? <Notice variant="caption">{t.proteinOverKcal}</Notice> : null}
-          <Text variant="caption" tone="textMuted">
+          {s.macrosClamp === 'fat_cut' ? <Notice variant="small">{t.fatCut}</Notice> : null}
+          {s.macrosClamp === 'protein_over_kcal' ? <Notice variant="small">{t.proteinOverKcal}</Notice> : null}
+          <Text variant="small" tone="textMuted">
             {t.unsaved}
           </Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.goalCalc.medical}
           </Text>
           {failure ? (
             <View style={styles.gap}>
-              <Notice tone="danger" role="alert">
+              <Notice tone="error" role="alert">
                 {(failure === 'offline' ? t.failOffline : failure === 'auth' ? t.failAuth : t.failFailed)}
               </Notice>
             </View>
@@ -197,4 +198,4 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
   }
 }
 
-const styles = StyleSheet.create({ gap: { gap: SPACING.sm } });
+const styles = StyleSheet.create({ gap: { gap: SPACE.sm } });

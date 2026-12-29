@@ -4,7 +4,6 @@ import DayScreen from '../../app/(tabs)/index';
 import LogScreen from '../../app/(tabs)/irasyti';
 import FoodsScreen from '../../app/(tabs)/produktai';
 import TrendsScreen from '../../app/(tabs)/pokytis';
-import ProfileScreen from '../../app/(tabs)/profilis';
 import ProductScreen from '../../app/produktas/[id]';
 import { DiaryError, type DiaryApi, type ProductLogItem } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';

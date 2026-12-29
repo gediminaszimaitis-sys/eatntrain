@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { localDate } from '../src/domain/dates';
 import { lt } from '../src/i18n/lt';
 import { diaryBehaviour } from './fake-diary-server';
 import { FAKE_FOOD_ID } from './fake-foods';
@@ -13,7 +12,6 @@ test.use({ baseURL: 'http://localhost:8082' });
 const CONSENT_KEY = 'eat.photo-consent.v2';
 const EGG = FAKE_FOOD_ID(1);
 const RICE_COOKED = FAKE_FOOD_ID(8);
-const TODAY = localDate(new Date());
 const DISH = 'Kiaušinių ir ryžių patiekalas';
 
 const base = { prepared: 'cooked', include_by_default: true, suggested_food_id: null, estimate: null, warning: null, day: null, meal: null };

@@ -10,7 +10,7 @@ import type { KnownSum } from '@/domain/nutrition';
 import { formatKcal, formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { StatusTag } from '@/features/eat/status-tag';
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 
 const sumText = (s: KnownSum, unit: string, decimals: number) => (s.sum === null ? lt.common.unknown : `${formatNumber(s.sum, decimals)} ${unit}`);
 
@@ -38,7 +38,7 @@ export function DishCard({ name, totals, onRename, needsAttention, extra, childr
     <View style={styles.wrap} accessibilityLabel={lt.dish.cardAria(name)}>
       <Card>
         <View style={styles.titleRow}>
-          <Text variant="captionStrong" tone="textMuted" style={styles.flex}>
+          <Text variant="smallStrong" tone="textMuted" style={styles.flex}>
             {`${lt.dish.kind} · ${lt.dish.parts(totals.parts)}`}
           </Text>
           <StatusTag status={totals.status} />
@@ -46,18 +46,18 @@ export function DishCard({ name, totals, onRename, needsAttention, extra, childr
         <TextField label={lt.dish.nameLabel} value={name} onChangeText={onRename} maxLength={80} error={validDishName(name) ? undefined : lt.dish.nameError} />
         <View style={styles.row}>
           <View style={styles.flex}>
-            <Text variant="strong">{lt.dish.weight}</Text>
-            {totals.grams.known < totals.grams.total ? <Text variant="caption" tone="textMuted">{lt.dish.weightKnown(totals.grams.known, totals.grams.total)}</Text> : null}
-            {totals.ml !== null ? <Text variant="caption" tone="textMuted">{lt.dish.mlExtra(`${formatNumber(totals.ml, 1)} ml`)}</Text> : null}
+            <Text variant="bodyStrong">{lt.dish.weight}</Text>
+            {totals.grams.known < totals.grams.total ? <Text variant="small" tone="textMuted">{lt.dish.weightKnown(totals.grams.known, totals.grams.total)}</Text> : null}
+            {totals.ml !== null ? <Text variant="small" tone="textMuted">{lt.dish.mlExtra(`${formatNumber(totals.ml, 1)} ml`)}</Text> : null}
           </View>
-          <Text variant="strong">{totals.grams.sum === null ? lt.common.unknown : `${formatNumber(totals.grams.sum, 1)} g`}</Text>
+          <Text variant="bodyStrong">{totals.grams.sum === null ? lt.common.unknown : `${formatNumber(totals.grams.sum, 1)} g`}</Text>
         </View>
         <Sum label={lt.day.calories} sum={kcal} text={kcal.sum === null ? lt.common.unknown : `${formatKcal(Math.round(kcal.sum))}`} />
         <Sum label={lt.day.protein} sum={totals.protein} text={sumText(totals.protein, 'g', 1)} />
         <Sum label={lt.day.fat} sum={totals.fat} text={sumText(totals.fat, 'g', 1)} />
         <Sum label={lt.day.carbs} sum={totals.carbs} text={sumText(totals.carbs, 'g', 1)} />
-        <Text variant="caption" tone="textMuted">{lt.dish.worst}</Text>
-        {needsAttention && !shown ? <Text variant="caption" tone="warning" role="alert">{lt.dish.needsAttention}</Text> : null}
+        <Text variant="small" tone="textMuted">{lt.dish.worst}</Text>
+        {needsAttention && !shown ? <Text variant="small" tone="unclear" role="alert">{lt.dish.needsAttention}</Text> : null}
         <Button
           label={shown ? lt.dish.hideParts : lt.dish.showParts}
           accessibilityLabel={shown ? lt.dish.hidePartsAria(name) : lt.dish.showPartsAria(name)}
@@ -76,18 +76,18 @@ function Sum({ label, sum, text }: { label: string; sum: KnownSum; text: string 
   return (
     <View style={styles.row}>
       <View style={styles.flex}>
-        <Text variant="strong">{label}</Text>
-        {sum.known < sum.total ? <Text variant="caption" tone="textMuted">{lt.dish.totalKnown(sum.known, sum.total)}</Text> : null}
+        <Text variant="bodyStrong">{label}</Text>
+        {sum.known < sum.total ? <Text variant="small" tone="textMuted">{lt.dish.totalKnown(sum.known, sum.total)}</Text> : null}
       </View>
-      <Text variant="strong">{text}</Text>
+      <Text variant="bodyStrong">{text}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: SPACING.sm },
+  wrap: { gap: SPACE.sm },
   flex: { flex: 1 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  parts: { gap: SPACING.sm, paddingLeft: SPACING.md },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  parts: { gap: SPACE.sm, paddingLeft: SPACE.lg },
 });

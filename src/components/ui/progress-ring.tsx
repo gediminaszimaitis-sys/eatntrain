@@ -4,7 +4,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { Icon } from '@/components/icon';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
-import { STROKE } from '@/theme/shapes';
+import { HAIR, STROKE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
 import { FONT, typeStyle } from '@/theme/typography';
 import { useCustomFonts } from '@/theme/use-font-gate';
@@ -97,7 +97,7 @@ export function ProgressRing({ value, goal, unit, size = 176, on = 'bg', testID 
         >
           {numberText}
         </Text>
-        <View style={[styles.line, { height: plan.lineHeight, marginTop: 2 }]} testID="ring-line">
+        <View style={[styles.line, { height: plan.lineHeight, marginTop: HAIR }]} testID="ring-line">
           {plan.withIcon ? <Icon name="virsyta" size={plan.iconSize} color={t.color.over} /> : null}
           {plan.withIcon ? <View style={{ width: plan.iconGap }} /> : null}
           <Text

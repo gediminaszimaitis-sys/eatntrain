@@ -4,7 +4,8 @@ import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from '@/components/text';
 import { formatKg, formatKcal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+
+import { SPACE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
 
 const H = 150;
@@ -39,8 +40,8 @@ export function WeightChart({ weights, trend, summary }: WeightProps) {
   return (
     <View accessible accessibilityLabel={`${lt.trends.chartWeightAria}. ${summary}`} style={styles.chartRow}>
       <View style={styles.axis}>
-        <Text variant="caption" tone="textMuted">{formatKg(hi)}</Text>
-        <Text variant="caption" tone="textMuted">{formatKg(lo)}</Text>
+        <Text variant="small" tone="textMuted">{formatKg(hi)}</Text>
+        <Text variant="small" tone="textMuted">{formatKg(lo)}</Text>
       </View>
       <View
         style={[styles.plot, { height: H, borderColor: tok.color.line }]}
@@ -86,8 +87,8 @@ export function KcalChart({ days, target, summary }: KcalProps) {
   return (
     <View accessible accessibilityLabel={`${lt.trends.chartKcalAria}. ${summary}`} style={styles.chartRow}>
       <View style={styles.axis}>
-        <Text variant="caption" tone="textMuted">{formatKcal(Math.round(max / 100) * 100)}</Text>
-        <Text variant="caption" tone="textMuted">{formatKcal(0)}</Text>
+        <Text variant="small" tone="textMuted">{formatKcal(Math.round(max / 100) * 100)}</Text>
+        <Text variant="small" tone="textMuted">{formatKcal(0)}</Text>
       </View>
       <View style={[styles.plot, styles.bars, { height: H, borderColor: tok.color.line }]}>
         {days.map((d, i) => (
@@ -110,7 +111,7 @@ export function KcalChart({ days, target, summary }: KcalProps) {
 }
 
 const styles = StyleSheet.create({
-  chartRow: { flexDirection: 'row', gap: SPACING.sm },
+  chartRow: { flexDirection: 'row', gap: SPACE.sm },
   axis: { width: 72, height: H, justifyContent: 'space-between' },
   plot: { flex: 1, borderLeftWidth: 1, borderBottomWidth: 1, position: 'relative' },
   dot: { position: 'absolute', width: 4, height: 4, borderRadius: 2 },

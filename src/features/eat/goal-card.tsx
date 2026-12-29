@@ -43,7 +43,7 @@ export function GoalCard({ title, statement, detail, visual, reached, over, note
       {(notes ?? []).filter((n): n is string => !!n).map((n) => (
         <View key={n} style={styles.row}>
           <Icon name="ispejimas" size={18} color={t.state.unclear.text} />
-          <Text variant="small" tone="warning" style={styles.statement}>
+          <Text variant="small" tone="unclear" style={styles.statement}>
             {n}
           </Text>
         </View>

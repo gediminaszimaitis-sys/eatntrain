@@ -5,12 +5,13 @@ import { Icon, type IconName } from '@/components/icon';
 import { Text, toneColor, type TextTone, type TextVariant } from '@/components/text';
 import { SPACE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
+import { TYPE } from '@/theme/typography';
 
-export type NoticeTone = 'danger' | 'warning' | 'text' | 'ok';
+export type NoticeTone = 'error' | 'unclear' | 'text' | 'ok';
 
 type Props = {
   children: ReactNode;
-  /** `danger`: it failed; `warning`: take care; `ok`: it worked; `text`: a neutral note that still needs a sign. */
+  /** `error`: it failed; `unclear`: take care (the amber of "Neaišku"); `ok`: it worked; `text`: a neutral note that still needs a sign. */
   tone?: NoticeTone;
   variant?: TextVariant;
   /** Another icon than the one of the tone. */
@@ -20,7 +21,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const ICON_OF: Record<NoticeTone, IconName> = { danger: 'klaida', warning: 'ispejimas', ok: 'patikrinta', text: 'ispejimas' };
+const ICON_OF: Record<NoticeTone, IconName> = { error: 'klaida', unclear: 'ispejimas', ok: 'patikrinta', text: 'ispejimas' };
 
 /**
  * A message with its sign: ONE icon in front of the words (never a "⚠ " or "✓ " typed into the text, which would double the sign
@@ -29,11 +30,12 @@ const ICON_OF: Record<NoticeTone, IconName> = { danger: 'klaida', warning: 'ispe
 export function Notice({ children, tone = 'text', variant = 'body', icon, role, testID, style }: Props) {
   const t = useTokens();
   const textTone: TextTone = tone === 'ok' ? 'text' : tone;
-  const lineHeight = variant === 'h2' ? 26 : variant === 'small' || variant === 'caption' ? 18 : 24;
+  const lineHeight = TYPE[variant].lineHeight;
+  const iconSize = TYPE[variant].size >= 16 ? 20 : 16;
   return (
     <View role={role} testID={testID} style={[styles.row, style]}>
       <View style={{ height: lineHeight, justifyContent: 'center' }}>
-        <Icon name={icon ?? ICON_OF[tone]} size={variant === 'small' || variant === 'caption' ? 16 : 20} color={toneColor(t, textTone)} />
+        <Icon name={icon ?? ICON_OF[tone]} size={iconSize} color={toneColor(t, textTone)} />
       </View>
       <Text variant={variant} tone={textTone} style={styles.text}>
         {children}

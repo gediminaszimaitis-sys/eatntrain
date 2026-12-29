@@ -15,7 +15,7 @@ import { formatGrams, formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { newId } from '@/features/diary/describe';
 import { FoodsFailure } from '@/features/foods/foods-failure';
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 
 const d = lt.dish;
 const failureKind = (e: unknown): Exclude<RecipesErrorKind, 'conflict'> => (e instanceof RecipesError && e.kind !== 'conflict' ? e.kind : 'failed');
@@ -118,36 +118,36 @@ export function DishRecipeForm({ api, dishName, parts, renderFix, noProductNote,
   return (
     <Card>
       <Text variant="h2" role="heading" aria-level={3}>{d.recipeTitle}</Text>
-      <Text variant="caption" tone="textMuted">{d.recipeHint}</Text>
+      <Text variant="small" tone="textMuted">{d.recipeHint}</Text>
       <TextField label={d.recipeName} value={name} onChangeText={(t) => { setName(t); setFailure(null); setRefused(null); }} maxLength={80} error={tried && !nameOk ? d.recipeNameError : undefined} />
       <TextField label={d.recipeServings} value={servingsText} onChangeText={(t) => { setServingsText(t); setFailure(null); setRefused(null); }} inputMode="decimal" maxLength={7} error={servings === null ? d.recipeServingsError : undefined} />
       <TextField label={d.recipeFinal} value={shownFinal} onChangeText={(t) => { setFinalText(t); setFailure(null); setRefused(null); }} inputMode="decimal" maxLength={9} error={finalInvalid ? d.recipeFinalError : undefined} />
-      <Text variant="caption" tone="textMuted">{d.recipeFinalHint}</Text>
+      <Text variant="small" tone="textMuted">{d.recipeFinalHint}</Text>
 
-      <Text variant="strong">{d.recipeParts}</Text>
+      <Text variant="bodyStrong">{d.recipeParts}</Text>
       {plan.ingredients.map((p) => (
         <Text key={p.key}>{d.recipePart(p.name, formatGrams(p.grams as number, 1))}</Text>
       ))}
       {plan.stuck.map(({ part, problem }) => (
         <View key={part.key} style={styles.stuck} accessibilityRole="alert">
-          <Notice variant="strong" tone="warning">{d.recipeProblem[problem](part.name)}</Notice>
-          {problem === 'no_product' && noProductNote ? <Text variant="caption" tone="textMuted">{noProductNote}</Text> : null}
+          <Notice variant="bodyStrong" tone="unclear">{d.recipeProblem[problem](part.name)}</Notice>
+          {problem === 'no_product' && noProductNote ? <Text variant="small" tone="textMuted">{noProductNote}</Text> : null}
           {renderFix ? renderFix(part, problem) : null}
           <Button label={d.recipeLeaveOut} accessibilityLabel={d.recipeLeaveOutAria(part.name)} variant="secondary" onPress={() => toggle(part.key, true)} />
         </View>
       ))}
-      {plan.leftOut.length > 0 ? <Text variant="captionStrong" tone="textMuted">{d.recipeLeftOut}</Text> : null}
+      {plan.leftOut.length > 0 ? <Text variant="smallStrong" tone="textMuted">{d.recipeLeftOut}</Text> : null}
       {plan.leftOut.map((p) => (
         <View key={p.key} style={styles.leftOut}>
           <Text style={styles.flex} tone="textMuted">{p.name}</Text>
           <Button label={d.recipeBringBack} accessibilityLabel={d.recipeBringBackAria(p.name)} variant="secondary" onPress={() => toggle(p.key, false)} />
         </View>
       ))}
-      {plan.ingredients.length === 0 && plan.stuck.length === 0 ? <Notice tone="warning" role="alert">{d.recipeNothing}</Notice> : null}
-      {plan.tooMany ? <Notice tone="warning" role="alert">{d.recipeTooMany}</Notice> : null}
-      {plan.stuck.length > 0 ? <Text variant="caption" tone="warning">{d.recipeStuck(plan.stuck.length)}</Text> : null}
+      {plan.ingredients.length === 0 && plan.stuck.length === 0 ? <Notice tone="unclear" role="alert">{d.recipeNothing}</Notice> : null}
+      {plan.tooMany ? <Notice tone="unclear" role="alert">{d.recipeTooMany}</Notice> : null}
+      {plan.stuck.length > 0 ? <Text variant="small" tone="unclear">{d.recipeStuck(plan.stuck.length)}</Text> : null}
 
-      {refused ? <Notice tone="danger" role="alert">{refused}</Notice> : null}
+      {refused ? <Notice tone="error" role="alert">{refused}</Notice> : null}
       {failure ? (
         <FoodsFailure reason={failure} onRetry={() => void save()} titles={{ offline: lt.foods.search.offlineTitle, auth: lt.foods.search.authTitle, failed: d.recipeFailed }} />
       ) : null}
@@ -160,9 +160,9 @@ export function DishRecipeForm({ api, dishName, parts, renderFix, noProductNote,
 }
 
 const styles = StyleSheet.create({
-  gap: { gap: SPACING.xs },
+  gap: { gap: SPACE.xs },
   flex: { flex: 1 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
-  stuck: { gap: SPACING.xs },
-  leftOut: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  stuck: { gap: SPACE.xs },
+  leftOut: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
 });

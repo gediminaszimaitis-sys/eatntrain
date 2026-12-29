@@ -12,7 +12,8 @@ import { lt } from '@/i18n/lt';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { rowValues } from '@/features/foods/reference-food-row';
 import { useFoodSearch } from '@/features/foods/use-food-search';
-import { MIN_TOUCH, SPACING } from '@/theme/layout';
+import { RADII, SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
 import { useTokens } from '@/theme/theme-override';
 
 /** Looks a product up in the product table and hands the chosen one back. Used to change a product and to add a missing one. */
@@ -22,7 +23,7 @@ export function ProductSearch({ foods, title, onPick, onClose }: { foods: FoodsA
   const search = useFoodSearch(foods, query);
   return (
     <View style={[styles.box, { borderColor: tok.color.line }]}>
-      <Text variant="strong" role="heading" aria-level={3}>
+      <Text variant="bodyStrong" role="heading" aria-level={3}>
         {title}
       </Text>
       <TextField label={lt.photo.searchLabel} value={query} onChangeText={setQuery} placeholder={lt.log.searchPlaceholder} autoCapitalize="none" autoCorrect={false} maxLength={100} returnKeyType="search" />
@@ -32,9 +33,9 @@ export function ProductSearch({ foods, title, onPick, onClose }: { foods: FoodsA
       {search.state.kind === 'results'
         ? search.state.foods.map((f) => (
             <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={f.name} onPress={() => onPick(f)} style={[styles.row, { borderBottomColor: tok.color.line }]}>
-              <Text variant="strong" lines={2}>{f.name}</Text>
+              <Text variant="bodyStrong" lines={2}>{f.name}</Text>
               {f.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
-              <Text variant="caption" tone="textMuted">
+              <Text variant="small" tone="textMuted">
                 {rowValues(f)}
               </Text>
             </Pressable>
@@ -46,6 +47,6 @@ export function ProductSearch({ foods, title, onPick, onClose }: { foods: FoodsA
 }
 
 const styles = StyleSheet.create({
-  box: { gap: SPACING.sm, borderWidth: 1, borderRadius: 12, padding: SPACING.sm },
-  row: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingVertical: SPACING.xs, borderBottomWidth: StyleSheet.hairlineWidth },
+  box: { gap: SPACE.sm, borderWidth: 1, borderRadius: RADII.card, padding: SPACE.sm },
+  row: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingVertical: SPACE.xs, borderBottomWidth: StyleSheet.hairlineWidth },
 });
