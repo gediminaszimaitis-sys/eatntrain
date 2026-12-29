@@ -153,7 +153,7 @@ Kiekvienas dienoraščio įrašas išsaugo tuo metu galiojusias vertes, todėl v
 | `profiles` | Ūgis, gimimo metai, lytis, aktyvumas, kalba, vienetai | 0.3 |
 | `targets` | Kalorijų ir medžiagų tikslai su galiojimo pradžia ir pakeitimo priežastimi | 0.3 |
 | `foods` | Tavo paties produktai: pavadinimas, kodas, vertės 100 g, patikrinimo būsena. Mato tik savininkas | 1.1 |
-| `reference_foods` | USDA produktai su lietuvišku pavadinimu, paieškos žodžiais, šaltiniu, licencija, versija ir įkėlimo partija. Visiems prisijungusiems tik skaitymui. Paieška: `public.search_reference_foods` (be lietuviškų raidžių, kelios žodžių dalys bet kokia tvarka) | 1.1; užpildoma 1.2a (76 produktai) |
+| `reference_foods` | USDA produktai su lietuvišku pavadinimu, paieškos žodžiais, šaltiniu, licencija, versija ir įkėlimo partija. Visiems prisijungusiems tik skaitymui. Paieška: `public.search_reference_foods` (be lietuviškų raidžių, kelios žodžių dalys bet kokia tvarka; trigramų indeksas). Nauji stulpeliai (1.9): `prep` (paruošimo būdas: raw, dry, boiled, stewed, baked, grilled, pan_fried, deep_fried, breaded_fried, cured, processed, asis, unknown), `data_type` (foundation, sr_legacy, fndds, composed), `common` (trumpas AI sąrašas), `name_reviewed`, `food_group`, `composition` (sudarytiems patiekalams) | 1.1; užpildoma 1.2a (76 produktai); plečiama 1.9 |
 | `off_foods` | Open Food Facts produktai, **atskiroje lentelėje**, su šaltiniu, licencija (ODbL), įkėlimo data ir partija. Tik skaitymui | 1.1 (užpildoma 1.3) |
 | `portions` | Porcijos gramais (riekė, šaukštas, stiklinė) savo ar USDA produktui | 1.1 |
 | `recipes`, `recipe_items` | Receptas: porcijų skaičius, galutinis svoris, sudėtis (savas, USDA ar OFF produktas) | 1.1 |
