@@ -8,7 +8,7 @@ import { STROKE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
 import { FONT, typeStyle } from '@/theme/typography';
 import { useCustomFonts } from '@/theme/use-font-gate';
-import { overDash, ringModel, ringTextPlan, type RingLine, type RingModel } from './ring-math';
+import { arcDash, haloDash, ringModel, ringTextPlan, type RingLine, type RingModel } from './ring-math';
 import { Text } from './text';
 
 type Props = {
@@ -19,6 +19,8 @@ type Props = {
   unit: string;
   /** 176 or 140. */
   size?: number;
+  /** The colour the ring lies on (the halo around the overshoot arc has that colour): the page (`bg`, default) or a card (`surface`). */
+  on?: 'bg' | 'surface';
   testID?: string;
 };
 
@@ -47,21 +49,24 @@ export function ringLineCandidates(value: number, goal: number | null, unit: str
   const pct = percentText(m);
   const full = lt.ui.ring.overLine(formatNumber(m.overAmount), unit, pct);
   const short = lt.ui.ring.overLineShort(pct);
-  // the icon is dropped before the words are shortened: "+135 kcal · +7 %" says it by itself (a plus sign and words, not colour only)
-  return [{ text: full, icon: true }, { text: full, icon: false }, { text: short, icon: true }, { text: short, icon: false }];
+  // the icon is ALWAYS there (the owner: status is never colour only); when icon + the long words do not fit, the words get shorter
+  return [{ text: full, icon: true }, { text: short, icon: true }];
 }
 
 /**
  * Progress ring: the line is `primary` (dark in the light theme, lime in the dark theme) on a `line` track; the big number sits inside.
- * Above the goal the ring is full and a second, dashed arc in `over` runs from 12 o'clock for the exceeded share (up to a full second turn);
- * the line under the number says it in words with an icon ("+135 kcal · +7 %"). Everything inside stays in the inner circle (ring-math.ts).
+ * Above the goal the ring is full and a second, SOLID arc in `over` runs from 12 o'clock for the exceeded share (up to a full second turn).
+ * At both ends of the arc a gap of background colour (3 px, butt ends) sets it apart from the full ring, not the colour pair alone (over /
+ * primary is only 1.74 : 1 in the dark theme). From +100 % on the WHOLE ring is `over` (no ends, no second circle). The line under the number
+ * says it in words with an icon ("+135 kcal · +7 %"), never without it. Everything inside stays in the inner circle (ring-math.ts).
  */
-export function ProgressRing({ value, goal, unit, size = 176, testID }: Props) {
+export function ProgressRing({ value, goal, unit, size = 176, on = 'bg', testID }: Props) {
   const t = useTokens();
   const custom = useCustomFonts();
   const m = ringModel(value, goal);
   const r = (size - STROKE.ring) / 2;
   const c = 2 * Math.PI * r;
+  const halo = haloDash(c * m.overFraction, c);
   const numberText = formatNumber(value);
   const plan = ringTextPlan(size, numberText, ringLineCandidates(value, goal, unit));
   const lineColor = m.isOver ? t.color.over : t.color.textMuted;
@@ -73,7 +78,12 @@ export function ProgressRing({ value, goal, unit, size = 176, testID }: Props) {
           <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.color.primary} strokeWidth={STROKE.ring} fill="none" strokeDasharray={`${c * m.fraction} ${c}`} rotation={-90} origin={`${size / 2}, ${size / 2}`} />
         ) : null}
         {m.overFraction > 0 ? (
-          <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.color.over} strokeWidth={STROKE.ring} fill="none" strokeDasharray={overDash(c * m.overFraction, c).join(' ')} rotation={-90} origin={`${size / 2}, ${size / 2}`} testID="ring-over-arc" />
+          <>
+            {halo.dash.length > 2 ? (
+              <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.color[on]} strokeWidth={STROKE.ring} strokeLinecap="butt" fill="none" strokeDasharray={halo.dash.join(' ')} strokeDashoffset={halo.offset} rotation={-90} origin={`${size / 2}, ${size / 2}`} testID="ring-over-gap" />
+            ) : null}
+            <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.color.over} strokeWidth={STROKE.ring} strokeLinecap="butt" fill="none" strokeDasharray={arcDash(c * m.overFraction, c).join(' ')} rotation={-90} origin={`${size / 2}, ${size / 2}`} testID="ring-over-arc" />
+          </>
         ) : null}
       </Svg>
       <View style={styles.center} pointerEvents="none">

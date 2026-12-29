@@ -10,9 +10,8 @@ export const RING_LINE_MAX = 14;
 export const RING_LINE_MIN = 12;
 /** The text lies in at most this share of the inner circle's width (the owner: ~75 %). */
 export const RING_SAFE_WIDTH = 0.75;
-/** Dashes of the overshoot arc (px): the arc is dashed so that it differs from the full ring by SHAPE too, not by colour only. */
-export const OVER_DASH = 5;
-export const OVER_GAP = 3;
+/** The gap (px) of background colour at EACH end of the overshoot arc, between the arc and the full ring (the owner: ~2-3 px). */
+export const HALO_PAD = 3;
 const GAP_BETWEEN_LINES = 2;
 const ICON_GAP = 4;
 const ICON_SIZE = 14;
@@ -47,27 +46,26 @@ export function ringModel(value: number, goal: number | null): RingModel {
 }
 
 /**
- * The dash list (SVG `stroke-dasharray`) that draws a dashed arc of length `arcLength` from the start of a circle of length `circumference`
- * and nothing after it. The dashes and gaps together span exactly `arcLength`; the last entry is a gap as long as the whole circle.
+ * The dash list (SVG `stroke-dasharray`) that draws a SOLID arc of length `arcLength` from the start of a circle of length `circumference`
+ * and nothing after it (the gap is as long as the whole circle, so it never repeats).
  */
-export function overDash(arcLength: number, circumference: number, dash = OVER_DASH, gap = OVER_GAP): number[] {
-  const out: number[] = [];
+export function arcDash(arcLength: number, circumference: number): [number, number] {
   const total = Math.max(0, Math.min(arcLength, circumference));
-  if (total === 0) return [0, circumference];
-  let pos = 0;
-  while (pos < total) {
-    const d = Math.min(dash, total - pos);
-    out.push(d);
-    pos += d;
-    if (pos < total) {
-      const g = Math.min(gap, total - pos);
-      out.push(g);
-      pos += g;
-    }
-  }
-  if (out.length % 2 === 1) out.push(circumference);
-  else out.push(0, circumference);
-  return out;
+  return [total, circumference];
+}
+
+/**
+ * The gap under the overshoot arc: the same arc made `pad` longer at both ends and drawn in the BACKGROUND colour at the same stroke width,
+ * so a gap of `pad` px shows at each end of the arc, between it and the full ring (the arc itself covers the middle). Its start lies `pad`
+ * BEFORE 12 o'clock: the dash pattern is shifted by `offset` (SVG `stroke-dashoffset`), the part before the start wraps round to the end of
+ * the circle. A full turn (the whole ring turns `over`) has no ends, so it needs no gap.
+ */
+export function haloDash(arcLength: number, circumference: number, pad = HALO_PAD): { dash: number[]; offset: number } {
+  const total = Math.max(0, Math.min(arcLength, circumference));
+  if (total >= circumference - 2 * pad) return { dash: [circumference, circumference], offset: 0 };
+  // one dash from 12 o'clock to the arc's end + pad, and one dash of `pad` at the very end of the circle (just before 12 o'clock);
+  // a dash never wraps past the start of an SVG circle by itself, so the start gap is its own dash
+  return { dash: [total + pad, circumference - total - 2 * pad, pad, 0], offset: 0 };
 }
 
 // ---- text width (an estimate; the e2e test measures the real thing) ----
@@ -75,15 +73,22 @@ export function overDash(arcLength: number, circumference: number, dash = OVER_D
 /** JetBrains Mono: every character is exactly 0.6 em wide. */
 export const MONO_ADVANCE = 0.6;
 
-/** Inter (semi-bold, equal-width digits) width of a text in em: a careful, slightly wide estimate. */
+/**
+ * Inter semi-bold (equal-width digits): the width of ONE character in em, MEASURED in the browser at 100 px (e2e/design.spec.ts measures the real
+ * rings again, so a wrong table cannot hide). Characters not in the table are estimated slightly wide.
+ */
+const INTER_EM: Readonly<Record<string, number>> = {
+  '0': 0.5, '1': 0.5, '2': 0.5, '3': 0.5, '4': 0.5, '5': 0.5, '6': 0.5, '7': 0.5, '8': 0.5, '9': 0.5,
+  '+': 0.57, '−': 0.57, '<': 0.57, '%': 1, '·': 0.334, ',': 0.25, '.': 0.25, ' ': 0.25, '\u00A0': 0.25,
+  k: 0.556, c: 0.444, a: 0.5, l: 0.278, i: 0.278, 'š': 0.389, o: 0.5,
+};
+
+/** Width of a text in em (Inter semi-bold): the table above plus a 4 % margin. */
 export function interEm(text: string): number {
   let em = 0;
   for (const ch of text) {
-    if (/[0-9]/.test(ch)) em += 0.65;
-    else if (ch === ' ' || ch === '\u00A0') em += 0.3;
-    else if (ch === '%') em += 0.92;
-    else if (ch === '+' || ch === '<' || ch === '−') em += 0.65;
-    else if (ch === '·' || ch === ',' || ch === '.') em += 0.3;
+    const known = INTER_EM[ch];
+    if (known !== undefined) em += known;
     else if (/[A-ZĄČĘĖĮŠŲŪŽ]/.test(ch)) em += 0.7;
     else em += 0.58;
   }

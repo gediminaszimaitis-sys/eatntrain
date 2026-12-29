@@ -50,9 +50,11 @@ export function contrastPairs(t: Tokens): ContrastPair[] {
   graphic('ring line (primary) / line track', c.primary, c.line);
   graphic('selected frame (primary) / accentSoft', c.primary, c.accentSoft);
   graphic('over arc / line track', c.over, c.line);
-  // The arc lies on the full ring (primary). 3:1 in the light theme; in the dark theme the lime ring is too bright for a red that is
-  // also readable as text (it would have to be in a 214–216 luminance band), so the arc is dashed there (and in light, for one look): see OVER_DASHED.
-  if (t.name === 'light') graphic('over arc / full ring (primary)', c.over, c.primary);
+  // The overshoot arc lies on a halo in the background colour, so it is set apart from the full ring (primary) by that gap: it needs 3:1 against the
+  // background it is drawn on. (Against primary itself it is only 3.1:1 in light and 1.74:1 in dark: the lime ring is too bright for a red that is
+  // also readable as text; the halo, the words and the icon carry the meaning, never the colour pair alone.)
+  graphic('over arc / bg', c.over, c.bg);
+  graphic('over arc / surface', c.over, c.surface);
   return out;
 }
 

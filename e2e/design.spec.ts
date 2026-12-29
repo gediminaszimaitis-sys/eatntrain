@@ -119,6 +119,21 @@ for (const scheme of ['light', 'dark'] as const) {
         const hex = t.over.replace('#', '');
         expect(stroke).toBe(`rgb(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)})`);
       }
+      // the arc is cut off from the full ring by a gap of the BACKGROUND colour at both ends (butt ends, no dashes); from +100 % the whole ring is `over`: no gap
+      const rgb = (hex: string) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
+      for (const size of [176, 140]) {
+        for (const [key, partial] of [['over7', true], ['over125', false], ['huge', false]] as const) {
+          const ring = page.getByTestId(`ring-${size}-${key}`);
+          const gap = ring.getByTestId('ring-over-gap');
+          await expect(gap).toHaveCount(partial ? 1 : 0);
+          if (partial) expect(await gap.evaluate((n) => getComputedStyle(n).stroke)).toBe(rgb(t.bg));
+          const arc = ring.getByTestId('ring-over-arc');
+          expect(await arc.evaluate((n) => getComputedStyle(n).strokeDasharray)).not.toMatch(/,.*,/); // solid: a single dash and a single gap, never a pattern
+          // the icon is ALWAYS inside the ring in the over line (never colour only)
+          await expect(ring.getByTestId('ring-line').locator('svg')).toHaveCount(1);
+        }
+        for (const key of ['zero', 'part', 'exact', 'nogoal']) await expect(page.getByTestId(`ring-${size}-${key}`).getByTestId('ring-line').locator('svg')).toHaveCount(0);
+      }
       // the words say it too (not colour only)
       await expect(page.getByTestId('ring-176-over7').getByText(/\+135.kcal · \+7.%/)).toBeVisible();
       await expect(page.getByTestId('ring-176-over7')).toHaveAttribute('aria-label', /viršyta 135 kcal, 7 procentai/);

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 
 import { ProgressRing, ringLineCandidates, ringText } from '@/components/ui/progress-ring';
-import { fitFontSize, monoEm, overDash, ringModel, ringTextPlan, RING_LINE_MIN, RING_NUMBER_MIN, RING_SAFE_WIDTH, type RingLine } from '@/components/ui/ring-math';
+import { fitFontSize, monoEm, arcDash, haloDash, HALO_PAD, ringModel, ringTextPlan, RING_LINE_MIN, RING_NUMBER_MIN, RING_SAFE_WIDTH, type RingLine } from '@/components/ui/ring-math';
 import { STROKE } from '@/theme/shapes';
 import { tokens } from '@/theme/tokens';
 import { contrastRatio } from '@/theme/contrast';
@@ -37,18 +37,29 @@ describe('ringModel: the overshoot arc', () => {
   });
 });
 
-describe('overDash', () => {
-  it('draws exactly the arc and then a gap as long as the circle', () => {
-    const c = 500;
-    const d = overDash(100, c);
-    const drawn = d.slice(0, -1).reduce((a, b) => a + b, 0);
-    expect(drawn).toBeCloseTo(100, 6);
-    expect(d[d.length - 1]).toBe(c);
-    expect(d.length % 2).toBe(0);
+describe('arcDash and haloDash', () => {
+  it('arcDash draws exactly the arc (solid) and then a gap as long as the circle', () => {
+    expect(arcDash(100, 500)).toEqual([100, 500]);
+    expect(arcDash(0, 500)).toEqual([0, 500]);
+    expect(arcDash(900, 500)).toEqual([500, 500]); // never more than a turn
   });
-  it('a full turn is a full length of dashes', () => {
-    const d = overDash(500, 500);
-    expect(d.slice(0, -1).reduce((a, b) => a + b, 0)).toBeCloseTo(500, 6);
+  it('the end gaps: one dash from 12 o clock to the arc end + pad, one pad-long dash just before 12 o clock; all of it adds up to the circle', () => {
+    const c = 500;
+    const h = haloDash(100, c);
+    expect(h.dash).toEqual([100 + HALO_PAD, c - 100 - 2 * HALO_PAD, HALO_PAD, 0]);
+    expect(h.dash.reduce((x, y) => x + y, 0)).toBe(c);
+    expect(h.offset).toBe(0);
+    expect(HALO_PAD).toBeGreaterThanOrEqual(2);
+    expect(HALO_PAD).toBeLessThanOrEqual(3);
+  });
+  it('a full turn needs no ends: a solid full halo, no shift', () => {
+    expect(haloDash(500, 500)).toEqual({ dash: [500, 500], offset: 0 });
+    expect(haloDash(800, 500)).toEqual({ dash: [500, 500], offset: 0 });
+  });
+  it('an arc almost a full turn: the halo never gets longer than the circle', () => {
+    const h = haloDash(496, 500);
+    expect(h.dash.every((x) => x >= 0)).toBe(true);
+    expect(h.dash.reduce((x, y) => x + y, 0)).toBeLessThanOrEqual(1000);
   });
 });
 
@@ -63,8 +74,8 @@ describe('screen reader text', () => {
   });
   it('the line under the number', () => {
     const texts = (v: number, g: number | null) => ringLineCandidates(v, g, 'kcal').map((l) => plain(l.text));
-    expect(texts(2135, 2000)).toEqual(['+135 kcal · +7 %', '+135 kcal · +7 %', '+7 %', '+7 %']);
-    expect(texts(2001, 2000)).toEqual(['+1 kcal · +<1 %', '+1 kcal · +<1 %', '+<1 %', '+<1 %']);
+    expect(texts(2135, 2000)).toEqual(['+135 kcal · +7 %', '+7 %']);
+    expect(texts(2001, 2000)).toEqual(['+1 kcal · +<1 %', '+<1 %']);
     expect(texts(1450, 2000)).toEqual(['iš 2 000 kcal', 'iš 2 000']);
     expect(texts(1450, null)).toEqual(['be tikslo']);
   });
@@ -102,8 +113,11 @@ describe('ringTextPlan: everything stays in the inner circle', () => {
   it('12 345 fits at size 140 without shrinking below 24', () => {
     expect(ringTextPlan(140, '12 345', ringLineCandidates(12345, 2000, 'kcal')).numberSize).toBeGreaterThanOrEqual(24);
   });
-  it('the long over line is kept at 176; at 140 it falls back to the short one', () => {
-    expect(plain(ringTextPlan(176, '2 135', ringLineCandidates(2135, 2000, 'kcal')).lineText)).toBe('+135 kcal · +7 %');
+  it('the long over line is kept at 176 (with its icon, at the smallest font if needed); at 140 it falls back to the short one', () => {
+    const p176 = ringTextPlan(176, '2 135', ringLineCandidates(2135, 2000, 'kcal'));
+    expect(plain(p176.lineText)).toBe('+135 kcal · +7 %');
+    expect(p176.withIcon).toBe(true);
+    expect(p176.lineSize).toBeGreaterThanOrEqual(RING_LINE_MIN);
     const plan = ringTextPlan(140, '12 345', ringLineCandidates(12345, 2000, 'kcal'));
     expect(plain(plan.lineText)).toBe('+517 %');
   });
@@ -115,5 +129,21 @@ describe('the over colour', () => {
     expect(contrastRatio(c.over, c.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(c.over, c.surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(c.over, c.line)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('the over line NEVER goes without its icon (the owner: status is not colour only)', () => {
+  const cases: [string, number, number][] = [['+<1 %', 2001, 2000], ['+7 %', 2135, 2000], ['+125 %', 4500, 2000], ['+517 %', 12345, 2000], ['+1 %', 2020, 2000]];
+  it.each(cases)('%s: every candidate and the planned line have the icon at 176 and 140', (_n, value, goal) => {
+    for (const l of ringLineCandidates(value, goal, 'kcal')) expect(l.icon).toBe(true);
+    for (const size of [176, 140]) {
+      const plan = ringTextPlan(size, String(value), ringLineCandidates(value, goal, 'kcal'));
+      expect(plan.withIcon).toBe(true);
+      expect(plan.iconSize).toBeGreaterThan(0);
+      expect(plan.fits).toBe(true);
+    }
+  });
+  it('a line that is not over has no icon', () => {
+    for (const l of ringLineCandidates(1450, 2000, 'kcal')) expect(l.icon).toBe(false);
   });
 });

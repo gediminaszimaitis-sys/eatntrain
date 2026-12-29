@@ -35,8 +35,9 @@ export type Tokens = {
     onInk: string;
     /**
      * ONLY for "more than the goal": the second arc of the progress ring and the words "+135 kcal · +7 %" (always with an icon).
-     * As text it needs 4.5:1 on bg and surface; the arc needs 3:1 against the ring track. Against the full ring (`primary`) it reaches 3:1
-     * in the light theme only (the lime ring of the dark theme is too bright for a text-readable red): the arc is therefore dashed.
+     * As text it needs 4.5:1 on bg and surface; the arc needs 3:1 against the ring track and against bg/surface (it lies on a halo in that
+     * colour). Against the full ring (`primary`) it is 3.1:1 in light and only 1.74:1 in dark (the lime ring is too bright for a text-readable
+     * red): the halo around the arc, the words and the icon set it apart, not the colour pair.
      */
     over: string;
   };
