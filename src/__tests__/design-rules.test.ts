@@ -47,3 +47,28 @@ describe('no colour literals outside src/theme (the new design files)', () => {
     }
   });
 });
+
+describe('text in the new UI files always has a colour', () => {
+  // A react-native <Text> without a colour is black in the dark theme (black on black): /dizainas "Šriftai" had that. Only
+  // src/components/ui/text.tsx (it sets the colour itself) is exempt; any other new file that renders a react-native Text
+  // must put a `color:` in its style right there.
+  const NEW = [
+    ...files(join(ROOT, 'src/components/ui')),
+    ...files(join(ROOT, 'src/features/design')),
+    join(ROOT, 'src/components/icon.tsx'),
+    join(ROOT, 'src/theme/font-gate.tsx'),
+    join(ROOT, 'app/dizainas.tsx'),
+  ].filter((f) => !f.endsWith('components/ui/text.tsx'));
+  it.each(NEW.map((f) => [rel(f), f] as const))('%s', (_n, f) => {
+    const code = readFileSync(f, 'utf8');
+    const importsNativeText = /import\s*\{[^}]*\bText\b(\s+as\s+(\w+))?[^}]*\}\s*from\s*'react-native'/.exec(code);
+    if (!importsNativeText) return;
+    const name = importsNativeText[2] ?? 'Text';
+    const tags = [...code.matchAll(new RegExp(`<${name}\\b`, 'g'))];
+    for (const m of tags) {
+      const until = code.indexOf('</' + name + '>', m.index!);
+      const end = Math.min(until === -1 ? Infinity : until, (m.index ?? 0) + 600);
+      expect(code.slice(m.index!, end)).toMatch(/\bcolor\s*:/);
+    }
+  });
+});

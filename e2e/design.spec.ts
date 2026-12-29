@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
+import { tokens } from '../src/theme/tokens';
+import { contrastRatio } from '../src/theme/contrast';
 import { diaryBehaviour } from './fake-diary-server';
 import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
 import { minFontSize } from './helpers';
@@ -46,6 +48,12 @@ for (const scheme of ['light', 'dark'] as const) {
         const el = page.getByTestId(`font-${key}`);
         await expect(el).toBeVisible();
         await expect(el).toHaveText(lt.design.sample);
+        // the sample must be readable in THIS theme (it was black on black in dark): the colour is the theme's text token
+        const color = await el.evaluate((n) => getComputedStyle(n).color);
+        const hex = tokens[scheme].color.text.replace('#', '');
+        const want = `rgb(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)})`;
+        expect(color).toBe(want);
+        expect(contrastRatio(tokens[scheme].color.text, tokens[scheme].color.bg)).toBeGreaterThanOrEqual(4.5);
       }
       await noSideways(page);
       expect(await minFontSize(page)).toBeGreaterThanOrEqual(12);

@@ -87,10 +87,11 @@ function Colors() {
 
 function Fonts() {
   const custom = useCustomFonts();
+  const t = useTokens();
   const sample = (key: keyof typeof FONT, label: string) => (
     <View key={key} style={styles.fontBox}>
       <Text variant="micro" tone="textMuted">{`${label} (${FONT[key]})`}</Text>
-      <RNText testID={`font-${key}`} style={[styles.fontSample, custom ? { fontFamily: FONT[key] } : null, { fontSize: key === 'mono' ? 16 : 18 }]}>
+      <RNText testID={`font-${key}`} style={[styles.fontSample, custom ? { fontFamily: FONT[key] } : null, { fontSize: key === 'mono' ? 16 : 18, color: t.color.text }]}>
         {lt.design.sample}
       </RNText>
     </View>
