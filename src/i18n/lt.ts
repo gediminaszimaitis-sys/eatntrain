@@ -1061,8 +1061,8 @@ export const lt = {
     // states
     notConfiguredTitle: 'AI dar neįjungtas',
     notConfiguredHint: 'Atpažinimas dar neparuoštas. Maistą galite įrašyti ranka.',
-    noCreditTitle: 'Baigėsi AI kreditai',
-    noCreditHint: 'Atpažinimas laikinai neveikia. Maistą galite įrašyti ranka.',
+    noCreditTitle: 'AI paslauga laikinai nepasiekiama',
+    noCreditHint: 'Galite įrašyti ranka.',
     dayLimitTitle: 'Pasiekta dienos riba',
     dayLimitHint: 'Šiandien daugiau nuotraukų atpažinti nebegalima. Maistą galite įrašyti ranka, o rytoj bandyti vėl.',
     monthLimitTitle: 'Pasiekta mėnesio riba',

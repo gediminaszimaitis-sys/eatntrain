@@ -92,6 +92,19 @@ describe('the text screen', () => {
       expect(screen.getByRole('button', { name: lt.text.manual })).toBeTruthy();
     });
 
+    it('the AI is out of money: one plain message and ONE "Įrašyti ranka" button that goes to the manual log; a usage limit is not money', async () => {
+      const api = photoApi(async () => { throw new PhotoError('no_credit'); });
+      await open(api);
+      await type('kiaušinis');
+      await press(lt.text.send);
+      expect(screen.getByText(lt.photo.noCreditTitle)).toBeTruthy();
+      expect(screen.getByText(lt.photo.noCreditHint)).toBeTruthy();
+      expect(`${lt.photo.noCreditTitle}. ${lt.photo.noCreditHint}`).toBe('AI paslauga laikinai nepasiekiama. Galite įrašyti ranka.');
+      expect(screen.getAllByRole('button', { name: lt.text.manual })).toHaveLength(1);
+      await press(lt.text.manual);
+      expect(router.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/irasyti' }));
+    });
+
     it('offline: can be sent again, with the same request id', async () => {
       let n = 0;
       const api = photoApi(async () => { if (++n === 1) throw new PhotoError('offline'); return ANSWER; });

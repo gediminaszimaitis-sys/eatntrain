@@ -9,9 +9,9 @@ import { cleanCorrection, validatePrevious, type PreviousItem } from './refine.t
 import type { Config } from './config.ts';
 
 export type AiErrorKind = 'no_credit' | 'busy' | 'timeout' | 'bad_key' | 'refused' | 'bad_answer' | 'rejected' | 'failed';
-export type AiErrorDetail = { ai_status: number | null; ai_error_type: string | null; ai_request_id: string | null; ai_error_code: string | null; ai_retry_after: boolean | null };
+export type AiErrorDetail = { ai_status: number | null; ai_error_type: string | null; ai_request_id: string | null; ai_error_code: string | null; ai_retry_after: boolean | null; ai_error_message: string | null };
 export class AiError extends Error {
-  /** detail: only the HTTP status, the error type and the request id of the AI service - never the photo, the note, a key or the message. */
+  /** detail: the HTTP status, the error type, the request id, the error code and (only for a refused request, 400/413/422) the first 200 characters of the AI service's error message - never the photo, the note, a key or our own request. */
   constructor(public kind: AiErrorKind, public tokens: Tokens | null = null, public detail: AiErrorDetail | null = null) {
     super(kind);
   }

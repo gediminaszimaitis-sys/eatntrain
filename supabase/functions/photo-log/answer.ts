@@ -59,7 +59,8 @@ export const TEXT_ANSWER_SCHEMA = {
         properties: {
           ...ANSWER_SCHEMA.properties.items.items.properties,
           day: { type: ['string', 'null'] },
-          meal: { type: ['string', 'null'], enum: ['pusryciai', 'pietus', 'vakariene', 'uzkandziai', null] },
+          // A nullable enum must be an anyOf of two branches: structured outputs refuse "type" list + "enum" in one object (HTTP 400).
+          meal: { anyOf: [{ type: 'string', enum: ['pusryciai', 'pietus', 'vakariene', 'uzkandziai'] }, { type: 'null' }] },
         },
       },
     },

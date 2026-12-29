@@ -21,7 +21,7 @@ import { lt } from '@/i18n/lt';
 import { useAuth } from '@/features/auth/auth-context';
 import { newId, useOpenDay, useToday } from '@/features/diary/describe';
 import { giveConsent, hasConsent } from '@/features/photo/consent';
-import { ProblemCard, problemText, RETRY, type Problem } from '@/features/photo/live-photo-screen';
+import { isMoneyProblem, ProblemCard, problemText, RETRY, type Problem } from '@/features/photo/live-photo-screen';
 import { store } from '@/mock/store';
 import { textDraft, resetTextDraft, type TextSession } from './text-draft';
 import { newTextSession, TextReview } from './text-review';
@@ -295,7 +295,7 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
                 <Text tone="textMuted">{showProblem.hint}</Text>
               </Card>
             ) : (
-              <ProblemCard problem={problem} />
+              <ProblemCard problem={problem} onManual={goManual} />
             )
           ) : null}
           {warnChanged ? (
@@ -330,7 +330,7 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
           ) : null}
           {cleaned === null && text.trim() === '' ? <Text variant="small" tone="textMuted">{lt.text.empty}</Text> : null}
           {sentText !== null ? <Button label={lt.text.startOver} variant="secondary" onPress={startOver} fullWidth /> : null}
-          <Button label={lt.text.manual} variant="secondary" onPress={goManual} fullWidth />
+          {isMoneyProblem(problem) ? null : <Button label={lt.text.manual} variant="secondary" onPress={goManual} fullWidth />}
         </>
       ) : null}
 

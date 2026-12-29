@@ -163,6 +163,20 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(new Set(diary.rows.map((r) => r.batch_id)).size).toBe(3);
     });
 
+    test('the AI is out of money: a plain message and a manual-entry button (at least 44 px) that opens the manual log', async ({ page }) => {
+      await start(page, { reply: { status: 503, body: { error: 'no_credit' } } });
+      await page.getByLabel(lt.text.label).fill(TEXT);
+      await page.getByRole('button', { name: lt.text.send }).click();
+      await expect(page.getByText(lt.photo.noCreditTitle)).toBeVisible();
+      await expect(page.getByText(lt.photo.noCreditHint)).toBeVisible();
+      const manual = page.getByRole('button', { name: lt.text.manual });
+      await expect(manual).toHaveCount(1);
+      expect((await manual.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expectFits(page);
+      await manual.click();
+      await expect(page).toHaveURL(/\/irasyti/);
+    });
+
     test('limit reached, busy and no internet: a clear message, the text stays, retry where it makes sense', async ({ page }) => {
       const { photo } = await start(page, { reply: { status: 429, body: { error: 'day_limit' } } });
       await page.getByLabel(lt.text.label).fill(TEXT);
