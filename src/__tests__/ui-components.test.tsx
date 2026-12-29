@@ -1,23 +1,24 @@
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ICON_NAMES, Icon } from '@/components/icon';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/button';
 import { MacroBar, macroText } from '@/components/ui/macro-bar';
 import { MacroChip } from '@/components/ui/macro-chip';
 import { NutritionTable } from '@/components/ui/nutrition-table';
 import { ringFraction, ringText } from '@/components/ui/progress-ring';
-import { Segmented } from '@/components/ui/segmented';
-import { Tag } from '@/components/ui/tag';
-import { TextField } from '@/components/ui/text-field';
-import { Toast } from '@/components/ui/toast';
+import { SegmentedControl } from '@/components/segmented-control';
+import { Tag } from '@/components/tag';
+import { TextField } from '@/components/text-field';
+import { Toast } from '@/components/toast';
 import { lt } from '@/i18n/lt';
 import { MIN_TEXT, MONO_MIN_SIZE, TYPE, typeStyle } from '@/theme/typography';
 
 describe('icons', () => {
-  it('has exactly the agreed names (+ klaida for the error tag, virsyta for the ring)', () => {
+  it('has exactly the agreed names (+ klaida for the error tag, virsyta for the ring, and the ones the screens needed in UI.1 PR 2a)', () => {
     expect([...ICON_NAMES].sort()).toEqual(
-      ['diena', 'irasyti', 'nuotrauka', 'kodas', 'paieska', 'produktai', 'receptas', 'pokytis', 'profilis', 'vanduo', 'svoris', 'treniruote', 'kalorijos', 'patikrinta', 'ivertinta', 'neaisku', 'laikas', 'kopijuoti', 'uzdaryti', 'atgal', 'pirmyn', 'istrinti', 'taisyti', 'klaida', 'virsyta'].sort(),
+      ['diena', 'irasyti', 'nuotrauka', 'kodas', 'paieska', 'produktai', 'receptas', 'pokytis', 'profilis', 'vanduo', 'svoris', 'treniruote', 'kalorijos', 'patikrinta', 'ivertinta', 'neaisku', 'laikas', 'kopijuoti', 'uzdaryti', 'atgal', 'pirmyn', 'istrinti', 'taisyti', 'klaida', 'virsyta', 'atsisiusti', 'atsijungti', 'nuoroda', 'nuotraukos', 'atnaujinti', 'knyga', 'naujasZmogus', 'zibintuvelis', 'isore', 'varnele', 'minusas', 'biblioteka', 'pasaulis', 'pasiulymas', 'pavyzdys', 'ispejimas', 'aukstyn', 'zemyn', 'pazymeta', 'nepazymeta'].sort(),
     );
   });
   it.each(ICON_NAMES)('%s renders', async (name) => {
@@ -53,7 +54,7 @@ describe('Button', () => {
     const onPress = jest.fn();
     await render(<Button label="Įrašyti" onPress={onPress} />);
     expect(screen.getByText('Įrašyti')).toBeTruthy();
-    expect(screen.getByText('Įrašyti').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ textTransform: 'uppercase' })]));
+    expect(StyleSheet.flatten(screen.getByText('Įrašyti').props.style)).toMatchObject({ textTransform: 'uppercase' });
     await fireEvent.press(screen.getByRole('button', { name: 'Įrašyti' }));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -87,7 +88,7 @@ describe('Tag and MacroChip: never colour alone', () => {
 describe('Segmented', () => {
   it('marks the chosen one for assistive tech and changes on press', async () => {
     const onChange = jest.fn();
-    await render(<Segmented label="x" value="a" onChange={onChange} options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />);
+    await render(<SegmentedControl semantics="radio" label="x" value="a" onChange={onChange} options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />);
     expect(screen.getByRole('radio', { name: 'A' }).props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByRole('radio', { name: 'B' }).props.accessibilityState).toMatchObject({ checked: false });
     await fireEvent.press(screen.getByRole('radio', { name: 'B' }));
@@ -161,7 +162,7 @@ describe('Toast', () => {
   it('shows the text, "Atšaukti" runs the action and dismisses', async () => {
     const onAction = jest.fn();
     const onDismiss = jest.fn();
-    await render(<Toast text="Įrašas ištrintas" onAction={onAction} onDismiss={onDismiss} />);
+    await render(<Toast message={{ text: 'Įrašas ištrintas', onUndo: onAction }} onDismiss={onDismiss} />);
     expect(screen.getByText('Įrašas ištrintas')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: lt.common.cancel }));
     expect(onAction).toHaveBeenCalledTimes(1);
@@ -169,11 +170,12 @@ describe('Toast', () => {
   });
   it('goes away by itself, and shows nothing for null', async () => {
     const onDismiss = jest.fn();
-    await render(<Toast text="x" onDismiss={onDismiss} duration={1000} />);
+    await render(<Toast message={{ text: 'x' }} onDismiss={onDismiss} duration={1000} />);
     await act(async () => {
       await jest.advanceTimersByTimeAsync(1100);
     });
     expect(onDismiss).toHaveBeenCalledTimes(1);
-    await render(<Toast text={null} onDismiss={onDismiss} />);
+    await render(<Toast message={null} onDismiss={onDismiss} />);
+    expect(screen.queryByText('x')).toBeNull();
   });
 });

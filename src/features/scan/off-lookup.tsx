@@ -46,9 +46,9 @@ export function OffLookup({ off, code, carry, onAddToExisting }: { off: OffApi; 
 
   const manual = (names: Names | null, withPhoto: boolean) => (
     <View style={styles.wrap}>
-      {withPhoto ? <Button label={s.labelButton} icon="camera-outline" onPress={() => own(names, 'etikete')} fullWidth /> : null}
-      <Button label={s.handButton} icon="create-outline" variant={withPhoto ? 'secondary' : 'primary'} onPress={() => own(names, 'ranka')} fullWidth />
-      <Button label={s.addToExisting} icon="link-outline" variant="secondary" onPress={onAddToExisting} fullWidth />
+      {withPhoto ? <Button label={s.labelButton} icon="nuotrauka" onPress={() => own(names, 'etikete')} fullWidth /> : null}
+      <Button label={s.handButton} icon="taisyti" variant={withPhoto ? 'secondary' : 'primary'} onPress={() => own(names, 'ranka')} fullWidth />
+      <Button label={s.addToExisting} icon="nuoroda" variant="secondary" onPress={onAddToExisting} fullWidth />
     </View>
   );
 
@@ -90,7 +90,7 @@ export function OffLookup({ off, code, carry, onAddToExisting }: { off: OffApi; 
         {names?.name ? <Text variant="strong">{names.name}</Text> : null}
         {names?.brand ? <Text tone="textMuted">{names.brand}</Text> : null}
         {opts.photo && names?.name ? <Text variant="caption" tone="textMuted">{s.prefillHint}</Text> : null}
-        {opts.retry ? <Button label={s.retry} icon="refresh" variant="secondary" onPress={result.reload} fullWidth /> : null}
+        {opts.retry ? <Button label={s.retry} icon="atnaujinti" variant="secondary" onPress={result.reload} fullWidth /> : null}
       </Card>
       {manual(names, opts.photo)}
     </>

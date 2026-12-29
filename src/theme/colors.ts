@@ -1,44 +1,41 @@
-export type ThemeName = 'light' | 'dark';
+// REMOVE in UI.1 PR 2b: the old colour names, kept only as a thin layer over the new tokens (src/theme/tokens.ts) so that the screens that are
+// not moved over yet already show the new colours. Nothing new may use it: take colours from useTokens().
+import { tokens, type ThemeName } from './tokens';
+
+export type { ThemeName };
 
 export type Palette = {
   background: string;
   surface: string;
   text: string;
   textMuted: string;
+  /** A divider (the `line` token); the border of something to find (field, button, tag) comes from the new components (`lineStrong`). */
   border: string;
   primary: string;
   onPrimary: string;
+  /** Error text. */
   danger: string;
+  /** Warning text ("unclear" state colour). */
   warning: string;
   primarySoft: string;
   track: string;
 };
 
-export const palettes: Record<ThemeName, Palette> = {
-  light: {
-    background: '#F7F8FA',
-    surface: '#FFFFFF',
-    text: '#14181F',
-    textMuted: '#4B5563',
-    border: '#D5DAE1',
-    primary: '#1B6E3C',
-    onPrimary: '#FFFFFF',
-    danger: '#B42318',
-    warning: '#8A4B00',
-    primarySoft: '#E3F3E9',
-    track: '#DDE2E9',
-  },
-  dark: {
-    background: '#0F1318',
-    surface: '#1A2028',
-    text: '#F2F4F7',
-    textMuted: '#A8B0BC',
-    border: '#2E3742',
-    primary: '#5FCB8A',
-    onPrimary: '#0B1A12',
-    danger: '#F97066',
-    warning: '#F5B84A',
-    primarySoft: '#1F3A2B',
-    track: '#34404D',
-  },
+const from = (name: ThemeName): Palette => {
+  const t = tokens[name];
+  return {
+    background: t.color.bg,
+    surface: t.color.surface,
+    text: t.color.text,
+    textMuted: t.color.textMuted,
+    border: t.color.line,
+    primary: t.color.primary,
+    onPrimary: t.color.onPrimary,
+    danger: t.state.error.text,
+    warning: t.state.unclear.text,
+    primarySoft: t.color.accentSoft,
+    track: t.color.line,
+  };
 };
+
+export const palettes: Record<ThemeName, Palette> = { light: from('light'), dark: from('dark') };

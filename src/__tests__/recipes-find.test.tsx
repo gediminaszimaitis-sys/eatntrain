@@ -110,10 +110,10 @@ describe('Įrašyti: recipes in Dažni and "+"', () => {
     const req = d.api.logMeal.mock.calls[0][0];
     expect(req).toMatchObject({ localDate: '2026-12-16', meal: 'pietus' });
     expect(req.items).toEqual([{ clientId: expect.any(String), recipeId: RID, portionCount: 1.5 }]);
-    expect(screen.getByText('✓ Įrašyta: Žalia sriuba, 1,5 × porcija · 300 g → Pusryčiai, šiandien')).toBeTruthy();
+    expect(screen.getByText('Įrašyta: Žalia sriuba, 1,5 × porcija · 300 g → Pusryčiai, šiandien')).toBeTruthy();
     await press(lt.common.cancel);
     expect(d.api.setDeleted).toHaveBeenCalledWith('x1', true);
-    expect(screen.getByText(`✓ ${lt.live.undone}`)).toBeTruthy();
+    expect(screen.getByText(lt.live.undone)).toBeTruthy();
   });
 
   it('"+" logs GRAMS when the last entry was in grams', async () => {

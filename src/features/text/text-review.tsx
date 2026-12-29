@@ -194,11 +194,11 @@ export function TextReview({ response, session, onSession, foods, diary, default
               <Text variant="caption" tone="textMuted">
                 {changed ? lt.text.groupChanged : g.day === null && g.meal === null ? lt.text.groupNotSaid : lt.text.groupFromText}
               </Text>
-              {choice.day > today ? <Tag label={lt.text.futureDay} icon="calendar-outline" tone="warning" /> : null}
+              {choice.day > today ? <Tag label={lt.text.futureDay} icon="diena" /> : null}
               <View style={styles.dayRow}>
-                <IconButton icon="chevron-back" label={lt.text.dayPrev} disabled={choice.day <= addDays(today, -DAYS_BACK)} onPress={() => setChoice(g, { day: addDays(choice.day, -1) })} />
+                <IconButton icon="atgal" label={lt.text.dayPrev} disabled={choice.day <= addDays(today, -DAYS_BACK)} onPress={() => setChoice(g, { day: addDays(choice.day, -1) })} />
                 <Text variant="strong" style={styles.dayText}>{lt.text.pickDay(dayWord(choice.day, today))}</Text>
-                <IconButton icon="chevron-forward" label={lt.text.dayNext} disabled={choice.day >= addDays(today, DAYS_AHEAD)} onPress={() => setChoice(g, { day: addDays(choice.day, 1) })} />
+                <IconButton icon="pirmyn" label={lt.text.dayNext} disabled={choice.day >= addDays(today, DAYS_AHEAD)} onPress={() => setChoice(g, { day: addDays(choice.day, 1) })} />
               </View>
               <MealPicker value={choice.meal} onChange={(m: MealId) => setChoice(g, { meal: m })} />
             </Card>
@@ -224,7 +224,7 @@ export function TextReview({ response, session, onSession, foods, diary, default
                           <View style={[styles.labelBox, { borderColor: colors.border }]}>
                             <Text variant="caption" tone="textMuted">{lt.text.estimateOnly}</Text>
                             <Text variant="caption" tone="textMuted">{lt.text.labelHint}</Text>
-                            <Button label={lt.text.labelButton} icon="camera-outline" variant="secondary" onPress={() => onLabel(line.key)} fullWidth />
+                            <Button label={lt.text.labelButton} icon="nuotrauka" variant="secondary" onPress={() => onLabel(line.key)} fullWidth />
                           </View>
                         ) : null}
                       </>
@@ -263,7 +263,7 @@ export function TextReview({ response, session, onSession, foods, diary, default
           }}
         />
       ) : (
-        <Button label={lt.photo.addFood} variant="secondary" icon="add" onPress={() => setSearching('add')} fullWidth />
+        <Button label={lt.photo.addFood} variant="secondary" icon="irasyti" onPress={() => setSearching('add')} fullWidth />
       )}
 
       {onRefine && describeProblem ? (
@@ -316,7 +316,7 @@ function Suggestions({ foods, line, onPick }: { foods: FoodsApi; line: TextLine;
           style={[styles.option, { borderColor: colors.border, backgroundColor: colors.surface }]}
         >
           <Text style={styles.flex}>{f.name}</Text>
-          {f.source === 'own' ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
+          {f.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
           <Text variant="caption" tone="textMuted">{rowValues(f)}</Text>
         </Pressable>
       ))}

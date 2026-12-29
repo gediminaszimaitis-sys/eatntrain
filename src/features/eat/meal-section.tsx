@@ -39,13 +39,13 @@ export function MealSection({ meal, entries, copyLabel, onAdd, onCopy, onOpenEnt
             </Text>
           ) : null}
         </View>
-        <IconButton icon="add" label={`${lt.day.addTo}: ${name}`} onPress={onAdd} filled />
+        <IconButton icon="irasyti" label={`${lt.day.addTo}: ${name}`} onPress={onAdd} variant="filled" />
       </View>
 
       {entries.length === 0 ? (
         <View style={styles.empty}>
           <Text tone="textMuted">{lt.day.emptyMeal}</Text>
-          {copyLabel ? <Button label={copyLabel} variant="secondary" icon="copy-outline" onPress={onCopy} /> : null}
+          {copyLabel ? <Button label={copyLabel} variant="secondary" icon="kopijuoti" onPress={onCopy} /> : null}
         </View>
       ) : (
         entries.map((e) => {
@@ -59,7 +59,7 @@ export function MealSection({ meal, entries, copyLabel, onAdd, onCopy, onOpenEnt
               style={[styles.entry, { borderTopColor: colors.border }]}
             >
               <View style={styles.entryText}>
-                <Text variant="strong">{food.name}</Text>
+                <Text variant="strong" lines={2}>{food.name}</Text>
                 <Text variant="caption" tone="textMuted">
                   {`${formatGrams(e.grams)} · ${formatKcal(entryKcal(e))}`}
                 </Text>

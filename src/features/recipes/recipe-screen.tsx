@@ -277,7 +277,7 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
                   error={(submitted || i.gramsText.trim() !== '') && grams[n] === null ? r.ingredientGramsInvalid : undefined}
                 />
               </View>
-              <Button label={r.removeShort} accessibilityLabel={r.ingredientRemove(i.name)} variant="secondary" icon="trash-outline" onPress={() => set({ items: form.items.filter((x) => x.itemId !== i.itemId) })} />
+              <Button label={r.removeShort} accessibilityLabel={r.ingredientRemove(i.name)} variant="secondary" icon="istrinti" onPress={() => set({ items: form.items.filter((x) => x.itemId !== i.itemId) })} />
             </View>
           </View>
         ))}
@@ -291,7 +291,7 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
             {'⚠ ' + notice}
           </Text>
         ) : null}
-        {searching ? <ProductSearch foods={foods} title={r.searchTitle} onPick={pick} onClose={() => setSearching(false)} /> : <Button label={r.addIngredient} icon="add" variant="secondary" onPress={() => setSearching(true)} fullWidth />}
+        {searching ? <ProductSearch foods={foods} title={r.searchTitle} onPick={pick} onClose={() => setSearching(false)} /> : <Button label={r.addIngredient} icon="irasyti" variant="secondary" onPress={() => setSearching(true)} fullWidth />}
         <Text variant="caption" tone="textMuted">
           {r.ingredientsNote}
         </Text>
@@ -309,7 +309,7 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
 
       {saved ? <RecipeLog diary={diary} recipe={saved} blocked={dirty} /> : null}
 
-      {saved ? <Button label={r.delete} icon="trash-outline" variant="secondary" onPress={() => void remove()} disabled={busy} fullWidth /> : null}
+      {saved ? <Button label={r.delete} icon="istrinti" variant="secondary" onPress={() => void remove()} disabled={busy} fullWidth /> : null}
     </Screen>
   );
 }

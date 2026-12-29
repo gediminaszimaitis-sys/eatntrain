@@ -349,7 +349,7 @@ describe('Patikslinti in the photo review', () => {
     await openRefine(onRefine);
     expect(screen.getByRole('button', { name: lt.refine.button }).props.accessibilityState.disabled).toBe(true);
     await write('a'.repeat(301));
-    expect(screen.getByText('⚠ ' + lt.refine.tooLong(300))).toBeTruthy();
+    expect(screen.getByText(lt.refine.tooLong(300))).toBeTruthy();
     expect(screen.getByRole('button', { name: lt.refine.button }).props.accessibilityState.disabled).toBe(true);
     await write('ryžių daugiau');
     await press(lt.refine.button);

@@ -65,7 +65,7 @@ export async function expectTabLabelsNotClipped(page: Page) {
       const bar = tab.closest<HTMLElement>('[role=tablist]');
       if (!bar || bar.querySelectorAll('[role=tab]').length !== 5) return;
       const labels = Array.from(tab.querySelectorAll<HTMLElement>('div')).filter(
-        (d) => d.children.length === 0 && d.textContent?.trim() && !getComputedStyle(d).fontFamily.includes('ionicons'),
+        (d) => d.children.length === 0 && d.textContent?.trim(),
       );
       for (const label of labels) {
         const name = label.textContent!.trim();

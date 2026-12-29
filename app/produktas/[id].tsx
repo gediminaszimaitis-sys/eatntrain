@@ -129,14 +129,14 @@ function SketchProductScreen() {
   const footer = editing ? (
     <View style={styles.footerRow}>
       <View style={styles.flex}>
-        <Button label={lt.product.remove} icon="trash-outline" variant="secondary" fullWidth onPress={remove} />
+        <Button label={lt.product.remove} icon="istrinti" variant="secondary" fullWidth onPress={remove} />
       </View>
       <View style={styles.flex}>
-        <Button label={lt.product.save} icon="checkmark" disabled={!valid} fullWidth onPress={save} />
+        <Button label={lt.product.save} icon="varnele" disabled={!valid} fullWidth onPress={save} />
       </View>
     </View>
   ) : (
-    <Button label={lt.product.logToDay} icon="checkmark" disabled={!valid} fullWidth onPress={save} />
+    <Button label={lt.product.logToDay} icon="varnele" disabled={!valid} fullWidth onPress={save} />
   );
 
   return (
@@ -155,10 +155,10 @@ function SketchProductScreen() {
           onToday={editing ? undefined : () => router.setParams({ diena: undefined })}
         />
         <View style={styles.tags}>
-          {editing ? <Tag label={lt.product.editing} icon="create-outline" tone="primary" /> : null}
-          <Tag label={lt.foods.sources[food.source]} icon="library-outline" />
+          {editing ? <Tag label={lt.product.editing} icon="taisyti" /> : null}
+          <Tag label={lt.foods.sources[food.source]} icon="biblioteka" />
           <StatusTag status={initial?.status ?? food.status} />
-          {food.kind === 'recipe' ? <Tag label={lt.foods.recipe} icon="restaurant-outline" /> : null}
+          {food.kind === 'recipe' ? <Tag label={lt.foods.recipe} icon="receptas" /> : null}
         </View>
 
         <Card>
@@ -166,7 +166,7 @@ function SketchProductScreen() {
             {lt.product.grams}
           </Text>
           <View style={styles.stepper}>
-            <IconButton icon="remove" label={lt.product.minus10} onPress={() => step(-10)} />
+            <IconButton icon="minusas" label={lt.product.minus10} onPress={() => step(-10)} />
             <TextInput
               accessibilityLabel={lt.product.grams}
               value={gramsText}
@@ -184,7 +184,7 @@ function SketchProductScreen() {
               ]}
             />
             <Text variant="strong">{lt.units.g}</Text>
-            <IconButton icon="add" label={lt.product.plus10} onPress={() => step(10)} />
+            <IconButton icon="irasyti" label={lt.product.plus10} onPress={() => step(10)} />
           </View>
           {error ? (
             <Text variant="caption" tone="danger" role="alert">

@@ -270,7 +270,7 @@ for (const scheme of ['light', 'dark'] as const) {
       // the same code goes to a new product (allowed: the old one is deleted)
       diary.foods.push(ownRow('Naujas jogurtas', { barcode: CODE }));
       await page.getByRole('button', { name: lt.common.cancel }).click();
-      await expect(page.getByText('⚠ ' + lt.own.restoreClash('Naujas jogurtas'))).toBeVisible();
+      await expect(page.getByText(lt.own.restoreClash('Naujas jogurtas'))).toBeVisible();
       await shot(page, 'atkurti-kodas-uzimtas', scheme);
       expect(a.deleted_at).not.toBeNull();
       await page.getByRole('button', { name: lt.own.restoreWithoutCode }).click();

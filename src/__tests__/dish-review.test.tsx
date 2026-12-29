@@ -104,7 +104,7 @@ describe('the dish card in the review of a photo', () => {
     const { diary } = await openPhoto();
     await fireEvent.changeText(screen.getByDisplayValue('Cezario salotos'), '  ');
     await settle();
-    expect(screen.getByText('⚠ ' + lt.dish.nameError)).toBeTruthy();
+    expect(screen.getByText(lt.dish.nameError)).toBeTruthy();
     expect(screen.getByRole('button', { name: lt.photo.log }).props.accessibilityState.disabled).toBe(true);
     expect(diary.api.logMeal).not.toHaveBeenCalled();
   });

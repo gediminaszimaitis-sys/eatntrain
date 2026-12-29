@@ -31,6 +31,26 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import Pencil from 'lucide-react-native/icons/pencil';
 import CircleArrowUp from 'lucide-react-native/icons/circle-arrow-up';
+import Download from 'lucide-react-native/icons/download';
+import LogOut from 'lucide-react-native/icons/log-out';
+import Link from 'lucide-react-native/icons/link';
+import Images from 'lucide-react-native/icons/images';
+import RefreshCw from 'lucide-react-native/icons/refresh-cw';
+import BookOpen from 'lucide-react-native/icons/book-open';
+import UserPlus from 'lucide-react-native/icons/user-plus';
+import Flashlight from 'lucide-react-native/icons/flashlight';
+import ExternalLink from 'lucide-react-native/icons/external-link';
+import Check from 'lucide-react-native/icons/check';
+import Minus from 'lucide-react-native/icons/minus';
+import Library from 'lucide-react-native/icons/library';
+import Globe from 'lucide-react-native/icons/globe';
+import Sparkles from 'lucide-react-native/icons/sparkles';
+import FlaskConical from 'lucide-react-native/icons/flask-conical';
+import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
+import ChevronUp from 'lucide-react-native/icons/chevron-up';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import SquareCheck from 'lucide-react-native/icons/square-check';
+import Square from 'lucide-react-native/icons/square';
 
 type IconProps = { size?: number; color?: string; strokeWidth?: number; strokeLinecap?: 'butt' | 'round' | 'square'; strokeLinejoin?: 'miter' | 'round' | 'bevel' };
 
@@ -60,6 +80,26 @@ const ICONS = {
   istrinti: Trash2,
   taisyti: Pencil,
   virsyta: CircleArrowUp,
+  atsisiusti: Download,
+  atsijungti: LogOut,
+  nuoroda: Link,
+  nuotraukos: Images,
+  atnaujinti: RefreshCw,
+  knyga: BookOpen,
+  naujasZmogus: UserPlus,
+  zibintuvelis: Flashlight,
+  isore: ExternalLink,
+  varnele: Check,
+  minusas: Minus,
+  biblioteka: Library,
+  pasaulis: Globe,
+  pasiulymas: Sparkles,
+  pavyzdys: FlaskConical,
+  ispejimas: TriangleAlert,
+  aukstyn: ChevronUp,
+  zemyn: ChevronDown,
+  pazymeta: SquareCheck,
+  nepazymeta: Square,
 } as const satisfies Record<string, ComponentType<IconProps>>;
 
 export type IconName = keyof typeof ICONS;

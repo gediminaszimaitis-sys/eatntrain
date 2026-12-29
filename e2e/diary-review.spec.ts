@@ -65,14 +65,14 @@ test.describe('1. Įrašyti → "Atgal" → "Įrašyti" is a second entry; a fai
     const diary = await start(page);
     await openEgg(page);
     await page.getByRole('button', { name: lt.live.formSubmit }).click();
-    await expect(page.getByText(/^✓ Įrašyta: /)).toBeVisible();
+    await expect(page.getByText(/^Įrašyta: /)).toBeVisible();
     expect(diary.rows).toHaveLength(1);
 
     await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible(); // on Diena before going back
     await page.goBack();
     await expect(page.getByRole('heading', { name: lt.live.formTitle })).toBeVisible();
     await page.getByRole('button', { name: lt.live.formSubmit }).click();
-    await expect(page.getByText(/^✓ Įrašyta: /)).toBeVisible();
+    await expect(page.getByText(/^Įrašyta: /)).toBeVisible();
 
     expect(sent).toHaveLength(2);
     expect(sent[1].clientId).not.toBe(sent[0].clientId);
@@ -104,7 +104,7 @@ test.describe('1. Įrašyti → "Atgal" → "Įrašyti" is a second entry; a fai
     await expect.poll(() => diary.rows.length).toBe(1);
     await expect(page.getByText(lt.foods.search.offlineTitle)).toBeVisible();
     await page.getByRole('button', { name: lt.states.retry }).click();
-    await expect(page.getByText(/^✓ Įrašyta: /)).toBeVisible();
+    await expect(page.getByText(/^Įrašyta: /)).toBeVisible();
 
     expect(sent).toHaveLength(3);
     expect(new Set(sent.map((s) => s.clientId)).size).toBe(1);
@@ -125,7 +125,7 @@ test.describe('2. Įrašyti → "Atšaukti" → "Atgal" → "Įrašyti"', () => 
     await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible(); // on Diena before going back
     await page.goBack();
     await page.getByRole('button', { name: lt.live.formSubmit }).click();
-    await expect(page.getByText(/^✓ Įrašyta: /)).toBeVisible();
+    await expect(page.getByText(/^Įrašyta: /)).toBeVisible();
     expect(diary.rows).toHaveLength(2);
     expect(live(diary)).toHaveLength(1);
     expect(diary.rows[0].deleted_at).not.toBeNull();
@@ -151,7 +151,7 @@ test.describe('2. Įrašyti → "Atšaukti" → "Atgal" → "Įrašyti"', () => 
     expect(live(diary)).toHaveLength(0);
 
     await page.getByRole('button', { name: lt.live.logAgain }).click();
-    await expect(page.getByText(/^✓ Įrašyta: /)).toBeVisible();
+    await expect(page.getByText(/^Įrašyta: /)).toBeVisible();
     expect(sent).toHaveLength(2);
     expect(sent[1].clientId).not.toBe(sent[0].clientId);
     expect(live(diary)).toHaveLength(1);
@@ -220,7 +220,7 @@ test.describe('3. a screen left open over midnight', () => {
     await expect(page.getByTestId('day-banner').filter({ visible: true })).toBeVisible();
     await expect(page.getByTestId('day-banner').filter({ visible: true })).toContainText(/vakar|gruodžio\s17/);
     await page.getByRole('button', { name: lt.live.formSubmit }).click();
-    await expect(page.getByText(/^✓ Įrašyta: /)).toBeVisible();
+    await expect(page.getByText(/^Įrašyta: /)).toBeVisible();
     expect(diary.rows[0].local_date).toBe('2026-12-17');
   });
 
@@ -265,7 +265,7 @@ test.describe('4. the usual portion is chosen beforehand, not the smallest', () 
     await expect(portionChip(page, /porcija/)).not.toBeChecked();
     await expect(page.getByText(/^Bus įrašyta:/)).toHaveCount(0);
     await page.getByRole('button', { name: lt.live.formSubmit }).click();
-    await expect(page.getByText(`⚠ ${lt.live.formNeedAmount}`)).toBeVisible();
+    await expect(page.getByText(`${lt.live.formNeedAmount}`)).toBeVisible();
     expect(diary.logCalls).toBe(0);
     await portionChip(page, /puodelis/).click();
     await expect(page.getByText(/^Bus įrašyta: 1\s×\spuodelis/)).toBeVisible();

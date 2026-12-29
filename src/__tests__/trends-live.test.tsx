@@ -18,8 +18,8 @@ const ui = (m: ReturnType<typeof fakeMeasurements>) => (
     <Confirmation />
   </AccountProvider>
 );
-const ok = (t: string) => `✓ ${t}`;
-const warn = (t: string) => `⚠ ${t}`;
+const ok = (t: string) => t;
+const warn = (t: string) => t;
 const kgs = (...v: [number, string][]) => v.map(([kg, day]) => measurement('weight', Math.round(kg * 1000), day));
 const open = async () => {
   await fireEvent.press(screen.getByText(lt.trends.logWeight));
@@ -114,7 +114,7 @@ describe('Pokytis with real weighings', () => {
     for (const bad of ['', 'abc', '5', '19,9', '401']) {
       await typeKg(bad);
       await save();
-      expect(screen.getByText(`⚠ ${lt.trends.weightInvalid}`)).toBeTruthy();
+      expect(screen.getByText(`${lt.trends.weightInvalid}`)).toBeTruthy();
     }
     expect(m.api.log).not.toHaveBeenCalled();
   });

@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
@@ -146,7 +146,7 @@ function SketchLogScreen() {
           style={[styles.mealRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
         >
           <Text variant="strong" style={styles.flex}>{`${lt.log.mealRow}: ${lt.meals[meal]}`}</Text>
-          <Ionicons name={mealOpen ? 'chevron-up' : 'chevron-down'} size={22} color={colors.text} />
+          <Icon name={mealOpen ? 'aukstyn' : 'zemyn'} size={22} color={colors.text} />
         </Pressable>
         {mealOpen ? (
           <MealPicker
@@ -174,7 +174,7 @@ function SketchLogScreen() {
           <Card>
             <Button
               label={lt.log.scan}
-              icon="barcode-outline"
+              icon="kodas"
               onPress={() => store.showNotice({ text: lt.sketch.notice })}
               fullWidth
             />

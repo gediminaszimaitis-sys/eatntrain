@@ -28,7 +28,7 @@ export function DishRecipe({ name, lines, foods, onChoose, onLabel }: Props) {
   const recipes = useRecipesApi();
   const [open, setOpen] = useState(false);
   if (!recipes) return null;
-  if (!open) return <Button label={lt.dish.recipeButton} accessibilityLabel={lt.dish.recipeButtonAria(name)} variant="secondary" icon="book-outline" onPress={() => setOpen(true)} fullWidth />;
+  if (!open) return <Button label={lt.dish.recipeButton} accessibilityLabel={lt.dish.recipeButtonAria(name)} variant="secondary" icon="knyga" onPress={() => setOpen(true)} fullWidth />;
   const byKey = new Map(lines.map((l) => [l.key, l]));
   return (
     <DishRecipeForm
@@ -59,7 +59,7 @@ function PartFix({ part, problem, foods, onChoose, onLabel }: { part: RecipePart
       ) : (
         <Button label={lt.dish.recipePickProduct} accessibilityLabel={lt.dish.recipePickProductAria(part.name)} variant="secondary" onPress={() => setSearching(true)} />
       )}
-      {onLabel ? <Button label={lt.text.labelButton} icon="camera-outline" variant="secondary" onPress={() => onLabel(part.key)} /> : null}
+      {onLabel ? <Button label={lt.text.labelButton} icon="nuotrauka" variant="secondary" onPress={() => onLabel(part.key)} /> : null}
     </View>
   );
 }

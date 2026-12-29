@@ -102,7 +102,7 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 
 > Eilė: UI.1 → UI.2 → UI.3 → UI.4. Viena užduotis vienu metu; kitą pradėti tik savininkui leidus. Visos be duomenų bazės migracijų.
 
-### [~] UI.1 Dizaino pagrindas – PR 1 (pagrindas, `/dizainas`) SUJUNGTAS (#73, 2026-12-29); laukiama savininko peržiūros telefone; PR 2 (esami ekranai į tokenus) NEPRADĖTAS ir prasideda tik savininkui pažiūrėjus `/dizainas` telefone ir pasakius
+### [~] UI.1 Dizaino pagrindas – PR 1 (pagrindas, `/dizainas`) SUJUNGTAS (#73, 2026-12-29); laukiama savininko peržiūros telefone; PR 2a (komponentai ir ikonos: seni komponentai pakeisti vietoje, Ionicons pašalinti, Diena su žiedu ir B/R/A juostomis) PULL REQUEST'E, laukia savininko „jungti“; PR 2b (likę ekranai, senos paletės `colors.ts`/`use-theme.ts` sluoksnio šalinimas, žinomų išimčių sąrašo ištuštinimas) NEPRADĖTAS
 - Tokenai `src/theme/` (šviesi ir tamsi pagal telefono nustatymą), šriftai (Space Grotesk, Inter, JetBrains Mono), ikonos (viena biblioteka, vienas `Icon` komponentas), bendri komponentai, peržiūros ekranas `/dizainas`, `docs/BRANDBOOK.md`; esami ekranai perjungiami į naujus tokenus ir komponentus be išdėstymo keitimo.
 - **Baigta, kai:** kontrasto testas žalias abiem temoms, jokių spalvų kode už `src/theme`, peržiūros ekranas matomas 360 px abiem temomis, esami e2e žali.
 

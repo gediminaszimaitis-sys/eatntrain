@@ -37,10 +37,22 @@ Būsenos (tekstas / fonas), tamsi tema: patikrinta #B5E65A/#1F2B0E, įvertinta #
 Space Grotesk 700 – antraštės; Inter 400/500/600/700 – tekstas ir smulkūs skaičiai (`tabular-nums`); JetBrains Mono 700 – dideli skaičiai, tik nuo 15 px. Mažiausias tekstas 12 px. Visi failai turi ąčęėįšųūž, ĄČĘĖĮŠŲŪŽ, „ “ – − (testas `font-glyphs`). Nepavykus įkelti per ~4 s naudojamas sisteminis šriftas.
 
 ## Formos
-Kampai: kortelė 12, mygtukas 8, žymė 6, lapo viršus 16. Tarpai 4/8/12/16/24/32. Paspaudžiami elementai bent 44 px (pagrindinis mygtukas 54). Ikonos – linijinės, 1,75 storio, kampuoti galai (`square`/`miter`; savininko pasirinkimas 2026-12-29, apvalių variantas pašalintas).
+Kampai: kortelė 12, mygtukas 8, žymė 6, lapo viršus 16. Tarpai 4/8/12/16/24/32 ir `HAIR` = 2 (TIK tankiems teksto blokams, pvz. pavadinimas virš smulkių duomenų). Paspaudžiami elementai bent 44 px (pagrindinis mygtukas 54). Ikonos – linijinės, 1,75 storio, kampuoti galai (`square`/`miter`; savininko pasirinkimas 2026-12-29, apvalių variantas pašalintas).
 
 ## Ikonos
-diena→calendar-days, irasyti→plus, nuotrauka→camera, kodas→scan-barcode, paieska→search, produktai→apple, receptas→chef-hat, pokytis→trending-up, profilis→user, vanduo→droplet, svoris→scale, treniruote→dumbbell, kalorijos→flame, patikrinta→circle-check, ivertinta→circle-dashed, neaisku→circle-help, klaida→circle-alert, virsyta→circle-arrow-up, laikas→clock, kopijuoti→copy, uzdaryti→x, atgal→chevron-left, pirmyn→chevron-right, istrinti→trash-2, taisyti→pencil. Naudoti tik per `Icon`; importas po vieną failą.
+diena→calendar-days, irasyti→plus, nuotrauka→camera, kodas→scan-barcode, paieska→search, produktai→apple, receptas→chef-hat, pokytis→trending-up, profilis→user, vanduo→droplet, svoris→scale, treniruote→dumbbell, kalorijos→flame, patikrinta→circle-check, ivertinta→circle-dashed, neaisku→circle-help, klaida→circle-alert, atsisiusti→download, atsijungti→log-out, nuoroda→link, nuotraukos→images, atnaujinti→refresh-cw, knyga→book-open, naujasZmogus→user-plus, zibintuvelis→flashlight, isore→external-link, varnele→check, minusas→minus, biblioteka→library, pasaulis→globe, pasiulymas→sparkles, pavyzdys→flask-conical, ispejimas→triangle-alert, aukstyn→chevron-up, zemyn→chevron-down, pazymeta→square-check, nepazymeta→square, virsyta→circle-arrow-up, laikas→clock, kopijuoti→copy, uzdaryti→x, atgal→chevron-left, pirmyn→chevron-right, istrinti→trash-2, taisyti→pencil. Naudoti tik per `Icon`; importas po vieną failą.
 
-## Komponentai (`src/components/ui`)
-Button (pagrindinis – didžiosios raidės per stilių), IconButton (privalomas `label`), Tag, MacroChip, Segmented (pasirinktas: accentSoft + storas rėmelis + paryškintas), TextField, Card, BottomSheet, Toast su „Atšaukti“, ProgressRing, MacroBar, NutritionTable.
+## Komponentai
+Vienas komponentas kiekvienam darbui, kelias `src/components/*.tsx` (seni komponentai pakeisti vietoje, dublikatų nėra): Button (pagrindinis – didžiosios raidės per stilių; ilgas užrašas laužiasi), IconButton (privalomas `label`; `outlined`, `plain`, `filled`), Tag, SegmentedControl (pasirinktas: accentSoft + storas rėmelis + paryškintas; `semantics` tab arba radio), Chip/ChipRow, Checkbox, Collapsible, TextField (klaida: ikona + tekstas), Card, Screen, ScreenState (tuščia/kraunasi/klaida: ikona + tekstas), BackButton, ProgressBar (plona juosta), Toast su „Atšaukti“ (elgsena kaip senojo Snackbar: 8 s, tie patys vaidmenys). Be senų dublikatų `src/components/ui` turi tik: BottomSheet, MacroChip, MacroBar, NutritionTable, ProgressRing.
+
+### Žymos
+Būsenų žymos – lygiai keturios (Patikrinta, Įvertinta, Neaišku, Klaida), kiekviena su savo ikona ir būsenos spalvomis. NEUTRALI žyma (`<Tag label icon />`) – rūšiai, ne būsenai („Mano“, „Receptas“, „Šaltinis“, „Planas“): ikona + žodis `text` spalva, `lineStrong` rėmelis, kvadratiniai kampai, BE fono spalvos. Neutralios žymos niekada nenaudoti būsenai.
+
+### Tekstas
+Visas tekstas eina per `Text` (`src/components/text.tsx`): antraštės Space Grotesk, tekstas Inter, smulkūs skaičiai Inter su tabular-nums, JetBrains Mono tik dideliems skaičiams (nuo 15 px). Seni variantų vardai (title, strong, caption, captionStrong) dar veikia ir rodo į naują skalę. Spalva visada iš tokenų. Sąrašuose ir kortelėse pavadinimas – daugiausia 2 eilutės su daugtaškiu (`lines={2}`); produkto kortelėje ir AI rezultate – pilnas tekstas; prieinamumo vardas visada pilnas.
+
+### Viršijimo spalva (over)
+`over` tekstas ≥ 4,5 : 1 su fonu, `over` lankas ≥ 3 : 1 su fonu ir takeliu. Nuo pagrindinio (primary) žiedo viršijimą skiria tarpas (fono spalvos tarpas abiejuose lanko galuose) + ikona + žodžiai („↑ +135 kcal · +7 %“), o ne spalvų pora (tamsioje temoje over/primary tik 1,74 : 1). Viršijimas niekada be ikonos.
+
+### Senas spalvų sluoksnis
+`src/theme/colors.ts` ir `use-theme.ts` – plonas sluoksnis ant naujų tokenų (background→bg, border→line, danger→error tekstas, warning→unclear tekstas, primarySoft→accentSoft, track→line), skirtas dar nepermigruotiems ekranams. Bus ištrintas UI.1 PR 2b.

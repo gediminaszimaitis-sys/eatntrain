@@ -2,6 +2,7 @@ import { createElement, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { lt } from '@/i18n/lt';
+import { FIXED_COLORS } from '@/theme/tokens';
 import { RADIUS } from '@/theme/layout';
 import type { Decoder } from './decoder';
 
@@ -197,6 +198,6 @@ export function CameraView({ decoder, onText, onStatus, torch, attempt }: Camera
 }
 
 const styles = StyleSheet.create({
-  box: { height: 240, borderRadius: RADIUS, overflow: 'hidden', backgroundColor: '#000' },
-  guide: { position: 'absolute', left: '10%', right: '10%', top: '50%', height: 2, backgroundColor: 'rgba(255,255,255,0.7)' },
+  box: { height: 240, borderRadius: RADIUS, overflow: 'hidden', backgroundColor: FIXED_COLORS.cameraBackdrop },
+  guide: { position: 'absolute', left: '10%', right: '10%', top: '50%', height: 2, backgroundColor: FIXED_COLORS.cameraGuide },
 });

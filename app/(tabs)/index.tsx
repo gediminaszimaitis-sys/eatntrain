@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { Button, IconButton } from '@/components/button';
 import { Card } from '@/components/card';
 import { Collapsible } from '@/components/collapsible';
@@ -100,7 +100,7 @@ function SketchDayScreen() {
       <Screen title={lt.day.title} sampleData>
         {/* 1. Date, previous / next day, and a small "Today" only when looking at another day */}
         <View style={styles.dateBar}>
-          <IconButton icon="chevron-back" label={lt.day.prev} onPress={() => goDay(previous)} />
+          <IconButton icon="atgal" label={lt.day.prev} onPress={() => goDay(previous)} />
           <View style={styles.dateMid}>
             <Text variant="strong" style={styles.dateText} accessibilityLiveRegion="polite">
               {dateLabel(date)}
@@ -109,7 +109,7 @@ function SketchDayScreen() {
               <Button label={lt.day.today} variant="secondary" onPress={() => goDay(today)} />
             )}
           </View>
-          <IconButton icon="chevron-forward" label={lt.day.next} disabled={isToday} onPress={() => goDay(addDays(date, 1))} />
+          <IconButton icon="pirmyn" label={lt.day.next} disabled={isToday} onPress={() => goDay(addDays(date, 1))} />
         </View>
 
         {/* 2. kcal and protein side by side, fat and carbs below */}
@@ -134,17 +134,13 @@ function SketchDayScreen() {
             {
               key: 'fat',
               title: lt.day.fat,
-              text: `${formatNumber(totals.fat)} ${lt.day.of} ${formatGrams(TARGETS.fat)}`,
-              value: totals.fat,
-              max: TARGETS.fat,
+              amount: { value: Math.round(totals.fat * 10) / 10, goal: TARGETS.fat },
               note: totals.fatKnown.known < totals.fatKnown.total ? `${lt.day.known}: ${totals.fatKnown.known} ${lt.day.of} ${totals.fatKnown.total}` : undefined,
             },
             {
               key: 'carbs',
               title: lt.day.carbs,
-              text: `${formatNumber(totals.carbs)} ${lt.day.of} ${formatGrams(TARGETS.carbs)}`,
-              value: totals.carbs,
-              max: TARGETS.carbs,
+              amount: { value: Math.round(totals.carbs * 10) / 10, goal: TARGETS.carbs },
               note: totals.carbsKnown.known < totals.carbsKnown.total ? `${lt.day.known}: ${totals.carbsKnown.known} ${lt.day.of} ${totals.carbsKnown.total}` : undefined,
             },
           ]}
@@ -153,11 +149,7 @@ function SketchDayScreen() {
         {/* 3. Unverified kcal: one line, only when there are entries */}
         {entries.length > 0 ? (
           <View style={styles.oneLine}>
-            <Ionicons
-              name={unverified > 0 ? 'alert-circle-outline' : 'checkmark-circle-outline'}
-              size={22}
-              color={unverified > 0 ? colors.warning : colors.primary}
-            />
+            <Icon name={unverified > 0 ? 'neaisku' : 'patikrinta'} size={22} color={unverified > 0 ? colors.warning : colors.primary} />
             <Text variant="strong" tone={unverified > 0 ? 'warning' : 'primary'}>
               {unverified > 0 ? `${lt.day.unverified}: ${formatKcal(unverified)}` : lt.day.allVerified}
             </Text>

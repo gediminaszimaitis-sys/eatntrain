@@ -1,49 +1,49 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
-import { ProgressBar } from '@/components/progress-bar';
+import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
-import { SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { SPACE } from '@/theme/shapes';
+import { useTokens } from '@/theme/theme-override';
 
 type Props = {
   title: string;
   statement: string;
   detail: string;
-  value: number;
-  max: number;
+  /** The picture of the progress: the ring (kcal) or the macro bars (protein). The statement is text, the picture only repeats it. */
+  visual: ReactNode;
   /** Shows a check mark (goal reached). */
   reached?: boolean;
-  /** Shows an info mark (over the target). */
+  /** Shows the "more than the goal" icon (over the target). */
   over?: boolean;
   /** Extra lines under the detail (e.g. "the number is incomplete"); empty ones are skipped. */
   notes?: (string | null)[];
 };
 
-/** Big "remaining" card: the statement is text, the bar only repeats it. */
-export function GoalCard({ title, statement, detail, value, max, reached, over, notes }: Props) {
-  const { colors } = useTheme();
+/** Big "remaining" card of the day: the statement in words, then the ring or bars. */
+export function GoalCard({ title, statement, detail, visual, reached, over, notes }: Props) {
+  const t = useTokens();
   return (
     <Card>
-      <Text variant="captionStrong" tone="textMuted">
+      <Text variant="smallStrong" tone="textMuted">
         {title}
       </Text>
       <View style={styles.row}>
-        {reached ? <Ionicons name="checkmark-circle" size={28} color={colors.primary} /> : null}
-        {over ? <Ionicons name="alert-circle-outline" size={28} color={colors.warning} /> : null}
-        <Text variant="big" tone={reached ? 'primary' : over ? 'warning' : 'text'} style={styles.statement}>
+        {reached ? <Icon name="patikrinta" size={24} color={t.color.primary} /> : null}
+        {over ? <Icon name="virsyta" size={24} color={t.color.over} /> : null}
+        <Text variant="h2" tone={reached ? 'primary' : over ? 'over' : 'text'} style={styles.statement}>
           {statement}
         </Text>
       </View>
-      <ProgressBar value={value} max={max} label={title} text={statement} />
-      <Text variant="caption" tone="textMuted">
+      <View style={styles.visual}>{visual}</View>
+      <Text variant="small" tone="textMuted">
         {detail}
       </Text>
       {(notes ?? []).filter((n): n is string => !!n).map((n) => (
         <View key={n} style={styles.row}>
-          <Ionicons name="alert-circle-outline" size={18} color={colors.warning} />
-          <Text variant="caption" tone="warning" style={styles.statement}>
+          <Icon name="ispejimas" size={18} color={t.state.unclear.text} />
+          <Text variant="small" tone="warning" style={styles.statement}>
             {n}
           </Text>
         </View>
@@ -53,6 +53,7 @@ export function GoalCard({ title, statement, detail, value, max, reached, over, 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   statement: { flexShrink: 1 },
+  visual: { alignItems: 'stretch' },
 });

@@ -30,7 +30,7 @@ export function RecipeListScreen({ api }: { api: RecipesApi }) {
   return (
     <Screen title={r.title} top={back} bottomSafeArea>
       <Text tone="textMuted">{r.listHint}</Text>
-      <Button label={r.add} icon="add" onPress={() => router.push('/receptas')} fullWidth />
+      <Button label={r.add} icon="irasyti" onPress={() => router.push('/receptas')} fullWidth />
       {loaded.state.kind === 'loading' ? <ScreenState kind="loading" /> : null}
       {loaded.state.kind === 'error' ? (
         <FoodsFailure reason={loaded.state.reason === 'conflict' ? 'failed' : loaded.state.reason} onRetry={loaded.reload} titles={{ offline: lt.foods.search.offlineTitle, auth: lt.foods.search.authTitle, failed: r.loadFailed }} />
@@ -46,7 +46,7 @@ export function RecipeListScreen({ api }: { api: RecipesApi }) {
               onPress={() => router.push({ pathname: '/receptas', params: { id: recipe.id } })}
               style={[styles.row, { borderBottomColor: colors.border }]}
             >
-              <Text variant="strong">{recipe.name}</Text>
+              <Text variant="strong" lines={2}>{recipe.name}</Text>
               <View style={styles.meta}>
                 <Text variant="caption" tone="textMuted">
                   {r.rowServings(formatNumber(recipe.servings, 2))}

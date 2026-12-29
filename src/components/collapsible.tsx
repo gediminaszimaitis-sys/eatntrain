@@ -1,29 +1,25 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { MIN_TOUCH, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { Icon } from '@/components/icon';
+import { MIN_TOUCH } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
+import { useTokens } from '@/theme/theme-override';
 import { Card } from './card';
 import { Text } from './text';
 
 type Props = { title: string; children: ReactNode; initiallyOpen?: boolean };
 
 export function Collapsible({ title, children, initiallyOpen = false }: Props) {
-  const { colors } = useTheme();
+  const t = useTokens();
   const [open, setOpen] = useState(initiallyOpen);
   return (
     <Card>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((o) => !o)}
-        style={styles.header}
-      >
-        <Text variant="strong" style={styles.title}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} style={styles.header}>
+        <Text variant="bodyStrong" style={styles.title}>
           {title}
         </Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={22} color={colors.text} />
+        <Icon name={open ? 'aukstyn' : 'zemyn'} size={22} color={t.color.text} />
       </Pressable>
       {open ? <View style={styles.body}>{children}</View> : null}
     </Card>
@@ -31,7 +27,7 @@ export function Collapsible({ title, children, initiallyOpen = false }: Props) {
 }
 
 const styles = StyleSheet.create({
-  header: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  header: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   title: { flex: 1 },
-  body: { gap: SPACING.sm },
+  body: { gap: SPACE.sm },
 });

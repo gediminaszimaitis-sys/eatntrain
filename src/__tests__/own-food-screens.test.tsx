@@ -64,7 +64,7 @@ describe('the product form', () => {
   it('what the database would refuse blocks saving and says why next to the field', async () => {
     const { onSave } = await form({ start: startOf({ text: { ...emptyText(), kcal: '60', carbs: '5', sugar: '9' } }) });
     await press(lt.own.save);
-    expect(screen.getByText('⚠ ' + lt.own.problem.sugarOverCarbs)).toBeTruthy();
+    expect(screen.getByText(lt.own.problem.sugarOverCarbs)).toBeTruthy();
     expect(onSave).not.toHaveBeenCalled();
   });
 

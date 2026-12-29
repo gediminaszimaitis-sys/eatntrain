@@ -1,24 +1,25 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { Icon, type IconName } from '@/components/icon';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { SPACE } from '@/theme/shapes';
+import { useTokens } from '@/theme/theme-override';
 import { Button } from './button';
 import { Text } from './text';
 
 type Props =
   | { kind: 'loading' }
   | { kind: 'error'; onRetry?: () => void }
-  | { kind: 'empty'; title: string; hint: string; actionLabel?: string; onAction?: () => void };
+  | { kind: 'empty'; title: string; hint: string; actionLabel?: string; onAction?: () => void; icon?: IconName };
 
-/** One place for the three non-data states every screen must have. */
+/** One place for the three non-data states every screen must have: each with an icon (or a spinner) and words. */
 export function ScreenState(props: Props) {
-  const { colors } = useTheme();
+  const t = useTokens();
 
   if (props.kind === 'loading') {
     return (
       <View style={styles.box} accessibilityRole="progressbar" accessibilityLabel={lt.states.loading}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={t.color.primary} />
         <Text variant="body" tone="textMuted">
           {lt.states.loading}
         </Text>
@@ -29,8 +30,9 @@ export function ScreenState(props: Props) {
   if (props.kind === 'error') {
     return (
       <View style={styles.box} accessibilityRole="alert">
-        <Text variant="h2" tone="danger" style={styles.center}>
-          {'⚠ ' + lt.states.errorTitle}
+        <Icon name="klaida" size={32} color={t.state.error.text} />
+        <Text variant="h2" tone="error" style={styles.center}>
+          {lt.states.errorTitle}
         </Text>
         <Text tone="textMuted" style={styles.center}>
           {lt.states.errorHint}
@@ -42,6 +44,7 @@ export function ScreenState(props: Props) {
 
   return (
     <View style={styles.box}>
+      <Icon name={props.icon ?? 'paieska'} size={32} color={t.color.textMuted} />
       <Text variant="h2" style={styles.center}>
         {props.title}
       </Text>
@@ -54,6 +57,6 @@ export function ScreenState(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  box: { alignItems: 'center', gap: SPACING.sm, padding: SPACING.lg },
+  box: { alignItems: 'center', gap: SPACE.sm, padding: SPACE.lg },
   center: { textAlign: 'center' },
 });

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 import { Chip } from './chip';
 
 type Option<T extends string> = { value: T; label: string };
@@ -22,4 +22,4 @@ export function ChipRow<T extends string>({ options, value, onChange, label }: P
   );
 }
 
-const styles = StyleSheet.create({ row: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm } });
+const styles = StyleSheet.create({ row: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm } });

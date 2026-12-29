@@ -110,11 +110,11 @@ export function CopyPanel({ api, today, sources, title, initial, choose, onClose
             <Text variant="strong">{lt.copy.target}</Text>
             <ChipRow options={quick} value={quick.find((q) => q.value === date)?.value ?? ''} onChange={setDate} label={lt.copy.target} />
             <View style={styles.row}>
-              <IconButton icon="chevron-back" label={lt.copy.prevDay} disabled={date <= min} onPress={() => setDate(addDays(date, -1))} />
+              <IconButton icon="atgal" label={lt.copy.prevDay} disabled={date <= min} onPress={() => setDate(addDays(date, -1))} />
               <Text variant="strong" style={styles.flexCenter} accessibilityLiveRegion="polite">
                 {dateLabel(date)}
               </Text>
-              <IconButton icon="chevron-forward" label={lt.copy.nextDay} disabled={date >= max} onPress={() => setDate(addDays(date, 1))} />
+              <IconButton icon="pirmyn" label={lt.copy.nextDay} disabled={date >= max} onPress={() => setDate(addDays(date, 1))} />
             </View>
             {initial.meal !== null ? (
               <>
@@ -132,7 +132,7 @@ export function CopyPanel({ api, today, sources, title, initial, choose, onClose
         <Text variant="strong">{lt.copy.targetLine(dayWord(date, today), meal ? lt.meals[meal] : null)}</Text>
         {future ? (
           <View style={styles.block}>
-            <Tag label={lt.copy.planTag} icon="calendar-outline" tone="warning" />
+            <Tag label={lt.copy.planTag} icon="diena" />
             <Text variant="caption" tone="textMuted">
               {lt.copy.planHint}
             </Text>

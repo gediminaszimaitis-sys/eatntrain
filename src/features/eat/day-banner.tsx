@@ -1,6 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { Button } from '@/components/button';
 import { Text } from '@/components/text';
 import { lt } from '@/i18n/lt';
@@ -21,7 +21,7 @@ export function DayBanner({ label, day, today, onToday }: Props) {
       style={[styles.box, { backgroundColor: colors.primarySoft, borderColor: colors.primary }]}
     >
       <View style={styles.row}>
-        <Ionicons name="calendar-outline" size={20} color={colors.primary} />
+        <Icon name="diena" size={20} color={colors.primary} />
         <Text variant="captionStrong" style={styles.text}>
           {`${label}: ${dayLabelWithRelative(day, today)}`}
         </Text>

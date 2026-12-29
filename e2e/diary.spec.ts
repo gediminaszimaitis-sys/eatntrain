@@ -80,7 +80,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       // lands on Diena with the confirmation
       await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
-      await expect(page.getByText(exact('✓ Įrašyta: Kiaušinis, 2 × kiaušinis, M dydis · 100 g → Pusryčiai, šiandien'))).toBeVisible();
+      await expect(page.getByText(exact('Įrašyta: Kiaušinis, 2 × kiaušinis, M dydis · 100 g → Pusryčiai, šiandien'))).toBeVisible();
       await expect(page.getByText(exact('2 × kiaušinis, M dydis · 100 g · 155 kcal'))).toBeVisible();
       await expect(page.getByText(/Liko\s2\s?145/)).toBeVisible(); // the made-up goal is 2300 kcal; 155 are eaten
       expect(diary.rows).toHaveLength(1);
@@ -101,7 +101,7 @@ for (const scheme of ['light', 'dark'] as const) {
       // delete, then "Atšaukti"
       await page.getByRole('button', { name: `${lt.live.editEntry}: ${EGG}` }).click();
       await page.getByRole('button', { name: new RegExp(lt.live.remove) }).click();
-      await expect(page.getByText(`✓ ${lt.live.removed(EGG)}`)).toBeVisible();
+      await expect(page.getByText(`${lt.live.removed(EGG)}`)).toBeVisible();
       await expect(page.getByText(lt.live.emptyDayTitle).filter({ visible: true })).toBeVisible();
       await shot(page, 'pr3b-diena-istrinta-atsaukti', scheme);
       await page.getByRole('button', { name: lt.common.cancel }).click();
@@ -113,7 +113,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const diary = await start(page);
       await openEgg(page);
       await page.getByRole('button', { name: lt.live.formSubmit }).click();
-      await expect(page.getByText(/^✓ Įrašyta: /)).toBeVisible();
+      await expect(page.getByText(/^Įrašyta: /)).toBeVisible();
       await page.getByRole('tab', { name: lt.tabs.log }).click();
       await expect(page.getByText(lt.live.listEmptyTitle)).toHaveCount(0);
       const line = page.getByText(/^1\s×\skiaušinis,\sM\sdydis\s·\s50\sg\s·\s.+\s·\sšiandien$/);
@@ -124,7 +124,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectFits(page);
       await shot(page, 'pr3b-irasyti-dazni', scheme);
       await page.getByRole('button', { name: new RegExp(`^Įrašyti: ${EGG}`) }).click();
-      await expect(page.getByText(/^✓ Įrašyta: Kiaušinis, 1\s×\skiaušinis,\sM\sdydis\s·\s50\sg\s→\s/)).toBeVisible();
+      await expect(page.getByText(/^Įrašyta: Kiaušinis, 1\s×\skiaušinis,\sM\sdydis\s·\s50\sg\s→\s/)).toBeVisible();
       await expect.poll(() => diary.rows.length).toBe(2);
       await shot(page, 'pr3b-irasyti-atsaukti', scheme);
       // the Diena tab stayed mounted: it must show the new entry when it is opened again

@@ -38,8 +38,8 @@ test.describe('published build: login', () => {
     const calls = await fakeSupabase(page);
     await page.goto('/');
     await page.getByRole('button', { name: lt.auth.submit }).click();
-    await expect(page.getByText(`⚠ ${lt.auth.emailRequired}`)).toBeVisible();
-    await expect(page.getByText(`⚠ ${lt.auth.passwordRequired}`)).toBeVisible();
+    await expect(page.getByText(`${lt.auth.emailRequired}`)).toBeVisible();
+    await expect(page.getByText(`${lt.auth.passwordRequired}`)).toBeVisible();
     expect(calls.filter((c) => c.includes('/token'))).toEqual([]);
   });
 

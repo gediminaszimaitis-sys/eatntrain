@@ -64,13 +64,13 @@ describe('ScanPanel', () => {
     const { onCode } = await setup();
     const type = async (t: string) => { await change(lt.scan.manualLabel, t); await press(lt.scan.manualButton); };
     await type('');
-    expect(screen.getByText('⚠ ' + lt.scan.problem.empty)).toBeTruthy();
+    expect(screen.getByText(lt.scan.problem.empty)).toBeTruthy();
     await type('12x');
-    expect(screen.getByText('⚠ ' + lt.scan.problem.notDigits)).toBeTruthy();
+    expect(screen.getByText(lt.scan.problem.notDigits)).toBeTruthy();
     await type('12345');
-    expect(screen.getByText('⚠ ' + lt.scan.problem.length)).toBeTruthy();
+    expect(screen.getByText(lt.scan.problem.length)).toBeTruthy();
     await type('5901234123458');
-    expect(screen.getByText('⚠ ' + lt.scan.problem.checkDigit)).toBeTruthy();
+    expect(screen.getByText(lt.scan.problem.checkDigit)).toBeTruthy();
     expect(onCode).not.toHaveBeenCalled();
     await type(' 5901234 123457 ');
     expect(onCode).toHaveBeenCalledWith(expect.objectContaining({ code: CODE }));
@@ -201,7 +201,7 @@ describe('ScanScreen', () => {
     await settle();
     expect(api.setBarcode).toHaveBeenCalledWith('22222222-2222-4222-8222-222222222222', CODE);
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/produktas/22222222-2222-4222-8222-222222222222', params: { budas: 'kodas' } });
-    expect(screen.getByText('✓ ' + lt.scan.attached('Mano jogurtas'))).toBeTruthy();
+    expect(screen.getByText(lt.scan.attached('Mano jogurtas'))).toBeTruthy();
   });
   it('"Pridėti esamam produktui" keeps day and meal for the entry form', async () => {
     setParams({ valgis: 'pietus', diena: '2026-12-15' });

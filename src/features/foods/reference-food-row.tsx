@@ -20,8 +20,8 @@ export function ReferenceFoodRow({ food, onOpen }: { food: ReferenceFood; onOpen
   return (
     <View style={[styles.row, { borderBottomColor: colors.border }]}>
       <Pressable accessibilityRole="link" onPress={onOpen} style={styles.main}>
-        <Text variant="strong">{food.name}</Text>
-        {food.source === 'own' ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
+        <Text variant="strong" lines={2}>{food.name}</Text>
+        {food.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
         <Text variant="caption" tone="textMuted">
           {rowValues(food)}
         </Text>

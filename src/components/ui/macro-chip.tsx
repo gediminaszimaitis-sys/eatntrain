@@ -4,7 +4,7 @@ import { lt } from '@/i18n/lt';
 import { RADII, SPACE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
 import type { MacroKey } from '@/theme/tokens';
-import { Text } from './text';
+import { Text } from '../text';
 
 export const MACRO_LETTER: Record<MacroKey, string> = { protein: lt.ui.macroLetter.protein, fat: lt.ui.macroLetter.fat, carbs: lt.ui.macroLetter.carbs };
 export const MACRO_WORD: Record<MacroKey, string> = { protein: lt.day.protein, fat: lt.day.fat, carbs: lt.day.carbs };

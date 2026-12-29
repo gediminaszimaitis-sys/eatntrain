@@ -76,7 +76,8 @@ describe('Profilis: Apskaičiuoti tikslus', () => {
     await settle();
     await fireEvent.press(screen.getByRole('button', { name: lt.goalCalc.calculate }));
     await settle();
-    for (const text of [lt.goalCalc.errHeight, lt.goalCalc.errBirthYear, lt.goalCalc.errWeight, lt.goalCalc.errSex, lt.goalCalc.errActivity, lt.goalCalc.errGoal]) expect(screen.getByText('⚠ ' + text)).toBeTruthy();
+    for (const text of [lt.goalCalc.errHeight, lt.goalCalc.errBirthYear, lt.goalCalc.errWeight]) expect(screen.getByText(text)).toBeTruthy();
+    for (const text of [lt.goalCalc.errSex, lt.goalCalc.errActivity, lt.goalCalc.errGoal]) expect(screen.getByText('⚠ ' + text)).toBeTruthy();
     expect(screen.queryByText(lt.goalCalc.unsavedNote)).toBeNull();
   });
 
@@ -115,7 +116,7 @@ describe('Profilis: Apskaičiuoti tikslus', () => {
     await fireEvent.changeText(screen.getByLabelText(lt.goalCalc.kcal), '300');
     await fireEvent.press(screen.getByRole('button', { name: lt.goalCalc.confirm }));
     await settle();
-    expect(screen.getByText('⚠ ' + lt.goalCalc.errKcal)).toBeTruthy();
+    expect(screen.getByText(lt.goalCalc.errKcal)).toBeTruthy();
     expect(s.calls).toEqual([]);
     await fireEvent.changeText(screen.getByLabelText(lt.goalCalc.kcal), '2100');
     await fireEvent.press(screen.getByRole('button', { name: lt.goalCalc.confirm }));

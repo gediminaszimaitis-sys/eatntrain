@@ -131,7 +131,7 @@ function WaterCardLive({ api, date, today, targetMl }: { api: MeasurementsApi; d
                 <Chip key={ml} label={lt.water.portion(ml)} selected={ml === portion} onPress={() => choose(ml)} />
               ))}
             </View>
-            <Button label={busy ? lt.water.adding : lt.water.add(portion)} accessibilityLabel={lt.water.addAria(portion)} icon="water-outline" onPress={tap} disabled={busy} fullWidth />
+            <Button label={busy ? lt.water.adding : lt.water.add(portion)} accessibilityLabel={lt.water.addAria(portion)} icon="vanduo" onPress={tap} disabled={busy} fullWidth />
           </>
         ) : (
           <Text variant="caption" tone="textMuted">
@@ -160,7 +160,7 @@ function WaterCardLive({ api, date, today, targetMl }: { api: MeasurementsApi; d
               <View key={r.id} style={styles.record}>
                 <Text style={styles.flex}>{lt.water.recordLine(time, formatMl(r.amount))}</Text>
                 <SourceTag source={r.source} />
-                <IconButton icon="trash-outline" label={lt.water.removeAria(time, formatMl(r.amount))} onPress={() => removeRecord(r.id, r.amount)} />
+                <IconButton icon="istrinti" label={lt.water.removeAria(time, formatMl(r.amount))} onPress={() => removeRecord(r.id, r.amount)} />
               </View>
             );
           })}

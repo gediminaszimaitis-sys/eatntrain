@@ -136,7 +136,7 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
           <Text tone="textMuted" role="status">
             {status === 'starting' ? s.starting : slow ? s.slowHint : s.cameraHint}
           </Text>
-          {canTorch ? <Button label={torch ? s.torchOff : s.torchOn} icon={torch ? 'flashlight' : 'flashlight-outline'} variant="secondary" onPress={() => setTorch((t) => !t)} fullWidth /> : null}
+          {canTorch ? <Button label={torch ? s.torchOff : s.torchOn} icon="zibintuvelis" variant="secondary" onPress={() => setTorch((t) => !t)} fullWidth /> : null}
         </>
       )}
 
@@ -149,7 +149,7 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
         </Card>
       ) : null}
 
-      <Button label={s.photoButton} icon="camera-outline" variant="secondary" onPress={() => void takePhoto()} fullWidth />
+      <Button label={s.photoButton} icon="nuotrauka" variant="secondary" onPress={() => void takePhoto()} fullWidth />
       {photo?.kind === 'reading' ? <Text tone="textMuted" role="status">{s.photoReading}</Text> : null}
       {photo?.kind === 'none' ? <Text role="alert">{'⚠ ' + s.photoNone}</Text> : null}
       {photo?.kind === 'failed' ? <Text role="alert">{'⚠ ' + s.photoFailed}</Text> : null}

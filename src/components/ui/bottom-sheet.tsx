@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lt } from '@/i18n/lt';
 import { RADII, SPACE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
-import { IconButton } from './icon-button';
-import { Text } from './text';
+import { IconButton } from '../button';
+import { Text } from '../text';
 
 type Props = { visible: boolean; onClose: () => void; title: string; children: ReactNode };
 
@@ -42,7 +42,7 @@ export function BottomSheet({ visible, onClose, title, children }: Props) {
             <Text variant="h2" role="heading" aria-level={2} style={styles.title}>
               {title}
             </Text>
-            <IconButton icon="uzdaryti" label={lt.common.close} onPress={onClose} />
+            <IconButton variant="plain" icon="uzdaryti" label={lt.common.close} onPress={onClose} />
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
             {children}

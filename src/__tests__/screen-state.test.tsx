@@ -12,7 +12,7 @@ describe('ScreenState', () => {
   it('error: shows message with a non-colour marker and retries on press', async () => {
     const onRetry = jest.fn();
     await render(<ScreenState kind="error" onRetry={onRetry} />);
-    expect(screen.getByText(`⚠ ${lt.states.errorTitle}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.states.errorTitle}`)).toBeTruthy();
     await fireEvent.press(screen.getByText(lt.states.retry));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });

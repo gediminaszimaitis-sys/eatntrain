@@ -67,7 +67,7 @@ export function DishRow({ item, api, recipes, children, onDeleted }: Props) {
         label={d.recipeOwnProduct}
         accessibilityLabel={d.recipeOwnProductAria(part.name)}
         variant="secondary"
-        icon="person-add-outline"
+        icon="naujasZmogus"
         onPress={() => router.push({ pathname: '/mano-produktas', params: { irasas: part.key } })}
       />
     ) : null;
@@ -76,7 +76,7 @@ export function DishRow({ item, api, recipes, children, onDeleted }: Props) {
     <View style={[styles.wrap, { borderTopColor: colors.border }]} accessibilityLabel={d.dayRowAria(item.name)}>
       <View style={styles.head}>
         <View style={styles.flex}>
-          <Text variant="strong">{item.name}</Text>
+          <Text variant="strong" lines={2}>{item.name}</Text>
           <Text variant="caption" tone="textMuted">
             {[
               `${d.kind} · ${d.dayParts(t.parts)}`,
@@ -105,9 +105,9 @@ export function DishRow({ item, api, recipes, children, onDeleted }: Props) {
           onPress={() => setOpen(!open)}
           disabled={busy}
         />
-        <Button label={busy ? d.dayDeleting : d.dayDelete} accessibilityLabel={d.dayDeleteAria(item.name)} variant="secondary" icon="trash-outline" onPress={() => void remove()} disabled={busy} />
+        <Button label={busy ? d.dayDeleting : d.dayDelete} accessibilityLabel={d.dayDeleteAria(item.name)} variant="secondary" icon="istrinti" onPress={() => void remove()} disabled={busy} />
         {recipes && !recipeOpen ? (
-          <Button label={d.recipeButton} accessibilityLabel={d.recipeButtonAria(item.name)} variant="secondary" icon="book-outline" onPress={() => setRecipeOpen(true)} disabled={busy} />
+          <Button label={d.recipeButton} accessibilityLabel={d.recipeButtonAria(item.name)} variant="secondary" icon="knyga" onPress={() => setRecipeOpen(true)} disabled={busy} />
         ) : null}
       </View>
       {recipes && recipeOpen ? (

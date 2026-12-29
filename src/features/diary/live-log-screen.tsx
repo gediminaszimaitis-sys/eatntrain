@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { Button, IconButton } from '@/components/button';
 import { Tag } from '@/components/tag';
 import { Card } from '@/components/card';
@@ -217,9 +217,9 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
         }}
       />
 
-      <Button label={lt.photo.button} icon="camera-outline" onPress={() => router.push({ pathname: '/foto', params: productParams })} fullWidth />
-      <Button label={lt.text.button} icon="create-outline" variant="secondary" onPress={() => router.push({ pathname: '/tekstas', params: productParams })} fullWidth />
-      {foods.own ? <Button label={lt.scan.scanButton} icon="barcode-outline" variant="secondary" onPress={() => router.push({ pathname: '/skenuoti', params: productParams })} fullWidth /> : null}
+      <Button label={lt.photo.button} icon="nuotrauka" onPress={() => router.push({ pathname: '/foto', params: productParams })} fullWidth />
+      <Button label={lt.text.button} icon="taisyti" variant="secondary" onPress={() => router.push({ pathname: '/tekstas', params: productParams })} fullWidth />
+      {foods.own ? <Button label={lt.scan.scanButton} icon="kodas" variant="secondary" onPress={() => router.push({ pathname: '/skenuoti', params: productParams })} fullWidth /> : null}
 
       <Pressable
         accessibilityRole="button"
@@ -229,7 +229,7 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
         style={[styles.mealRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
       >
         <Text variant="strong" style={styles.flex}>{`${lt.log.mealRow}: ${lt.meals[meal]}`}</Text>
-        <Ionicons name={mealOpen ? 'chevron-up' : 'chevron-down'} size={22} color={colors.text} />
+        <Icon name={mealOpen ? 'aukstyn' : 'zemyn'} size={22} color={colors.text} />
       </Pressable>
       {mealOpen ? (
         <MealPicker
@@ -287,20 +287,20 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
                   return (
                     <View key={f.productId} style={[styles.row, { borderBottomColor: colors.border }]}>
                       <Pressable accessibilityRole="link" accessibilityLabel={lt.live.rowOpen(f.name)} onPress={() => open(f)} style={styles.main}>
-                        <Text variant="strong">{f.name}</Text>
-                        {f.kind === 'own' ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
-                        {f.kind === 'off' ? <Tag label={lt.off.tag} icon="globe-outline" /> : null}
-                        {f.kind === 'recipe' ? <Tag label={lt.recipes.tag} icon="restaurant-outline" /> : null}
+                        <Text variant="strong" lines={2}>{f.name}</Text>
+                        {f.kind === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
+                        {f.kind === 'off' ? <Tag label={lt.off.tag} icon="pasaulis" /> : null}
+                        {f.kind === 'recipe' ? <Tag label={lt.recipes.tag} icon="receptas" /> : null}
                         <Text variant="caption" tone="textMuted">
                           {sending ? lt.live.rowSending : line}
                         </Text>
                       </Pressable>
                       <IconButton
-                        icon="add"
+                        icon="irasyti"
                         label={!canRepeat(f) ? lt.live.rowAddOpensForm(f.name) : lt.live.rowAdd(f.name, rowAmount(f), lt.meals[meal], dayWord(day, today))}
                         onPress={() => void add(f)}
                         disabled={busyKey !== null}
-                        filled
+                        variant="filled"
                       />
                     </View>
                   );

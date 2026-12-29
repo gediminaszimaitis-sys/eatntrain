@@ -1,16 +1,14 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { RADII, SPACE } from '@/theme/shapes';
+import { useTokens } from '@/theme/theme-override';
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]}>{children}</View>
-  );
+  const t = useTokens();
+  return <View style={[styles.card, { backgroundColor: t.color.surface, borderColor: t.color.line }, style]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: RADIUS, padding: SPACING.md, gap: SPACING.sm },
+  card: { borderWidth: 1, borderRadius: RADII.card, padding: SPACE.lg, gap: SPACE.md },
 });

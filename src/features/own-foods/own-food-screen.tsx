@@ -206,13 +206,13 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, pref
             <Card>
               <Text variant="h2">{o.pathLabel}</Text>
               <Text tone="textMuted">{o.pathLabelHint}</Text>
-              <Button label={o.pathLabel} icon="camera-outline" onPress={() => setStep({ k: 'label' })} fullWidth />
+              <Button label={o.pathLabel} icon="nuotrauka" onPress={() => setStep({ k: 'label' })} fullWidth />
             </Card>
           ) : null}
           <Card>
             <Text variant="h2">{o.pathHand}</Text>
             <Text tone="textMuted">{o.pathHandHint}</Text>
-            <Button label={o.pathHand} icon="create-outline" variant={photo ? 'secondary' : 'primary'} onPress={() => setStep({ k: 'form', drafts: [blankDraft(prefill)], index: 0, banner: null })} fullWidth />
+            <Button label={o.pathHand} icon="taisyti" variant={photo ? 'secondary' : 'primary'} onPress={() => setStep({ k: 'form', drafts: [blankDraft(prefill)], index: 0, banner: null })} fullWidth />
           </Card>
         </>
       ) : null}

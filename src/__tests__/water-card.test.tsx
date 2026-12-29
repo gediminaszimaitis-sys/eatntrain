@@ -19,8 +19,8 @@ const ui = (m: ReturnType<typeof fakeMeasurements>, props: { date?: string; targ
     <Confirmation />
   </AccountProvider>
 );
-const ok = (t: string) => `✓ ${t}`;
-const warn = (t: string) => `⚠ ${t}`;
+const ok = (t: string) => t;
+const warn = (t: string) => t;
 const addButton = (ml = 250) => screen.getByRole('button', { name: lt.water.addAria(ml) });
 
 describe('Diena: vanduo', () => {

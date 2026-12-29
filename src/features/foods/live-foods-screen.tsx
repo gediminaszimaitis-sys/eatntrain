@@ -51,14 +51,14 @@ export function LiveFoodsScreen({ api }: { api: FoodsApi }) {
             maxLength={100}
           />
         </View>
-        {query ? <IconButton icon="close" label={s.clear} onPress={() => setQuery('')} /> : null}
+        {query ? <IconButton icon="uzdaryti" label={s.clear} onPress={() => setQuery('')} /> : null}
       </View>
       <Text variant="caption" tone="textMuted">
         {s.hint}
       </Text>
-      {own ? <Button label={lt.scan.scanButton} icon="barcode-outline" onPress={() => router.push('/skenuoti')} fullWidth /> : null}
-      {own ? <Button label={o.add} icon="add" variant="secondary" onPress={() => router.push('/mano-produktas')} fullWidth /> : null}
-      {own ? <Button label={lt.recipes.open} icon="restaurant-outline" variant="secondary" onPress={() => router.push('/receptai')} fullWidth /> : null}
+      {own ? <Button label={lt.scan.scanButton} icon="kodas" onPress={() => router.push('/skenuoti')} fullWidth /> : null}
+      {own ? <Button label={o.add} icon="irasyti" variant="secondary" onPress={() => router.push('/mano-produktas')} fullWidth /> : null}
+      {own ? <Button label={lt.recipes.open} icon="receptas" variant="secondary" onPress={() => router.push('/receptai')} fullWidth /> : null}
 
       {state.kind === 'idle' ? (
         <Card>

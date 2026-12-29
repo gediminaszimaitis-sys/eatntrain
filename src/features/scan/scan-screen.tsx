@@ -96,11 +96,11 @@ function Lookup({ api, off, code, carry, onAgain }: { api: OwnFoodsApi; off?: Of
         <Card>
           <Text variant="h2">{s.notFoundTitle}</Text>
           <Text tone="textMuted">{s.notFoundHint}</Text>
-          <Button label={s.addToExisting} icon="link-outline" variant="secondary" onPress={() => setPicking(true)} fullWidth />
-          <Button label={s.newWithCode} icon="add" onPress={() => router.replace({ pathname: '/mano-produktas', params: { kodas: code.code, ...carry } })} fullWidth />
+          <Button label={s.addToExisting} icon="nuoroda" variant="secondary" onPress={() => setPicking(true)} fullWidth />
+          <Button label={s.newWithCode} icon="irasyti" onPress={() => router.replace({ pathname: '/mano-produktas', params: { kodas: code.code, ...carry } })} fullWidth />
         </Card>
       ) : null}
-      <Button label={s.again} icon="barcode-outline" variant="secondary" onPress={onAgain} fullWidth />
+      <Button label={s.again} icon="kodas" variant="secondary" onPress={onAgain} fullWidth />
     </View>
   );
 }
@@ -207,7 +207,7 @@ function Attach({ api, foodId, code, carry, onAgain }: { api: OwnFoodsApi; foodI
           titles={{ offline: s.offlineTitle, auth: s.authTitle, failed: s.attachFailed }}
         />
       ) : null}
-      {state.kind !== 'saving' ? <Button label={s.again} icon="barcode-outline" variant="secondary" onPress={onAgain} fullWidth /> : null}
+      {state.kind !== 'saving' ? <Button label={s.again} icon="kodas" variant="secondary" onPress={onAgain} fullWidth /> : null}
     </View>
   );
 }

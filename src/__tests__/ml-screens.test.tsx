@@ -77,7 +77,7 @@ describe('product screen of a drink', () => {
     const item = d.api.logMeal.mock.calls[0][0].items[0];
     expect(item).toMatchObject({ foodId: COLA, ml: 330 });
     expect(item).not.toHaveProperty('grams');
-    expect(screen.getByText(/^✓ Įrašyta: .*, 330.ml → Pietūs/)).toBeTruthy();
+    expect(screen.getByText(/^Įrašyta: .*, 330.ml → Pietūs/)).toBeTruthy();
     expect(router.navigate).toHaveBeenCalled();
   });
 
@@ -85,9 +85,9 @@ describe('product screen of a drink', () => {
     const d = fakeDiary();
     await open(d);
     await press(lt.live.formSubmit);
-    expect(screen.getByText('⚠ ' + lt.live.formNeedAmount)).toBeTruthy();
+    expect(screen.getByText(lt.live.formNeedAmount)).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText(lt.live.formMlLabel), '0');
-    expect(screen.getByText('⚠ ' + lt.live.mlInvalid)).toBeTruthy();
+    expect(screen.getByText(lt.live.mlInvalid)).toBeTruthy();
     expect(d.api.logMeal).not.toHaveBeenCalled();
   });
 
@@ -144,7 +144,7 @@ describe('the day and the editor', () => {
     await press(new RegExp(lt.live.editEntry));
     await fireEvent.changeText(screen.getByLabelText(lt.live.mlLabel), '30000');
     await press(lt.live.save);
-    expect(screen.getByText('⚠ ' + lt.live.mlInvalid)).toBeTruthy();
+    expect(screen.getByText(lt.live.mlInvalid)).toBeTruthy();
     expect(d.api.updateEntry).not.toHaveBeenCalled();
   });
 });
@@ -163,7 +163,7 @@ describe('frequent / recent list and the quick "+"', () => {
     expect(screen.getByText(/330.ml · Pietūs · šiandien/)).toBeTruthy();
     await press(/^Įrašyti: Cola/);
     expect(d.api.logMeal.mock.calls[0][0].items[0]).toMatchObject({ foodId: COLA, ml: 330 });
-    expect(screen.getByText(/^✓ Įrašyta: .*, 330.ml → Pietūs/)).toBeTruthy();
+    expect(screen.getByText(/^Įrašyta: .*, 330.ml → Pietūs/)).toBeTruthy();
   });
 
   it('the last entry was in grams but the product is in ml now: nothing is written, the form opens', async () => {

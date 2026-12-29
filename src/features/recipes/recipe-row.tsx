@@ -12,8 +12,8 @@ export function RecipeRow({ name, onOpen }: { name: string; onOpen: () => void }
   return (
     <View style={[styles.row, { borderBottomColor: colors.border }]}>
       <Pressable accessibilityRole="link" accessibilityLabel={`${lt.recipes.tag}: ${name}`} onPress={onOpen} style={styles.main}>
-        <Text variant="strong">{name}</Text>
-        <Tag label={lt.recipes.tag} icon="restaurant-outline" />
+        <Text variant="strong" lines={2}>{name}</Text>
+        <Tag label={lt.recipes.tag} icon="receptas" />
       </Pressable>
     </View>
   );
