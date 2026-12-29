@@ -1,9 +1,9 @@
 // The only file that talks to the AI company. Called with the key from the function's secrets.
 import Anthropic from '@anthropic-ai/sdk';
 
-import { ANSWER_SCHEMA, TEXT_ANSWER_SCHEMA } from './answer.ts';
 import { AiError, type AiErrorDetail, type Refine } from './handler.ts';
-import { LABEL_RULES, LABEL_SCHEMA } from './label.ts';
+import { LABEL_RULES } from './label.ts';
+import { AI_SCHEMAS, type AiSchemaName } from './schemas.ts';
 import { noteBlock, REFINE_RULES, refineBlock, systemBlocks, textBlock, textSystemBlocks } from './prompt.ts';
 import type { Config } from './config.ts';
 
@@ -14,7 +14,22 @@ function errorCodeOf(e: InstanceType<typeof Anthropic.APIError>): string | null 
   return typeof c === 'string' ? c.slice(0, 80) : null;
 }
 
-/** The safe facts about an API error for the log: status, error type, request id. Never the message (it may echo the request). */
+/**
+ * The start of the AI service's own error message (the API body's error.message, not the SDK's e.message), only when the
+ * request itself was refused (400 / 413 / 422), so the cause is visible in the log at once (for example which schema rule
+ * was broken). Such messages describe the request's FORMAT (schema, size, model), not its content. As a safety net the
+ * message is cut to 200 characters and dropped entirely when it is over 2000 characters or holds a base64-looking run of
+ * 100+ characters (it might then quote a photo). The user's text and photo are never added to the log by us.
+ */
+export function errorMessageOf(e: InstanceType<typeof Anthropic.APIError>): string | null {
+  if (e.status !== 400 && e.status !== 413 && e.status !== 422) return null;
+  const m = (e.error as { error?: { message?: unknown } } | undefined)?.error?.message;
+  if (typeof m !== 'string' || m.length > 2000 || /[A-Za-z0-9+/=]{100,}/.test(m)) return null;
+  const short = m.replace(/\s+/g, ' ').trim().slice(0, 200).trimEnd();
+  return short || null;
+}
+
+/** The safe facts about an API error for the log: status, error type, request id, error code, (the message is added only for a rejected request, see errorMessageOf). */
 function detailOf(e: unknown): AiErrorDetail | null {
   if (!(e instanceof Anthropic.APIError)) return null;
   const body = e.error as { error?: { type?: unknown } } | undefined;
@@ -26,6 +41,7 @@ function detailOf(e: unknown): AiErrorDetail | null {
     ai_error_code: errorCodeOf(e),
     // only for 429: was there a retry-after header? A 429 without one may be a monthly usage-tier limit, not a short rush.
     ai_retry_after: e.status === 429 ? e.headers?.get?.('retry-after') != null : null,
+    ai_error_message: null, // added only for a refused request, in classifyError
   };
 }
 
@@ -53,14 +69,14 @@ export function classifyError(e: unknown, signal: AbortSignal): AiError {
   if (e instanceof Anthropic.APIError && isOutOfMoney(e)) return new AiError('no_credit', null, d);
   if (e instanceof Anthropic.APIError && e.status === 529) return new AiError('busy', null, d);
   // 400 / 413 / 422: the request itself was refused. Sending the same photo again gives the same answer.
-  if (e instanceof Anthropic.APIError && (e.status === 400 || e.status === 413 || e.status === 422)) return new AiError('rejected', null, d);
+  if (e instanceof Anthropic.APIError && (e.status === 400 || e.status === 413 || e.status === 422)) return new AiError('rejected', null, d && { ...d, ai_error_message: errorMessageOf(e) });
   return new AiError('failed', null, d);
 }
 
 /** One AI call with a picture; the answer is JSON in the given schema. Shared by the meal photo and the label photo. */
 function makeCall(cfg: Config, apiKey: string) {
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: cfg.aiTimeoutMs });
-  return async (input: { system: { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[]; schema: Record<string, unknown>; imageBase64?: string; mediaType?: string; text: string; signal: AbortSignal }) => {
+  return async (input: { system: { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[]; schema: AiSchemaName; imageBase64?: string; mediaType?: string; text: string; signal: AbortSignal }) => {
     let res;
     try {
       res = await client.messages.create(
@@ -70,7 +86,7 @@ function makeCall(cfg: Config, apiKey: string) {
           // (the SDK refuses a larger one) and leaves room for thinking plus a long answer (12 items are about 1500 tokens)
           max_tokens: 16000,
           system: input.system,
-          output_config: { effort: cfg.effort, format: { type: 'json_schema', schema: input.schema } },
+          output_config: { effort: cfg.effort, format: { type: 'json_schema', schema: AI_SCHEMAS[input.schema] as unknown as Record<string, unknown> } },
           messages: [
             {
               role: 'user',
@@ -110,7 +126,7 @@ export function makeRecognize(cfg: Config, apiKey: string) {
     call({
       // the correction rules come after the cached food list, so the cache is the same as for a first answer
       system: [...systemBlocks(input.catalogText), ...(input.refine ? [{ type: 'text' as const, text: REFINE_RULES }] : [])],
-      schema: ANSWER_SCHEMA as unknown as Record<string, unknown>,
+      schema: 'answer',
       imageBase64: input.imageBase64,
       mediaType: input.mediaType,
       text: input.refine ? `${noteBlock(input.note)}\n${refineBlock(input.refine.correction, input.refine.previous)}` : noteBlock(input.note),
@@ -121,7 +137,7 @@ export function makeRecognize(cfg: Config, apiKey: string) {
 export function makeReadLabel(cfg: Config, apiKey: string) {
   const call = makeCall(cfg, apiKey);
   return (input: { imageBase64: string; mediaType: string; signal: AbortSignal }) =>
-    call({ system: [{ type: 'text', text: LABEL_RULES }], schema: LABEL_SCHEMA as unknown as Record<string, unknown>, imageBase64: input.imageBase64, mediaType: input.mediaType, text: 'Return the label values for the photo.', signal: input.signal });
+    call({ system: [{ type: 'text', text: LABEL_RULES }], schema: 'label', imageBase64: input.imageBase64, mediaType: input.mediaType, text: 'Return the label values for the photo.', signal: input.signal });
 }
 
 export function makeRecognizeText(cfg: Config, apiKey: string) {
@@ -129,7 +145,7 @@ export function makeRecognizeText(cfg: Config, apiKey: string) {
   return (input: { text: string; daysText: string; catalogText: string; refine?: Refine; signal: AbortSignal }) =>
     call({
       system: [...textSystemBlocks(input.catalogText, input.daysText), ...(input.refine ? [{ type: 'text' as const, text: REFINE_RULES }] : [])],
-      schema: TEXT_ANSWER_SCHEMA as unknown as Record<string, unknown>,
+      schema: 'text_answer',
       text: input.refine ? `${textBlock(input.text)}\n${refineBlock(input.refine.correction, input.refine.previous)}` : textBlock(input.text),
       signal: input.signal,
     });

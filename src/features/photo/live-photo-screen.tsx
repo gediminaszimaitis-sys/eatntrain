@@ -265,12 +265,12 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
             <ScreenState kind="loading" />
           ) : (
             <>
-              {problem ? <ProblemCard problem={problem} /> : null}
+              {problem ? <ProblemCard problem={problem} onManual={goManual} /> : null}
               <Button label={lt.photo.take} icon="nuotrauka" onPress={() => void choose('camera')} fullWidth />
               <Button label={lt.photo.gallery} icon="nuotraukos" variant="secondary" onPress={() => void choose('gallery')} fullWidth />
             </>
           )}
-          <Button label={lt.photo.manual} variant="secondary" onPress={goManual} fullWidth />
+          {isMoneyProblem(problem) ? null : <Button label={lt.photo.manual} variant="secondary" onPress={goManual} fullWidth />}
         </>
       ) : null}
 
@@ -294,7 +294,7 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
 
       {stage === 'ready' && image ? (
         <>
-          {problem ? <ProblemCard problem={problem} /> : null}
+          {problem ? <ProblemCard problem={problem} onManual={goManual} /> : null}
           {warnNote ? (
             <Card>
               <Text variant="h2" role="alert">
@@ -325,7 +325,7 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
             />
           ) : null}
           <Button label={lt.photo.otherPhoto} variant="secondary" onPress={otherPhoto} fullWidth />
-          <Button label={lt.photo.manual} variant="secondary" onPress={goManual} fullWidth />
+          {isMoneyProblem(problem) ? null : <Button label={lt.photo.manual} variant="secondary" onPress={goManual} fullWidth />}
         </>
       ) : null}
 
@@ -339,13 +339,17 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
   );
 }
 
-export function ProblemCard({ problem }: { problem: Problem }) {
+/** The AI is out of money (no_credit): the card itself offers the way on, "Įrašyti ranka" (daily / monthly limits are our own usage counts, not money, and keep their own words). */
+export const isMoneyProblem = (problem: Problem | null): boolean => problem?.kind === 'no_credit';
+
+export function ProblemCard({ problem, onManual }: { problem: Problem; onManual?: () => void }) {
   const text = problemText(problem);
   return (
     <Card>
       <View accessibilityRole="alert" style={styles.problem}>
         {problem.kind === 'cancelled' ? <Text variant="h2">{text.title}</Text> : <Notice variant="h2">{text.title}</Notice>}
         <Text tone="textMuted">{text.hint}</Text>
+        {onManual && isMoneyProblem(problem) ? <Button label={lt.photo.manual} onPress={onManual} fullWidth /> : null}
       </View>
     </Card>
   );

@@ -205,11 +205,31 @@ describe('what goes wrong with the AI', () => {
     const bad = Anthropic.APIError.generate(400, { type: 'error', error: { type: 'invalid_request_error', message: 'SECRET photo text sk-ant-xyz' } }, 'SECRET photo text sk-ant-xyz', new Headers({ 'request-id': 'req_011ABC' }));
     const c = classifyError(bad, sig);
     expect(c.kind).toBe('rejected');
-    expect(c.detail).toEqual({ ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC', ai_error_code: null, ai_retry_after: null });
-    expect(JSON.stringify(c.detail)).not.toMatch(/SECRET|sk-ant/);
+    expect(c.detail).toEqual({ ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC', ai_error_code: null, ai_retry_after: null, ai_error_message: 'SECRET photo text sk-ant-xyz' });
     expect(classifyError(Anthropic.APIError.generate(500, { error: { type: 'api_error' } }, 'x', new Headers()), sig).kind).toBe('failed');
     expect(classifyError(Anthropic.APIError.generate(529, undefined, 'x', new Headers()), sig).kind).toBe('busy');
     expect(classifyError(new Error('boom'), sig).detail).toBeNull();
+  });
+  it('the start of the service message is logged only for a rejected request (400/413/422), cut to 200 characters, whitespace collapsed', () => {
+    const sig = new AbortController().signal;
+    const make = (status: number, message: unknown) => Anthropic.APIError.generate(status, { type: 'error', error: { type: 'invalid_request_error', message } }, 'sdk prefix', new Headers());
+    expect(classifyError(make(400, 'output_config.format.schema:\n  meal   is not valid'), sig).detail?.ai_error_message).toBe('output_config.format.schema: meal is not valid');
+    expect(classifyError(make(413, 'too big'), sig).detail?.ai_error_message).toBe('too big');
+    expect(classifyError(make(422, 'bad'), sig).detail?.ai_error_message).toBe('bad');
+    expect(classifyError(make(400, 'word '.repeat(100)), sig).detail?.ai_error_message).toBe('word '.repeat(40).trim());
+    // not for other errors, and not when there is no message
+    expect(classifyError(make(500, 'server broke'), sig).detail?.ai_error_message).toBeNull();
+    expect(classifyError(make(429, 'rate'), sig).detail?.ai_error_message).toBeNull();
+    expect(classifyError(make(400, 'Your credit balance is too low'), sig).detail?.ai_error_message).toBeNull(); // no_credit, not rejected
+    expect(classifyError(make(400, 42), sig).detail?.ai_error_message).toBeNull();
+    expect(classifyError(make(400, '   '), sig).detail?.ai_error_message).toBeNull();
+  });
+  it('a message that is very long or holds a base64-looking run is dropped, never logged', () => {
+    const sig = new AbortController().signal;
+    const make = (message: string) => Anthropic.APIError.generate(400, { type: 'error', error: { type: 'invalid_request_error', message } }, 'x', new Headers());
+    expect(classifyError(make('a'.repeat(2001)), sig).detail?.ai_error_message).toBeNull();
+    expect(classifyError(make(`bad image data: ${'QUJD'.repeat(40)}`), sig).detail?.ai_error_message).toBeNull();
+    expect(classifyError(make(`short ${'A'.repeat(99)}`), sig).detail?.ai_error_message).toBe(`short ${'A'.repeat(99)}`);
   });
   it('money running out is "no_credit" also when the service answers 400 without the words credit or billing', () => {
     const sig = new AbortController().signal;
@@ -249,16 +269,16 @@ describe('what goes wrong with the AI', () => {
     // non-429 errors do not carry a retry-after note
     expect(classifyError(Anthropic.APIError.generate(500, undefined, 'x', new Headers()), sig).detail?.ai_retry_after).toBeNull();
   });
-  it('the log line of a rejected request has the status, type and request id - and no photo, note, key or message', async () => {
+  it('the log line of a rejected request has the status, type and request id - and no photo, note or key (only the start of the service own message)', async () => {
     const lines: Record<string, unknown>[] = [];
-    const detail = { ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC', ai_error_code: null, ai_retry_after: null };
+    const detail = { ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC', ai_error_code: null, ai_retry_after: null, ai_error_message: 'output_config.format.schema: bad' };
     const { deps, calls } = makeDeps({ recognize: async () => { throw new AiError('rejected', null, detail); }, log: (l) => { lines.push(l as Record<string, unknown>); } });
     const r = await call(deps);
     expect(r.status).toBe(502);
     expect(await r.json()).toEqual({ error: 'ai_rejected' });
     expect(calls.fail).toEqual([{ kind: 'rejected', tokens: null }]); // not charged: the place is given back
     const line = lines.find((l) => l.outcome === 'ai_rejected')!;
-    expect(line).toMatchObject({ ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC' });
+    expect(line).toMatchObject({ ai_status: 400, ai_error_type: 'invalid_request_error', ai_request_id: 'req_011ABC', ai_error_message: 'output_config.format.schema: bad' });
     expect(Object.keys(line)).not.toContain('ai_error_code'); // empty facts are not written
     expect(JSON.stringify(lines)).not.toMatch(new RegExp(jpeg.slice(0, 40)));
   });

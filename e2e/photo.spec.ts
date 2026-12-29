@@ -555,7 +555,10 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page.getByText(s.title)).toBeVisible();
         await expectFits(page);
         await shot(page, s.shot, scheme);
-        await page.getByRole('button', { name: lt.photo.manual }).click();
+        const manual = page.getByRole('button', { name: lt.photo.manual });
+        await expect(manual).toHaveCount(1);
+        expect((await manual.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await manual.click();
         await expect(page).toHaveURL(/\/irasyti/);
       });
     }
