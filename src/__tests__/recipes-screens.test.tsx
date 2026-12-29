@@ -127,7 +127,7 @@ describe('Receptas (one recipe)', () => {
     expect(screen.getByText(r.valuesNone)).toBeTruthy();
     expect(screen.queryByText(r.logTitle)).toBeNull();
     await press(r.save);
-    expect(screen.getByText('⚠ ' + r.nameNeeded)).toBeTruthy();
+    expect(screen.getByText(r.nameNeeded)).toBeTruthy();
     expect(screen.getByText('⚠ ' + r.ingredientsNeeded)).toBeTruthy();
     expect(api.save).not.toHaveBeenCalled();
   });
@@ -204,7 +204,7 @@ describe('Receptas (one recipe)', () => {
     await settle();
     await press(r.delete);
     expect(api.setDeleted).toHaveBeenCalledWith(RID, true);
-    expect(screen.getByText('✓ ' + r.deleted('Sriuba'))).toBeTruthy();
+    expect(screen.getByText(r.deleted('Sriuba'))).toBeTruthy();
     await press(lt.common.cancel);
     expect(api.setDeleted).toHaveBeenLastCalledWith(RID, false);
   });
@@ -260,7 +260,7 @@ describe('Receptas: Įrašyti į dieną', () => {
     const diary = diaryApi();
     await open(diary);
     await typeInto(r.logServings, '0');
-    expect(screen.getByText('⚠ ' + r.logServingsInvalid)).toBeTruthy();
+    expect(screen.getByText(r.logServingsInvalid)).toBeTruthy();
     await press(r.logSubmit);
     expect(diary.logMeal).not.toHaveBeenCalled();
   });

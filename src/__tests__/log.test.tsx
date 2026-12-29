@@ -69,7 +69,7 @@ describe('Įrašyti: layout', () => {
     await fireEvent.press(screen.getByRole('tab', { name: lt.log.tabs.code }));
     await fireEvent.changeText(screen.getByLabelText(lt.log.codeLabel), '123');
     await fireEvent.press(screen.getByText(lt.log.codeSearch));
-    expect(screen.getByText(`⚠ ${lt.log.codeError}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.log.codeError}`)).toBeTruthy();
   });
 
   it('loading and error states', async () => {

@@ -3,8 +3,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SampleDataBanner } from '@/features/env/sample-data-banner';
-import { SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { SPACE } from '@/theme/shapes';
+import { useTokens } from '@/theme/theme-override';
 import { Text } from './text';
 
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
   top?: ReactNode;
   /** Pinned to the bottom, above the home indicator when `bottomSafeArea` is set. */
   footer?: ReactNode;
-  /** Floating layer (e.g. a Snackbar) drawn over the content. */
+  /** Floating layer (e.g. a Toast) drawn over the content. */
   overlay?: ReactNode;
   /** Keeps the h1 for screen readers but hides it visually (the active tab already names the screen). */
   hideTitle?: boolean;
@@ -25,7 +25,7 @@ type Props = {
 };
 
 export function Screen({ title, children, top, footer, overlay, hideTitle = false, sampleData = false, bottomSafeArea = false }: Props) {
-  const { colors } = useTheme();
+  const t = useTokens();
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -33,7 +33,7 @@ export function Screen({ title, children, top, footer, overlay, hideTitle = fals
       style={[
         styles.root,
         {
-          backgroundColor: colors.background,
+          backgroundColor: t.color.bg,
           paddingTop: insets.top,
           paddingLeft: insets.left,
           paddingRight: insets.right,
@@ -43,12 +43,12 @@ export function Screen({ title, children, top, footer, overlay, hideTitle = fals
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: footer ? SPACING.md : bottomSafeArea ? SPACING.md + insets.bottom : SPACING.md },
+          { paddingBottom: footer ? SPACE.lg : bottomSafeArea ? SPACE.lg + insets.bottom : SPACE.lg },
         ]}
         keyboardShouldPersistTaps="handled"
       >
         {top}
-        <Text variant="title" role="heading" aria-level={1} style={hideTitle ? styles.hidden : undefined}>
+        <Text variant="h1" role="heading" aria-level={1} style={hideTitle ? styles.hidden : undefined}>
           {title}
         </Text>
         {sampleData ? <SampleDataBanner /> : null}
@@ -60,9 +60,9 @@ export function Screen({ title, children, top, footer, overlay, hideTitle = fals
           style={[
             styles.footer,
             {
-              backgroundColor: colors.surface,
-              borderTopColor: colors.border,
-              paddingBottom: SPACING.sm + (bottomSafeArea ? insets.bottom : 0),
+              backgroundColor: t.color.surface,
+              borderTopColor: t.color.line,
+              paddingBottom: SPACE.sm + (bottomSafeArea ? insets.bottom : 0),
             },
           ]}
         >
@@ -76,7 +76,7 @@ export function Screen({ title, children, top, footer, overlay, hideTitle = fals
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: SPACING.md, gap: SPACING.md },
+  content: { padding: SPACE.lg, gap: SPACE.lg },
   hidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
-  footer: { paddingHorizontal: SPACING.md, paddingTop: SPACING.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  footer: { paddingHorizontal: SPACE.lg, paddingTop: SPACE.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });

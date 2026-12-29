@@ -1,23 +1,18 @@
-import type { Ionicons } from '@expo/vector-icons';
-
+import type { IconName } from '@/components/icon';
 import { lt } from '@/i18n/lt';
-
-type IconName = keyof typeof Ionicons.glyphMap;
 
 export type TabConfig = {
   /** File name under app/(tabs)/. */
   name: string;
   title: string;
-  /** Outline icon for inactive tabs. */
+  /** Line icon of our own set (src/components/icon.tsx). The active tab is told apart by the pill behind the icon and the bold label, not by the icon or the colour alone. */
   icon: IconName;
-  /** Filled icon for the active tab, so the active state is not shown by colour alone. */
-  iconFocused: IconName;
 };
 
 export const TABS: readonly TabConfig[] = [
-  { name: 'index', title: lt.tabs.day, icon: 'today-outline', iconFocused: 'today' },
-  { name: 'irasyti', title: lt.tabs.log, icon: 'add-circle-outline', iconFocused: 'add-circle' },
-  { name: 'produktai', title: lt.tabs.foods, icon: 'nutrition-outline', iconFocused: 'nutrition' },
-  { name: 'pokytis', title: lt.tabs.trends, icon: 'stats-chart-outline', iconFocused: 'stats-chart' },
-  { name: 'profilis', title: lt.tabs.profile, icon: 'person-outline', iconFocused: 'person' },
+  { name: 'index', title: lt.tabs.day, icon: 'diena' },
+  { name: 'irasyti', title: lt.tabs.log, icon: 'irasyti' },
+  { name: 'produktai', title: lt.tabs.foods, icon: 'produktai' },
+  { name: 'pokytis', title: lt.tabs.trends, icon: 'pokytis' },
+  { name: 'profilis', title: lt.tabs.profile, icon: 'profilis' },
 ];

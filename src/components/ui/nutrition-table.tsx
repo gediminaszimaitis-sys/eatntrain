@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { RADII, SPACE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
-import { Text } from './text';
+import { Text } from '../text';
 
 export type NutritionRow = { label: string; value: string };
 type Props = { columns: readonly [string, string]; rows: readonly NutritionRow[]; total?: NutritionRow };

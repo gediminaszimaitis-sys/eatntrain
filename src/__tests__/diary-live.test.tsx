@@ -61,7 +61,7 @@ describe('logging a product (product screen)', () => {
     expect(req.items).toHaveLength(1);
     expect(req.items[0]).toMatchObject({ referenceFoodId: EGG_ID, amount: { kind: 'portion', count: 1 } });
     expect(router.navigate).toHaveBeenCalledWith({ pathname: '/', params: {} });
-    expect(screen.getByText(/^✓ Įrašyta: Kiaušinis \(visas\), žalias/)).toBeTruthy();
+    expect(screen.getByText(/^Įrašyta: Kiaušinis \(visas\), žalias/)).toBeTruthy();
   });
 
   it('"Atšaukti" deletes the entry that was just made', async () => {
@@ -70,7 +70,7 @@ describe('logging a product (product screen)', () => {
     await press(lt.live.formSubmit);
     await press(lt.common.cancel);
     expect(d.api.setDeleted).toHaveBeenCalledWith(d.rows[0].id, true);
-    expect(screen.getByText(`✓ ${lt.live.undone}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.live.undone}`)).toBeTruthy();
   });
 
   it('typing grams by hand stops using the portion: grams are sent and the summary shows grams only', async () => {
@@ -94,9 +94,9 @@ describe('logging a product (product screen)', () => {
     const d = fakeDiary([], { portions: [] });
     await open(d);
     await press(lt.live.formSubmit);
-    expect(screen.getByText(`⚠ ${lt.live.formNeedAmount}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.live.formNeedAmount}`)).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText(lt.live.formGramsLabel), '0,05');
-    expect(screen.getByText(`⚠ ${lt.live.gramsInvalid}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.live.gramsInvalid}`)).toBeTruthy();
     await press(lt.live.formSubmit);
     expect(d.api.logMeal).not.toHaveBeenCalled();
   });
@@ -154,7 +154,7 @@ describe('logging a product (product screen)', () => {
     expect(b.items[0].clientId).not.toBe(a.items[0].clientId);
     expect(b.batchId).not.toBe(a.batchId);
     expect(d.rows).toHaveLength(1);
-    expect(screen.getByText(/^✓ Įrašyta: /)).toBeTruthy();
+    expect(screen.getByText(/^Įrašyta: /)).toBeTruthy();
   });
 
   it('a row the server says is already deleted is NOT announced as "Įrašyta"', async () => {
@@ -225,7 +225,7 @@ describe('Įrašyti with real data', () => {
     const req = d.api.logMeal.mock.calls[0][0];
     expect(req).toMatchObject({ localDate: '2026-12-16', meal: 'pusryciai' });
     expect((req.items[0] as ProductLogItem).amount).toMatchObject({ kind: 'portion', count: 2 });
-    expect(screen.getByText('✓ Įrašyta: Kiaušinis (visas), žalias, 2 × kiaušinis, M dydis · 100 g → Pusryčiai, šiandien')).toBeTruthy();
+    expect(screen.getByText('Įrašyta: Kiaušinis (visas), žalias, 2 × kiaušinis, M dydis · 100 g → Pusryčiai, šiandien')).toBeTruthy();
   });
 
   it('logs the same grams when the portion no longer exists (never a different amount)', async () => {
@@ -279,7 +279,7 @@ describe('Įrašyti with real data', () => {
     await open(d);
     await press(/^Įrašyti: Kiaušinis/);
     expect(screen.queryByText(/Įrašyta:/)).toBeNull();
-    expect(screen.getByText(`✓ ${lt.live.wasDeleted('Kiaušinis (visas), žalias')}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.live.wasDeleted('Kiaušinis (visas), žalias')}`)).toBeTruthy();
   });
 
   it('a conflict shows the existing entry and makes no second one', async () => {
@@ -360,7 +360,7 @@ describe('Diena with real data', () => {
     await press(lt.live.save);
     expect(d.api.updateEntry).toHaveBeenCalledWith('a', { amount: { kind: 'grams', grams: 120 } });
     expect(d.api.day.mock.calls.filter(([day]) => day === '2026-12-16')).toHaveLength(2); // the day was reloaded (the day before is read too, for the copy buttons)
-    expect(screen.getByText(`✓ ${lt.live.saved}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.live.saved}`)).toBeTruthy();
   });
 
   it('changing only the meal does not touch the amount', async () => {
@@ -378,7 +378,7 @@ describe('Diena with real data', () => {
     await press(new RegExp(lt.live.editEntry));
     await fireEvent.changeText(screen.getByLabelText(lt.live.gramsLabel), '0');
     await press(lt.live.save);
-    expect(screen.getByText(`⚠ ${lt.live.gramsInvalid}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.live.gramsInvalid}`)).toBeTruthy();
     expect(d.api.updateEntry).not.toHaveBeenCalled();
   });
 
@@ -388,7 +388,7 @@ describe('Diena with real data', () => {
     await press(new RegExp(lt.live.editEntry));
     await press(new RegExp(lt.live.remove));
     expect(d.api.setDeleted).toHaveBeenCalledWith('a', true);
-    expect(screen.getByText('✓ Ištrinta: Kiaušinis (visas), žalias')).toBeTruthy();
+    expect(screen.getByText('Ištrinta: Kiaušinis (visas), žalias')).toBeTruthy();
     expect(screen.getByText(lt.live.emptyDayTitle)).toBeTruthy();
     await press(lt.common.cancel);
     expect(d.api.setDeleted).toHaveBeenLastCalledWith('a', false);

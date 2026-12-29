@@ -113,7 +113,7 @@ for (const scheme of ['light', 'dark'] as const) {
       // deleted, then brought back with "Atšaukti"
       await page.getByRole('button', { name: `${lt.live.editEntry}: Cola` }).click();
       await page.getByRole('button', { name: new RegExp(lt.live.remove) }).click();
-      await expect(page.getByText(`✓ ${lt.live.removed('Cola')}`)).toBeVisible();
+      await expect(page.getByText(`${lt.live.removed('Cola')}`)).toBeVisible();
       expect(diary.rows[0].deleted_at).not.toBeNull();
       await page.getByRole('button', { name: lt.common.cancel }).click();
       await expect(page.getByText(text('250 ml · 105 kcal'))).toBeVisible();
@@ -126,7 +126,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await start(page, '/produktas/cccccccc-0000-4000-8000-000000000001', diary);
       await field(page, lt.live.formMlLabel).fill('330');
       await page.getByRole('button', { name: lt.live.formSubmit }).click();
-      await expect(page.getByText(/^✓ Įrašyta: Cola/)).toBeVisible();
+      await expect(page.getByText(/^Įrašyta: Cola/)).toBeVisible();
       await page.getByRole('tab', { name: lt.tabs.log }).click();
       await expect(page.getByText(text('330 ml · '))).toBeVisible();
       await page.getByRole('button', { name: /^Įrašyti: Cola/ }).click();

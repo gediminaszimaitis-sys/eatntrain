@@ -186,7 +186,7 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
       </Card>
       {food.source === 'own' && food.own ? (
         <Card>
-          <Tag label={lt.own.tag} icon="person-outline" />
+          <Tag label={lt.own.tag} icon="profilis" />
           <Text variant="strong">{originText(food.own.origin, food.own.verified)}</Text>
           {food.own.brand ? <Text tone="textMuted">{food.own.brand}</Text> : null}
           {food.own.form ? <Text tone="textMuted">{lt.own.form[food.own.form]}</Text> : null}
@@ -197,14 +197,14 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
             <>
               <Button
                 label={food.own.barcode ? lt.own.barcodeChange : lt.own.barcodeAdd}
-                icon="barcode-outline"
+                icon="kodas"
                 variant="secondary"
                 onPress={() => router.push({ pathname: '/skenuoti', params: { produktui: food.id } })}
                 fullWidth
               />
-              {food.own.barcode ? <Button label={lt.own.barcodeRemove} icon="close-circle-outline" variant="secondary" onPress={() => void removeCode(own, food.id)} fullWidth /> : null}
-              <Button label={lt.own.editButton} icon="create-outline" variant="secondary" onPress={() => router.push({ pathname: '/mano-produktas', params: { id: food.id } })} fullWidth />
-              <Button label={lt.own.deleteButton} icon="trash-outline" variant="secondary" onPress={() => void removeOwn(own, food.id, food.name)} fullWidth />
+              {food.own.barcode ? <Button label={lt.own.barcodeRemove} icon="uzdaryti" variant="secondary" onPress={() => void removeCode(own, food.id)} fullWidth /> : null}
+              <Button label={lt.own.editButton} icon="taisyti" variant="secondary" onPress={() => router.push({ pathname: '/mano-produktas', params: { id: food.id } })} fullWidth />
+              <Button label={lt.own.deleteButton} icon="istrinti" variant="secondary" onPress={() => void removeOwn(own, food.id, food.name)} fullWidth />
               <Text variant="caption" tone="textMuted">
                 {lt.own.deleteNote}
               </Text>

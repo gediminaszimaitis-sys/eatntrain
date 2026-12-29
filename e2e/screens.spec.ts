@@ -75,22 +75,29 @@ for (const scheme of ['light', 'dark'] as const) {
       });
     }
 
-    test('active tab differs from inactive by icon shape, not only colour', async ({ page }) => {
+    test('active tab differs from inactive by a pill and bold text, not only colour', async ({ page }) => {
       await page.goto('/');
-      // The tab bar draws a filled and an outline icon layer and fades between them; read the visible one.
-      const glyph = (name: string) =>
+      // the active tab: a filled pill behind the icon (a shape) and a heavier label (a weight)
+      const look = (name: string) =>
         page.getByRole('tab', { name }).evaluate((tab) => {
-          const icons = Array.from(tab.querySelectorAll<HTMLElement>('div')).filter((d) => d.style.fontFamily.includes('ionicons'));
-          const visible = icons.filter((d) => d.parentElement?.parentElement?.style.opacity === '1');
-          return visible.map((d) => d.textContent).join('');
+          const label = Array.from(tab.querySelectorAll<HTMLElement>('div')).find((d) => d.children.length === 0 && d.textContent?.trim());
+          const pill = Array.from(tab.querySelectorAll<HTMLElement>('div')).find((d) => d.querySelector('svg') && d.getBoundingClientRect().width >= 48 && d.getBoundingClientRect().height <= 32);
+          // the tab bar draws the pill in both layers and fades one of them: only what is really visible counts
+          let opacity = 1;
+          for (let e: HTMLElement | null = pill ?? null; e && e !== tab; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+          const bg = pill && opacity > 0.5 ? getComputedStyle(pill).backgroundColor : '';
+          return { bg, family: getComputedStyle(label!).fontFamily, filled: bg !== '' && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' };
         });
-      // The icons fade between layers, so wait until the glyph has settled instead of reading it once.
-      await expect.poll(() => glyph(lt.tabs.day)).not.toBe('');
-      const activeDay = await glyph(lt.tabs.day);
+      await expect.poll(async () => (await look(lt.tabs.day)).filled).toBe(true);
+      const active = await look(lt.tabs.day);
+      const other = await look(lt.tabs.log);
+      expect(other.filled, JSON.stringify(other)).toBe(false);
+      expect(active.family).toContain('SemiBold'); // the heavier Inter; the others use Medium
+      expect(other.family).not.toContain('SemiBold');
       await page.getByRole('tab', { name: lt.tabs.log }).click();
       await expect(page.getByRole('heading', { name: lt.log.title, level: 1 })).toBeVisible();
-      await expect.poll(() => glyph(lt.tabs.day)).not.toBe(activeDay);
-      expect(await glyph(lt.tabs.day)).not.toBe('');
+      await expect.poll(async () => (await look(lt.tabs.day)).filled).toBe(false);
+      expect((await look(lt.tabs.log)).filled).toBe(true);
     });
 
     test('bottom navigation opens every screen', async ({ page }) => {

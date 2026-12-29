@@ -103,8 +103,8 @@ describe('login screen', () => {
     await open(client);
     await screen.findByLabelText(lt.auth.email);
     await submit();
-    expect(screen.getByText(`⚠ ${lt.auth.emailRequired}`)).toBeTruthy();
-    expect(screen.getByText(`⚠ ${lt.auth.passwordRequired}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.auth.emailRequired}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.auth.passwordRequired}`)).toBeTruthy();
     expect(client.signInWithPassword).not.toHaveBeenCalled();
   });
 

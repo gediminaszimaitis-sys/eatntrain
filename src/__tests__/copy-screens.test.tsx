@@ -69,7 +69,7 @@ describe('"Kaip gruod. 15" (copy a meal from the day before): two presses', () =
     expect(d.api.copyEntries).toHaveBeenCalledTimes(1);
     const req = d.api.copyEntries.mock.calls[0][0];
     expect(req).toMatchObject({ sourceIds: ['y1', 'y2'], localDate: '2026-12-16', meal: 'pietus' });
-    expect(screen.getByText(`✓ ${lt.copy.done(2, 'įrašai', 'šiandien, pietūs')}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.copy.done(2, 'įrašai', 'šiandien, pietūs')}`)).toBeTruthy();
     expect(d.rows.filter((e) => e.localDate === '2026-12-16' && !e.deleted).map((e) => e.name)).toEqual(['Sriuba', 'Duona']);
     expect(screen.getAllByText('Sriuba').length).toBe(1);
 
@@ -77,7 +77,7 @@ describe('"Kaip gruod. 15" (copy a meal from the day before): two presses', () =
     expect(d.api.deleteBatch).toHaveBeenCalledWith(req.batchId);
     expect(d.rows.filter((e) => e.localDate === '2026-12-16' && !e.deleted)).toHaveLength(0);
     expect(d.rows.filter((e) => e.localDate === '2026-12-15' && !e.deleted)).toHaveLength(3); // the originals are untouched
-    expect(screen.getByText(`✓ ${lt.copy.undone}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.copy.undone}`)).toBeTruthy();
   });
 
   it('says how many entries the meal already has: the copy is added to them', async () => {

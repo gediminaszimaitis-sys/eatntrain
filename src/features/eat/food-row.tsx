@@ -23,18 +23,20 @@ export function FoodRow({ food, subtitle, onOpen, onAdd, addLabel, showSource }:
   return (
     <View style={[styles.row, { borderBottomColor: colors.border }]}>
       <Pressable accessibilityRole="link" onPress={onOpen} style={styles.main}>
-        <Text variant="strong">{food.name}</Text>
+        <Text variant="strong" lines={2}>
+          {food.name}
+        </Text>
         <Text variant="caption" tone="textMuted">
           {subtitle}
         </Text>
         {showSource ? (
           <View style={styles.tags}>
-            <Tag label={lt.foods.sources[food.source]} icon="library-outline" />
-            {food.kind === 'recipe' ? <Tag label={lt.foods.recipe} icon="restaurant-outline" /> : null}
+            <Tag label={lt.foods.sources[food.source]} icon="biblioteka" />
+            {food.kind === 'recipe' ? <Tag label={lt.foods.recipe} icon="receptas" /> : null}
           </View>
         ) : null}
       </Pressable>
-      {onAdd ? <IconButton icon="add" label={addLabel ?? lt.log.addAria} onPress={onAdd} filled /> : null}
+      {onAdd ? <IconButton icon="irasyti" label={addLabel ?? lt.log.addAria} onPress={onAdd} variant="filled" /> : null}
     </View>
   );
 }

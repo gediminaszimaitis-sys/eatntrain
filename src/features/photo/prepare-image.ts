@@ -1,6 +1,7 @@
 // Gets the photo ready to send, in the browser: opens it (with the phone's rotation applied), draws it smaller on a canvas
 // and saves it again as a JPEG. Drawing again keeps only the pixels, so EXIF, the place (GPS), the time and the camera
 // name are gone for good. The original file is never sent and never kept.
+import { FIXED_COLORS } from '@/theme/tokens';
 import { fitSize, JPEG_QUALITY, LABEL_SIDES, MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, MAX_SIDE } from '@/domain/photo-image';
 
 export type PrepareErrorKind = 'too_big' | 'unreadable' | 'unsupported';
@@ -78,7 +79,7 @@ export async function prepareImage(file: Blob, maxSide = MAX_SIDE): Promise<Prep
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new PrepareError('unsupported');
-    ctx.fillStyle = '#ffffff'; // a see-through picture (PNG, WebP) gets a white background instead of black
+    ctx.fillStyle = FIXED_COLORS.photoBackground; // a see-through picture (PNG, WebP) gets a white background instead of black
     ctx.fillRect(0, 0, width, height);
     ctx.imageSmoothingQuality = 'high';
     src.draw(ctx, width, height);

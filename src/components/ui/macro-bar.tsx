@@ -6,7 +6,7 @@ import { RADII, SPACE, STROKE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
 import type { MacroKey } from '@/theme/tokens';
 import { MACRO_LETTER, MACRO_WORD } from './macro-chip';
-import { Text } from './text';
+import { Text } from '../text';
 
 export type MacroAmount = { value: number; goal: number | null };
 
@@ -31,13 +31,13 @@ function Row({ macro, amount }: { macro: MacroKey; amount: MacroAmount }) {
   );
 }
 
-/** Three bars: Baltymai (B), Riebalai (R), Angliavandeniai (A). */
-export function MacroBar({ protein, fat, carbs }: { protein: MacroAmount; fat: MacroAmount; carbs: MacroAmount }) {
+/** Three bars: Baltymai (B), Riebalai (R), Angliavandeniai (A). A macro that is left out (no data to show) gets no row. */
+export function MacroBar({ protein, fat, carbs }: { protein?: MacroAmount; fat?: MacroAmount; carbs?: MacroAmount }) {
   return (
     <View style={styles.wrap} accessibilityLabel={lt.ui.macroBars}>
-      <Row macro="protein" amount={protein} />
-      <Row macro="fat" amount={fat} />
-      <Row macro="carbs" amount={carbs} />
+      {protein ? <Row macro="protein" amount={protein} /> : null}
+      {fat ? <Row macro="fat" amount={fat} /> : null}
+      {carbs ? <Row macro="carbs" amount={carbs} /> : null}
     </View>
   );
 }
@@ -48,5 +48,5 @@ const styles = StyleSheet.create({
   letter: { width: 16, textAlign: 'center' },
   track: { flex: 1, height: STROKE.bar, borderRadius: RADII.tag / 3, overflow: 'hidden' },
   fill: { height: STROKE.bar },
-  value: { minWidth: 92, textAlign: 'right' },
+  value: { minWidth: 92, textAlign: 'right', flexShrink: 0 },
 });

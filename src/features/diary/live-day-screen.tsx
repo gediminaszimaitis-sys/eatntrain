@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { Button, IconButton } from '@/components/button';
 import { Card } from '@/components/card';
 import { Collapsible } from '@/components/collapsible';
@@ -67,7 +67,7 @@ function Totals({ totals, entries }: { totals: DayTotals; entries: DiaryEntry[] 
       <SumRow label={lt.day.fat} sum={totals.fat} unit="g" />
       <SumRow label={lt.day.carbs} sum={totals.carbs} unit="g" />
       <View style={styles.oneLine}>
-        <Ionicons name={hasUnverified ? 'alert-circle-outline' : 'checkmark-circle-outline'} size={22} color={hasUnverified ? colors.warning : colors.primary} />
+        <Icon name={hasUnverified ? 'neaisku' : 'patikrinta'} size={22} color={hasUnverified ? colors.warning : colors.primary} />
         <Text variant="strong" tone={hasUnverified ? 'warning' : 'primary'}>
           {hasUnverified
             ? [unverified.kcal > 0 ? lt.live.unverifiedLine(formatKcal(unverified.kcal)) : null, unverified.unknown > 0 ? lt.live.unverifiedUnknown(unverified.unknown) : null]
@@ -212,7 +212,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   const dateBar = (
     <>
       <View style={styles.dateBar}>
-      <IconButton icon="chevron-back" label={lt.day.prev} onPress={() => goDay(addDays(date, -1))} />
+      <IconButton icon="atgal" label={lt.day.prev} onPress={() => goDay(addDays(date, -1))} />
       <View style={styles.dateMid}>
         <Text variant="strong" style={styles.dateText} accessibilityLiveRegion="polite">
           {dateLabel(date)}
@@ -225,19 +225,19 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
           />
         )}
       </View>
-      <IconButton icon="chevron-forward" label={lt.day.next} disabled={date >= lastPlanDay(today)} onPress={() => goDay(addDays(date, 1))} />
+      <IconButton icon="pirmyn" label={lt.day.next} disabled={date >= lastPlanDay(today)} onPress={() => goDay(addDays(date, 1))} />
       </View>
       {future ? (
         <Card>
-          <Tag label={lt.copy.futureBanner} icon="calendar-outline" tone="warning" />
+          <Tag label={lt.copy.futureBanner} icon="diena" />
           <Text variant="caption" tone="textMuted">
             {lt.copy.futureBannerHint}
           </Text>
         </Card>
       ) : (
         <>
-          <Button label={lt.photo.button} icon="camera-outline" onPress={openPhoto} fullWidth />
-          <Button label={lt.text.button} icon="create-outline" variant="secondary" onPress={openText} fullWidth />
+          <Button label={lt.photo.button} icon="nuotrauka" onPress={openPhoto} fullWidth />
+          <Button label={lt.text.button} icon="taisyti" variant="secondary" onPress={openText} fullWidth />
         </>
       )}
     </>
@@ -273,7 +273,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
         style={styles.entryMain}
       >
         <View style={styles.flex}>
-          <Text variant="strong">{e.name}</Text>
+          <Text variant="strong" lines={2}>{e.name}</Text>
           <Text variant="caption" tone="textMuted">
             {`${entryAmountText(e)} · ${e.kcal === null ? `${lt.day.calories}: ${lt.live.unknownSum}` : formatKcal(e.kcal)}`}
           </Text>
@@ -317,7 +317,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
               </Text>
             ) : null}
           </View>
-          {future ? null : <IconButton icon="add" label={`${lt.live.addToMeal}: ${lt.meals[meal]}`} onPress={() => openLog(meal)} filled />}
+          {future ? null : <IconButton icon="irasyti" label={`${lt.live.addToMeal}: ${lt.meals[meal]}`} onPress={() => openLog(meal)} variant="filled" />}
         </View>
         {!mealCopy && (prevMeal.length > 0 || items.length > 0) ? (
           <View style={styles.copyRow}>
@@ -326,7 +326,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
                 label={lt.copy.asDay(dateTiny(prevDate))}
                 accessibilityLabel={lt.copy.asDayAria(dateTiny(prevDate), lt.meals[meal].toLowerCase())}
                 variant="secondary"
-                icon="copy-outline"
+                icon="kopijuoti"
                 onPress={() => setCopy({ kind: 'meal', dir: 'from', meal })}
               />
             ) : null}
@@ -377,7 +377,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
                 label={lt.copy.wholeDayAsDay(dateTiny(prevDate))}
                 accessibilityLabel={lt.copy.wholeDayAsDay(dateTiny(prevDate))}
                 variant="secondary"
-                icon="copy-outline"
+                icon="kopijuoti"
                 onPress={() => setCopy({ kind: 'day', dir: 'from' })}
                 fullWidth
               />
@@ -394,9 +394,9 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
             copyPanel(copy.dir === 'from' ? prevEntries : entries, 'day', copy.dir, null)
           ) : (
             <View style={styles.copyRow}>
-              <Button label={lt.copy.copyDay} accessibilityLabel={lt.copy.copyDay} variant="secondary" icon="copy-outline" onPress={() => setCopy({ kind: 'day', dir: 'to' })} fullWidth />
+              <Button label={lt.copy.copyDay} accessibilityLabel={lt.copy.copyDay} variant="secondary" icon="kopijuoti" onPress={() => setCopy({ kind: 'day', dir: 'to' })} fullWidth />
               {prevEntries.length > 0 ? (
-                <Button label={lt.copy.wholeDayAsDay(dateTiny(prevDate))} accessibilityLabel={lt.copy.wholeDayAsDay(dateTiny(prevDate))} variant="secondary" icon="copy-outline" onPress={() => setCopy({ kind: 'day', dir: 'from' })} fullWidth />
+                <Button label={lt.copy.wholeDayAsDay(dateTiny(prevDate))} accessibilityLabel={lt.copy.wholeDayAsDay(dateTiny(prevDate))} variant="secondary" icon="kopijuoti" onPress={() => setCopy({ kind: 'day', dir: 'from' })} fullWidth />
               ) : null}
             </View>
           )}

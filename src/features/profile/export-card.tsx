@@ -62,7 +62,7 @@ export function ExportCard({ download = downloadTextFile }: { download?: (name: 
       {Platform.OS !== 'web' ? (
         <Text tone="textMuted">{lt.exportCopy.webOnly}</Text>
       ) : state.kind === 'error' ? null : (
-        <Button label={lt.exportCopy.button} accessibilityLabel={lt.exportCopy.button} icon="download-outline" variant="secondary" disabled={working} onPress={() => void start()} />
+        <Button label={lt.exportCopy.button} accessibilityLabel={lt.exportCopy.button} icon="atsisiusti" variant="secondary" disabled={working} onPress={() => void start()} />
       )}
       {state.kind === 'working' ? (
         <View>

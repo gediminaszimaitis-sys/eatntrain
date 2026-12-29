@@ -45,7 +45,7 @@ describe('Trends screen', () => {
     await fireEvent.press(screen.getByText(lt.trends.logWeight));
     await fireEvent.changeText(screen.getByLabelText(lt.trends.weightLabel), '5');
     await fireEvent.press(screen.getByText(lt.common.save));
-    expect(screen.getByText(`⚠ ${lt.trends.weightInvalid}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.trends.weightInvalid}`)).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText(lt.trends.weightLabel), '84,3');
     await fireEvent.press(screen.getByText(lt.common.save));
     expect(screen.getByText(/Svoris įrašytas: 84,3/)).toBeTruthy();

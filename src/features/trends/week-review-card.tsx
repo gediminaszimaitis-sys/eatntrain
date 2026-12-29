@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
+import { Icon } from '@/components/icon';
 import { Card } from '@/components/card';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
@@ -101,7 +101,7 @@ function Body({ input }: { input: WeekInput }) {
         <Text variant="strong" style={[styles.toggleText, { color: colors.primary }]}>
           {open ? t.howHide : t.howShow}
         </Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={22} color={colors.primary} />
+        <Icon name={open ? 'aukstyn' : 'zemyn'} size={22} color={colors.primary} />
       </Pressable>
       {open ? (
         <View style={styles.gap}>

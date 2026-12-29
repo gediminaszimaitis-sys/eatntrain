@@ -165,7 +165,7 @@ describe('an own product on the product screen', () => {
     await settle();
     await press(lt.own.deleteButton);
     await press(lt.common.cancel);
-    expect(screen.getByText('⚠ ' + lt.own.restoreClash('Naujas jogurtas'))).toBeTruthy();
+    expect(screen.getByText(lt.own.restoreClash('Naujas jogurtas'))).toBeTruthy();
     expect(screen.queryByText(new RegExp(lt.own.restored))).toBeNull();
     await press(lt.own.restoreWithoutCode);
     expect(own.setDeleted).toHaveBeenLastCalledWith(OWN_ID, false, { clearBarcode: true });

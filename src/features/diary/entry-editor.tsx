@@ -113,9 +113,9 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
       ) : null}
       <View style={styles.actions}>
         <Button label={busy ? lt.live.saving : lt.live.save} onPress={() => void save()} disabled={busy} />
-        <Button label={lt.live.remove} variant="secondary" icon="trash-outline" onPress={() => void remove()} disabled={busy} />
+        <Button label={lt.live.remove} variant="secondary" icon="istrinti" onPress={() => void remove()} disabled={busy} />
         {entry.foodId === null && entry.referenceFoodId === null ? (
-          <Button label={lt.own.entryFromGuess} variant="secondary" icon="person-add-outline" onPress={() => router.push({ pathname: '/mano-produktas', params: { irasas: entry.id } })} disabled={busy} />
+          <Button label={lt.own.entryFromGuess} variant="secondary" icon="naujasZmogus" onPress={() => router.push({ pathname: '/mano-produktas', params: { irasas: entry.id } })} disabled={busy} />
         ) : null}
         <Button label={lt.live.closeEditor} variant="secondary" onPress={onClose} disabled={busy} />
       </View>

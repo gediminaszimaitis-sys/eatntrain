@@ -109,8 +109,8 @@ export function LabelReader({ photo, onRead, onHand, onBack }: { photo: PhotoApi
           ) : (
             <>
               {problem ? <ProblemCard problem={problem} /> : null}
-              <Button label={o.labelTake} icon="camera-outline" onPress={() => void choose('camera')} fullWidth />
-              <Button label={o.labelGallery} icon="images-outline" variant="secondary" onPress={() => void choose('gallery')} fullWidth />
+              <Button label={o.labelTake} icon="nuotrauka" onPress={() => void choose('camera')} fullWidth />
+              <Button label={o.labelGallery} icon="nuotraukos" variant="secondary" onPress={() => void choose('gallery')} fullWidth />
             </>
           )}
           <Button label={o.handInstead} variant="secondary" onPress={onHand} fullWidth />

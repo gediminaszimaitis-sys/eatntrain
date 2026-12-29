@@ -69,12 +69,12 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(tag(page)).toBeVisible();
       await shot(page, 'receptai-dazni', scheme);
       await page.getByRole('button', { name: /^Įrašyti: Kiaušinių kepsnys/ }).click();
-      await expect(page.getByText(/^✓ Įrašyta: Kiaušinių kepsnys, 1,5 × porcija/)).toBeVisible();
+      await expect(page.getByText(/^Įrašyta: Kiaušinių kepsnys, 1,5 × porcija/)).toBeVisible();
       expect((diary.logBodies[0] as { p_items: Record<string, unknown>[] }).p_items[0]).toMatchObject({ recipe_id: RID, portion_count: 1.5 });
       expect(diary.rows.filter((x) => x.local_date === today)).toHaveLength(1);
       await shot(page, 'receptai-dazni-irasyta', scheme);
       await page.getByRole('button', { name: lt.common.cancel }).click();
-      await expect(page.getByText(`✓ ${lt.live.undone}`)).toBeVisible();
+      await expect(page.getByText(`${lt.live.undone}`)).toBeVisible();
       expect(diary.rows.filter((x) => x.local_date === today && x.deleted_at === null)).toHaveLength(0);
       await page.getByRole('tab', { name: lt.live.tabsRecent }).click();
       await expect(page.getByText('Kiaušinių kepsnys')).toBeVisible();
@@ -104,7 +104,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await start(page, '/', diary);
       await page.getByRole('button', { name: lt.copy.asDayAria(tiny(yesterday), 'pietūs') }).click();
       await page.getByRole('button', { name: lt.copy.confirm(1, 'įrašas') }).click();
-      await expect(page.getByText(`✓ ${lt.copy.done(1, 'įrašas', 'šiandien, pietūs')}`)).toBeVisible();
+      await expect(page.getByText(`${lt.copy.done(1, 'įrašas', 'šiandien, pietūs')}`)).toBeVisible();
       const copy = diary.rows.find((x) => x.local_date === today);
       expect(copy).toMatchObject({ method: 'copy', recipe_id: RID, grams: 150, kcal: '232.5', portion_count: 1.5 });
       await shot(page, 'receptai-kopija', scheme);

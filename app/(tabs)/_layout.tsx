@@ -1,27 +1,27 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { store } from '@/mock/store';
 import { TABS } from '@/navigation/tabs';
 import { MIN_FONT, TAB_BAR_HEIGHT } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { useTokens } from '@/theme/theme-override';
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const t0 = useTokens();
   const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarActiveTintColor: t0.color.primary,
+        tabBarInactiveTintColor: t0.color.textMuted,
         // Tall enough for icon pill + 12 px label; the bottom inset keeps it clear of the home indicator.
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
+          backgroundColor: t0.color.surface,
+          borderTopColor: t0.color.line,
           height: TAB_BAR_HEIGHT + insets.bottom,
           paddingTop: 6,
           paddingBottom: 6 + insets.bottom,
@@ -47,17 +47,18 @@ export default function TabsLayout() {
           })}
           options={{
             title: t.title,
-            // Active tab: filled icon + soft pill behind it + bold label (not colour alone).
+            // Active tab: soft pill behind it + bold label (not colour alone).
             tabBarIcon: ({ focused, color }) => (
-              <View style={[styles.pill, focused && { backgroundColor: colors.primarySoft }]}>
-                <Ionicons name={focused ? t.iconFocused : t.icon} size={22} color={color as string} />
+              <View style={[styles.pill, focused && { backgroundColor: t0.color.accentSoft }]}>
+                <Icon name={t.icon} size={22} color={color as string} />
               </View>
             ),
             tabBarLabel: ({ focused, color }) => (
               <Text
+                variant={focused ? 'smallStrong' : 'micro'}
                 numberOfLines={1}
                 // lineHeight leaves room for descenders (ę, į, y, ų) so the bottom of the letters is not cut.
-                style={{ fontSize: MIN_FONT, lineHeight: 18, flexShrink: 0, fontWeight: focused ? '800' : '400', color: color as string }}
+                style={{ fontSize: MIN_FONT, lineHeight: 18, flexShrink: 0, color: color as string }}
               >
                 {t.title}
               </Text>

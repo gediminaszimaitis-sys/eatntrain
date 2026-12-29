@@ -59,9 +59,9 @@ describe('the product form for a drink', () => {
     const { onSave } = await form();
     await typeInto(lt.own.packageMlLabel, 'abc');
     await press(lt.own.save);
-    expect(screen.getByText('⚠ ' + lt.own.packageMlInvalid)).toBeTruthy();
+    expect(screen.getByText(lt.own.packageMlInvalid)).toBeTruthy();
     await typeInto(lt.own.abvLabel, '150');
-    expect(screen.getByText('⚠ ' + lt.own.abvInvalid)).toBeTruthy();
+    expect(screen.getByText(lt.own.abvInvalid)).toBeTruthy();
     expect(onSave).not.toHaveBeenCalled();
   });
 

@@ -74,7 +74,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
       // press 2
       await page.getByRole('button', { name: lt.copy.confirm(2, 'įrašai') }).click();
-      await expect(page.getByText(`✓ ${lt.copy.done(2, 'įrašai', 'šiandien, pietūs')}`)).toBeVisible();
+      await expect(page.getByText(`${lt.copy.done(2, 'įrašai', 'šiandien, pietūs')}`)).toBeVisible();
       expect(diary.copyBodies).toHaveLength(1);
       expect(diary.copyBodies[0]).toMatchObject({ p_local_date: today, p_meal: 'pietus' });
       const copies = diary.rows.filter((r) => r.local_date === today);
@@ -100,7 +100,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectFits(page);
       await shot(page, 'kopija-i-rytoj', scheme);
       await page.getByRole('button', { name: lt.copy.confirm(2, 'įrašai') }).click();
-      await expect(page.getByText(`✓ ${lt.copy.done(2, 'įrašai', '')}`, { exact: false })).toBeVisible();
+      await expect(page.getByText(`${lt.copy.done(2, 'įrašai', '')}`, { exact: false })).toBeVisible();
       expect(diary.copyBodies[0]).toMatchObject({ p_local_date: tomorrow, p_meal: 'pietus' });
 
       // a plan does not count into today: the sums of today stay what they were
@@ -128,7 +128,7 @@ test.describe('copying: plans and quick presses', () => {
     await start(page, diary);
     await page.getByRole('button', { name: lt.copy.copyToAria('pietūs') }).click();
     await page.getByRole('button', { name: lt.copy.confirm(2, 'įrašai') }).click();
-    await expect(page.getByText(`✓ ${lt.copy.done(2, 'įrašai', '')}`, { exact: false })).toBeVisible();
+    await expect(page.getByText(`${lt.copy.done(2, 'įrašai', '')}`, { exact: false })).toBeVisible();
     expect(diary.copyBodies[0]).toMatchObject({ p_local_date: '2026-12-18', p_meal: 'pietus' });
 
     await page.clock.setFixedTime(new Date('2026-12-18T08:00:00Z'));
@@ -147,7 +147,7 @@ test.describe('copying: plans and quick presses', () => {
     await start(page, diary);
     await page.getByRole('button', { name: lt.copy.asDayAria('gruod. 16', 'pietūs') }).click();
     await page.getByRole('button', { name: lt.copy.confirm(2, 'įrašai') }).dblclick();
-    await expect(page.getByText(`✓ ${lt.copy.done(2, 'įrašai', 'šiandien, pietūs')}`)).toBeVisible();
+    await expect(page.getByText(`${lt.copy.done(2, 'įrašai', 'šiandien, pietūs')}`)).toBeVisible();
     expect(diary.copyBodies.length).toBeGreaterThanOrEqual(1);
     expect(new Set(diary.copyBodies.map((b) => b.p_batch_id)).size).toBe(1);
     expect(diary.rows.filter((r) => r.local_date === '2026-12-17')).toHaveLength(2);

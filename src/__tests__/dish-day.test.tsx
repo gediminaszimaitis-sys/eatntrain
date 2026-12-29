@@ -236,11 +236,11 @@ describe('"Išsaugoti kaip receptą" in Diena', () => {
     await open(full(), recipes);
     await press(lt.dish.recipeButtonAria(NAME));
     await fill(lt.dish.recipeServings, '0');
-    expect(screen.getByText('⚠ ' + lt.dish.recipeServingsError)).toBeTruthy();
+    expect(screen.getByText(lt.dish.recipeServingsError)).toBeTruthy();
     expect(screen.getByRole('button', { name: lt.dish.recipeSave }).props.accessibilityState.disabled).toBe(true);
     await fill(lt.dish.recipeServings, '2');
     await fill(lt.dish.recipeFinal, 'abc');
-    expect(screen.getByText('⚠ ' + lt.dish.recipeFinalError)).toBeTruthy();
+    expect(screen.getByText(lt.dish.recipeFinalError)).toBeTruthy();
     await fill(lt.dish.recipeFinal, '');
     await fill(lt.dish.recipeName, ' ');
     expect(screen.getByRole('button', { name: lt.dish.recipeSave }).props.accessibilityState.disabled).toBe(true);

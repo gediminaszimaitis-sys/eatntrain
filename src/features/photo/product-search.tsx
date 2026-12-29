@@ -32,8 +32,8 @@ export function ProductSearch({ foods, title, onPick, onClose }: { foods: FoodsA
       {search.state.kind === 'results'
         ? search.state.foods.map((f) => (
             <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={f.name} onPress={() => onPick(f)} style={[styles.row, { borderBottomColor: colors.border }]}>
-              <Text variant="strong">{f.name}</Text>
-              {f.source === 'own' ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
+              <Text variant="strong" lines={2}>{f.name}</Text>
+              {f.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
               <Text variant="caption" tone="textMuted">
                 {rowValues(f)}
               </Text>

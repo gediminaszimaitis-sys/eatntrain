@@ -11,25 +11,26 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} theme: layout`, () => {
     test.use({ colorScheme: scheme });
 
-    test('Diena: kcal and protein side by side, first meal visible without scrolling', async ({ page }) => {
+    test('Diena: ONE card with the kcal ring (140 px) and the B / R / A bars; the meals follow, the first entry is reachable', async ({ page }) => {
       await page.goto('/');
-      const kcal = (await page.getByText(/^Liko .*\skcal$/).boundingBox())!;
-      const protein = (await page.getByText(/^Liko .*\sg$/).boundingBox())!;
-      expect(Math.abs(kcal.y - protein.y)).toBeLessThan(30); // same row
-      expect(protein.x).toBeGreaterThan(kcal.x + 100); // next to, not below
-
-      const fat = (await page.getByText(lt.day.fat, { exact: true }).first().boundingBox())!;
-      expect(fat.y).toBeGreaterThan(kcal.y); // fat and carbs are below
+      const ring = (await page.getByTestId('day-kcal-ring').boundingBox())!;
+      expect(ring.width).toBeGreaterThan(130);
+      const ringBox = (await page.getByRole('progressbar', { name: /iš .* kcal/ }).boundingBox())!;
+      expect(Math.round(ringBox.width)).toBe(140);
+      // the three macro bars (protein, fat, carbs) are below the ring, one under another
+      const rows: number[] = [];
+      for (const w of [lt.day.protein, lt.day.fat, lt.day.carbs]) rows.push((await page.getByRole('progressbar', { name: new RegExp(`^${w} `) }).boundingBox())!.y);
+      expect(rows[0]).toBeGreaterThan(ringBox.y + ringBox.height - 1);
+      expect(rows[1]).toBeGreaterThan(rows[0]);
+      expect(rows[2]).toBeGreaterThan(rows[1]);
       const unverified = page.getByText(/^Nepatikrinta: .*kcal$/);
+      await unverified.scrollIntoViewIfNeeded();
       await expect(unverified).toBeVisible();
       expect((await unverified.boundingBox())!.height).toBeLessThan(30); // one line
-
-      const meal = (await page.getByRole('heading', { name: lt.meals.pusryciai, level: 2 }).boundingBox())!;
-      const top = await tabBarTop(page);
-      expect(meal.y + meal.height + 40, 'start of the first meal must be visible').toBeLessThan(top);
-      // At least the first entry of the first meal is visible too
-      const entry = (await page.getByLabel(`${lt.day.entryOpen}: Avižų dribsniai`).boundingBox())!;
-      expect(entry.y + entry.height).toBeLessThanOrEqual(top);
+      const meal = page.getByRole('heading', { name: lt.meals.pusryciai, level: 2 });
+      await meal.scrollIntoViewIfNeeded();
+      await expect(meal).toBeVisible();
+      await expect(page.getByLabel(`${lt.day.entryOpen}: Avižų dribsniai`)).toBeVisible();
     });
 
     test('Diena: no "all verified" on an empty day', async ({ page }) => {

@@ -7,18 +7,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ICON_NAMES, Icon } from '@/components/icon';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { IconButton } from '@/components/ui/icon-button';
+import { Button, IconButton } from '@/components/button';
+import { Card } from '@/components/card';
 import { MacroBar } from '@/components/ui/macro-bar';
 import { MacroChip } from '@/components/ui/macro-chip';
 import { NutritionTable } from '@/components/ui/nutrition-table';
 import { ProgressRing } from '@/components/ui/progress-ring';
-import { Segmented } from '@/components/ui/segmented';
-import { Tag } from '@/components/ui/tag';
-import { Text } from '@/components/ui/text';
-import { TextField } from '@/components/ui/text-field';
-import { Toast } from '@/components/ui/toast';
+import { SegmentedControl } from '@/components/segmented-control';
+import { Tag } from '@/components/tag';
+import { Text } from '@/components/text';
+import { TextField } from '@/components/text-field';
+import { Toast } from '@/components/toast';
 import { lt } from '@/i18n/lt';
 import type { ThemeName } from '@/theme/colors';
 import { contrastPairs, pairRatio } from '@/theme/pairs';
@@ -199,7 +198,7 @@ function Components() {
 
       <Text variant="bodyStrong">{lt.design.iconButtons}</Text>
       <View style={styles.rowWrap}>
-        <IconButton icon="uzdaryti" label={lt.design.iconButtonLabel} onPress={() => undefined} />
+        <IconButton icon="uzdaryti" label={lt.design.iconButtonLabel} variant="plain" onPress={() => undefined} />
         <IconButton icon="taisyti" label={lt.units.g} variant="outlined" onPress={() => undefined} />
         <IconButton icon="istrinti" label={lt.profile.signOut} variant="outlined" disabled onPress={() => undefined} />
       </View>
@@ -211,6 +210,11 @@ function Components() {
         <Tag status="unclear" />
         <Tag status="error" />
       </View>
+      <View style={styles.rowWrap}>
+        <Tag label={lt.own.tag} icon="profilis" />
+        <Tag label={lt.recipes.tag} icon="receptas" />
+        <Tag label={lt.off.tag} icon="pasaulis" />
+      </View>
 
       <Text variant="bodyStrong">{lt.design.chips}</Text>
       <View style={styles.rowWrap}>
@@ -220,8 +224,8 @@ function Components() {
       </View>
 
       <Text variant="bodyStrong">{lt.design.segmented}</Text>
-      <Segmented label={lt.design.segmentedLabel} value={part} onChange={setPart} options={[{ value: 'all', label: 'Viską' }, { value: '3', label: '¾' }, { value: '2', label: '½' }, { value: '1', label: '¼' }]} />
-      <Segmented label={lt.design.segmentedLabel} value={pick} onChange={setPick} options={[{ value: '50', label: '50 g' }, { value: '100', label: '100 g' }, { value: '150', label: '150 g' }, { value: '200', label: '200 g' }]} />
+      <SegmentedControl semantics="radio" label={lt.design.segmentedLabel} value={part} onChange={setPart} options={[{ value: 'all', label: 'Viską' }, { value: '3', label: '¾' }, { value: '2', label: '½' }, { value: '1', label: '¼' }]} />
+      <SegmentedControl semantics="radio" label={lt.design.segmentedLabel} value={pick} onChange={setPick} options={[{ value: '50', label: '50 g' }, { value: '100', label: '100 g' }, { value: '150', label: '150 g' }, { value: '200', label: '200 g' }]} />
 
       <Text variant="bodyStrong">{lt.design.textFields}</Text>
       <TextField label={lt.design.fieldLabel} value={name} onChangeText={setName} placeholder={lt.design.fieldPlaceholder} />
@@ -261,7 +265,7 @@ function Components() {
         <Button label={lt.common.save} onPress={() => setSheet(false)} fullWidth />
       </BottomSheet>
       <View style={{ height: 1, backgroundColor: t.color.line }} />
-      <Toast text={toast} actionLabel={lt.common.cancel} onAction={() => setToast(lt.design.toastUndone)} onDismiss={() => setToast(null)} bottom={SPACE.xl} />
+      <Toast message={toast === null ? null : { text: toast, onUndo: () => setToast(lt.design.toastUndone) }} onDismiss={() => setToast(null)} bottom={SPACE.xl} />
     </View>
   );
 }
@@ -274,11 +278,12 @@ function Page({ onChoice, choice }: { onChoice: (c: ThemeChoice) => void; choice
     <View testID="design-root" style={[styles.root, { backgroundColor: t.color.bg, paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: SPACE.xxl + insets.bottom }]} keyboardShouldPersistTaps="handled">
         <View style={styles.top}>
-          <IconButton icon="atgal" label={lt.design.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+          <IconButton variant="plain" icon="atgal" label={lt.design.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         </View>
         <Text variant="h1" role="heading" aria-level={1}>{lt.design.title}</Text>
         <Text tone="textMuted">{lt.design.intro}</Text>
-        <Segmented
+        <SegmentedControl
+          semantics="radio"
           label={lt.design.themeLabel}
           value={choice}
           onChange={onChoice}

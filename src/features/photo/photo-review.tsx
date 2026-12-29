@@ -283,7 +283,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
           }}
         />
       ) : (
-        <Button label={lt.photo.addFood} variant="secondary" icon="add" onPress={() => setSearching('add')} fullWidth />
+        <Button label={lt.photo.addFood} variant="secondary" icon="irasyti" onPress={() => setSearching('add')} fullWidth />
       )}
 
       {onRefine && describeProblem ? (
@@ -313,7 +313,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
           {hidden.map((l) => (
             <View key={l.key} style={[styles.hiddenRow, { borderBottomColor: colors.border }]}>
               <View style={styles.flex}>
-                <Text variant="strong">{l.name}</Text>
+                <Text variant="strong" lines={2}>{l.name}</Text>
                 <Text variant="caption" tone="textMuted">{`${l.grams} g · ${lt.photo.aiGrams(l.aiGrams === null ? '' : formatGrams(l.aiGrams, 1))}`}</Text>
               </View>
               <Button label={lt.photo.add} accessibilityLabel={lt.photo.addAria(l.name)} variant="secondary" onPress={() => update(l.key, (x) => ({ ...x, included: true }))} />
@@ -397,7 +397,7 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
         <Text variant="h2" style={styles.flex} role="heading" aria-level={3}>
           {line.name}
         </Text>
-        {choosing ? <Tag label={lt.photo.chooseTag} icon="help-circle-outline" tone="warning" /> : <StatusTag status={status} />}
+        {choosing ? <Tag label={lt.photo.chooseTag} icon="paieska" /> : <StatusTag status={status} />}
       </View>
 
       {line.warning && choosing ? (
@@ -426,9 +426,9 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
               style={[styles.option, { borderColor: colors.border, backgroundColor: colors.surface }]}
             >
               <Text style={styles.flex}>{lt.photo.candidateLabel(c.name, c.state)}</Text>
-              {c.source === 'own' ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
-              {c.unit === 'ml' ? <Tag label={lt.photo.drinkTag} icon="water-outline" /> : null}
-              {c.food_id === line.suggestedFoodId ? <Tag label={lt.photo.suggested} icon="sparkles-outline" /> : null}
+              {c.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
+              {c.unit === 'ml' ? <Tag label={lt.photo.drinkTag} icon="vanduo" /> : null}
+              {c.food_id === line.suggestedFoodId ? <Tag label={lt.photo.suggested} icon="pasiulymas" /> : null}
             </Pressable>
           ))}
           <Text variant="caption" tone="textMuted">
@@ -438,7 +438,7 @@ export function LineCard({ extra, line, food, foods, searching, checking, fracti
       ) : (
         <View style={styles.nameRow}>
           <Text tone="textMuted">{line.foodName ?? lt.photo.lineNoFood}</Text>
-          {line.foodSource === 'own' && line.foodId ? <Tag label={lt.own.tag} icon="person-outline" /> : null}
+          {line.foodSource === 'own' && line.foodId ? <Tag label={lt.own.tag} icon="profilis" /> : null}
         </View>
       )}
 

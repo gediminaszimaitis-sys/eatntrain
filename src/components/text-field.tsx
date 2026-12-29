@@ -1,18 +1,24 @@
-import type { ComponentRef, Ref } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
-import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { Icon } from '@/components/icon';
+import { HEIGHTS, RADII, SPACE } from '@/theme/shapes';
+import { useTokens } from '@/theme/theme-override';
+import { typeStyle } from '@/theme/typography';
+import { useCustomFonts } from '@/theme/use-font-gate';
 import { Text } from './text';
 
 type Props = Omit<TextInputProps, 'style'> & { label: string; error?: string; hideLabel?: boolean; ref?: Ref<ComponentRef<typeof TextInput>> };
 
-export function TextField({ label, error, hideLabel, multiline, ref, ...rest }: Props) {
-  const { colors } = useTheme();
+export function TextField({ label, error, hideLabel, multiline, ref, onFocus, onBlur, ...rest }: Props) {
+  const t = useTokens();
+  const custom = useCustomFonts();
+  const [focused, setFocused] = useState(false);
+  const border = error ? t.state.error.text : focused ? t.color.primary : t.color.lineStrong;
   return (
     <View style={styles.wrap}>
       {hideLabel ? null : (
-        <Text variant="captionStrong" tone="textMuted">
+        <Text variant="smallStrong" tone="textMuted">
           {label}
         </Text>
       )}
@@ -21,29 +27,38 @@ export function TextField({ label, error, hideLabel, multiline, ref, ...rest }: 
         ref={ref}
         multiline={multiline}
         accessibilityLabel={label}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={t.color.textMuted}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
         style={[
           styles.input,
+          typeStyle('body', custom),
           multiline && styles.multiline,
-          {
-            color: colors.text,
-            backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.border,
-            borderWidth: error ? 2 : 1,
-          },
+          { color: t.color.text, backgroundColor: t.color.surface, borderColor: border, borderWidth: error || focused ? 2 : 1.5 },
         ]}
       />
       {error ? (
-        <Text variant="caption" tone="danger" role="alert">
-          {'⚠ ' + error}
-        </Text>
+        <View accessible style={styles.error} accessibilityRole="alert" role="alert">
+          <Icon name="klaida" size={16} color={t.state.error.text} />
+          <Text variant="small" tone="error" style={styles.flex}>
+            {error}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: SPACING.xs },
-  input: { minHeight: MIN_TOUCH, borderRadius: RADIUS, paddingHorizontal: SPACING.md, fontSize: 16 },
-  multiline: { minHeight: 96, paddingTop: SPACING.sm, textAlignVertical: 'top' },
+  wrap: { gap: SPACE.xs },
+  input: { minHeight: HEIGHTS.touch + 4, borderRadius: RADII.button, paddingHorizontal: SPACE.lg },
+  multiline: { minHeight: 96, paddingTop: SPACE.sm, textAlignVertical: 'top' },
+  error: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
+  flex: { flex: 1 },
 });

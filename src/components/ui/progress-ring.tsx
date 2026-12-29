@@ -9,7 +9,7 @@ import { useTokens } from '@/theme/theme-override';
 import { FONT, typeStyle } from '@/theme/typography';
 import { useCustomFonts } from '@/theme/use-font-gate';
 import { arcDash, haloDash, ringModel, ringTextPlan, type RingLine, type RingModel } from './ring-math';
-import { Text } from './text';
+import { Text } from '../text';
 
 type Props = {
   /** What has been eaten (never a guess: 0 is a real zero). */

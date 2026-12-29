@@ -6,7 +6,7 @@ import { Card } from '@/components/card';
 import { ChipRow } from '@/components/chip-row';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
-import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
+import { Toast, type ToastMessage } from '@/components/toast';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { smoothTrend, trendChange, trendSeries } from '@/domain/trend';
@@ -48,7 +48,7 @@ function SketchTrendsScreen() {
   const [open, setOpen] = useState(false);
   const [weightText, setWeightText] = useState('');
   const [weightError, setWeightError] = useState<string | undefined>();
-  const [snack, setSnack] = useState<SnackbarMessage | null>(null);
+  const [snack, setSnack] = useState<ToastMessage | null>(null);
   const dismiss = useCallback(() => setSnack(null), []);
 
   const n = Number(range);
@@ -84,12 +84,12 @@ function SketchTrendsScreen() {
 
   return (
     <SketchGate title={lt.trends.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.trends.title} sampleData overlay={<Snackbar message={snack} onDismiss={dismiss} />}>
+      <Screen title={lt.trends.title} sampleData overlay={<Toast message={snack} onDismiss={dismiss} />}>
         <ChipRow options={RANGES} value={range} onChange={setRange} label={lt.trends.title} />
 
         <Button
           label={lt.trends.logWeight}
-          icon="scale-outline"
+          icon="svoris"
           variant={open ? 'secondary' : 'primary'}
           onPress={() => setOpen((o) => !o)}
           fullWidth

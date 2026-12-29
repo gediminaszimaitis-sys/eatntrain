@@ -1,6 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { lt } from '@/i18n/lt';
 import { RADIUS, SPACING } from '@/theme/layout';
@@ -14,7 +14,7 @@ export function SampleDataBanner() {
       testID="sample-data-banner"
       style={[styles.box, { borderColor: colors.warning, backgroundColor: colors.surface }]}
     >
-      <Ionicons name="flask-outline" size={16} color={colors.warning} />
+      <Icon name="pavyzdys" size={16} color={colors.warning} />
       <Text variant="captionStrong" tone="warning" style={styles.text}>
         {lt.env.sampleData}
       </Text>

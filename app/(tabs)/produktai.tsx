@@ -6,7 +6,7 @@ import { Card } from '@/components/card';
 import { ChipRow } from '@/components/chip-row';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
-import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
+import { Toast, type ToastMessage } from '@/components/toast';
 import { TextField } from '@/components/text-field';
 import { matchesQuery } from '@/domain/search';
 import { formatKcal } from '@/i18n/format';
@@ -36,7 +36,7 @@ function SketchFoodsScreen() {
   const sketch = useSketch();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
-  const [snack, setSnack] = useState<SnackbarMessage | null>(null);
+  const [snack, setSnack] = useState<ToastMessage | null>(null);
 
   const items =
     sketch.state === 'empty'
@@ -47,7 +47,7 @@ function SketchFoodsScreen() {
 
   return (
     <SketchGate title={lt.foods.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.foods.title} sampleData overlay={<Snackbar message={snack} onDismiss={() => setSnack(null)} />}>
+      <Screen title={lt.foods.title} sampleData overlay={<Toast message={snack} onDismiss={() => setSnack(null)} />}>
         <TextField
           label={lt.common.search}
           hideLabel
@@ -58,7 +58,7 @@ function SketchFoodsScreen() {
         <ChipRow options={FILTERS} value={filter} onChange={setFilter} label={lt.foods.title} />
         <Button
           label={lt.foods.newFood}
-          icon="add"
+          icon="irasyti"
           variant="secondary"
           onPress={() => setSnack({ text: lt.sketch.notice })}
           fullWidth

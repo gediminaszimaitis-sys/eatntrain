@@ -264,8 +264,8 @@ export function LivePhotoScreen({ photo, foods, diary }: { photo: PhotoApi; food
           ) : (
             <>
               {problem ? <ProblemCard problem={problem} /> : null}
-              <Button label={lt.photo.take} icon="camera-outline" onPress={() => void choose('camera')} fullWidth />
-              <Button label={lt.photo.gallery} icon="images-outline" variant="secondary" onPress={() => void choose('gallery')} fullWidth />
+              <Button label={lt.photo.take} icon="nuotrauka" onPress={() => void choose('camera')} fullWidth />
+              <Button label={lt.photo.gallery} icon="nuotraukos" variant="secondary" onPress={() => void choose('gallery')} fullWidth />
             </>
           )}
           <Button label={lt.photo.manual} variant="secondary" onPress={goManual} fullWidth />

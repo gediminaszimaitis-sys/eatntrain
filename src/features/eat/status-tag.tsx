@@ -1,14 +1,7 @@
 import { Tag } from '@/components/tag';
-import { lt } from '@/i18n/lt';
 import type { EntryStatus } from '@/domain/types';
 
-const MAP = {
-  verified: { icon: 'shield-checkmark-outline', tone: 'primary' },
-  estimated: { icon: 'analytics-outline', tone: 'textMuted' },
-  unclear: { icon: 'help-circle-outline', tone: 'warning' },
-} as const;
-
+/** The status of an entry (Patikrinta / Įvertinta / Neaišku): always the status tag with its own icon and colours. */
 export function StatusTag({ status }: { status: EntryStatus }) {
-  const m = MAP[status];
-  return <Tag label={lt.status[status]} icon={m.icon} tone={m.tone} />;
+  return <Tag status={status} />;
 }

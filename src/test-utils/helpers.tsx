@@ -1,4 +1,4 @@
-import { StoreSnackbar } from '@/features/eat/store-snackbar';
+import { StoreToast } from '@/features/eat/store-toast';
 import { store } from '@/mock/store';
 
 export const TODAY = '2026-12-16';
@@ -27,4 +27,4 @@ export function resetTestWorld() {
 }
 
 /** The app's single confirmation bar, rendered next to the screen as the root layout does. */
-export const Confirmation = () => <StoreSnackbar bottom={0} />;
+export const Confirmation = () => <StoreToast bottom={0} />;

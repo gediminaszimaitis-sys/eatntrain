@@ -1,35 +1,46 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { MIN_TOUCH, RADIUS } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { HEIGHTS, RADII, SPACE } from '@/theme/shapes';
+import { useTokens } from '@/theme/theme-override';
 import { Text } from './text';
 
 type Option<T extends string> = { value: T; label: string };
-type Props<T extends string> = { options: readonly Option<T>[]; value: T; onChange: (v: T) => void; label: string };
+type Props<T extends string> = {
+  options: readonly Option<T>[];
+  value: T;
+  onChange: (v: T) => void;
+  label: string;
+  /** `tab` (default): switches a view (tablist / tab). `radio`: picks one value, e.g. "150 g" (radiogroup / radio). */
+  semantics?: 'tab' | 'radio';
+};
 
 /**
- * Equal-width segments in one line. Selected = bold text + filled background + thick bottom bar
- * (shape and weight, not colour alone).
+ * One choice of a few (e.g. Viską ¾ ½ ¼). The chosen one has a soft lime fill, a thick dark frame and bold text:
+ * shape and weight, not colour alone.
  */
-export function SegmentedControl<T extends string>({ options, value, onChange, label }: Props<T>) {
-  const { colors } = useTheme();
+export function SegmentedControl<T extends string>({ options, value, onChange, label, semantics = 'tab' }: Props<T>) {
+  const t = useTokens();
+  const radio = semantics === 'radio';
   return (
-    <View accessibilityRole="tablist" accessibilityLabel={label} style={[styles.row, { borderColor: colors.border }]}>
+    <View accessibilityRole={radio ? 'radiogroup' : 'tablist'} accessibilityLabel={label} style={styles.row}>
       {options.map((o) => {
-        const selected = o.value === value;
+        const on = o.value === value;
         return (
           <Pressable
             key={o.value}
-            accessibilityRole="tab"
-            aria-selected={selected}
+            accessibilityRole={radio ? 'radio' : 'tab'}
+            accessibilityState={radio ? { checked: on } : undefined}
+            aria-checked={radio ? on : undefined}
+            aria-selected={radio ? undefined : on}
             onPress={() => onChange(o.value)}
             style={[
-              styles.segment,
-              { backgroundColor: selected ? colors.primarySoft : colors.surface },
-              selected && { borderBottomColor: colors.primary, borderBottomWidth: 4 },
+              styles.item,
+              on
+                ? { backgroundColor: t.color.accentSoft, borderColor: t.color.primary, borderWidth: 2.5 }
+                : { backgroundColor: t.color.surface, borderColor: t.color.lineStrong, borderWidth: 1.5 },
             ]}
           >
-            <Text variant={selected ? 'captionStrong' : 'caption'} style={styles.label} numberOfLines={1}>
+            <Text variant={on ? 'bodyStrong' : 'body'} lines={1} style={styles.label}>
               {o.label}
             </Text>
           </Pressable>
@@ -40,7 +51,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', borderWidth: 1, borderRadius: RADIUS, overflow: 'hidden' },
-  segment: { flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  row: { flexDirection: 'row', gap: SPACE.sm },
+  item: { flex: 1, minHeight: HEIGHTS.touch, borderRadius: RADII.button, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACE.xs },
   label: { fontSize: 14, lineHeight: 20 },
 });

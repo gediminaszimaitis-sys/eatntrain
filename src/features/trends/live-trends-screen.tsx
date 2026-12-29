@@ -56,7 +56,7 @@ export function LiveTrendsScreen({ api }: { api: MeasurementsApi }) {
       {account?.weekReview ? <WeekReviewCard api={account.weekReview} /> : null}
       {account?.advisor ? <AdvisorCard advisor={account.advisor} targets={account.targets} /> : null}
       <ChipRow options={RANGES} value={range} onChange={setRange} label={lt.trends.title} />
-      <Button label={lt.trends.logWeight} icon="scale-outline" variant={open ? 'secondary' : 'primary'} onPress={() => setOpen((o) => !o)} fullWidth />
+      <Button label={lt.trends.logWeight} icon="svoris" variant={open ? 'secondary' : 'primary'} onPress={() => setOpen((o) => !o)} fullWidth />
       {open ? <WeightForm api={api} today={today} onSaved={() => { setOpen(false); reload(); }} /> : null}
 
       {state.kind === 'loading' ? <ScreenState kind="loading" /> : null}
@@ -141,11 +141,11 @@ function WeightForm({ api, today, onSaved }: { api: MeasurementsApi; today: stri
       </Text>
       <TextField label={lt.trends.weightLabel} value={text} onChangeText={(v) => { setText(v); setError(undefined); }} placeholder={lt.trends.weightPlaceholder} inputMode="decimal" error={error} />
       <View accessibilityRole="toolbar" accessibilityLabel={lt.weight.dayLabel} style={styles.dayBar}>
-        <IconButton icon="chevron-back" label={lt.weight.prevDay} disabled={date <= addDays(today, -WEIGHT_DAYS_BACK)} onPress={() => setDate(addDays(date, -1))} />
+        <IconButton icon="atgal" label={lt.weight.prevDay} disabled={date <= addDays(today, -WEIGHT_DAYS_BACK)} onPress={() => setDate(addDays(date, -1))} />
         <Text variant="strong" style={styles.dayText} accessibilityLiveRegion="polite">
           {dateLabel(date)}
         </Text>
-        <IconButton icon="chevron-forward" label={lt.weight.nextDay} disabled={date >= today} onPress={() => setDate(addDays(date, 1))} />
+        <IconButton icon="pirmyn" label={lt.weight.nextDay} disabled={date >= today} onPress={() => setDate(addDays(date, 1))} />
       </View>
       <Text variant="caption" tone="textMuted">
         {lt.weight.weightHint}
@@ -240,7 +240,7 @@ function WeightSection({ api, records, today, days, onChanged }: { api: Measurem
           <View key={r.id} style={styles.record}>
             <Text style={styles.flex}>{lt.weight.recordLine(dateShort(r.localDate), formatKg(gramsToKg(r.amount)))}</Text>
             <SourceTag source={r.source} />
-            <IconButton icon="trash-outline" label={lt.weight.removeAria(dateShort(r.localDate), formatKg(gramsToKg(r.amount)))} onPress={() => remove(r)} />
+            <IconButton icon="istrinti" label={lt.weight.removeAria(dateShort(r.localDate), formatKg(gramsToKg(r.amount)))} onPress={() => remove(r)} />
           </View>
         ))}
       </Collapsible>

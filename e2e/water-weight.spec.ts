@@ -64,7 +64,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectFits(page);
       await addWater(page).click();
       await expect(page.getByText(lt.water.targetOf(ML(250), ML(2000)))).toBeVisible();
-      await expect(page.getByText(`✓ ${lt.water.added(250)}`)).toBeVisible();
+      await expect(page.getByText(`${lt.water.added(250)}`)).toBeVisible();
       expect(account.measurements).toEqual([expect.objectContaining({ kind: 'water', amount: 250, local_date: TODAY, deleted_at: null })]);
       await shot(page, 'vanduo-250', scheme);
       await expectFits(page);
@@ -181,7 +181,7 @@ for (const scheme of ['light', 'dark'] as const) {
       for (const bad of ['5', 'abc', '401']) {
         await page.getByLabel(lt.trends.weightLabel).fill(bad);
         await page.getByRole('button', { name: lt.common.save, exact: true }).click();
-        await expect(page.getByText(`⚠ ${lt.trends.weightInvalid}`)).toBeVisible();
+        await expect(page.getByText(`${lt.trends.weightInvalid}`)).toBeVisible();
       }
       expect(account.measurements).toHaveLength(0);
       await shot(page, 'svoris-forma', scheme);
@@ -189,7 +189,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByLabel(lt.trends.weightLabel).fill('84,3');
       await page.getByRole('button', { name: lt.common.save, exact: true }).click();
       await expect(page.getByText(lt.weight.notEnough).first()).toBeVisible();
-      await expect(page.getByText(`✓ ${lt.weight.saved(KG('84,3'), '')}`.replace(/ \(\)$/, ''), { exact: false })).toBeVisible();
+      await expect(page.getByText(`${lt.weight.saved(KG('84,3'), '')}`.replace(/ \(\)$/, ''), { exact: false })).toBeVisible();
       expect(account.measurements).toEqual([expect.objectContaining({ kind: 'weight', amount: 84300, local_date: TODAY })]);
       await undo(page).click();
       await expect(page.getByText(lt.weight.noWeightsTitle)).toBeVisible();
@@ -208,7 +208,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await shot(page, 'svoris-tendencija', scheme);
       await expectFits(page);
       await page.getByRole('button', { name: /^Pašalinti svėrimą .*80,5/ }).click();
-      await expect(page.getByText(`✓ ${lt.weight.removed(KG('80,5'))}`)).toBeVisible();
+      await expect(page.getByText(`${lt.weight.removed(KG('80,5'))}`)).toBeVisible();
       expect(account.measurements.filter((m) => m.deleted_at === null)).toHaveLength(4);
       await undo(page).click();
       await expect(page.getByText(lt.weight.recordsTitle(5))).toBeVisible();

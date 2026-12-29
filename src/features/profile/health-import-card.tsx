@@ -131,7 +131,7 @@ export function HealthImportCard() {
               {shown}
             </Text>
           </View>
-          <Button label={lt.healthImport.copyKey} accessibilityLabel={lt.healthImport.copyKey} icon="copy-outline" variant="secondary" onPress={() => void copy('key', shown)} />
+          <Button label={lt.healthImport.copyKey} accessibilityLabel={lt.healthImport.copyKey} icon="kopijuoti" variant="secondary" onPress={() => void copy('key', shown)} />
           <Text variant="caption" tone="textMuted">
             {lt.healthImport.addressLabel}
           </Text>
@@ -140,7 +140,7 @@ export function HealthImportCard() {
               {api.address}
             </Text>
           </View>
-          <Button label={lt.healthImport.copyAddress} accessibilityLabel={lt.healthImport.copyAddress} icon="copy-outline" variant="secondary" onPress={() => void copy('address', api.address)} />
+          <Button label={lt.healthImport.copyAddress} accessibilityLabel={lt.healthImport.copyAddress} icon="kopijuoti" variant="secondary" onPress={() => void copy('address', api.address)} />
           {copied === 'failed' ? <Text tone="danger" role="alert">{lt.healthImport.copyFailed}</Text> : copied ? <Text role="status">{lt.healthImport.copied}</Text> : null}
           <Text variant="caption" tone="textMuted">
             {lt.healthImport.savedHint}

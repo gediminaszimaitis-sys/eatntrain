@@ -1,11 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
-import { Snackbar, type SnackbarMessage } from '@/components/snackbar';
+import { Toast, type ToastMessage } from '@/components/toast';
 import { Text } from '@/components/text';
 import { useAuth } from '@/features/auth/auth-context';
 import { HealthImportCard } from '@/features/profile/health-import-card';
@@ -37,7 +37,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const auth = useAuth(); // null in the sketch build
   const email = auth?.state.status === 'signedIn' ? auth.state.email : null;
-  const [snack, setSnack] = useState<SnackbarMessage | null>(null);
+  const [snack, setSnack] = useState<ToastMessage | null>(null);
   const dismiss = useCallback(() => setSnack(null), []);
   const notice = () => setSnack({ text: lt.sketch.notice });
   const [signOutFailed, setSignOutFailed] = useState(false);
@@ -49,12 +49,12 @@ export default function ProfileScreen() {
 
   return (
     <SketchGate title={lt.profile.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.profile.title} sampleData={!auth} overlay={<Snackbar message={snack} onDismiss={dismiss} />}>
+      <Screen title={lt.profile.title} sampleData={!auth} overlay={<Toast message={snack} onDismiss={dismiss} />}>
         {auth ? (
           <Card>
             <Text variant="h2" role="heading" aria-level={2}>{lt.auth.account}</Text>
             <Text>{email ? `${lt.auth.signedInAs}: ${email}` : lt.auth.signedInAs}</Text>
-            <Button label={lt.profile.signOut} variant="secondary" icon="log-out-outline" onPress={signOut} />
+            <Button label={lt.profile.signOut} variant="secondary" icon="atsijungti" onPress={signOut} />
             {signOutFailed ? (
               <Text tone="danger" role="alert">
                 {'⚠ ' + lt.auth.signOutFailed}
@@ -94,10 +94,10 @@ export default function ProfileScreen() {
         <Card>
           <Text variant="h2" role="heading" aria-level={2}>{lt.profile.connections}</Text>
           <View style={styles.row}>
-            <Ionicons name="close-circle-outline" size={22} color={colors.textMuted} />
+            <Icon name="uzdaryti" size={22} color={colors.textMuted} />
             <Text variant="strong" style={styles.flex}>{`${lt.profile.claude}: ${lt.profile.notConnected}`}</Text>
           </View>
-          <Button label={lt.profile.connect} variant="secondary" icon="link-outline" onPress={notice} />
+          <Button label={lt.profile.connect} variant="secondary" icon="nuoroda" onPress={notice} />
         </Card>
         )}
 
@@ -105,8 +105,8 @@ export default function ProfileScreen() {
           <Text variant="h2" role="heading" aria-level={2}>{lt.profile.data}</Text>
           <Row label={lt.profile.language} value={lt.profile.languageValue} />
           <Row label={lt.profile.theme} value={lt.profile.themeValue} />
-          {auth ? null : <Button label={lt.profile.export} variant="secondary" icon="download-outline" onPress={notice} />}
-          {auth ? null : <Button label={lt.profile.signOut} variant="secondary" icon="log-out-outline" onPress={notice} />}
+          {auth ? null : <Button label={lt.profile.export} variant="secondary" icon="atsisiusti" onPress={notice} />}
+          {auth ? null : <Button label={lt.profile.signOut} variant="secondary" icon="atsijungti" onPress={notice} />}
         </Card>
         {auth ? null : <Text variant="caption" tone="textMuted">{lt.sketch.fictional}</Text>}
         <Pressable accessibilityRole="link" onPress={() => router.push('/dizainas')} style={styles.designLink}>

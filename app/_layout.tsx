@@ -8,7 +8,7 @@ import { APP_MODE } from '@/config/app-mode';
 import { RootGate } from '@/features/auth/root-gate';
 import { EnvironmentRibbon } from '@/features/env/environment-ribbon';
 import { store } from '@/mock/store';
-import { StoreSnackbar } from '@/features/eat/store-snackbar';
+import { StoreToast } from '@/features/eat/store-toast';
 import { PINNED_FOOTER_HEIGHT, SPACING, TAB_BAR_HEIGHT } from '@/theme/layout';
 import { FontGate } from '@/theme/font-gate';
 
@@ -18,7 +18,7 @@ function Confirmation() {
   const first = useSegments()[0];
   const onProduct = first === 'produktas' || first === 'foto' || first === 'tekstas' || first === 'mano-produktas' || first === 'receptai' || first === 'receptas';
   const base = (onProduct ? PINNED_FOOTER_HEIGHT : TAB_BAR_HEIGHT) + insets.bottom;
-  return <StoreSnackbar bottom={base + SPACING.sm} />;
+  return <StoreToast bottom={base + SPACING.sm} />;
 }
 
 /** After midnight (or a long time in the background) "today" must be re-read when the app is shown again. */

@@ -42,7 +42,7 @@ export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, 
         <Card>
           <Text variant="h2" role="alert">{'⚠ ' + lt.off.noKcalTitle}</Text>
           <Text>{lt.off.noKcalHint}</Text>
-          <Button label={lt.off.wrongButton} icon="camera-outline" onPress={() => goLabel()} fullWidth />
+          <Button label={lt.off.wrongButton} icon="nuotrauka" onPress={() => goLabel()} fullWidth />
         </Card>
       ) : null}
       {warns.length > 0 ? (
@@ -60,7 +60,7 @@ export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, 
         </Card>
       ) : null}
       <Card>
-        <Tag label={lt.off.tag} icon="globe-outline" />
+        <Tag label={lt.off.tag} icon="pasaulis" />
         <Text variant="h2">{lt.off.cardTitle}</Text>
         {meta.brand ? <Text tone="textMuted">{meta.brand}</Text> : null}
         <Text accessibilityLabel={lt.scan.codeLine(meta.barcode)}>{lt.off.barcodeLine(showBarcode(meta.barcode))}</Text>
@@ -73,12 +73,12 @@ export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, 
         ) : null}
         <Text variant="caption" tone="textMuted">{lt.off.license}</Text>
         <View style={styles.actions}>
-          <Button label={lt.off.sourceLink} icon="open-outline" variant="secondary" onPress={() => void Linking.openURL(meta.sourceUrl)} fullWidth />
+          <Button label={lt.off.sourceLink} icon="isore" variant="secondary" onPress={() => void Linking.openURL(meta.sourceUrl)} fullWidth />
         </View>
       </Card>
       <Card>
         <Text tone="textMuted">{lt.off.wrongHint}</Text>
-        <Button label={lt.off.wrongButton} icon="camera-outline" variant="secondary" onPress={() => goLabel()} fullWidth />
+        <Button label={lt.off.wrongButton} icon="nuotrauka" variant="secondary" onPress={() => goLabel()} fullWidth />
       </Card>
     </>
   );
