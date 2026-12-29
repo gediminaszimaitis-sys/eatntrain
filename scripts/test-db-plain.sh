@@ -24,6 +24,7 @@ for f in "$ROOT"/supabase/migrations/*.sql; do echo "migracija: $(basename "$f")
 psql_ -f "$ROOT/supabase/tests/rls.sql"
 psql_ -f "$ROOT/supabase/tests/model.sql"
 psql_ -f "$ROOT/supabase/tests/usda.sql"
+psql_ -f "$ROOT/supabase/tests/reference_foods_expand.sql"
 psql_ -f "$ROOT/supabase/tests/log_meal.sql"
 psql_ -f "$ROOT/supabase/tests/ai_usage.sql"
 psql_ -f "$ROOT/supabase/tests/targets.sql"
