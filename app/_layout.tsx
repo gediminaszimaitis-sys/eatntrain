@@ -10,6 +10,7 @@ import { EnvironmentRibbon } from '@/features/env/environment-ribbon';
 import { store } from '@/mock/store';
 import { StoreSnackbar } from '@/features/eat/store-snackbar';
 import { PINNED_FOOTER_HEIGHT, SPACING, TAB_BAR_HEIGHT } from '@/theme/layout';
+import { FontGate } from '@/theme/font-gate';
 
 /** One confirmation bar for the whole app, lifted above the tab bar or the product screen's pinned button. */
 function Confirmation() {
@@ -48,6 +49,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="auto" />
+      <FontGate>
       <View style={styles.root}>
         <SketchFrame>
           <RootGate mode={APP_MODE}>
@@ -66,11 +68,14 @@ export default function RootLayout() {
               <Stack.Screen name="receptas" />
               {/* Barcode scanner: above the tabs, camera needs the room. */}
               <Stack.Screen name="skenuoti" />
+              {/* Design preview (style B): above the tabs, reachable from the bottom of Profilis. */}
+              <Stack.Screen name="dizainas" />
             </Stack>
             <Confirmation />
           </RootGate>
         </SketchFrame>
       </View>
+      </FontGate>
     </SafeAreaProvider>
   );
 }

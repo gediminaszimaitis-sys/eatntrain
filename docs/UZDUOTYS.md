@@ -102,7 +102,7 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 
 > Eilė: UI.1 → UI.2 → UI.3 → UI.4. Viena užduotis vienu metu; kitą pradėti tik savininkui leidus. Visos be duomenų bazės migracijų. UI.1 plano patvirtinimas laukiamas prieš kodą.
 
-### [ ] UI.1 Dizaino pagrindas
+### [~] UI.1 Dizaino pagrindas – PR 1 (pagrindas, `/dizainas`) pateiktas; PR 2 (esami ekranai į tokenus) prasideda tik savininkui pažiūrėjus `/dizainas` telefone ir pasakius
 - Tokenai `src/theme/` (šviesi ir tamsi pagal telefono nustatymą), šriftai (Space Grotesk, Inter, JetBrains Mono), ikonos (viena biblioteka, vienas `Icon` komponentas), bendri komponentai, peržiūros ekranas `/dizainas`, `docs/BRANDBOOK.md`; esami ekranai perjungiami į naujus tokenus ir komponentus be išdėstymo keitimo.
 - **Baigta, kai:** kontrasto testas žalias abiem temoms, jokių spalvų kode už `src/theme`, peržiūros ekranas matomas 360 px abiem temomis, esami e2e žali.
 
@@ -116,6 +116,7 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 
 ### [ ] UI.4 Įrašo veiksmų lapas ir kopijavimo kalendorius
 - Paspaudus įrašą: taisyti, kopijuoti į kitą dieną, perkelti, išsaugoti kaip receptą, ištrinti su „Atšaukti“; kopijavimo kalendorius su kiekvienos dienos kcal.
+- Pabaigoje pašalinti `/dizainas` ir nuorodą „Dizaino peržiūra“ Profilio apačioje (savininko sprendimas 2026-12-29).
 - **Baigta, kai:** visi veiksmai veikia, ištrynimas atšaukiamas, e2e žali.
 
 ## 2 etapas. AI per prenumeratą
