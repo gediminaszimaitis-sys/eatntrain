@@ -185,6 +185,7 @@ function OwnFoodFlow({ api, photo, all, one, entry, id, entryId, nuo, code, pref
         notes={draft.notes}
         upper={draft.upper}
         converted={draft.converted}
+        kj={draft.kj ?? null}
         existing={all}
         editing={id ? one : null}
         allowGuessOrigin={draft.start.origin === 'ai_guess'}

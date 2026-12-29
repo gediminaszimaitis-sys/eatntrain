@@ -27,7 +27,7 @@ export function provenanceNotes(d: Draft): { notes: string[]; converted: ValueFi
   return { notes, converted: [...new Set(converted)] };
 }
 
-export type FormDraft = { saveId: string; start: FormStart; notes: string[]; upper: ValueField[]; converted: ValueField[] };
+export type FormDraft = { saveId: string; start: FormStart; notes: string[]; upper: ValueField[]; converted: ValueField[]; kj?: number | null };
 
 const SUFFIX = { dry: lt.own.suffixDry, prepared: lt.own.suffixPrepared } as const;
 
@@ -45,6 +45,6 @@ export function toFormDraft(variant: LabelVariant, label: LabelResult, unit: Bas
   const { notes, converted } = provenanceNotes(r.draft);
   return {
     status: 'ok',
-    draft: { saveId, start: { name, brand: r.draft.brand ?? '', text: r.draft.text, origin: 'label', form, tick: false, unit: r.unit }, notes, upper: r.draft.provenance.upper, converted },
+    draft: { saveId, start: { name, brand: r.draft.brand ?? '', text: r.draft.text, origin: 'label', form, tick: false, unit: r.unit }, notes, upper: r.draft.provenance.upper, converted, kj: r.draft.kj },
   };
 }

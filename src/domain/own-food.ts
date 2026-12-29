@@ -162,7 +162,8 @@ export type Provenance = {
   portionFactor: number | null;
 };
 
-export type Draft = { text: FormText; provenance: Provenance; name: string | null; brand: string | null };
+/** `kj`: the kJ the label printed next to its kcal, scaled like the other values (null when only one of them is printed): for the kcal-against-kJ check. */
+export type Draft = { text: FormText; provenance: Provenance; name: string | null; brand: string | null; kj: number | null };
 
 const FIELD_OF: Partial<Record<LabelKey, ValueField>> = { kcal: 'kcal', protein_g: 'protein', fat_g: 'fat', carbs_g: 'carbs', fiber_g: 'fiber', sugar_g: 'sugar', sat_fat_g: 'satFat', salt_g: 'salt' };
 
@@ -233,7 +234,7 @@ export function draftFromLabelUnit(variant: LabelVariant, label: { name: string 
   return {
     status: 'ok',
     unit,
-    draft: { text, name: label.name, brand: label.brand, provenance: { column, portionG, portionMl, kcalFromKj, saltFromSodium, upper, unit, portionFactor } },
+    draft: { text, name: label.name, brand: label.brand, kj: n.kcal !== null && n.kj !== null ? round(n.kj * factor, 1) : null, provenance: { column, portionG, portionMl, kcalFromKj, saltFromSodium, upper, unit, portionFactor } },
   };
 }
 

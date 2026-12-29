@@ -770,6 +770,19 @@ export const lt = {
       sat: 'Sotieji riebalai didesni už riebalus.',
       hint: 'Tai tik įspėjimas: jei etiketėje tikrai taip parašyta, galite išsaugoti.',
     },
+    // checks of the numbers read from a label (src/domain/label-check.ts)
+    check: {
+      title: 'Patikrinkite: skaičiai nesutampa',
+      fieldMark: 'Patikrinkite: skaičiai nesutampa',
+      macros: (sum: string, unit: 'g' | 'ml') =>
+        `Baltymai, riebalai ir angliavandeniai kartu sudaro ${sum} g, o 100 ${unit} produkto jų negali būti daugiau. Greičiausiai kuris nors skaičius perskaitytas ne taip.`,
+      sugar: 'Cukrūs didesni už angliavandenius.',
+      sat: 'Sotieji riebalai didesni už riebalus.',
+      kj: (kcal: string, kj: string, fromKj: string) => `Nurodyta ${kcal} kcal ir ${kj} kJ, bet ${kj} kJ yra apie ${fromKj} kcal.`,
+      hint: 'Palyginkite pažymėtus laukus su etikete ir pataisykite. Jei etiketėje tikrai taip parašyta, pažymėkite žemiau.',
+      confirm: 'Viską patikrinau, skaičiai atitinka etiketę',
+      needConfirm: 'Pataisykite pažymėtus laukus arba pažymėkite, kad viską patikrinote.',
+    },
     // what came from the label
     reading: 'Skaitoma etiketė…',
     readingHint: (s: number) => `Tai trunka iki minutės. Praėjo ${s} s.`,

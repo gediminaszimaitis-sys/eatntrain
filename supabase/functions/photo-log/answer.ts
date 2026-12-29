@@ -2,6 +2,7 @@
 // numbers must be in range, a food number that does not exist means "no match", values per 100 g are used only for
 // a food that has no match, and a cooked dish is never silently matched to a raw / dry food.
 import { foodState, stateLabel, type Catalog, type CatalogFood, type FoodState } from './catalog.ts';
+import { blockedByCookingMethod } from './cooking-methods.ts';
 import { TEXT_MAX_ITEMS, validateDay, validateMeal, type Meal } from './text.ts';
 
 export type Prepared = 'raw' | 'cooked' | 'dry' | 'processed' | 'unknown';
@@ -186,9 +187,11 @@ const withTextFields = (r: ResolvedItem, it: RawItem): ResolvedItem => (it.day =
 
 function resolveOne(it: RawItem, i: number, catalog: Catalog): ResolvedItem {
   return ((): ResolvedItem => {
-    const main = it.catalogNumber === null ? null : catalog.byNumber(it.catalogNumber);
+    // A food that is only raw / boiled is not "bulvytės fri": a match that the cooking method of the name rules out counts as not found.
+    const usable = (f: CatalogFood | null): CatalogFood | null => (f && !blockedByCookingMethod(it.name, f) ? f : null);
+    const main = it.catalogNumber === null ? null : usable(catalog.byNumber(it.catalogNumber));
     const altFoods = it.alternatives
-      .map((n) => catalog.byNumber(n))
+      .map((n) => usable(catalog.byNumber(n)))
       .filter((f): f is NonNullable<typeof f> => f !== null && f.id !== main?.id)
       .filter((f, k, a) => a.findIndex((x) => x.id === f.id) === k)
       .slice(0, 2);

@@ -26,6 +26,7 @@ import {
   type ValueField,
 } from '@/domain/own-food';
 import { showBarcode } from '@/domain/barcode';
+import { checkInputFromText, checkNumbers, flaggedFields, type CheckIssue } from '@/domain/label-check';
 import { formatNumber, parseDecimal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { SPACE } from '@/theme/shapes';
@@ -41,6 +42,8 @@ type Props = {
   /** Fields that are "less than" on the label, and fields that were converted. */
   upper?: readonly ValueField[];
   converted?: readonly ValueField[];
+  /** kJ the label printed next to its kcal (per the same unit as the values), for the kcal-against-kJ check. */
+  kj?: number | null;
   /** What the person already has (for "this product exists"). */
   existing: readonly OwnFood[];
   /** The product being changed (null for a new one). */
@@ -84,13 +87,15 @@ export const originText = (origin: Origin | null, verified: boolean): string =>
  * "Atgal" asks before throwing away typed data. The save button locks while it works, and the product id is made once by the
  * caller, so a double tap or a retry never makes two products.
  */
-export function OwnFoodForm({ title, start, notes = [], upper = [], converted = [], existing, editing, allowGuessOrigin, onSave, onBack, banner, unsaved, scannedCode = null }: Props) {
+export function OwnFoodForm({ title, start, notes = [], upper = [], converted = [], kj = null, existing, editing, allowGuessOrigin, onSave, onBack, banner, unsaved, scannedCode = null }: Props) {
   const [name, setName] = useState(start.name);
   const [brand, setBrand] = useState(start.brand);
   const [text, setText] = useState<FormText>(start.text);
   const [origin, setOrigin] = useState<Origin>(start.origin);
   const [form, setForm] = useState<FoodForm | 'none'>(start.form ?? 'none');
   const [tick, setTick] = useState(start.tick);
+  const [checked, setChecked] = useState(false);
+  const [askCheck, setAskCheck] = useState(false);
   // the unit never changes for a saved product
   const unit: Basis = editing ? editing.basis ?? 'g' : start.unit ?? 'g';
   const startPackage = editing?.own.packageMl != null ? formatNumber(editing.own.packageMl, 1) : '';
@@ -114,11 +119,20 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
     packageText !== startPackage || name !== start.name || brand !== start.brand || origin !== start.origin || (form === 'none' ? null : form) !== start.form || tick !== start.tick || VALUE_FIELDS.some((f) => text[f] !== start.text[f]);
 
   const live = useMemo(() => parseOwnFoodForm(name, brand, text), [name, brand, text]);
-  const warns = live.ok ? warnings(live.values) : [];
+  // A product that comes from a label photo is checked as the numbers are typed: impossible combinations are marked and the person
+  // must correct them or tick that all was checked (the soft kcal warnings stay as before for the others).
+  const checkOn = !editing && start.origin === 'label';
+  const issues: CheckIssue[] = useMemo(() => (checkOn ? checkNumbers(checkInputFromText(text, kj), { amount: 100, unit }) : []), [checkOn, text, kj, unit]);
+  const errorFields = flaggedFields(issues, 'error');
+  const checkErrors = issues.filter((i) => i.severity === 'error');
+  const warns = checkOn ? [] : live.ok ? warnings(live.values) : [];
+  const energyIssues = issues.filter((i) => i.severity === 'warning');
 
   const changeValues = (next: () => void) => {
     next();
     setTick(false); // changed values need a new check against the label
+    setChecked(false);
+    setAskCheck(false);
     setProblems(null);
     setSame(null);
     setCodeAsk(null);
@@ -136,6 +150,10 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
     const parsed = parseOwnFoodForm(name, brand, text);
     if (!parsed.ok) {
       setProblems(parsed.problems);
+      return;
+    }
+    if (checkErrors.length > 0 && !checked) {
+      setAskCheck(true);
       return;
     }
     const match = editing ? null : findSameName(existing, parsed.name);
@@ -179,7 +197,7 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
   };
 
   const back = () => (dirty && !busy ? setLeaving(true) : onBack());
-  const fieldError = (f: ValueField) => (problems?.[f] ? problemText(problems[f]) : undefined);
+  const fieldError = (f: ValueField) => (problems?.[f] ? problemText(problems[f]) : errorFields.includes(f) ? lt.own.check.fieldMark : undefined);
 
   const origins = [
     { value: 'label' as const, label: lt.own.origin.label },
@@ -246,6 +264,19 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
       <Text variant="small" tone="textMuted">
         {lt.own.valuesHint}
       </Text>
+      {checkErrors.length > 0 ? (
+        <Card>
+          <Notice tone="error" variant="h2" role="alert" testID="label-check">
+            {lt.own.check.title}
+          </Notice>
+          {checkErrors.map((i) => (
+            <Text key={i.kind}>{i.kind === 'macros-over-limit' ? lt.own.check.macros(formatNumber(i.sum ?? 0, 1), unit) : i.kind === 'sugar-over-carbs' ? lt.own.check.sugar : lt.own.check.sat}</Text>
+          ))}
+          <Text variant="small" tone="textMuted">
+            {lt.own.check.hint}
+          </Text>
+        </Card>
+      ) : null}
       {ORDER.map((f) => (
         <View key={f} style={INDENT.has(f) ? styles.indent : undefined}>
           <TextField
@@ -288,6 +319,35 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
         <Notice tone="error" role="alert">
           {problemText(problems.sum)}
         </Notice>
+      ) : null}
+
+      {checkErrors.length > 0 ? (
+        <>
+          <Checkbox label={lt.own.check.confirm} checked={checked} onChange={(v) => { setChecked(v); setAskCheck(false); }} />
+          {askCheck ? (
+            <Notice tone="error" role="alert">
+              {lt.own.check.needConfirm}
+            </Notice>
+          ) : null}
+        </>
+      ) : null}
+
+      {energyIssues.length > 0 ? (
+        <Card>
+          <Notice variant="h2" role="status">
+            {lt.own.warn.title}
+          </Notice>
+          {energyIssues.map((i) => (
+            <Text key={i.kind}>
+              {i.kind === 'energy-kj'
+                ? lt.own.check.kj(formatNumber(i.kcal ?? 0, 0), formatNumber(i.kj ?? 0, 0), formatNumber(i.expectedLow ?? 0, 0))
+                : lt.own.warn.kcal(formatNumber(i.kcal ?? 0, 0), formatNumber(i.expectedLow ?? 0, 0), formatNumber(i.expectedHigh ?? 0, 0))}
+            </Text>
+          ))}
+          <Text variant="small" tone="textMuted">
+            {lt.own.warn.hint}
+          </Text>
+        </Card>
       ) : null}
 
       {warns.length > 0 ? (

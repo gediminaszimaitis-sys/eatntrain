@@ -1,4 +1,4 @@
-// What the "Aprašyti tekstu" screen keeps while the person is away on the label photo screen ("Nufotografuoti etiketę") and
+// What the "Aprašyti tekstu" screen keeps ONLY while the person is away on the label photo screen ("Nufotografuoti etiketę") and
 // comes back: the text, the answer and every correction. Lives only in memory (a reload starts over, like the photo review).
 import type { Choice, TextLine, TextResponse } from '@/domain/text-log';
 
@@ -31,9 +31,15 @@ export type TextDraft = {
   labelLine: string | null;
   /** A product that was just saved from a label: the line that asked for it takes it. */
   created: { id: string; name: string; basis: 'g' | 'ml' } | null;
+  /**
+   * True only while the person is away on the label photo screen and will come back to this review.
+   * A fresh open of "Aprašyti tekstu" (this is false) always starts empty; the screen sets it when it opens the label screen
+   * and clears it when it gets focus again (so a trip that ends with "Atgal" does not leave a stale marker).
+   */
+  returning: boolean;
 };
 
-const blank = (): TextDraft => ({ day: null, meal: null, text: '', requestId: null, sentText: null, response: null, session: null, labelLine: null, created: null });
+const blank = (): TextDraft => ({ day: null, meal: null, text: '', requestId: null, sentText: null, response: null, session: null, labelLine: null, created: null, returning: false });
 
 export const textDraft: TextDraft = blank();
 
