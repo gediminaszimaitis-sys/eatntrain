@@ -102,15 +102,20 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 
 > Eilė: UI.1 → UI.2 → UI.3 → UI.4. Viena užduotis vienu metu; kitą pradėti tik savininkui leidus. Visos be duomenų bazės migracijų.
 
-### [~] UI.1 Dizaino pagrindas – PR 1 (pagrindas, `/dizainas`) SUJUNGTAS (#73); PR 2a (komponentai ir ikonos, Diena su žiedu ir B/R/A juostomis) SUJUNGTAS (#76); PR 2b (likę ekranai, senų ženklų „✓ ⚠“ pašalinimas, senos paletės `colors.ts`/`use-theme.ts` sluoksnio šalinimas, žinomų išimčių sąrašas ištuštintas, tamsios temos kontrasto tikrinimas) PULL REQUEST'E, laukia savininko „jungti“ ir peržiūros telefone; užduotis bus [x] tik savininkui patvirtinus telefone
+### [~] UI.1 Dizaino pagrindas – PR 1 (pagrindas, `/dizainas`) SUJUNGTAS (#73); PR 2a (komponentai ir ikonos, Diena su žiedu ir B/R/A juostomis) SUJUNGTAS (#76); PR 2b (likę ekranai, senų ženklų „✓ ⚠“ pašalinimas, senos paletės `colors.ts`/`use-theme.ts` sluoksnio šalinimas, žinomų išimčių sąrašas ištuštintas, tamsios temos kontrasto tikrinimas) SUJUNGTAS (#77); užduotis bus [x] tik savininkui patvirtinus telefone
 - Tokenai `src/theme/` (šviesi ir tamsi pagal telefono nustatymą), šriftai (Space Grotesk, Inter, JetBrains Mono), ikonos (viena biblioteka, vienas `Icon` komponentas), bendri komponentai, peržiūros ekranas `/dizainas`, `docs/BRANDBOOK.md`; esami ekranai perjungiami į naujus tokenus ir komponentus be išdėstymo keitimo.
 - **Baigta, kai:** kontrasto testas žalias abiem temoms, jokių spalvų kode už `src/theme`, peržiūros ekranas matomas 360 px abiem temomis, esami e2e žali.
 
 ### [ ] UI.2 Nauja Diena
+- **Pradėti nuo šių savininko pastebėjimų (iš UI.1 peržiūros):**
+  - Neaktyvus pagrindinis mygtukas šviesioje temoje (pvz. „SIŲSTI ATPAŽINIMUI“ tuščiu lauku, „PATIKSLINTI“): užrašas per blyškus. Neaktyvus mygtukas: užrašas ≥4,5:1 su savo fonu, bet aiškiai skiriasi nuo aktyvaus (pvz. neutralus fonas be laimo, ne permatomas laimas); testas abiem temomis.
+  - Receptų tuščioje būsenoje du vienodi „NAUJAS RECEPTAS“ mygtukai: palikti vieną.
+  - Tekstiniai prefiksai „ℹ“ ir „↻“ (patarėjo savaitės apžvalgoje, mano produkto formoje) pakeisti `Icon`. „•“ sąrašuose ir „≤“ matematiniame kontekste lieka; „→“ eilutės viduryje lieka.
 - Suvestinė (kcal žiedas ir B/R/A juostos), valgiai grupėmis su sumomis, vandens ir svorio plytelės, 4 skirtukai (Diena, Produktai, Pokytis, Profilis) ir centrinis „+“ (skirtukas „Įrašyti“ išnyksta).
 - **Baigta, kai:** Dienos ekranas veikia su tikrais duomenimis abiem temomis, e2e atnaujinti.
 
 ### [ ] UI.3 Įrašymas lapais iš apačios
+- **Perkelta iš UI.1 peržiūros:** skenavimo klaidos („nėra ryšio“) būsenoje du ryškūs laimo mygtukai („Bandyti dar kartą“, „Įvesti ranka“): palikti vieną pagrindinį. Pavadinimo laukai mano produkto ir recepto formose yra vienos eilutės (60 simbolių pavadinimas slenka lauke): padaryti kelių eilučių arba aiškiai rodyti visą tekstą.
 - „+“ lapas (teksto laukas, Nuotrauka/Kodas/Paieška, valgis ir laikas, Dažni/Neseniai/Receptai); AI rezultato lapas (miniatiūra, didelis kcal, B/R/A, vienas sakinys „Supratau…“, sudėtis su − g +, patikslinimas, vienas pagrindinis mygtukas); „Kiek?“ lapas (greiti 50/100/150/200 g ir porcija, skaičiuoklis, 4 vertės).
 - **Baigta, kai:** visi įrašymo keliai (tekstas, nuotrauka, kodas, paieška) veikia per lapus.
 
