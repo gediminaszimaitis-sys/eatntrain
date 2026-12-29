@@ -16,10 +16,11 @@ import { FoodsFailure } from '@/features/foods/foods-failure';
 import { useAccountApis } from '@/features/profile/account-context';
 import { SourceTag } from '@/features/profile/source-tag';
 import { store } from '@/mock/store';
-import { SPACING } from '@/theme/layout';
+
 import { newId } from './describe';
 import { useLoad, useRefreshOnFocus } from './use-load';
 import { getWaterPortion, setWaterPortion } from './water-portion';
+import { SPACE } from '@/theme/shapes';
 
 /** One tap = one record. A failed tap keeps its client id, so "Bandyti dar kartą" can never make two records. */
 type Attempt = { clientId: string; ml: number; date: string };
@@ -134,14 +135,14 @@ function WaterCardLive({ api, date, today, targetMl }: { api: MeasurementsApi; d
             <Button label={busy ? lt.water.adding : lt.water.add(portion)} accessibilityLabel={lt.water.addAria(portion)} icon="vanduo" onPress={tap} disabled={busy} fullWidth />
           </>
         ) : (
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {date > today ? lt.water.futureDay : lt.water.tooOld}
           </Text>
         )}
 
         {failure ? (
           <View style={styles.failure} accessibilityLiveRegion="polite">
-            <Text tone="warning" variant="strong">
+            <Text tone="unclear" variant="bodyStrong">
               {failureText(failure)}
             </Text>
             <View style={styles.failureButtons}>
@@ -175,8 +176,8 @@ function WaterTotal({ total, targetMl }: { total: number | null; targetMl: numbe
   if (total === null) {
     return (
       <>
-        <Text variant="strong">{lt.water.none}</Text>
-        {typeof targetMl === 'number' && targetMl > 0 ? <Text variant="caption" tone="textMuted">{lt.water.targetLine(formatMl(targetMl))}</Text> : null}
+        <Text variant="bodyStrong">{lt.water.none}</Text>
+        {typeof targetMl === 'number' && targetMl > 0 ? <Text variant="small" tone="textMuted">{lt.water.targetLine(formatMl(targetMl))}</Text> : null}
       </>
     );
   }
@@ -184,23 +185,23 @@ function WaterTotal({ total, targetMl }: { total: number | null; targetMl: numbe
     const text = lt.water.targetOf(formatMl(total), formatMl(targetMl));
     return (
       <>
-        <Text variant="strong">{text}</Text>
+        <Text variant="bodyStrong">{text}</Text>
         <ProgressBar value={total} max={targetMl} label={lt.water.title} text={text} />
       </>
     );
   }
   return (
     <>
-      <Text variant="strong">{lt.water.totalOnly(formatMl(total))}</Text>
-      {targetMl === null ? <Text variant="caption" tone="textMuted">{lt.water.noTarget}</Text> : null}
+      <Text variant="bodyStrong">{lt.water.totalOnly(formatMl(total))}</Text>
+      {targetMl === null ? <Text variant="small" tone="textMuted">{lt.water.noTarget}</Text> : null}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
-  failure: { gap: SPACING.sm },
-  failureButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
-  record: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  failure: { gap: SPACE.sm },
+  failureButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  record: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   flex: { flex: 1 },
 });

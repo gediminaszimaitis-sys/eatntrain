@@ -1,6 +1,8 @@
 import { act, render, renderHook, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
 
 import { lt } from '@/i18n/lt';
+import { FontGate } from '@/theme/font-gate';
 import { GIVE_UP_AFTER_MS, SLOW_AFTER_MS, nextFontPhase, type FontPhase } from '@/theme/fonts';
 import { useFontGate } from '@/theme/use-font-gate';
 
@@ -73,8 +75,6 @@ describe('useFontGate with timers we control', () => {
 });
 
 describe('FontGate screen', () => {
-  const { FontGate } = require('@/theme/font-gate') as typeof import('@/theme/font-gate');
-  const { Text } = require('react-native') as typeof import('react-native');
   it('shows a plain background screen first, never the app before the fonts are in', async () => {
     mockUseFonts.mockReturnValue([false, null]);
     await render(

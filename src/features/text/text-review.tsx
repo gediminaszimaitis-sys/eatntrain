@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import { DiaryError, type DiaryApi, type DiaryErrorKind } from '@/data/diary';
 import type { PhotoErrorKind } from '@/data/photo';
 import type { FoodsApi } from '@/data/foods';
@@ -32,8 +33,9 @@ import { RefineCard } from '@/features/photo/refine-card';
 import { ProductSearch } from '@/features/photo/product-search';
 import { useFoodValues } from '@/features/photo/use-food-values';
 import { store } from '@/mock/store';
-import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { RADII, SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
+import { useTokens } from '@/theme/theme-override';
 import type { TextSession } from './text-draft';
 
 export const newTextSession = (requestId: string, lines: TextLine[]): TextSession => ({ requestId, lines, overrides: {}, batchIds: {}, logged: [], loggedCount: 0, touched: false });
@@ -64,7 +66,7 @@ type Props = {
 /** The review of a described meal: lines under a heading per day and meal, each heading with its own day and meal to change. */
 export function TextReview({ response, session, onSession, foods, diary, defaults, today, onBack, onLabel, onRefine, describeProblem }: Props) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const tok = useTokens();
   const [lines, setLines] = useState<TextLine[]>(session.lines);
   const [overrides, setOverrides] = useState(session.overrides);
   const [logged, setLogged] = useState<string[]>(session.logged);
@@ -149,12 +151,12 @@ export function TextReview({ response, session, onSession, foods, diary, default
   const footer = (
     <View style={styles.footer}>
       {!ready && active.length > 0 && !values.loading ? (
-        <Text variant="caption" tone="warning" role="alert">
+        <Text variant="small" tone="unclear" role="alert">
           {[block.grams > 0 ? lt.photo.blockedGrams(block.grams) : null, block.ml > 0 ? lt.photo.blockedMl(block.ml) : null].filter(Boolean).join(' · ') || lt.text.blocked}
         </Text>
       ) : null}
-      {ready && pending.suggested > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.fastSuggested(pending.suggested)}</Text> : null}
-      {ready && pending.unclear > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.fastUnclear(pending.unclear)}</Text> : null}
+      {ready && pending.suggested > 0 ? <Text variant="small" tone="textMuted">{lt.photo.fastSuggested(pending.suggested)}</Text> : null}
+      {ready && pending.unclear > 0 ? <Text variant="small" tone="textMuted">{lt.photo.fastUnclear(pending.unclear)}</Text> : null}
       <Button label={busy ? lt.text.logging : lt.text.log} onPress={() => void log()} disabled={!ready || busy} fullWidth />
     </View>
   );
@@ -162,13 +164,14 @@ export function TextReview({ response, session, onSession, foods, diary, default
   return (
     <Screen title={lt.text.reviewTitle} top={<BackButton onPress={onBack} />} footer={footer} bottomSafeArea>
       <Text tone="textMuted">{lt.text.reviewHint}</Text>
-      {response.dropped > 0 ? <Text variant="caption" tone="textMuted">{lt.photo.droppedHint(response.dropped)}</Text> : null}
-      {logged.length > 0 ? <Text variant="caption" tone="textMuted">{lt.text.loggedCount(logged.length)}</Text> : null}
+      {response.dropped > 0 ? <Text variant="small" tone="textMuted">{lt.photo.droppedHint(response.dropped)}</Text> : null}
+      {logged.length > 0 ? <Text variant="small" tone="textMuted">{lt.text.loggedCount(logged.length)}</Text> : null}
       {values.error ? <FoodsFailure reason={values.error} onRetry={values.retry} titles={{ offline: lt.photo.foodsFailedTitle, auth: lt.photo.foodsFailedTitle, failed: lt.photo.foodsFailedTitle }} /> : null}
-      {refused ? <Text tone="danger" role="alert">{'⚠ ' + refused}</Text> : null}
+      {refused ? <Notice tone="error" role="alert">{refused}</Notice> : null}
       {problem ? (
         <ScreenState
           kind="empty"
+          icon="klaida"
           title={problem === 'offline' ? lt.photo.offlineTitle : problem === 'conflict' ? lt.photo.conflictTitle : lt.photo.logFailedTitle}
           hint={problem === 'conflict' ? lt.photo.conflictHint : problem === 'offline' ? lt.photo.logOfflineHint : logged.length > 0 ? lt.text.partialHint : lt.photo.logFailedHint}
           actionLabel={problem === 'conflict' ? lt.photo.openDay : lt.states.retry}
@@ -191,13 +194,13 @@ export function TextReview({ response, session, onSession, foods, diary, default
               <Text variant="h2" role="heading" aria-level={2}>
                 {lt.text.groupTitle(dayHeading(choice.day), lt.meals[choice.meal])}
               </Text>
-              <Text variant="caption" tone="textMuted">
+              <Text variant="small" tone="textMuted">
                 {changed ? lt.text.groupChanged : g.day === null && g.meal === null ? lt.text.groupNotSaid : lt.text.groupFromText}
               </Text>
               {choice.day > today ? <Tag label={lt.text.futureDay} icon="diena" /> : null}
               <View style={styles.dayRow}>
                 <IconButton icon="atgal" label={lt.text.dayPrev} disabled={choice.day <= addDays(today, -DAYS_BACK)} onPress={() => setChoice(g, { day: addDays(choice.day, -1) })} />
-                <Text variant="strong" style={styles.dayText}>{lt.text.pickDay(dayWord(choice.day, today))}</Text>
+                <Text variant="bodyStrong" style={styles.dayText}>{lt.text.pickDay(dayWord(choice.day, today))}</Text>
                 <IconButton icon="pirmyn" label={lt.text.dayNext} disabled={choice.day >= addDays(today, DAYS_AHEAD)} onPress={() => setChoice(g, { day: addDays(choice.day, 1) })} />
               </View>
               <MealPicker value={choice.meal} onChange={(m: MealId) => setChoice(g, { meal: m })} />
@@ -221,9 +224,9 @@ export function TextReview({ response, session, onSession, foods, diary, default
                       <>
                         <Suggestions foods={foods} line={line} onPick={(f) => update(line.key, (l) => ({ ...chooseFood(l, { id: f.id, name: f.name, source: f.source, basis: f.basis }), day: l.day, meal: l.meal }))} />
                         {estimateOnly(line) ? (
-                          <View style={[styles.labelBox, { borderColor: colors.border }]}>
-                            <Text variant="caption" tone="textMuted">{lt.text.estimateOnly}</Text>
-                            <Text variant="caption" tone="textMuted">{lt.text.labelHint}</Text>
+                          <View style={[styles.labelBox, { borderColor: tok.color.line }]}>
+                            <Text variant="small" tone="textMuted">{lt.text.estimateOnly}</Text>
+                            <Text variant="small" tone="textMuted">{lt.text.labelHint}</Text>
                             <Button label={lt.text.labelButton} icon="nuotrauka" variant="secondary" onPress={() => onLabel(line.key)} fullWidth />
                           </View>
                         ) : null}
@@ -299,13 +302,13 @@ export function TextReview({ response, session, onSession, foods, diary, default
 
 /** Products found by the line's name (own products and the product table). Never picked for the person. */
 function Suggestions({ foods, line, onPick }: { foods: FoodsApi; line: TextLine; onPick: (f: import('@/domain/reference-food').ReferenceFood) => void }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const search = useFoodSearch(foods, line.name);
   if (search.state.kind !== 'results') return null;
   return (
     <View style={styles.suggest} accessibilityRole="radiogroup" accessibilityLabel={lt.text.suggestTitle(line.name)}>
-      <Text variant="strong">{lt.text.suggestTitle(line.name)}</Text>
-      <Text variant="caption" tone="textMuted">{lt.text.suggestHint}</Text>
+      <Text variant="bodyStrong">{lt.text.suggestTitle(line.name)}</Text>
+      <Text variant="small" tone="textMuted">{lt.text.suggestHint}</Text>
       {search.state.foods.slice(0, 3).map((f) => (
         <Pressable
           key={f.id}
@@ -313,11 +316,11 @@ function Suggestions({ foods, line, onPick }: { foods: FoodsApi; line: TextLine;
           accessibilityState={{ checked: false }}
           accessibilityLabel={f.name}
           onPress={() => onPick(f)}
-          style={[styles.option, { borderColor: colors.border, backgroundColor: colors.surface }]}
+          style={[styles.option, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}
         >
           <Text style={styles.flex}>{f.name}</Text>
           {f.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
-          <Text variant="caption" tone="textMuted">{rowValues(f)}</Text>
+          <Text variant="small" tone="textMuted">{rowValues(f)}</Text>
         </Pressable>
       ))}
     </View>
@@ -326,11 +329,11 @@ function Suggestions({ foods, line, onPick }: { foods: FoodsApi; line: TextLine;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  footer: { gap: SPACING.xs },
-  group: { gap: SPACING.sm },
-  dayRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  footer: { gap: SPACE.xs },
+  group: { gap: SPACE.sm },
+  dayRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   dayText: { flex: 1, textAlign: 'center' },
-  labelBox: { gap: SPACING.xs, borderWidth: 1, borderRadius: RADIUS, padding: SPACING.sm },
-  suggest: { gap: SPACING.xs },
-  option: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: RADIUS, paddingHorizontal: SPACING.md, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  labelBox: { gap: SPACE.xs, borderWidth: 1, borderRadius: RADII.card, padding: SPACE.sm },
+  suggest: { gap: SPACE.xs },
+  option: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: RADII.card, paddingHorizontal: SPACE.lg, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
 });

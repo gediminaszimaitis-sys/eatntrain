@@ -70,7 +70,7 @@ describe('"Išsaugoti kaip receptą" on the dish card of a photo', () => {
     const input = recipes.save.mock.calls[0][0];
     expect(input).toMatchObject({ name: 'Cezario salotos', servings: 1, finalWeightG: 150, weighed: false });
     expect(input.items.map((i) => [i.kind, i.productId, i.grams])).toEqual([['usda', CHICKEN, 100], ['usda', LETTUCE, 50]]);
-    expect(screen.getByText('✓ ' + lt.dish.recipeDone('Cezario salotos'))).toBeTruthy();
+    expect(screen.getByText(lt.dish.recipeDone('Cezario salotos'))).toBeTruthy();
     await press(lt.dish.recipeOpen);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/receptas', params: { id: input.id } });
     expect(diary.api.logMeal).not.toHaveBeenCalled();
@@ -80,7 +80,7 @@ describe('"Išsaugoti kaip receptą" on the dish card of a photo', () => {
     const recipes = recipesApi();
     const { foods } = await openPhoto(PHOTO(true), recipes);
     await press(lt.dish.recipeButtonAria('Cezario salotos'));
-    expect(screen.getByText('⚠ ' + lt.dish.recipeProblem.no_product('padažas'))).toBeTruthy();
+    expect(screen.getByText(lt.dish.recipeProblem.no_product('padažas'))).toBeTruthy();
     expect(screen.getByRole('button', { name: lt.dish.recipeSave }).props.accessibilityState.disabled).toBe(true);
     expect(screen.queryByRole('button', { name: new RegExp(lt.text.labelButton) })).toBeNull(); // the label photo is offered in the text review only
     await press(lt.dish.recipePickProductAria('padažas'));
@@ -88,7 +88,7 @@ describe('"Išsaugoti kaip receptą" on the dish card of a photo', () => {
     await act(async () => { await jest.advanceTimersByTimeAsync(600); });
     expect(foods.search).toHaveBeenCalled();
     await press('Cezario padažas');
-    expect(screen.queryByText('⚠ ' + lt.dish.recipeProblem.no_product('padažas'))).toBeNull();
+    expect(screen.queryByText(lt.dish.recipeProblem.no_product('padažas'))).toBeNull();
     // the chosen product has no grams yet? it keeps the 30 g of the line
     await press(lt.dish.recipeSave);
     expect(recipes.save.mock.calls[0][0].items.map((i) => i.productId)).toEqual([CHICKEN, LETTUCE, SAUCE]);
@@ -139,7 +139,7 @@ describe('the same in the review of a text', () => {
     );
     await settle();
     await press(lt.dish.recipeButtonAria('Cezario salotos'));
-    expect(screen.getByText('⚠ ' + lt.dish.recipeProblem.no_product('padažas'))).toBeTruthy();
+    expect(screen.getByText(lt.dish.recipeProblem.no_product('padažas'))).toBeTruthy();
     const labelButtons = screen.getAllByRole('button', { name: new RegExp(lt.text.labelButton) });
     await fireEvent.press(labelButtons[labelButtons.length - 1]);
     expect(onLabel).toHaveBeenCalledWith('b');

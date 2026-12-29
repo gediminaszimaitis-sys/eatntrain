@@ -1,7 +1,6 @@
 // The design tokens of style B ("Sportiška ir tiksli"): one source of colours for the light and the dark theme.
 // Components of the new design (src/components/ui, src/components/icon.tsx, src/features/design) take colours ONLY from here;
-// no colour literal may be written anywhere else (docs/BRANDBOOK.md; PR 2 of UI.1 widens the checking test to all of src/ and app/).
-// The old palette (colors.ts) is a thin layer over these tokens until UI.1 PR 2b removes it.
+// no colour literal may be written anywhere else (docs/BRANDBOOK.md; the test src/__tests__/design-rules.test.ts checks every file of src/ and app/).
 export type ThemeName = 'light' | 'dark';
 
 export type StateColors = { text: string; bg: string };

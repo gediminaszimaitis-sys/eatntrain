@@ -7,6 +7,7 @@ import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { Toast, type ToastMessage } from '@/components/toast';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import { useAuth } from '@/features/auth/auth-context';
 import { HealthImportCard } from '@/features/profile/health-import-card';
 import { ExportCard } from '@/features/profile/export-card';
@@ -19,20 +20,21 @@ import { TARGETS } from '@/mock/day';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useRouter } from 'expo-router';
 import { useSketch } from '@/sketch/use-sketch';
-import { SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+
+import { SPACE } from '@/theme/shapes';
+import { useTokens } from '@/theme/theme-override';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
       <Text style={styles.flex}>{label}</Text>
-      <Text variant="strong">{value}</Text>
+      <Text variant="bodyStrong">{value}</Text>
     </View>
   );
 }
 
 export default function ProfileScreen() {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const sketch = useSketch();
   const router = useRouter();
   const auth = useAuth(); // null in the sketch build
@@ -56,9 +58,9 @@ export default function ProfileScreen() {
             <Text>{email ? `${lt.auth.signedInAs}: ${email}` : lt.auth.signedInAs}</Text>
             <Button label={lt.profile.signOut} variant="secondary" icon="atsijungti" onPress={signOut} />
             {signOutFailed ? (
-              <Text tone="danger" role="alert">
-                {'⚠ ' + lt.auth.signOutFailed}
-              </Text>
+              <Notice tone="error" role="alert">
+                {lt.auth.signOutFailed}
+              </Notice>
             ) : null}
           </Card>
         ) : null}
@@ -86,7 +88,7 @@ export default function ProfileScreen() {
           <Row label={lt.day.protein} value={formatGrams(TARGETS.protein)} />
           <Row label={lt.day.fat} value={formatGrams(TARGETS.fat)} />
           <Row label={lt.day.carbs} value={formatGrams(TARGETS.carbs)} />
-          <Text variant="caption" tone="textMuted">{lt.profile.goalsHint}</Text>
+          <Text variant="small" tone="textMuted">{lt.profile.goalsHint}</Text>
         </Card>
         )}
 
@@ -94,8 +96,8 @@ export default function ProfileScreen() {
         <Card>
           <Text variant="h2" role="heading" aria-level={2}>{lt.profile.connections}</Text>
           <View style={styles.row}>
-            <Icon name="uzdaryti" size={22} color={colors.textMuted} />
-            <Text variant="strong" style={styles.flex}>{`${lt.profile.claude}: ${lt.profile.notConnected}`}</Text>
+            <Icon name="uzdaryti" size={22} color={tok.color.textMuted} />
+            <Text variant="bodyStrong" style={styles.flex}>{`${lt.profile.claude}: ${lt.profile.notConnected}`}</Text>
           </View>
           <Button label={lt.profile.connect} variant="secondary" icon="nuoroda" onPress={notice} />
         </Card>
@@ -108,9 +110,9 @@ export default function ProfileScreen() {
           {auth ? null : <Button label={lt.profile.export} variant="secondary" icon="atsisiusti" onPress={notice} />}
           {auth ? null : <Button label={lt.profile.signOut} variant="secondary" icon="atsijungti" onPress={notice} />}
         </Card>
-        {auth ? null : <Text variant="caption" tone="textMuted">{lt.sketch.fictional}</Text>}
+        {auth ? null : <Text variant="small" tone="textMuted">{lt.sketch.fictional}</Text>}
         <Pressable accessibilityRole="link" onPress={() => router.push('/dizainas')} style={styles.designLink}>
-          <Text variant="caption" tone="textMuted" style={styles.underline}>{lt.design.link}</Text>
+          <Text variant="small" tone="textMuted" style={styles.underline}>{lt.design.link}</Text>
         </Pressable>
       </Screen>
     </SketchGate>
@@ -118,7 +120,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 32 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, minHeight: 32 },
   flex: { flex: 1 },
   designLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   underline: { textDecorationLine: 'underline' },

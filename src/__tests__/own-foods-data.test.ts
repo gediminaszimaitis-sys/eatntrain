@@ -15,7 +15,7 @@ const row = (over: Partial<OwnFoodRow> = {}): OwnFoodRow => ({
 
 type Call = { op: string; args: unknown[] };
 /** A fake client for the foods table: records the calls; `replies` are used one after another. */
-function fake(replies: Array<{ data?: unknown; error?: { message?: string; code?: string } | null; status?: number } | Error>) {
+function fake(replies: ({ data?: unknown; error?: { message?: string; code?: string } | null; status?: number } | Error)[]) {
   const calls: Call[] = [];
   let i = 0;
   const next = () => {
@@ -202,7 +202,7 @@ describe('logging an own product', () => {
     const rpc = jest.fn().mockResolvedValue({ data: [ENTRY], error: null, status: 200 });
     const client = { rpc, from: jest.fn() } as unknown as DiaryClient;
     const out = await createDiaryApi(client).logMeal({ batchId: 'b1', localDate: '2026-12-16', meal: 'pusryciai', items: [{ clientId: 'c1', foodId: ID, grams: 150, confidence: 'estimated' }] });
-    const item = (rpc.mock.calls[0][1] as { p_items: Array<Record<string, unknown>> }).p_items[0];
+    const item = (rpc.mock.calls[0][1] as { p_items: Record<string, unknown>[] }).p_items[0];
     expect(item).toEqual({ client_id: 'c1', food_id: ID, confidence: 'estimated', grams: 150 });
     expect(item).not.toHaveProperty('reference_food_id');
     expect(out[0].foodId).toBe(ID);

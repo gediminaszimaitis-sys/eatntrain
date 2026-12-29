@@ -110,8 +110,8 @@ describe('Receptas (one recipe)', () => {
     const api = recipesApi({ get: jest.fn(async () => detail({ values: toRecipeValues(valuesRow({ weight_is_assumed: true, weight_g: 100, values_impossible: true, confidence: 'estimated' })) })) });
     await render(<RecipeScreen api={api} foods={foodsApi()} diary={diaryApi()} />);
     await settle();
-    expect(screen.getByText('⚠ ' + r.valuesAssumed('100\u00A0g'))).toBeTruthy();
-    expect(screen.getByText('⚠ ' + r.valuesImpossible)).toBeTruthy();
+    expect(screen.getByText(r.valuesAssumed('100\u00A0g'))).toBeTruthy();
+    expect(screen.getByText(r.valuesImpossible)).toBeTruthy();
     expect(screen.getByText(lt.status.estimated)).toBeTruthy();
   });
   it('a recipe that is not there says so', async () => {
@@ -128,7 +128,7 @@ describe('Receptas (one recipe)', () => {
     expect(screen.queryByText(r.logTitle)).toBeNull();
     await press(r.save);
     expect(screen.getByText(r.nameNeeded)).toBeTruthy();
-    expect(screen.getByText('⚠ ' + r.ingredientsNeeded)).toBeTruthy();
+    expect(screen.getByText(r.ingredientsNeeded)).toBeTruthy();
     expect(api.save).not.toHaveBeenCalled();
   });
   it('adds an ingredient from the search, sends ids the app made and moves to the saved recipe', async () => {
@@ -177,7 +177,7 @@ describe('Receptas (one recipe)', () => {
     await typeInto(lt.photo.searchLabel, 'pien');
     await act(async () => { await jest.advanceTimersByTimeAsync(400); });
     await fireEvent.press(screen.getByLabelText('Pienas'));
-    expect(screen.getByText('⚠ ' + r.mlNotAllowed('Pienas'))).toBeTruthy();
+    expect(screen.getByText(r.mlNotAllowed('Pienas'))).toBeTruthy();
     expect(screen.queryAllByTestId('recipe-ingredient')).toHaveLength(0);
   });
   it('"Pasvėriau" can only be ticked with a final weight', async () => {
@@ -195,7 +195,7 @@ describe('Receptas (one recipe)', () => {
     await settle();
     await typeInto(r.name, 'Kita sriuba');
     await press(r.save);
-    expect(screen.getByText('⚠ ' + r.saveRefused.unit_mismatch)).toBeTruthy();
+    expect(screen.getByText(r.saveRefused.unit_mismatch)).toBeTruthy();
   });
   it('deleting says so, can be undone, and old diary entries are not touched', async () => {
     setParams({ id: RID });
@@ -253,7 +253,7 @@ describe('Receptas: Įrašyti į dieną', () => {
     await fireEvent.press(screen.getByRole('radio', { name: new RegExp(r.logByGrams) }));
     await typeInto(r.logGrams, '20000');
     await press(r.logSubmit);
-    expect(screen.getByText('⚠ ' + r.logRefused.amount_too_large)).toBeTruthy();
+    expect(screen.getByText(r.logRefused.amount_too_large)).toBeTruthy();
     expect(router.navigate).not.toHaveBeenCalled();
   });
   it('asks for an amount and refuses nonsense before sending', async () => {

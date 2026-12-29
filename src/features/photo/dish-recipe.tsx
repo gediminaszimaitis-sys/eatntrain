@@ -9,8 +9,9 @@ import type { ReferenceFood } from '@/domain/reference-food';
 import { lt } from '@/i18n/lt';
 import { DishRecipeForm } from '@/features/recipes/dish-recipe-form';
 import { useRecipesApi } from '@/features/recipes/recipes-context';
-import { SPACING } from '@/theme/layout';
+
 import { ProductSearch } from './product-search';
+import { SPACE } from '@/theme/shapes';
 
 type Props = {
   name: string;
@@ -64,4 +65,4 @@ function PartFix({ part, problem, foods, onChoose, onLabel }: { part: RecipePart
   );
 }
 
-const styles = StyleSheet.create({ gap: { gap: SPACING.xs, paddingVertical: SPACING.xs } });
+const styles = StyleSheet.create({ gap: { gap: SPACE.xs, paddingVertical: SPACE.xs } });

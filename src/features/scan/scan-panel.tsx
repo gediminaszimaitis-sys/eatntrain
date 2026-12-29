@@ -6,13 +6,15 @@ import { Card } from '@/components/card';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { parseBarcode, type BarcodeParsed } from '@/domain/barcode';
 import { createScanFilter } from '@/domain/scan-filter';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+
 import { pickPhoto } from '@/features/photo/prepare-image';
 import { CameraView, type CameraProps, type CameraStatus } from './camera-view';
 import type { Decoder } from './decoder';
+import { SPACE } from '@/theme/shapes';
 
 /** A code that is usable as a product code: valid digits, and not an in-store / variable-weight code. */
 export type GoodCode = Extract<BarcodeParsed, { ok: true }> & { kind: 'product' };
@@ -116,6 +118,7 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
         <Card>
           <ScreenState
             kind="empty"
+            icon="klaida"
             title={{ denied: s.deniedTitle, unavailable: s.unavailableTitle, failed: s.readerFailedTitle, stopped: s.stoppedTitle }[status]}
             hint={{ denied: s.deniedHint, unavailable: s.unavailableHint, failed: s.readerFailedHint, stopped: s.stoppedHint }[status]}
             actionLabel={status === 'denied' ? s.cameraRetry : status === 'failed' || status === 'stopped' ? s.cameraRetryShort : undefined}
@@ -142,17 +145,17 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
 
       {internal ? (
         <Card>
-          <Text variant="h2" role="alert">
-            {'⚠ ' + s.internalTitle}
-          </Text>
+          <Notice variant="h2" role="alert">
+            {s.internalTitle}
+          </Notice>
           <Text tone="textMuted">{s.internalHint}</Text>
         </Card>
       ) : null}
 
       <Button label={s.photoButton} icon="nuotrauka" variant="secondary" onPress={() => void takePhoto()} fullWidth />
       {photo?.kind === 'reading' ? <Text tone="textMuted" role="status">{s.photoReading}</Text> : null}
-      {photo?.kind === 'none' ? <Text role="alert">{'⚠ ' + s.photoNone}</Text> : null}
-      {photo?.kind === 'failed' ? <Text role="alert">{'⚠ ' + s.photoFailed}</Text> : null}
+      {photo?.kind === 'none' ? <Notice role="alert">{s.photoNone}</Notice> : null}
+      {photo?.kind === 'failed' ? <Notice role="alert">{s.photoFailed}</Notice> : null}
 
       <TextField
         label={s.manualLabel}
@@ -173,4 +176,4 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
   );
 }
 
-const styles = StyleSheet.create({ wrap: { gap: SPACING.md } });
+const styles = StyleSheet.create({ wrap: { gap: SPACE.lg } });

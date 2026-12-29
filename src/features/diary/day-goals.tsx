@@ -57,7 +57,7 @@ export function DayGoals({ target, totals, entries, onRetry }: { target: Load<Ta
   if (!t || (t.kcal === null && t.proteinG === null)) {
     return (
       <Card>
-        <Text variant="strong">{lt.goals.unsetTitle}</Text>
+        <Text variant="bodyStrong">{lt.goals.unsetTitle}</Text>
         <Text tone="textMuted">{lt.goals.unsetHint}</Text>
         <Button label={lt.goals.unsetAction} variant="secondary" onPress={() => router.push('/profilis')} />
       </Card>

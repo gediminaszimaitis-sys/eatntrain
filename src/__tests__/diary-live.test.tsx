@@ -4,7 +4,6 @@ import DayScreen from '../../app/(tabs)/index';
 import LogScreen from '../../app/(tabs)/irasyti';
 import FoodsScreen from '../../app/(tabs)/produktai';
 import TrendsScreen from '../../app/(tabs)/pokytis';
-import ProfileScreen from '../../app/(tabs)/profilis';
 import ProductScreen from '../../app/produktas/[id]';
 import { DiaryError, type DiaryApi, type ProductLogItem } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
@@ -162,7 +161,7 @@ describe('logging a product (product screen)', () => {
     d.api.logMeal.mockResolvedValueOnce([entry({ id: 'gone', deleted: true })]);
     await open(d);
     await press(lt.live.formSubmit);
-    expect(screen.getByText(`⚠ ${lt.live.wasDeleted('Kiaušinis (visas), žalias')}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.live.wasDeleted('Kiaušinis (visas), žalias')}`)).toBeTruthy();
     expect(screen.queryByText(/Įrašyta:/)).toBeNull();
     expect(router.navigate).not.toHaveBeenCalled();
   });

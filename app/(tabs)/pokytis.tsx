@@ -18,7 +18,7 @@ import { LiveTrendsScreen } from '@/features/trends/live-trends-screen';
 import { KCAL_TARGET, kcalDays, weights } from '@/mock/series';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 
 type Range = '7' | '30' | '90';
 const RANGES = [
@@ -31,7 +31,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
       <Text style={styles.flex}>{label}</Text>
-      <Text variant="strong">{value}</Text>
+      <Text variant="bodyStrong">{value}</Text>
     </View>
   );
 }
@@ -119,10 +119,10 @@ function SketchTrendsScreen() {
                 {lt.trends.weight}
               </Text>
               <WeightChart weights={w} trend={t} summary={weightSummary} />
-              <Text variant="caption" tone="textMuted">
+              <Text variant="small" tone="textMuted">
                 {lt.trends.legendRaw}
               </Text>
-              <Text variant="captionStrong" tone="textMuted">
+              <Text variant="smallStrong" tone="textMuted">
                 {lt.trends.summary}
               </Text>
               <Row label={lt.trends.start} value={withUnit(start, 'kg', 1)} />
@@ -139,9 +139,9 @@ function SketchTrendsScreen() {
                 {lt.trends.calories}
               </Text>
               <KcalChart days={days} target={KCAL_TARGET} summary={kcalSummary} />
-              <Text variant="caption" tone="textMuted">{lt.trends.legendFull}</Text>
-              <Text variant="caption" tone="textMuted">{lt.trends.legendPartial}</Text>
-              <Text variant="captionStrong" tone="textMuted">
+              <Text variant="small" tone="textMuted">{lt.trends.legendFull}</Text>
+              <Text variant="small" tone="textMuted">{lt.trends.legendPartial}</Text>
+              <Text variant="smallStrong" tone="textMuted">
                 {lt.trends.summary}
               </Text>
               <Row label={lt.trends.average} value={formatKcal(Math.round(avg))} />
@@ -156,6 +156,6 @@ function SketchTrendsScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 28 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, minHeight: 28 },
   flex: { flex: 1 },
 });

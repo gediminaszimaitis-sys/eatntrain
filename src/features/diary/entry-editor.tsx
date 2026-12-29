@@ -5,13 +5,14 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { DiaryError, type DiaryApi } from '@/data/diary';
 import { GRAMS_MAX, ML_MAX, parseAmountInput, type DiaryEntry } from '@/domain/diary';
 import type { MealId } from '@/domain/meals';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { MealPicker } from '@/features/eat/meal-picker';
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 
 type Props = {
   api: DiaryApi;
@@ -87,7 +88,7 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
 
   return (
     <View style={styles.box} testID="entry-editor">
-      <Text variant="captionStrong" tone="textMuted">
+      <Text variant="smallStrong" tone="textMuted">
         {`${lt.live.editEntry}: ${entry.name}`}
       </Text>
       <TextField
@@ -101,29 +102,37 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
         error={gramsError}
       />
       {entry.portionLabel ? (
-        <Text variant="caption" tone="textMuted">
+        <Text variant="small" tone="textMuted">
           {lt.live.gramsHint}
         </Text>
       ) : null}
       <MealPicker value={meal} onChange={setMeal} />
       {error ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + error}
-        </Text>
+        <Notice tone="error" role="alert">
+          {error}
+        </Notice>
       ) : null}
       <View style={styles.actions}>
-        <Button label={busy ? lt.live.saving : lt.live.save} onPress={() => void save()} disabled={busy} />
-        <Button label={lt.live.remove} variant="secondary" icon="istrinti" onPress={() => void remove()} disabled={busy} />
+        <View style={styles.pair}>
+          <View style={styles.half}>
+            <Button label={busy ? lt.live.saving : lt.live.save} onPress={() => void save()} disabled={busy} fullWidth />
+          </View>
+          <View style={styles.half}>
+            <Button label={lt.live.remove} variant="secondary" icon="istrinti" onPress={() => void remove()} disabled={busy} fullWidth />
+          </View>
+        </View>
         {entry.foodId === null && entry.referenceFoodId === null ? (
-          <Button label={lt.own.entryFromGuess} variant="secondary" icon="naujasZmogus" onPress={() => router.push({ pathname: '/mano-produktas', params: { irasas: entry.id } })} disabled={busy} />
+          <Button label={lt.own.entryFromGuess} variant="secondary" icon="naujasZmogus" onPress={() => router.push({ pathname: '/mano-produktas', params: { irasas: entry.id } })} disabled={busy} fullWidth />
         ) : null}
-        <Button label={lt.live.closeEditor} variant="secondary" onPress={onClose} disabled={busy} />
+        <Button label={lt.live.closeEditor} variant="secondary" onPress={onClose} disabled={busy} fullWidth />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { gap: SPACING.sm, paddingVertical: SPACING.sm },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  box: { gap: SPACE.sm, paddingVertical: SPACE.sm },
+  actions: { gap: SPACE.sm },
+  pair: { flexDirection: 'row', gap: SPACE.sm },
+  half: { flex: 1, minWidth: 0 },
 });

@@ -11,8 +11,9 @@ import type { LookupAnswer } from '@/domain/off-food';
 import { useLoad } from '@/features/diary/use-load';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+
 import type { GoodCode } from './scan-panel';
+import { SPACE } from '@/theme/shapes';
 
 type Names = { name: string | null; brand: string | null };
 
@@ -57,7 +58,7 @@ export function OffLookup({ off, code, carry, onAddToExisting }: { off: OffApi; 
       <>
         <ScreenState kind="loading" />
         <Text tone="textMuted" role="status">{s.lookingUp}</Text>
-        <Text variant="caption" tone="textMuted">{s.lookingUpHint}</Text>
+        <Text variant="small" tone="textMuted">{s.lookingUpHint}</Text>
       </>
     );
   }
@@ -87,9 +88,9 @@ export function OffLookup({ off, code, carry, onAddToExisting }: { off: OffApi; 
       <Card>
         <Text variant="h2" role="alert">{title}</Text>
         <Text tone="textMuted">{hint}</Text>
-        {names?.name ? <Text variant="strong">{names.name}</Text> : null}
+        {names?.name ? <Text variant="bodyStrong">{names.name}</Text> : null}
         {names?.brand ? <Text tone="textMuted">{names.brand}</Text> : null}
-        {opts.photo && names?.name ? <Text variant="caption" tone="textMuted">{s.prefillHint}</Text> : null}
+        {opts.photo && names?.name ? <Text variant="small" tone="textMuted">{s.prefillHint}</Text> : null}
         {opts.retry ? <Button label={s.retry} icon="atnaujinti" variant="secondary" onPress={result.reload} fullWidth /> : null}
       </Card>
       {manual(names, opts.photo)}
@@ -116,4 +117,4 @@ export function OffLookup({ off, code, carry, onAddToExisting }: { off: OffApi; 
   }
 }
 
-const styles = StyleSheet.create({ wrap: { gap: SPACING.sm } });
+const styles = StyleSheet.create({ wrap: { gap: SPACE.sm } });

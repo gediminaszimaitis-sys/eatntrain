@@ -2,8 +2,8 @@ import { createElement, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { lt } from '@/i18n/lt';
+import { RADII } from '@/theme/shapes';
 import { FIXED_COLORS } from '@/theme/tokens';
-import { RADIUS } from '@/theme/layout';
 import type { Decoder } from './decoder';
 
 /** `failed` = the reader (WASM) could not be loaded; `stopped` = the phone stopped the camera and it could not be started again. */
@@ -198,6 +198,6 @@ export function CameraView({ decoder, onText, onStatus, torch, attempt }: Camera
 }
 
 const styles = StyleSheet.create({
-  box: { height: 240, borderRadius: RADIUS, overflow: 'hidden', backgroundColor: FIXED_COLORS.cameraBackdrop },
+  box: { height: 240, borderRadius: RADII.card, overflow: 'hidden', backgroundColor: FIXED_COLORS.cameraBackdrop },
   guide: { position: 'absolute', left: '10%', right: '10%', top: '50%', height: 2, backgroundColor: FIXED_COLORS.cameraGuide },
 });

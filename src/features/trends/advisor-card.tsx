@@ -5,6 +5,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import type { AdvisorApi } from '@/data/advisor';
 import type { TargetsApi } from '@/data/targets';
 import {
@@ -17,8 +18,9 @@ import { useToday } from '@/features/diary/describe';
 import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 import { dateShort } from '@/features/eat/day-label';
 import { FoodsFailure } from '@/features/foods/foods-failure';
-import { SPACING } from '@/theme/layout';
+
 import { dismissForThisWeek, isDismissed, showAgain } from './advisor-dismiss';
+import { SPACE } from '@/theme/shapes';
 
 const t = lt.advisor.card;
 type SaveFailure = 'offline' | 'auth' | 'failed';
@@ -78,9 +80,9 @@ export function AdvisorCard({ advisor, targets }: { advisor: AdvisorApi; targets
       ) : null}
       {done !== null ? (
         <View style={styles.gap} accessibilityLiveRegion="polite">
-          <Text variant="strong" role="status">
-            {'✓ ' + t.doneTitle}
-          </Text>
+          <Notice tone="ok" variant="bodyStrong" role="status">
+            {t.doneTitle}
+          </Notice>
           <Text>{t.done(formatKcal(done))}</Text>
         </View>
       ) : null}
@@ -119,7 +121,7 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
       const c = result.counts;
       return (
         <View style={styles.gap}>
-          <Text variant="strong">{t.insufficientTitle}</Text>
+          <Text variant="bodyStrong">{t.insufficientTitle}</Text>
           <Text tone="textMuted">{t.insufficientIntro}</Text>
           {result.reasons.map((r) => (
             <Text key={r}>
@@ -141,7 +143,7 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
     case 'ok_no_change':
       return (
         <View style={styles.gap}>
-          <Text variant="strong">{'✓ ' + t.fitsTitle}</Text>
+          <Notice tone="ok" variant="bodyStrong">{t.fitsTitle}</Notice>
           <Text>{renderWindow(result.evidence, lt.advisor.adapt)}</Text>
           <Text>{t.fits(formatNumber(result.evidence.avgKcal), formatNumber(result.evidence.tdee), formatNumber(result.idealKcal), formatNumber(result.kcal))}</Text>
         </View>
@@ -160,9 +162,9 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
       const diff = s.kcal - s.previousKcal;
       return (
         <View style={styles.gap}>
-          <Text variant="strong">{t.kcalChange(formatNumber(s.previousKcal), formatNumber(s.kcal), formatSigned(diff))}</Text>
+          <Text variant="bodyStrong">{t.kcalChange(formatNumber(s.previousKcal), formatNumber(s.kcal), formatSigned(diff))}</Text>
           <Text>{renderReason(s, lt.advisor.adapt)}</Text>
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {t.willSave}
           </Text>
           <Text>{`${t.kcal}: ${formatKcal(s.kcal)}`}</Text>
@@ -170,22 +172,22 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
           <Text>{`${t.fat}: ${s.fatG === null ? lt.common.unknown : formatGrams(s.fatG, 1)}`}</Text>
           <Text>{`${t.carbs}: ${s.carbsG === null ? lt.common.unknown : formatGrams(s.carbsG, 1)}`}</Text>
           <Text>{`${t.water}: ${s.waterMl === null ? lt.common.unknown : formatMl(s.waterMl)} (${t.waterSame})`}</Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {manual ? t.manualNote : t.autoNote}
           </Text>
-          {s.macrosClamp === 'fat_cut' ? <Text variant="caption">{'⚠ ' + t.fatCut}</Text> : null}
-          {s.macrosClamp === 'protein_over_kcal' ? <Text variant="caption">{'⚠ ' + t.proteinOverKcal}</Text> : null}
-          <Text variant="caption" tone="textMuted">
+          {s.macrosClamp === 'fat_cut' ? <Notice variant="small">{t.fatCut}</Notice> : null}
+          {s.macrosClamp === 'protein_over_kcal' ? <Notice variant="small">{t.proteinOverKcal}</Notice> : null}
+          <Text variant="small" tone="textMuted">
             {t.unsaved}
           </Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.goalCalc.medical}
           </Text>
           {failure ? (
             <View style={styles.gap}>
-              <Text tone="danger" role="alert">
-                {'⚠ ' + (failure === 'offline' ? t.failOffline : failure === 'auth' ? t.failAuth : t.failFailed)}
-              </Text>
+              <Notice tone="error" role="alert">
+                {(failure === 'offline' ? t.failOffline : failure === 'auth' ? t.failAuth : t.failFailed)}
+              </Notice>
             </View>
           ) : null}
           <Button label={saving ? t.saving : failure ? t.failRetry : t.confirm} onPress={() => onConfirm(s)} disabled={saving} fullWidth />
@@ -196,4 +198,4 @@ function Body({ result, input, dismissed, saving, failure, onConfirm, onDismiss,
   }
 }
 
-const styles = StyleSheet.create({ gap: { gap: SPACING.sm } });
+const styles = StyleSheet.create({ gap: { gap: SPACE.sm } });

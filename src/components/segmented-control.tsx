@@ -40,7 +40,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
                 : { backgroundColor: t.color.surface, borderColor: t.color.lineStrong, borderWidth: 1.5 },
             ]}
           >
-            <Text variant={on ? 'bodyStrong' : 'body'} lines={1} style={styles.label}>
+            <Text variant={on ? 'numberStrong' : 'number'} lines={1}>
               {o.label}
             </Text>
           </Pressable>
@@ -53,5 +53,4 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: SPACE.sm },
   item: { flex: 1, minHeight: HEIGHTS.touch, borderRadius: RADII.button, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACE.xs },
-  label: { fontSize: 14, lineHeight: 20 },
 });

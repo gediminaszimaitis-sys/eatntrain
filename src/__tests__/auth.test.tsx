@@ -123,7 +123,7 @@ describe('login screen', () => {
     await screen.findByLabelText(lt.auth.email);
     await fill('a@example.invalid', 'blogas');
     await submit();
-    expect(await screen.findByText(`⚠ ${lt.auth.wrongCredentials}`)).toBeTruthy();
+    expect(await screen.findByText(`${lt.auth.wrongCredentials}`)).toBeTruthy();
     expect(screen.queryByText('PROGRAMA')).toBeNull();
   });
 
@@ -132,7 +132,7 @@ describe('login screen', () => {
     await screen.findByLabelText(lt.auth.email);
     await fill('a@example.invalid', 'x');
     await submit();
-    expect(await screen.findByText(`⚠ ${lt.auth.failed}`)).toBeTruthy();
+    expect(await screen.findByText(`${lt.auth.failed}`)).toBeTruthy();
   });
 
   it('shows that it is working and ignores a second press meanwhile', async () => {

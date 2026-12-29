@@ -105,7 +105,7 @@ for (const scheme of ['light', 'dark'] as const) {
       for (const s of diaryState.rangeSelects) expect(s).toBe('id,local_date,kcal,protein_g');
 
       await page.getByRole('button', { name: c.confirm }).click();
-      await expect(page.getByText('✓ ' + c.doneTitle)).toBeVisible();
+      await expect(page.getByText(c.doneTitle)).toBeVisible();
       expect(state.targets).toHaveLength(2);
       const row = state.targets.find((t) => t.valid_from === TODAY)!;
       expect(row).toMatchObject({ kcal: 2135, source: 'auto', water_ml: 2400 });
@@ -143,12 +143,12 @@ for (const scheme of ['light', 'dark'] as const) {
       const { state } = await startTrends(page, suggestAccount(), diary(4));
       state.failTargets = true;
       await page.getByRole('button', { name: c.confirm }).click();
-      await expect(page.getByText('⚠ ' + c.failOffline)).toBeVisible();
+      await expect(page.getByText(c.failOffline)).toBeVisible();
       await expect(page.getByText(c.kcalChange(`2${NBSP}000`, `2${NBSP}135`, '+135'))).toBeVisible();
       expect(state.targets).toHaveLength(1);
       state.failTargets = false;
       await page.getByRole('button', { name: c.failRetry }).click();
-      await expect(page.getByText('✓ ' + c.doneTitle)).toBeVisible();
+      await expect(page.getByText(c.doneTitle)).toBeVisible();
       expect(state.targets.filter((t) => t.valid_from === TODAY)).toHaveLength(1);
       expect(state.targets).toHaveLength(2);
       await expectFits(page);
@@ -158,10 +158,10 @@ for (const scheme of ['light', 'dark'] as const) {
       const { state } = await startTrends(page, suggestAccount(), diary(4));
       state.loseNextTargetReply = true;
       await page.getByRole('button', { name: c.confirm }).click();
-      await expect(page.getByText('⚠ ' + c.failOffline)).toBeVisible();
+      await expect(page.getByText(c.failOffline)).toBeVisible();
       expect(state.targets.filter((t) => t.valid_from === TODAY)).toHaveLength(1); // the server did get it
       await page.getByRole('button', { name: c.failRetry }).click();
-      await expect(page.getByText('✓ ' + c.doneTitle)).toBeVisible();
+      await expect(page.getByText(c.doneTitle)).toBeVisible();
       expect(state.targets.filter((t) => t.valid_from === TODAY)).toHaveLength(1);
       expect(state.targets).toHaveLength(2);
       expect(state.writes).toEqual(['POST', 'PATCH']);

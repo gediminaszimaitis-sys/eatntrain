@@ -7,6 +7,7 @@ import { Chip } from '@/components/chip';
 import { Button } from '@/components/button';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { DiaryError, type DiaryApi, type DiaryErrorKind } from '@/data/diary';
 import { localDate, localHour } from '@/domain/dates';
 import {
@@ -31,10 +32,11 @@ import { MealPicker } from '@/features/eat/meal-picker';
 import { StatusTag } from '@/features/eat/status-tag';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
-import { SPACING } from '@/theme/layout';
+
 import { ConflictCard } from './conflict-card';
 import { amountText, dayWord, entryAmountText, formatMl1, newId, useOpenDay, useToday } from './describe';
 import { useLoad } from './use-load';
+import { SPACE } from '@/theme/shapes';
 
 type Choice = { kind: 'grams'; text: string } | { kind: 'ml'; text: string } | { kind: 'portion'; portionId: string; countText: string };
 
@@ -186,7 +188,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
 
       {isMl ? (
         <View style={styles.block}>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.live.formUnitNote}
           </Text>
           <View style={styles.chips}>
@@ -199,7 +201,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
 
       {portions.length > 0 ? (
         <View style={styles.block}>
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {lt.live.formPortions}
           </Text>
           <View style={styles.chips}>
@@ -247,7 +249,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
       <MealPicker value={meal} onChange={setMeal} />
 
       <View style={styles.block}>
-        <Text variant="captionStrong" tone="textMuted">
+        <Text variant="smallStrong" tone="textMuted">
           {lt.live.formConfidence}
         </Text>
         <View style={styles.chips}>
@@ -256,23 +258,23 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
       </View>
 
       {summary ? (
-        <Text variant="strong" role="status">
+        <Text variant="bodyStrong" role="status">
           {summary}
         </Text>
       ) : null}
 
       {deletedEntry ? (
         <View style={styles.block}>
-          <Text tone="warning" role="alert">
-            {'⚠ ' + lt.live.wasDeleted(deletedEntry.name)}
-          </Text>
+          <Notice tone="unclear" role="alert">
+            {lt.live.wasDeleted(deletedEntry.name)}
+          </Notice>
           <Button label={lt.live.logAgain} variant="secondary" onPress={() => void send(true)} disabled={busy} fullWidth />
         </View>
       ) : null}
       {refused ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + refused}
-        </Text>
+        <Notice tone="error" role="alert">
+          {refused}
+        </Notice>
       ) : null}
       {failure ? <FoodsFailure reason={failure === 'conflict' ? 'failed' : failure} onRetry={() => void send(false)} /> : null}
       {conflict ? (
@@ -290,6 +292,6 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
 }
 
 const styles = StyleSheet.create({
-  block: { gap: SPACING.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  block: { gap: SPACE.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });

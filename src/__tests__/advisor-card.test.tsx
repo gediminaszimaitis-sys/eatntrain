@@ -118,7 +118,7 @@ describe('Pokytis: Siūlomas naujas tikslas (A2)', () => {
     const { view } = setup(suggestInput({ target: aTarget({ kcal: 2135 }), entries: [...intake(2300).filter((e) => e.localDate > '2027-02-03'), ...dayEntries('2027-02-02', 150)] }));
     await render(view);
     await settle();
-    expect(screen.getByText('✓ ' + c.fitsTitle)).toBeTruthy();
+    expect(screen.getByText(c.fitsTitle)).toBeTruthy();
     expect(screen.getByText(/įskaičiuota dienų – 25, neįskaičiuota – 3 \(1 – per mažai kcal visai dienai/)).toBeTruthy();
   });
 
@@ -168,7 +168,7 @@ describe('Pokytis: Siūlomas naujas tikslas (A2)', () => {
       A_TODAY,
     );
     expect(s.kcal).toBe(2135);
-    expect(screen.getByText('✓ ' + c.doneTitle)).toBeTruthy();
+    expect(screen.getByText(c.doneTitle)).toBeTruthy();
     expect(screen.getByText(c.done(formatKcal(2135)))).toBeTruthy();
     expect(screen.queryByRole('button', { name: c.confirm })).toBeNull();
   });
@@ -198,7 +198,7 @@ describe('Pokytis: Siūlomas naujas tikslas (A2)', () => {
     expect(screen.getByRole('button', { name: c.saving })).toBeTruthy();
     await act(async () => { release(null); });
     await settle();
-    expect(screen.getByText('✓ ' + c.doneTitle)).toBeTruthy();
+    expect(screen.getByText(c.doneTitle)).toBeTruthy();
   });
 
   it('a failed write says why, keeps the suggestion and a retry writes the very same target (no second, different one)', async () => {
@@ -207,14 +207,14 @@ describe('Pokytis: Siūlomas naujas tikslas (A2)', () => {
     await render(view);
     await settle();
     await press(c.confirm);
-    expect(screen.getByText('⚠ ' + c.failOffline)).toBeTruthy();
+    expect(screen.getByText(c.failOffline)).toBeTruthy();
     expect(screen.getByText(c.kcalChange(formatNumber(2000), formatNumber(2135), '+135'))).toBeTruthy();
     await press(c.failRetry);
-    expect(screen.getByText('⚠ ' + c.failAuth)).toBeTruthy();
+    expect(screen.getByText(c.failAuth)).toBeTruthy();
     await press(c.failRetry);
-    expect(screen.getByText('⚠ ' + c.failFailed)).toBeTruthy();
+    expect(screen.getByText(c.failFailed)).toBeTruthy();
     await press(c.failRetry);
-    expect(screen.getByText('✓ ' + c.doneTitle)).toBeTruthy();
+    expect(screen.getByText(c.doneTitle)).toBeTruthy();
     expect(save).toHaveBeenCalledTimes(4);
     for (const call of save.mock.calls) expect(call).toEqual(save.mock.calls[0]);
   });

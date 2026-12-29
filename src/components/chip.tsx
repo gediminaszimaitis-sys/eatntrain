@@ -25,7 +25,7 @@ export function Chip({ label, selected, onPress }: Props) {
       ]}
     >
       {selected ? <Icon name="varnele" size={16} color={t.color.primary} /> : null}
-      <Text variant={selected ? 'smallStrong' : 'small'} style={styles.label}>
+      <Text variant={selected ? 'numberStrong' : 'number'} style={styles.label}>
         {label}
       </Text>
     </Pressable>
@@ -44,5 +44,5 @@ const styles = StyleSheet.create({
     borderRadius: RADII.button,
     maxWidth: '100%',
   },
-  label: { fontSize: 14, lineHeight: 20, flexShrink: 1 },
+  label: { flexShrink: 1 },
 });

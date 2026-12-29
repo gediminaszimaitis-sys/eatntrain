@@ -39,6 +39,9 @@ export const TYPE = {
   small: { font: 'body', size: 13, lineHeight: 18 },
   smallStrong: { font: 'bodySemi', size: 13, lineHeight: 18 },
   micro: { font: 'bodyMedium', size: MIN_TEXT, lineHeight: 16 },
+  /** Labels of the bottom tab bar: the smallest size, with room for descenders (ę, į, y, ų). */
+  tab: { font: 'bodyMedium', size: MIN_TEXT, lineHeight: 18 },
+  tabStrong: { font: 'bodySemi', size: MIN_TEXT, lineHeight: 18 },
   label: { font: 'bodyBold', size: 15, lineHeight: 20, letterSpacing: 0.6 },
   /** Small numbers in tables and chips: Inter with equal-width digits. */
   number: { font: 'bodyMedium', size: 14, lineHeight: 20, tabular: true },

@@ -2,7 +2,7 @@
 // "Patikslinti" in the function (photo-log): the correction and the previous answer are DATA. They are checked before anything is
 // spent, cleaned, wrapped for the AI and never change the rules. A correction is a new request: it takes its own place in the limits.
 import { TEXT_ANSWER_SCHEMA, ANSWER_SCHEMA } from '../../supabase/functions/photo-log/answer.ts';
-import { buildCatalog, type CatalogFood } from '../../supabase/functions/photo-log/catalog.ts';
+import { type CatalogFood } from '../../supabase/functions/photo-log/catalog.ts';
 import { readConfig } from '../../supabase/functions/photo-log/config.ts';
 import { handle, type Deps, type Refine, type Reserve } from '../../supabase/functions/photo-log/handler.ts';
 import { REFINE_RULES, refineBlock } from '../../supabase/functions/photo-log/prompt.ts';
@@ -18,7 +18,6 @@ const FOODS: CatalogFood[] = [
   { id: 'f0000000-0000-4000-8000-000000000001', name: 'Kiaušinis (visas), žalias', nameEn: null, sourceId: '171287' },
   { id: 'f0000000-0000-4000-8000-000000000002', name: 'Duona, juoda', nameEn: null, sourceId: '172687' },
 ];
-const catalog = buildCatalog(FOODS);
 const item = (over: Record<string, unknown> = {}) => ({ name: 'Kiaušinis', prepared: 'raw', kind: 'food', grams: 100, catalog_number: 1, alternatives: [], estimate_per_100g: null, day: null, meal: null, ...over });
 
 function makeDeps(answer: unknown = { items: [item()] }) {

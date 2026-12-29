@@ -17,6 +17,7 @@ import { lt } from '@/i18n/lt';
 import { MealPicker } from '@/features/eat/meal-picker';
 import { StatusTag } from '@/features/eat/status-tag';
 import { Tag } from '@/components/tag';
+import { Notice } from '@/components/notice';
 import { getFood } from '@/mock/foods';
 import { useFoodsApi } from '@/features/foods/foods-context';
 import { useDiaryApi } from '@/features/diary/diary-context';
@@ -25,8 +26,11 @@ import { store, useStore } from '@/mock/store';
 import { DayBanner } from '@/features/eat/day-banner';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
-import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { HAIR, RADII, SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
+import { useTokens } from '@/theme/theme-override';
+import { typeStyle } from '@/theme/typography';
+import { useCustomFonts } from '@/theme/use-font-gate';
 
 const MAX_GRAMS = 5000;
 
@@ -34,7 +38,7 @@ function ValueRow({ label, value, unit, decimals }: { label: string; value: Null
   return (
     <View style={styles.valueRow}>
       <Text style={styles.flex}>{label}</Text>
-      <Text variant="strong">
+      <Text variant="bodyStrong">
         {value === null ? lt.common.unknown : `${formatNumber(value, decimals)} ${unit}`}
       </Text>
     </View>
@@ -54,7 +58,8 @@ export default function ProductScreen() {
 }
 
 function SketchProductScreen() {
-  const { colors } = useTheme();
+  const tok = useTokens();
+  const custom = useCustomFonts();
   const router = useRouter();
   const sketch = useSketch();
   const { id, valgis, diena, irasas } = useLocalSearchParams<{ id: string; valgis?: string; diena?: string; irasas?: string }>();
@@ -162,7 +167,7 @@ function SketchProductScreen() {
         </View>
 
         <Card>
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {lt.product.grams}
           </Text>
           <View style={styles.stepper}>
@@ -175,23 +180,24 @@ function SketchProductScreen() {
               selectTextOnFocus
               style={[
                 styles.input,
+                typeStyle('numberLarge', custom),
                 {
-                  color: colors.text,
-                  backgroundColor: colors.background,
-                  borderColor: error ? colors.danger : colors.border,
+                  color: tok.color.text,
+                  backgroundColor: tok.color.surface,
+                  borderColor: error ? tok.state.error.text : tok.color.lineStrong,
                   borderWidth: error ? 2 : 1,
                 },
               ]}
             />
-            <Text variant="strong">{lt.units.g}</Text>
+            <Text variant="bodyStrong">{lt.units.g}</Text>
             <IconButton icon="irasyti" label={lt.product.plus10} onPress={() => step(10)} />
           </View>
           {error ? (
-            <Text variant="caption" tone="danger" role="alert">
-              {'⚠ ' + error}
-            </Text>
+            <Notice variant="small" tone="error" role="alert">
+              {error}
+            </Notice>
           ) : null}
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {lt.product.portions}
           </Text>
           <ChipRow
@@ -207,7 +213,7 @@ function SketchProductScreen() {
             {lt.product.values}
           </Text>
           <View style={styles.kcalRow}>
-            <Text variant="captionStrong" tone="textMuted">
+            <Text variant="smallStrong" tone="textMuted">
               {lt.product.kcal}
             </Text>
             <Text variant="big">{kcal === null ? lt.common.unknown : formatKcal(Math.round(kcal))}</Text>
@@ -216,14 +222,14 @@ function SketchProductScreen() {
           <ValueRow label={lt.day.fat} value={value(food.per100.fat)} unit="g" decimals={1} />
           <ValueRow label={lt.day.carbs} value={value(food.per100.carbs)} unit="g" decimals={1} />
           {anyUnknown ? (
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small" tone="textMuted">
               {lt.product.unknownNote}
             </Text>
           ) : null}
         </Card>
 
         <View style={styles.mealBlock}>
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {lt.log.meal}
           </Text>
           <MealPicker value={meal} onChange={setMeal} />
@@ -235,20 +241,18 @@ function SketchProductScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  footerRow: { flexDirection: 'row', gap: SPACING.sm },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  footerRow: { flexDirection: 'row', gap: SPACE.sm },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   input: {
     flex: 1,
     minWidth: 0,
     minHeight: MIN_TOUCH,
-    borderRadius: RADIUS,
-    paddingHorizontal: SPACING.md,
-    fontSize: 20,
-    fontWeight: '700',
+    borderRadius: RADII.button,
+    paddingHorizontal: SPACE.lg,
     textAlign: 'center',
   },
-  kcalRow: { gap: 2 },
-  valueRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 32 },
-  mealBlock: { gap: SPACING.sm },
+  kcalRow: { gap: HAIR },
+  valueRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, minHeight: 32 },
+  mealBlock: { gap: SPACE.sm },
 });

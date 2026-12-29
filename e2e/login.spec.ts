@@ -4,7 +4,6 @@ import { lt } from '../src/i18n/lt';
 import { fakeSupabase, GOOD, signIn } from './fake-supabase';
 import { shownOnTop } from './helpers';
 
-const s = lt.foods.search;
 
 test.describe('published build: login', () => {
   test.use({ baseURL: 'http://localhost:8082' });
@@ -23,7 +22,7 @@ test.describe('published build: login', () => {
     await fakeSupabase(page);
     await page.goto('/');
     await signIn(page, { email: GOOD.email, password: 'blogas-slaptazodis' });
-    await expect(page.getByText(`⚠ ${lt.auth.wrongCredentials}`)).toBeVisible();
+    await expect(page.getByText(`${lt.auth.wrongCredentials}`)).toBeVisible();
     await expect(page.getByRole('tab')).toHaveCount(0);
   });
 
@@ -31,7 +30,7 @@ test.describe('published build: login', () => {
     await fakeSupabase(page);
     await page.goto('/');
     await signIn(page, { email: 'pamesta@example.invalid', password: 'x' });
-    await expect(page.getByText(`⚠ ${lt.auth.failed}`)).toBeVisible();
+    await expect(page.getByText(`${lt.auth.failed}`)).toBeVisible();
   });
 
   test('empty fields are caught before asking the server', async ({ page }) => {

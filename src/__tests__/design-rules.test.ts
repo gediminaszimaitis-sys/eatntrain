@@ -1,9 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { palettes } from '@/theme/colors';
 import { HAIR, SPACE } from '@/theme/shapes';
-import { tokens } from '@/theme/tokens';
 
 const ROOT = join(__dirname, '../..');
 function files(dir: string, out: string[] = []): string[] {
@@ -41,14 +39,8 @@ describe('no colour literals outside src/theme (every file of src/ and app/)', (
     expect(code.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/g)).toBeNull();
   });
   it('src/theme is the only place with colours: tokens.ts has them, the others do not', () => {
-    for (const f of ['shapes.ts', 'typography.ts', 'fonts.ts', 'contrast.ts', 'pairs.ts', 'theme-override.tsx', 'use-font-gate.tsx', 'colors.ts', 'use-theme.ts']) {
+    for (const f of ['shapes.ts', 'typography.ts', 'fonts.ts', 'contrast.ts', 'pairs.ts', 'theme-override.tsx', 'use-font-gate.tsx']) {
       expect(readFileSync(join(ROOT, 'src/theme', f), 'utf8').replace(/\/\/.*$/gm, '')).not.toMatch(/#[0-9a-fA-F]{6}\b/);
-    }
-  });
-  it('the old palette is not a second source of colours: every colour of it comes from the tokens', () => {
-    for (const name of ['light', 'dark'] as const) {
-      const all = new Set<string>([...Object.values(tokens[name].color), ...Object.values(tokens[name].state).flatMap((s) => [s.text, s.bg])]);
-      for (const v of Object.values(palettes[name])) expect(all.has(v)).toBe(true);
     }
   });
 });
@@ -83,5 +75,21 @@ describe('one set of components and one set of icons', () => {
   it('spacing steps: 4/8/12/16/24/32 and HAIR (2)', () => {
     expect(Object.values(SPACE)).toEqual([4, 8, 12, 16, 24, 32]);
     expect(HAIR).toBe(2);
+  });
+});
+
+describe('the old compatibility layer is gone', () => {
+  it('colors.ts and use-theme.ts do not exist and nothing imports them', () => {
+    expect(readdirSync(join(ROOT, 'src/theme'))).not.toEqual(expect.arrayContaining(['colors.ts']));
+    expect(readdirSync(join(ROOT, 'src/theme'))).not.toEqual(expect.arrayContaining(['use-theme.ts']));
+    const bad = [...files(join(ROOT, 'src')), ...files(join(ROOT, 'app'))]
+      .filter((f) => !f.endsWith('design-rules.test.ts'))
+      .filter((f) => /theme\/colors'|theme\/use-theme'|from '\.\/colors'|from '\.\/use-theme'|useTheme\b|palettes\b/.test(readFileSync(f, 'utf8')))
+      .map(rel);
+    expect(bad).toEqual([]);
+  });
+  it('the old colour names do not exist anywhere in the code (background, border, danger, warning, primarySoft, track)', () => {
+    const bad = APP_FILES.filter((f) => /\bcolors\.(background|border|danger|warning|primarySoft|track)\b|\b(primarySoft|REMOVE in UI\.1)\b/.test(readFileSync(f, 'utf8'))).map(rel);
+    expect(bad).toEqual([]);
   });
 });

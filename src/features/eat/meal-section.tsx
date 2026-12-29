@@ -6,8 +6,9 @@ import { Text } from '@/components/text';
 import type { MealId } from '@/domain/meals';
 import { formatGrams, formatKcal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
-import { MIN_TOUCH, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { HAIR, SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
+import { useTokens } from '@/theme/theme-override';
 import { getFood } from '@/mock/foods';
 import { entryKcal, type MockEntry } from '@/mock/day';
 import { StatusTag } from './status-tag';
@@ -23,7 +24,7 @@ type Props = {
 };
 
 export function MealSection({ meal, entries, copyLabel, onAdd, onCopy, onOpenEntry }: Props) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const name = lt.meals[meal];
   const subtotal = entries.reduce((a, e) => a + entryKcal(e), 0);
   return (
@@ -34,7 +35,7 @@ export function MealSection({ meal, entries, copyLabel, onAdd, onCopy, onOpenEnt
             {name}
           </Text>
           {entries.length > 0 ? (
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small" tone="textMuted">
               {formatKcal(subtotal)}
             </Text>
           ) : null}
@@ -56,11 +57,11 @@ export function MealSection({ meal, entries, copyLabel, onAdd, onCopy, onOpenEnt
               accessibilityRole="link"
               accessibilityLabel={`${lt.day.entryOpen}: ${food.name}`}
               onPress={() => onOpenEntry(e)}
-              style={[styles.entry, { borderTopColor: colors.border }]}
+              style={[styles.entry, { borderTopColor: tok.color.line }]}
             >
               <View style={styles.entryText}>
-                <Text variant="strong" lines={2}>{food.name}</Text>
-                <Text variant="caption" tone="textMuted">
+                <Text variant="bodyStrong" lines={2}>{food.name}</Text>
+                <Text variant="small" tone="textMuted">
                   {`${formatGrams(e.grams)} · ${formatKcal(entryKcal(e))}`}
                 </Text>
               </View>
@@ -74,16 +75,16 @@ export function MealSection({ meal, entries, copyLabel, onAdd, onCopy, onOpenEnt
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  header: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   headerText: { flex: 1 },
-  empty: { gap: SPACING.sm, alignItems: 'flex-start' },
+  empty: { gap: SPACE.sm, alignItems: 'flex-start' },
   entry: {
     minHeight: MIN_TOUCH,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
-    paddingTop: SPACING.sm,
+    gap: SPACE.sm,
+    paddingTop: SPACE.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  entryText: { flex: 1, gap: 2 },
+  entryText: { flex: 1, gap: HAIR },
 });

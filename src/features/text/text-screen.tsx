@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import type { DiaryApi } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
 import { PHOTO_WAIT_MS, PhotoError, type PhotoApi, type PhotoErrorKind } from '@/data/photo';
@@ -238,7 +239,7 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
             {lt.text.consentTitle}
           </Text>
           <Text>{lt.text.consentBody}</Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.text.consentNote}
           </Text>
           <Button
@@ -268,7 +269,7 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
             editable={stage === 'write'}
             error={tooLong ? lt.text.tooLong(TEXT_MAX) : undefined}
           />
-          <Text variant="caption" tone={tooLong ? 'danger' : 'textMuted'} role="status">
+          <Text variant="small" tone={tooLong ? 'error' : 'textMuted'} role="status">
             {lt.text.counter(text.replace(/\s+/g, ' ').trim().length, TEXT_MAX)}
           </Text>
         </>
@@ -290,7 +291,7 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
           {problem ? (
             showProblem ? (
               <Card>
-                <Text variant="h2" role="alert">{(problem.kind === 'cancelled' ? '' : '⚠ ') + showProblem.title}</Text>
+                {problem.kind === 'cancelled' ? <Text variant="h2" role="alert">{showProblem.title}</Text> : <Notice variant="h2" role="alert">{showProblem.title}</Notice>}
                 <Text tone="textMuted">{showProblem.hint}</Text>
               </Card>
             ) : (
@@ -327,7 +328,7 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
               fullWidth
             />
           ) : null}
-          {cleaned === null && text.trim() === '' ? <Text variant="caption" tone="textMuted">{lt.text.empty}</Text> : null}
+          {cleaned === null && text.trim() === '' ? <Text variant="small" tone="textMuted">{lt.text.empty}</Text> : null}
           {sentText !== null ? <Button label={lt.text.startOver} variant="secondary" onPress={startOver} fullWidth /> : null}
           <Button label={lt.text.manual} variant="secondary" onPress={goManual} fullWidth />
         </>

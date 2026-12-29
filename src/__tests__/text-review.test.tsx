@@ -82,7 +82,7 @@ describe('the review of a text', () => {
     expect(new Set(calls.map((c) => c.batchId)).size).toBe(3);
     expect(new Set(calls.map((c) => c.method))).toEqual(new Set(['claude']));
     expect(calls[0].aiModel).toBe('claude-test');
-    expect(screen.getByText(new RegExp(lt.text.logged(3, 3).slice(2)))).toBeTruthy();
+    expect(screen.getByText(new RegExp(lt.text.logged(3, 3)))).toBeTruthy();
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/', params: { diena: '2026-12-21' } });
     await press(lt.common.cancel);
     expect(diary.api.deleteBatch).toHaveBeenCalledTimes(3);
@@ -179,7 +179,7 @@ describe('Patikslinti in the text review', () => {
     await openRefine(jest.fn().mockRejectedValue(new PhotoError('timeout')));
     await write('kita');
     await press(lt.refine.button);
-    expect(screen.getByText('⚠ klaida timeout')).toBeTruthy();
+    expect(screen.getByText('klaida timeout')).toBeTruthy();
     expect(screen.getByLabelText(`${lt.photo.lineGrams}: ryžiai`)).toBeTruthy();
     expect(screen.getByLabelText(`${lt.photo.lineGrams}: dešrelė`)).toBeTruthy();
   });

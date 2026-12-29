@@ -6,10 +6,11 @@ import { Card } from '@/components/card';
 import { ProgressBar } from '@/components/progress-bar';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { PHOTO_WAIT_MS, PhotoError, type PhotoErrorKind } from '@/data/photo';
 import { CORRECTION_MAX, cleanCorrection } from '@/domain/photo';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 
 type Props = {
   /** Sends the correction; resolves when the review has taken the new answer, throws PhotoError when it failed (the review is then unchanged). */
@@ -69,7 +70,7 @@ export function RefineCard({ onRefine, keptCount, describe }: Props) {
         {lt.refine.title}
       </Text>
       <Text tone="textMuted">{lt.refine.hint}</Text>
-      {keptCount > 0 ? <Text variant="caption" tone="textMuted">{lt.refine.kept(keptCount)}</Text> : null}
+      {keptCount > 0 ? <Text variant="small" tone="textMuted">{lt.refine.kept(keptCount)}</Text> : null}
       <TextField
         label={lt.refine.label}
         value={text}
@@ -79,13 +80,13 @@ export function RefineCard({ onRefine, keptCount, describe }: Props) {
         editable={!busy}
         error={tooLong ? lt.refine.tooLong(CORRECTION_MAX) : undefined}
       />
-      <Text variant="caption" tone={tooLong ? 'danger' : 'textMuted'}>{lt.refine.counter(length, CORRECTION_MAX)}</Text>
-      <Text variant="caption" tone="textMuted">{lt.refine.cost}</Text>
+      <Text variant="small" tone={tooLong ? 'error' : 'textMuted'}>{lt.refine.counter(length, CORRECTION_MAX)}</Text>
+      <Text variant="small" tone="textMuted">{lt.refine.cost}</Text>
       {busy ? (
         <View style={styles.gap}>
-          <Text variant="strong" role="status" aria-live="polite">{lt.refine.working}</Text>
+          <Text variant="bodyStrong" role="status" aria-live="polite">{lt.refine.working}</Text>
           <ProgressBar value={seconds} max={PHOTO_WAIT_MS / 1000} label={lt.refine.working} text={lt.refine.workingHint(seconds)} />
-          <Text variant="caption" tone="textMuted">{lt.refine.workingHint(seconds)}</Text>
+          <Text variant="small" tone="textMuted">{lt.refine.workingHint(seconds)}</Text>
           <Button label={lt.common.cancel} variant="secondary" onPress={() => abort.current?.abort()} fullWidth />
         </View>
       ) : (
@@ -93,14 +94,14 @@ export function RefineCard({ onRefine, keptCount, describe }: Props) {
       )}
       {problem ? (
         <View accessibilityRole="alert" style={styles.gap}>
-          <Text variant="strong" tone="danger">{`⚠ ${problem.title}`}</Text>
+          <Notice variant="bodyStrong" tone="error">{problem.title}</Notice>
           <Text tone="textMuted">{problem.hint}</Text>
-          <Text variant="caption" tone="textMuted">{lt.refine.failed}</Text>
+          <Text variant="small" tone="textMuted">{lt.refine.failed}</Text>
         </View>
       ) : null}
-      {done && !busy && !problem ? <Text variant="strong" role="status">{lt.refine.done}</Text> : null}
+      {done && !busy && !problem ? <Text variant="bodyStrong" role="status">{lt.refine.done}</Text> : null}
     </Card>
   );
 }
 
-const styles = StyleSheet.create({ gap: { gap: SPACING.xs } });
+const styles = StyleSheet.create({ gap: { gap: SPACE.xs } });

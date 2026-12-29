@@ -2,12 +2,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import { type NutrientKey, type NutrientValues } from '@/domain/entry-totals';
 import { perServing, type RecipeValues } from '@/domain/recipe-server';
 import { formatAmount, formatGrams } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { StatusTag } from '@/features/eat/status-tag';
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 
 const r = lt.recipes;
 const ROWS: { key: NutrientKey; label: string; unit: string; sub?: boolean }[] = [
@@ -51,42 +52,42 @@ export function RecipeValuesCard({ values, unsaved }: { values: RecipeValues | n
       <Text variant="h2" role="heading" aria-level={2}>
         {r.valuesTitle}
       </Text>
-      {unsaved ? <Text variant="caption" tone="textMuted">{r.valuesUnsaved}</Text> : null}
+      {unsaved ? <Text variant="small" tone="textMuted">{r.valuesUnsaved}</Text> : null}
       <View style={styles.status}>
-        <Text variant="captionStrong" tone="textMuted">
+        <Text variant="smallStrong" tone="textMuted">
           {r.confidenceLabel}
         </Text>
         <StatusTag status={values.confidence} />
       </View>
       {values.valuesImpossible ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + r.valuesImpossible}
-        </Text>
+        <Notice tone="error" role="alert">
+          {r.valuesImpossible}
+        </Notice>
       ) : null}
       {values.weightIsAssumed && values.weightG !== null ? (
-        <Text tone="warning" role="alert">
-          {'⚠ ' + r.valuesAssumed(formatGrams(values.weightG, 1))}
-        </Text>
+        <Notice tone="unclear" role="alert">
+          {r.valuesAssumed(formatGrams(values.weightG, 1))}
+        </Notice>
       ) : null}
       {values.mlItems > 0 ? (
-        <Text tone="warning" role="alert">
-          {'⚠ ' + r.valuesMl}
-        </Text>
+        <Notice tone="unclear" role="alert">
+          {r.valuesMl}
+        </Notice>
       ) : null}
       <View style={styles.row}>
-        <Text variant="captionStrong" tone="textMuted" style={styles.name}>
+        <Text variant="smallStrong" tone="textMuted" style={styles.name}>
           {' '}
         </Text>
-        <Text variant="captionStrong" tone="textMuted" style={styles.col}>
+        <Text variant="smallStrong" tone="textMuted" style={styles.col}>
           {r.valuesPer100}
         </Text>
-        <Text variant="captionStrong" tone="textMuted" style={styles.col}>
+        <Text variant="smallStrong" tone="textMuted" style={styles.col}>
           {r.valuesPerServing}
         </Text>
       </View>
       {ROWS.map((row) => (
         <View key={row.key} style={styles.row} testID={`recipe-value-${row.key}`}>
-          <Text variant={row.sub ? 'caption' : 'body'} tone={row.sub ? 'textMuted' : 'text'} style={styles.name}>
+          <Text variant={row.sub ? 'small' : 'body'} tone={row.sub ? 'textMuted' : 'text'} style={styles.name}>
             {row.label}
           </Text>
           <Text style={styles.col}>{valueText(values.per100[row.key], row.unit)}</Text>
@@ -94,21 +95,20 @@ export function RecipeValuesCard({ values, unsaved }: { values: RecipeValues | n
         </View>
       ))}
       {values.portionG !== null ? (
-        <Text variant="caption" tone="textMuted">
+        <Text variant="small" tone="textMuted">
           {r.valuesPortionWeight(formatGrams(values.portionG, 1))}
         </Text>
       ) : null}
-      <Text variant="caption" tone="textMuted">
+      <Text variant="small" tone="textMuted">
         {r.valuesUnknownHint}
       </Text>
     </Card>
   );
 }
 
-
 const styles = StyleSheet.create({
-  status: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, flexWrap: 'wrap' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  status: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, flexWrap: 'wrap' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
   name: { flex: 1.2 },
   col: { flex: 1, textAlign: 'right' },
 });

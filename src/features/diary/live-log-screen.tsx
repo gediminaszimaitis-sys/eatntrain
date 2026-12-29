@@ -27,8 +27,9 @@ import { useRecipesApi } from '@/features/recipes/recipes-context';
 import { useRecipeMatches } from '@/features/recipes/use-recipe-matches';
 import { useFoodSearch } from '@/features/foods/use-food-search';
 import { store } from '@/mock/store';
-import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { HAIR, RADII, SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
+import { useTokens } from '@/theme/theme-override';
 import { ConflictCard } from './conflict-card';
 import { amountText, dayWord, entryAmountText, formatMl1, newId, useOpenDay, useToday } from './describe';
 import { failText } from './entry-editor';
@@ -48,7 +49,7 @@ type Pending = { clientId: string; batchId: string };
  * There are no scan or paste buttons here: they do not work yet.
  */
 export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryApi }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const router = useRouter();
   const { valgis, diena } = useLocalSearchParams<{ valgis?: string; diena?: string }>();
   const { day, setDay } = useOpenDay(diena);
@@ -226,10 +227,10 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
         accessibilityState={{ expanded: mealOpen }}
         accessibilityLabel={`${lt.log.mealRow}: ${lt.meals[meal]}`}
         onPress={() => setMealOpen((o) => !o)}
-        style={[styles.mealRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        style={[styles.mealRow, { backgroundColor: tok.color.surface, borderColor: tok.color.lineStrong }]}
       >
-        <Text variant="strong" style={styles.flex}>{`${lt.log.mealRow}: ${lt.meals[meal]}`}</Text>
-        <Icon name={mealOpen ? 'aukstyn' : 'zemyn'} size={22} color={colors.text} />
+        <Text variant="bodyStrong" style={styles.flex}>{`${lt.log.mealRow}: ${lt.meals[meal]}`}</Text>
+        <Icon name={mealOpen ? 'aukstyn' : 'zemyn'} size={22} color={tok.color.text} />
       </Pressable>
       {mealOpen ? (
         <MealPicker
@@ -285,13 +286,13 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
                   const line = lt.live.rowAmount(rowAmount(f), lt.meals[meal], dayWord(day, today));
                   const sending = busyKey?.startsWith(`${f.productId}|`) === true;
                   return (
-                    <View key={f.productId} style={[styles.row, { borderBottomColor: colors.border }]}>
+                    <View key={f.productId} style={[styles.row, { borderBottomColor: tok.color.line }]}>
                       <Pressable accessibilityRole="link" accessibilityLabel={lt.live.rowOpen(f.name)} onPress={() => open(f)} style={styles.main}>
-                        <Text variant="strong" lines={2}>{f.name}</Text>
+                        <Text variant="bodyStrong" lines={2}>{f.name}</Text>
                         {f.kind === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
                         {f.kind === 'off' ? <Tag label={lt.off.tag} icon="pasaulis" /> : null}
                         {f.kind === 'recipe' ? <Tag label={lt.recipes.tag} icon="receptas" /> : null}
-                        <Text variant="caption" tone="textMuted">
+                        <Text variant="small" tone="textMuted">
                           {sending ? lt.live.rowSending : line}
                         </Text>
                       </Pressable>
@@ -319,11 +320,11 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
+    gap: SPACE.sm,
     borderWidth: 1,
-    borderRadius: RADIUS,
-    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.card,
+    paddingHorizontal: SPACE.lg,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.xs, borderBottomWidth: StyleSheet.hairlineWidth },
-  main: { flex: 1, minHeight: MIN_TOUCH, justifyContent: 'center', gap: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingVertical: SPACE.xs, borderBottomWidth: StyleSheet.hairlineWidth },
+  main: { flex: 1, minHeight: MIN_TOUCH, justifyContent: 'center', gap: HAIR },
 });

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { lt } from '@/i18n/lt';
-import { RADII, SPACE } from '@/theme/shapes';
+import { HAIR, RADII, SPACE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
 import type { MacroKey } from '@/theme/tokens';
 import { Text } from '../text';
@@ -23,5 +23,5 @@ export function MacroChip({ macro, value }: { macro: MacroKey; value: string }) 
 }
 
 const styles = StyleSheet.create({
-  chip: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, borderWidth: 1, borderRadius: RADII.tag, paddingHorizontal: SPACE.sm, paddingVertical: 2, alignSelf: 'flex-start' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, borderWidth: 1, borderRadius: RADII.tag, paddingHorizontal: SPACE.sm, paddingVertical: HAIR, alignSelf: 'flex-start' },
 });

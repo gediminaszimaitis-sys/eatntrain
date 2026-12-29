@@ -11,6 +11,7 @@ import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { DiaryError, type DiaryApi, type DiaryErrorKind } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
 import { RecipesError, type RecipesApi, type RecipesErrorKind } from '@/data/recipes';
@@ -29,7 +30,8 @@ import { useLoad } from '@/features/diary/use-load';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { ProductSearch } from '@/features/photo/product-search';
 import { store } from '@/mock/store';
-import { MIN_TOUCH, SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
 import { RecipeValuesCard } from './recipe-values';
 
 const r = lt.recipes;
@@ -248,11 +250,11 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
           inputMode="decimal"
           error={finalInvalid ? r.finalWeightInvalid : undefined}
         />
-        <Text variant="caption" tone="textMuted">
+        <Text variant="small" tone="textMuted">
           {r.finalWeightHint}
         </Text>
         <Checkbox label={r.weighed} checked={finalWeight !== null && form.weighed} disabled={finalWeight === null} onChange={(weighed) => set({ weighed })} />
-        <Text variant="caption" tone="textMuted">
+        <Text variant="small" tone="textMuted">
           {r.weighedHint}
         </Text>
       </Card>
@@ -264,7 +266,7 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
         {form.items.length === 0 ? <Text tone="textMuted">{r.ingredientsEmpty}</Text> : null}
         {form.items.map((i, n) => (
           <View key={i.itemId} style={styles.ingredient} testID="recipe-ingredient">
-            <Text variant="strong">{i.name || r.ingredientUnnamed}</Text>
+            <Text variant="bodyStrong">{i.name || r.ingredientUnnamed}</Text>
             <View style={styles.ingredientRow}>
               <View style={styles.grams}>
                 <TextField
@@ -282,17 +284,17 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
           </View>
         ))}
         {submitted && form.items.length === 0 ? (
-          <Text tone="danger" role="alert">
-            {'⚠ ' + r.ingredientsNeeded}
-          </Text>
+          <Notice tone="error" role="alert">
+            {r.ingredientsNeeded}
+          </Notice>
         ) : null}
         {notice ? (
-          <Text tone="warning" role="alert">
-            {'⚠ ' + notice}
-          </Text>
+          <Notice tone="unclear" role="alert">
+            {notice}
+          </Notice>
         ) : null}
         {searching ? <ProductSearch foods={foods} title={r.searchTitle} onPick={pick} onClose={() => setSearching(false)} /> : <Button label={r.addIngredient} icon="irasyti" variant="secondary" onPress={() => setSearching(true)} fullWidth />}
-        <Text variant="caption" tone="textMuted">
+        <Text variant="small" tone="textMuted">
           {r.ingredientsNote}
         </Text>
       </Card>
@@ -300,9 +302,9 @@ function RecipeEditor({ api, foods, diary, initial, title, goBack }: { api: Reci
       <RecipeValuesCard values={saved?.values ?? null} unsaved={dirty && saved !== null} />
 
       {refused ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + refused}
-        </Text>
+        <Notice tone="error" role="alert">
+          {refused}
+        </Notice>
       ) : null}
       {saveError}
       <Button label={busy ? r.saving : r.save} onPress={() => void save()} disabled={busy} fullWidth />
@@ -407,13 +409,13 @@ function RecipeLog({ diary, recipe, blocked }: { diary: DiaryApi | null; recipe:
         error={needAmount ? r.logNeedAmount : text.trim() !== '' && amount === null ? (mode === 'servings' ? r.logServingsInvalid : r.logGramsInvalid) : undefined}
       />
       <MealPicker value={meal} onChange={setMeal} />
-      {blocked ? <Text tone="warning">{r.logNeedSave}</Text> : null}
-      {empty ? <Text tone="warning">{r.logNoIngredients}</Text> : null}
-      {amountText ? <Text variant="strong" role="status">{r.logSummary(amountText, lt.meals[meal], dayWord(day, today))}</Text> : null}
+      {blocked ? <Text tone="unclear">{r.logNeedSave}</Text> : null}
+      {empty ? <Text tone="unclear">{r.logNoIngredients}</Text> : null}
+      {amountText ? <Text variant="bodyStrong" role="status">{r.logSummary(amountText, lt.meals[meal], dayWord(day, today))}</Text> : null}
       {refused ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + refused}
-        </Text>
+        <Notice tone="error" role="alert">
+          {refused}
+        </Notice>
       ) : null}
       {failure ? <FoodsFailure reason={failure === 'conflict' ? 'failed' : failure} onRetry={() => void send()} /> : null}
       {conflict ? (
@@ -430,8 +432,8 @@ function RecipeLog({ diary, recipe, blocked }: { diary: DiaryApi | null; recipe:
 }
 
 const styles = StyleSheet.create({
-  ingredient: { gap: SPACING.xs },
-  ingredientRow: { flexDirection: 'row', gap: SPACING.sm, alignItems: 'flex-start' },
+  ingredient: { gap: SPACE.xs },
+  ingredientRow: { flexDirection: 'row', gap: SPACE.sm, alignItems: 'flex-start' },
   grams: { flex: 1, minHeight: MIN_TOUCH },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });

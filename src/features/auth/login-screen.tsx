@@ -5,9 +5,11 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+
 import { useAuth } from './auth-context';
+import { SPACE } from '@/theme/shapes';
 
 export function LoginScreen() {
   const auth = useAuth();
@@ -63,13 +65,13 @@ export function LoginScreen() {
         onSubmitEditing={submit}
       />
       {errors.form ? (
-        <Text tone="danger" role="alert" style={styles.form}>
-          {'⚠ ' + errors.form}
-        </Text>
+        <Notice tone="error" role="alert" style={styles.form}>
+          {errors.form}
+        </Notice>
       ) : null}
       <Button label={busy ? lt.auth.submitting : lt.auth.submit} onPress={submit} disabled={busy} fullWidth />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({ form: { marginTop: SPACING.xs } });
+const styles = StyleSheet.create({ form: { marginTop: SPACE.xs } });

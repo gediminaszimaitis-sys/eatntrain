@@ -5,8 +5,9 @@ import { Text } from '@/components/text';
 import { foodBasis, type ReferenceFood } from '@/domain/reference-food';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
-import { MIN_TOUCH, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { HAIR, SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
+import { useTokens } from '@/theme/theme-override';
 
 const amount = (v: number | null, unit: string, decimals: number) =>
   v === null ? lt.common.unknown : `${formatNumber(v, decimals)} ${unit}`;
@@ -16,13 +17,13 @@ export const rowValues = (food: ReferenceFood) =>
   (foodBasis(food) === 'ml' ? lt.foods.search.rowValuesMl : lt.foods.search.rowValues)(amount(food.per100.kcal, lt.units.kcal, 0), amount(food.per100.protein, lt.units.g, 1));
 
 export function ReferenceFoodRow({ food, onOpen }: { food: ReferenceFood; onOpen: () => void }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   return (
-    <View style={[styles.row, { borderBottomColor: colors.border }]}>
+    <View style={[styles.row, { borderBottomColor: tok.color.line }]}>
       <Pressable accessibilityRole="link" onPress={onOpen} style={styles.main}>
-        <Text variant="strong" lines={2}>{food.name}</Text>
+        <Text variant="bodyStrong" lines={2}>{food.name}</Text>
         {food.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
-        <Text variant="caption" tone="textMuted">
+        <Text variant="small" tone="textMuted">
           {rowValues(food)}
         </Text>
       </Pressable>
@@ -31,6 +32,6 @@ export function ReferenceFoodRow({ food, onOpen }: { food: ReferenceFood; onOpen
 }
 
 const styles = StyleSheet.create({
-  row: { paddingVertical: SPACING.xs, borderBottomWidth: StyleSheet.hairlineWidth },
-  main: { minHeight: MIN_TOUCH, justifyContent: 'center', gap: 2 },
+  row: { paddingVertical: SPACE.xs, borderBottomWidth: StyleSheet.hairlineWidth },
+  main: { minHeight: MIN_TOUCH, justifyContent: 'center', gap: HAIR },
 });

@@ -55,7 +55,7 @@ describe('Profilis: Apple Sveikatos importas', () => {
     const { view } = setup({ active });
     await render(view);
     await settle();
-    expect(screen.getByText('⚠ ' + lt.healthImport.loadOffline)).toBeTruthy();
+    expect(screen.getByText(lt.healthImport.loadOffline)).toBeTruthy();
     await press(lt.healthImport.retry);
     expect(screen.getByText(lt.healthImport.noKey)).toBeTruthy();
   });
@@ -71,7 +71,7 @@ describe('Profilis: Apple Sveikatos importas', () => {
     expect(shown).toMatch(/^eth_[A-Za-z0-9_-]{8}_[A-Za-z0-9_-]{43}$/);
     expect(shown.startsWith(`eth_${args.keyId}_`)).toBe(true);
     expect(JSON.stringify(args)).not.toContain(shown);
-    expect(screen.getByText('⚠ ' + lt.healthImport.shownWarn)).toBeTruthy();
+    expect(screen.getByText(lt.healthImport.shownWarn)).toBeTruthy();
     expect(screen.getByText(lt.healthImport.shownWarn2)).toBeTruthy();
     expect(screen.getByText(ADDRESS)).toBeTruthy();
     await press(lt.healthImport.saved);
@@ -115,7 +115,7 @@ describe('Profilis: Apple Sveikatos importas', () => {
     await render(view);
     await settle();
     await press(lt.healthImport.create);
-    expect(screen.getByText('⚠ ' + lt.healthImport.errOffline)).toBeTruthy();
+    expect(screen.getByText(lt.healthImport.errOffline)).toBeTruthy();
     expect(screen.queryByTestId('health-key-value')).toBeNull(); // not shown before it is saved
     await press(lt.healthImport.retry);
     expect(create).toHaveBeenCalledTimes(2);
@@ -143,7 +143,7 @@ describe('Profilis: Apple Sveikatos importas', () => {
     expect(screen.getByText(lt.healthImport.neverUsed)).toBeTruthy();
     expect(screen.queryByTestId('health-key-value')).toBeNull();
     await press(lt.healthImport.replaceTitle);
-    expect(screen.getByText('⚠ ' + lt.healthImport.replaceWarn)).toBeTruthy();
+    expect(screen.getByText(lt.healthImport.replaceWarn)).toBeTruthy();
     expect(healthKeys.create).not.toHaveBeenCalled();
     await press(lt.healthImport.cancel);
     expect(healthKeys.create).not.toHaveBeenCalled();
@@ -175,7 +175,7 @@ describe('Profilis: Apple Sveikatos importas', () => {
     await settle();
     await press(lt.healthImport.revoke);
     await press(lt.healthImport.revokeYes);
-    expect(screen.getByText('⚠ ' + lt.healthImport.errAuth)).toBeTruthy();
+    expect(screen.getByText(lt.healthImport.errAuth)).toBeTruthy();
     await press(lt.healthImport.retry);
     expect(revoke).toHaveBeenCalledTimes(2);
   });

@@ -15,13 +15,14 @@ import { NutritionTable } from '@/components/ui/nutrition-table';
 import { ProgressRing } from '@/components/ui/progress-ring';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Tag } from '@/components/tag';
+import { Notice } from '@/components/notice';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { Toast } from '@/components/toast';
 import { lt } from '@/i18n/lt';
-import type { ThemeName } from '@/theme/colors';
+import type { ThemeName } from '@/theme/tokens';
 import { contrastPairs, pairRatio } from '@/theme/pairs';
-import { RADII, SPACE } from '@/theme/shapes';
+import { HAIR, RADII, SPACE } from '@/theme/shapes';
 import { ThemeOverrideContext, useTokens } from '@/theme/theme-override';
 import { FONT, TYPE, type TypeVariant } from '@/theme/typography';
 import { useCustomFonts } from '@/theme/use-font-gate';
@@ -231,6 +232,12 @@ function Components() {
       <TextField label={lt.design.fieldLabel} value={name} onChangeText={setName} placeholder={lt.design.fieldPlaceholder} />
       <TextField label={lt.design.fieldLabel} value="" onChangeText={() => undefined} error={lt.design.fieldError} />
 
+      <Text variant="bodyStrong">{lt.design.notices}</Text>
+      <Notice tone="ok">{lt.design.noticeOk}</Notice>
+      <Notice tone="unclear">{lt.design.noticeUnclear}</Notice>
+      <Notice tone="error" role="alert">{lt.design.noticeError}</Notice>
+      <Notice>{lt.design.noticeText}</Notice>
+
       <Text variant="bodyStrong">{lt.design.ring}</Text>
       {RING_SIZES.map((size) => (
         <View key={size} style={styles.gap}>
@@ -321,12 +328,12 @@ const styles = StyleSheet.create({
   ringCell: { gap: SPACE.xs, alignItems: 'center' },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.md, alignItems: 'center' },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.md },
-  swatch: { width: 100, gap: 2 },
+  swatch: { width: 100, gap: HAIR },
   chipBox: { height: 36, borderRadius: RADII.tag, borderWidth: 1 },
   shapeBox: { width: 56, height: 56, borderWidth: 1.5 },
   pairRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   pairSample: { width: 36, height: 28, borderRadius: RADII.tag, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  fontBox: { gap: 2 },
+  fontBox: { gap: HAIR },
   fontSample: { lineHeight: 26 },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   iconName: { width: 82 },

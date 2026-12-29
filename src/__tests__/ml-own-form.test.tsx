@@ -118,7 +118,7 @@ describe('same name, other unit: "Sukurti 100 ml versiją"', () => {
     await press(lt.own.save);
     await press(lt.own.versionCreateMl);
     await press(lt.own.moveCodeYes);
-    expect(screen.getByText('⚠ ' + lt.own.moveCodeFailed)).toBeTruthy();
+    expect(screen.getByText(lt.own.moveCodeFailed)).toBeTruthy();
   });
 
   it('the same name in the SAME unit still offers the update', async () => {

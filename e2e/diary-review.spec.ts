@@ -9,7 +9,6 @@ import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
 test.use({ baseURL: 'http://localhost:8082' });
 
 const EGG = 'Kiaušinis';
-const exact = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s')}$`);
 const D17_MORNING = new Date('2026-12-17T08:00:00Z'); // 10:00 in Vilnius
 const D18_MORNING = new Date('2026-12-18T08:00:00Z');
 
@@ -145,8 +144,8 @@ test.describe('2. Įrašyti → "Atšaukti" → "Atgal" → "Įrašyti"', () => 
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([diary.rows[0]]) });
     });
     await page.getByRole('button', { name: lt.live.formSubmit }).click();
-    await expect(page.getByText(`⚠ ${lt.live.wasDeleted(EGG)}`)).toBeVisible();
-    await expect(page.getByText(/^✓ Įrašyta: /)).toHaveCount(0);
+    await expect(page.getByText(`${lt.live.wasDeleted(EGG)}`)).toBeVisible();
+    await expect(page.getByText(/^Įrašyta: /)).toHaveCount(0);
     await expect(page.getByText(/grąžinti dienoje/)).toHaveCount(0);
     expect(live(diary)).toHaveLength(0);
 

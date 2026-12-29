@@ -9,6 +9,7 @@ import { Tag } from '@/components/tag';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import type { DiaryApi } from '@/data/diary';
 import { FoodsError, type FoodsApi, type FoodsErrorKind } from '@/data/foods';
 import { OwnFoodsError } from '@/data/own-foods';
@@ -22,9 +23,10 @@ import { formatNumber } from '@/i18n/format';
 import { markOf } from '@/domain/off-food';
 import { OffCard } from './off-card';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+
 import { useRefreshOnFocus } from '@/features/diary/use-load';
 import { FoodsFailure } from './foods-failure';
+import { SPACE } from '@/theme/shapes';
 
 type State =
   | { kind: 'loading' }
@@ -43,12 +45,12 @@ function Row({ label, hint, value, unit, decimals, indent, prefix = '' }: { labe
       <View style={[styles.flex, indent ? styles.indent : null]}>
         <Text>{label}</Text>
         {hint ? (
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {hint}
           </Text>
         ) : null}
       </View>
-      <Text variant="strong">{value === null ? lt.common.unknown : `${prefix}${formatNumber(value, decimals)} ${unit}`}</Text>
+      <Text variant="bodyStrong">{value === null ? lt.common.unknown : `${prefix}${formatNumber(value, decimals)} ${unit}`}</Text>
     </View>
   );
 }
@@ -179,7 +181,7 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
         <Row label={p.live.salt} value={v.salt} unit={lt.units.g} decimals={2} {...mk('salt')} />
         {food.source === 'own' ? <Row label={lt.own.fields.alcohol.replace(' (g)', '')} value={food.own?.alcohol ?? null} unit={lt.units.g} decimals={1} /> : null}
         {anyUnknown ? (
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {p.unknownNote}
           </Text>
         ) : null}
@@ -187,7 +189,7 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
       {food.source === 'own' && food.own ? (
         <Card>
           <Tag label={lt.own.tag} icon="profilis" />
-          <Text variant="strong">{originText(food.own.origin, food.own.verified)}</Text>
+          <Text variant="bodyStrong">{originText(food.own.origin, food.own.verified)}</Text>
           {food.own.brand ? <Text tone="textMuted">{food.own.brand}</Text> : null}
           {food.own.form ? <Text tone="textMuted">{lt.own.form[food.own.form]}</Text> : null}
           {food.own.barcode ? (
@@ -205,17 +207,17 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
               {food.own.barcode ? <Button label={lt.own.barcodeRemove} icon="uzdaryti" variant="secondary" onPress={() => void removeCode(own, food.id)} fullWidth /> : null}
               <Button label={lt.own.editButton} icon="taisyti" variant="secondary" onPress={() => router.push({ pathname: '/mano-produktas', params: { id: food.id } })} fullWidth />
               <Button label={lt.own.deleteButton} icon="istrinti" variant="secondary" onPress={() => void removeOwn(own, food.id, food.name)} fullWidth />
-              <Text variant="caption" tone="textMuted">
+              <Text variant="small" tone="textMuted">
                 {lt.own.deleteNote}
               </Text>
             </>
           ) : null}
         </Card>
       ) : null}
-      {food.doubtful && !(food.note && /etiket/i.test(food.note)) ? <Text>{'⚠ ' + p.live.doubtful}</Text> : null}
+      {food.doubtful && !(food.note && /etiket/i.test(food.note)) ? <Notice>{p.live.doubtful}</Notice> : null}
       {food.note ? (
         <Card>
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {p.live.note}
           </Text>
           <Text>{food.note}</Text>
@@ -224,7 +226,7 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
       {food.source === 'off' && food.off ? <OffCard food={withRefresh(food as OffFood, senas)} carry={carry} /> : null}
       {food.source === 'own' || food.source === 'off' ? null : (
         <Card>
-          <Text variant="captionStrong" tone="textMuted">
+          <Text variant="smallStrong" tone="textMuted">
             {p.source}
           </Text>
           <Text>{p.live.sourceValue(food.sourceVersion)}</Text>
@@ -236,7 +238,7 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm, minHeight: 32 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.sm, minHeight: 32 },
   flex: { flex: 1 },
-  indent: { paddingLeft: SPACING.md },
+  indent: { paddingLeft: SPACE.lg },
 });

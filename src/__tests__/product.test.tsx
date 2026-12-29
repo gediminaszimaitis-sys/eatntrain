@@ -40,9 +40,9 @@ describe('Product: new entry', () => {
     expect(button).toBeEnabled();
     await fireEvent.changeText(grams(), '');
     expect(button).toBeDisabled();
-    expect(screen.getByText(`⚠ ${lt.product.gramsInvalid}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.product.gramsInvalid}`)).toBeTruthy();
     await fireEvent.changeText(grams(), '6000');
-    expect(screen.getByText(`⚠ ${lt.product.gramsTooLarge}`)).toBeTruthy();
+    expect(screen.getByText(`${lt.product.gramsTooLarge}`)).toBeTruthy();
   });
 
   it('steps by 10 g and picks a portion', async () => {

@@ -42,10 +42,12 @@ export function ScreenState(props: Props) {
     );
   }
 
+  // a state that is a problem (no connection, no permission, a failure) shows the error icon and colour
+  const problem = props.icon === 'klaida';
   return (
-    <View style={styles.box}>
-      <Icon name={props.icon ?? 'paieska'} size={32} color={t.color.textMuted} />
-      <Text variant="h2" style={styles.center}>
+    <View style={styles.box} accessibilityRole={problem ? 'alert' : undefined}>
+      <Icon name={props.icon ?? 'paieska'} size={32} color={problem ? t.state.error.text : t.color.textMuted} />
+      <Text variant="h2" tone={problem ? 'error' : 'text'} style={styles.center}>
         {props.title}
       </Text>
       <Text tone="textMuted" style={styles.center}>

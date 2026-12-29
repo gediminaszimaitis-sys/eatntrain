@@ -13,14 +13,15 @@ import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { useLoad, useRefreshOnFocus } from '@/features/diary/use-load';
 import { FoodsFailure } from '@/features/foods/foods-failure';
-import { MIN_TOUCH, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { HAIR, SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
+import { useTokens } from '@/theme/theme-override';
 import { perServingKcal } from './recipe-values';
 
 /** The person's recipes: a list with the server's values, and a button for a new one. */
 export function RecipeListScreen({ api }: { api: RecipesApi }) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const tok = useTokens();
   const r = lt.recipes;
   const load = useCallback(() => api.list(), [api]);
   const loaded = useLoad(load, 'list', { keepOnReload: true });
@@ -38,20 +39,20 @@ export function RecipeListScreen({ api }: { api: RecipesApi }) {
       {loaded.state.kind === 'ready' && loaded.state.data.length === 0 ? <ScreenState kind="empty" title={r.emptyTitle} hint={r.emptyHint} actionLabel={r.add} onAction={() => router.push('/receptas')} /> : null}
       {loaded.state.kind === 'ready' && loaded.state.data.length > 0 ? (
         <Card>
-          {loaded.state.data.map(({ recipe, values }) => (
+          {loaded.state.data.map(({ recipe, values }, index, all) => (
             <Pressable
               key={recipe.id}
               accessibilityRole="button"
               accessibilityLabel={`${r.rowOpen}: ${recipe.name}`}
               onPress={() => router.push({ pathname: '/receptas', params: { id: recipe.id } })}
-              style={[styles.row, { borderBottomColor: colors.border }]}
+              style={[styles.row, { borderBottomColor: tok.color.line }, index === all.length - 1 && styles.lastRow]}
             >
-              <Text variant="strong" lines={2}>{recipe.name}</Text>
+              <Text variant="bodyStrong" lines={2}>{recipe.name}</Text>
               <View style={styles.meta}>
-                <Text variant="caption" tone="textMuted">
+                <Text variant="small" tone="textMuted">
                   {r.rowServings(formatNumber(recipe.servings, 2))}
                 </Text>
-                <Text variant="caption" tone="textMuted">
+                <Text variant="small" tone="textMuted">
                   {perServingKcal(values)}
                 </Text>
               </View>
@@ -64,6 +65,7 @@ export function RecipeListScreen({ api }: { api: RecipesApi }) {
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingVertical: SPACING.xs, borderBottomWidth: StyleSheet.hairlineWidth, gap: 2 },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  lastRow: { borderBottomWidth: 0 },
+  row: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingVertical: SPACE.xs, borderBottomWidth: StyleSheet.hairlineWidth, gap: HAIR },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });

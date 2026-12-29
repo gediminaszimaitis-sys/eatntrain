@@ -9,6 +9,7 @@ import { ChipRow } from '@/components/chip-row';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { OwnFoodsError, type OwnFoodInput } from '@/data/own-foods';
 import { ML_MAX, parseAmountInput, type Basis } from '@/domain/diary';
 import {
@@ -27,7 +28,7 @@ import {
 import { showBarcode } from '@/domain/barcode';
 import { formatNumber, parseDecimal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
-import { SPACING } from '@/theme/layout';
+import { SPACE } from '@/theme/shapes';
 
 /** `unit` = what the values are per: 100 g (food, the default) or 100 ml (drink). Fixed when the product is made. */
 export type FormStart = { name: string; brand: string; text: FormText; origin: Origin; form: FoodForm | null; tick: boolean; unit?: Basis };
@@ -227,7 +228,7 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
       {notes.length > 0 ? (
         <Card>
           {notes.map((n) => (
-            <Text key={n} variant="caption" tone="textMuted">
+            <Text key={n} variant="small" tone="textMuted">
               {n}
             </Text>
           ))}
@@ -238,11 +239,11 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
         {unit === 'ml' ? lt.own.valuesTitleMl : lt.own.valuesTitle}
       </Text>
       {unit === 'ml' ? (
-        <Text variant="caption" tone="textMuted">
+        <Text variant="small" tone="textMuted">
           {lt.own.unitNoteMl}
         </Text>
       ) : null}
-      <Text variant="caption" tone="textMuted">
+      <Text variant="small" tone="textMuted">
         {lt.own.valuesHint}
       </Text>
       {ORDER.map((f) => (
@@ -255,12 +256,12 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
             error={fieldError(f)}
           />
           {converted.includes(f) ? (
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small" tone="textMuted">
               {'↻ ' + lt.own.converted}
             </Text>
           ) : null}
           {upper.includes(f) ? (
-            <Text variant="caption" tone="warning">
+            <Text variant="small" tone="unclear">
               {'≤ ' + lt.own.upperLimit}
             </Text>
           ) : null}
@@ -270,7 +271,7 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
         <>
           <TextField label={lt.own.abvLabel} value={abv} onChangeText={typeAbv} inputMode="decimal" error={abvError ? lt.own.abvInvalid : undefined} />
           {abvValue !== null && !abvError ? (
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small" tone="textMuted">
               {lt.own.abvFormula(formatNumber(abvValue, 2), formatNumber(alcoholGPer100ml(abvValue), 3))}
             </Text>
           ) : null}
@@ -284,16 +285,16 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
         </>
       ) : null}
       {problems?.sum ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + problemText(problems.sum)}
-        </Text>
+        <Notice tone="error" role="alert">
+          {problemText(problems.sum)}
+        </Notice>
       ) : null}
 
       {warns.length > 0 ? (
         <Card>
-          <Text variant="h2" role="status">
-            {'⚠ ' + lt.own.warn.title}
-          </Text>
+          <Notice variant="h2" role="status">
+            {lt.own.warn.title}
+          </Notice>
           {warns.map((w) => (
             <Text key={w.kind}>
               {w.kind === 'kcal-mismatch'
@@ -303,31 +304,31 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
                   : lt.own.warn.sat}
             </Text>
           ))}
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.own.warn.hint}
           </Text>
         </Card>
       ) : null}
 
-      <Text variant="captionStrong" tone="textMuted">
+      <Text variant="smallStrong" tone="textMuted">
         {lt.own.originTitle}
       </Text>
       <ChipRow options={origins} value={origin} onChange={(o) => changeValues(() => setOrigin(o))} label={lt.own.originTitle} />
-      <Text variant="captionStrong" tone="textMuted">
+      <Text variant="smallStrong" tone="textMuted">
         {lt.own.formTitle}
       </Text>
       <ChipRow options={forms} value={form} onChange={(f) => changeValues(() => setForm(f))} label={lt.own.formTitle} />
 
       <Checkbox label={lt.own.tick} checked={tick && origin === 'label'} disabled={origin !== 'label'} onChange={setTick} />
-      <Text variant="caption" tone="textMuted">
+      <Text variant="small" tone="textMuted">
         {origin === 'label' ? lt.own.tickHint : lt.own.tickOnlyLabel}
       </Text>
 
       {codeAsk && scannedCode ? (
         <Card>
-          <Text variant="h2" role="alert">
-            {'⚠ ' + lt.scan.replaceTitle(codeAsk.name)}
-          </Text>
+          <Notice variant="h2" role="alert">
+            {lt.scan.replaceTitle(codeAsk.name)}
+          </Notice>
           <Text>{lt.scan.replaceOld(showBarcode(codeAsk.old))}</Text>
           <Text>{lt.scan.replaceNew(showBarcode(scannedCode))}</Text>
           <Button label={lt.scan.replaceConfirm} onPress={() => void save(codeAsk.updateId, true, true)} disabled={busy} fullWidth />
@@ -338,9 +339,9 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
 
       {taken ? (
         <Card>
-          <Text variant="h2" role="alert">
-            {'⚠ ' + (taken.holder ? lt.scan.taken(taken.holder.name) : lt.scan.takenUnknown)}
-          </Text>
+          <Notice variant="h2" role="alert">
+            {(taken.holder ? lt.scan.taken(taken.holder.name) : lt.scan.takenUnknown)}
+          </Notice>
           <Text>{lt.scan.takenSaveHint}</Text>
           <Button label={lt.scan.saveWithoutCode} onPress={() => void save(taken.updateId, false, true)} disabled={busy} fullWidth />
         </Card>
@@ -382,14 +383,14 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
       ) : null}
 
       {problems ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + p.fix}
-        </Text>
+        <Notice tone="error" role="alert">
+          {p.fix}
+        </Notice>
       ) : null}
       {failure ? (
-        <Text tone="danger" role="alert">
-          {'⚠ ' + failure}
-        </Text>
+        <Notice tone="error" role="alert">
+          {failure}
+        </Notice>
       ) : null}
       <Button label={busy ? lt.own.saving : lt.own.save} onPress={() => void save(null)} disabled={busy || same !== null || codeAsk !== null || moveAsk !== null} fullWidth />
     </Screen>
@@ -397,5 +398,5 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
 }
 
 const styles = StyleSheet.create({
-  indent: { paddingLeft: SPACING.md },
+  indent: { paddingLeft: SPACE.lg },
 });

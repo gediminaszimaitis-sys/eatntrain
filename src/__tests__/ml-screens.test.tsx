@@ -97,7 +97,7 @@ describe('product screen of a drink', () => {
     await open(d);
     await fireEvent.changeText(screen.getByLabelText(lt.live.formMlLabel), '330');
     await press(lt.live.formSubmit);
-    expect(screen.getByText('⚠ ' + lt.live.unitMismatch)).toBeTruthy();
+    expect(screen.getByText(lt.live.unitMismatch)).toBeTruthy();
     expect(router.navigate).not.toHaveBeenCalled();
   });
 });
@@ -135,7 +135,7 @@ describe('the day and the editor', () => {
     await press(new RegExp(lt.live.editEntry));
     await fireEvent.changeText(screen.getByLabelText(lt.live.mlLabel), '250');
     await press(lt.live.save);
-    expect(screen.getByText('⚠ ' + lt.live.unitCannotChange)).toBeTruthy();
+    expect(screen.getByText(lt.live.unitCannotChange)).toBeTruthy();
   });
 
   it('rejects ml above the limit without sending', async () => {

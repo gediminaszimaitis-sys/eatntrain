@@ -5,7 +5,7 @@ import { accountBehaviour, type MeasurementRow } from './fake-account-server';
 import { diaryBehaviour, type DiaryBehaviour } from './fake-diary-server';
 import { FAKE_FOOD_ID } from './fake-foods';
 import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
-import { noTextOverflow, vilniusDay } from './helpers';
+import { KNOWN_ISSUES, noTextOverflow, textContrastProblems, vilniusDay } from './helpers';
 
 // UI.1 PR 2a: the new components on the real screens, WITH DATA, at 360 px in the light and the dark theme: text never leaves its box.
 // The data is made up: a ~60 character product name, 12 345 kcal, 1 234 g, 9 entries in one day, "Neaišku" tags, an exceeded goal.
@@ -14,18 +14,6 @@ test.use({ baseURL: 'http://localhost:8082' });
 const TODAY = vilniusDay();
 const LONG = 'Itin ilgas ekologiškas pilno grūdo avižinių dribsnių batonėlis su riešutais';
 const SHOTS = process.env.UI_SHOT_DIR;
-
-/**
- * Places where text does not fit after UI.1 PR 2a (new, wider fonts). Each line is a part of what noTextOverflow reports
- * ("text: problem"), with the screen and the reason. A NEW problem is not in this list and fails the test. Empty at the end of UI.1.
- */
-export const KNOWN_ISSUES: Record<string, readonly string[]> = {
-  diena: [],
-  irasyti: [],
-  produktai: [],
-  pokytis: [],
-  profilis: [],
-};
 
 let n = 0;
 function entry(day: string, meal: string, name: string, kcal: number, over: Record<string, unknown> = {}) {
@@ -97,10 +85,12 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`UI.1 2a with data, ${scheme}`, () => {
     test.use({ colorScheme: scheme, viewport: { width: 360, height: 740 } });
 
-    async function expectNoOverflow(page: Page, screen: keyof typeof KNOWN_ISSUES) {
+    async function expectNoOverflow(page: Page, screen: string) {
       await page.evaluate(() => document.fonts.ready);
-      const problems = await noTextOverflow(page, KNOWN_ISSUES[screen]);
+      const problems = await noTextOverflow(page, KNOWN_ISSUES[screen] ?? []);
       expect(problems, `text does not fit on ${screen} (${scheme}):\n${problems.join('\n')}`).toEqual([]);
+      const unreadable = await textContrastProblems(page);
+      expect(unreadable, `text is hard to read on ${screen} (${scheme}):\n${unreadable.join('\n')}`).toEqual([]);
     }
 
     test('Diena: 9 entries, a ~60 character name, "Neaišku" tags, an exceeded goal (2 135 of 2 000): the ring, the macro bars, every text fits', async ({ page }) => {
@@ -174,7 +164,7 @@ test.describe('sketch build', () => {
       await page.goto('/');
       await expect(page.getByTestId('day-kcal-ring')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
-      const problems = await noTextOverflow(page, KNOWN_ISSUES.diena);
+      const problems = await noTextOverflow(page, KNOWN_ISSUES.diena ?? []);
       expect(problems, problems.join('\n')).toEqual([]);
     });
   }

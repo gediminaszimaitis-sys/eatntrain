@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { localDate } from '../src/domain/dates';
 import { lt } from '../src/i18n/lt';
 import { diaryBehaviour } from './fake-diary-server';
 import { FAKE_FOOD_ID } from './fake-foods';
@@ -13,7 +12,6 @@ test.use({ baseURL: 'http://localhost:8082' });
 const CONSENT_KEY = 'eat.photo-consent.v2';
 const EGG = FAKE_FOOD_ID(1);
 const RICE_COOKED = FAKE_FOOD_ID(8);
-const TODAY = localDate(new Date());
 const DISH = 'Kiaušinių ir ryžių patiekalas';
 
 const base = { prepared: 'cooked', include_by_default: true, suggested_food_id: null, estimate: null, warning: null, day: null, meal: null };
@@ -110,7 +108,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test('"Išsaugoti kaip receptą": the AI-estimate part blocks, "Be šių eilučių" leaves it out on purpose, the recipe is saved once and opens', async ({ page }) => {
       const diary = await loggedDish(page, [egg, rice, sauce]);
       await page.getByRole('button', { name: lt.dish.recipeButtonAria(DISH) }).click();
-      await expect(page.getByText('⚠ ' + lt.dish.recipeProblem.no_product('padažas'))).toBeVisible();
+      await expect(page.getByText(lt.dish.recipeProblem.no_product('padažas'))).toBeVisible();
       await expect(page.getByRole('button', { name: lt.dish.recipeSave })).toBeDisabled();
       await shot(page, 'patiekalas-receptas-blokas', scheme);
       await expectFits(page);
@@ -120,7 +118,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const save = page.getByRole('button', { name: lt.dish.recipeSave });
       await expect(save).toBeEnabled();
       await save.dblclick(); // a double tap saves once
-      await expect(page.getByText('✓ ' + lt.dish.recipeDone(DISH))).toBeVisible();
+      await expect(page.getByText(lt.dish.recipeDone(DISH))).toBeVisible();
       await shot(page, 'patiekalas-receptas-issaugotas', scheme);
       await expectFits(page);
       expect(diary.saveBodies).toHaveLength(1);
@@ -138,9 +136,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: lt.dish.recipeButtonAria(DISH) }).click();
       diary.refuseNextSave = 'servings_out_of_range';
       await page.getByRole('button', { name: lt.dish.recipeSave }).click();
-      await expect(page.getByText('⚠ ' + lt.recipes.saveRefused.servings_out_of_range)).toBeVisible();
+      await expect(page.getByText(lt.recipes.saveRefused.servings_out_of_range)).toBeVisible();
       await page.getByRole('button', { name: lt.dish.recipeSave }).click();
-      await expect(page.getByText('✓ ' + lt.dish.recipeDone(DISH))).toBeVisible();
+      await expect(page.getByText(lt.dish.recipeDone(DISH))).toBeVisible();
       expect(diary.saveBodies).toHaveLength(2);
       const [a, b] = diary.saveBodies as { p_recipe_id: string; p_items: { item_id: string }[] }[];
       expect(b.p_recipe_id).toBe(a.p_recipe_id); // the same recipe and the same ingredient ids

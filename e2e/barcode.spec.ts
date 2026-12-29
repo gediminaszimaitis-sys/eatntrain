@@ -119,7 +119,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await type('59012a');
       await expect(page.getByText(lt.scan.problem.notDigits)).toBeVisible();
       await type(withCheck(INTERNAL.slice(0, 12)));
-      await expect(page.getByText('⚠ ' + lt.scan.internalTitle)).toBeVisible();
+      await expect(page.getByText(lt.scan.internalTitle)).toBeVisible();
       await expect(page.getByText(lt.scan.notFoundAllTitle)).toHaveCount(0); // it is not even looked up
       await shot(page, 'skenuoti-svarstykliu', scheme);
       await type('590 1234-123457');
@@ -130,7 +130,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await start(page, '/skenuoti');
       const blank = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 300; c.height = 200; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 300, 200); return c.toDataURL('image/png').split(',')[1]; });
       await photoOf(page, Buffer.from(blank, 'base64'));
-      await expect(page.getByText('⚠ ' + lt.scan.photoNone)).toBeVisible();
+      await expect(page.getByText(lt.scan.photoNone)).toBeVisible();
       await expectFits(page);
       await shot(page, 'skenuoti-nuotrauka-be-kodo', scheme);
       await field(page, lt.scan.manualLabel).fill(CODE);
@@ -148,7 +148,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: lt.own.barcodeAdd }).click();
       await field(page, lt.scan.manualLabel).fill(CODE_B);
       await page.getByRole('button', { name: lt.scan.manualButton }).click();
-      await expect(page.getByText('⚠ ' + lt.scan.taken('Mano duona'))).toBeVisible();
+      await expect(page.getByText(lt.scan.taken('Mano duona'))).toBeVisible();
       await shot(page, 'kodas-jau-yra', scheme);
       expect(a.barcode).toBeNull();
       await page.getByRole('button', { name: lt.scan.openHolder }).click();
@@ -216,7 +216,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: lt.scan.manualButton }).click();
       await page.getByRole('button', { name: lt.scan.addToExisting }).click();
       await page.getByText('Mano sriuba').first().click();
-      await expect(page.getByText('⚠ ' + lt.scan.replaceTitle('Mano sriuba'))).toBeVisible();
+      await expect(page.getByText(lt.scan.replaceTitle('Mano sriuba'))).toBeVisible();
       await expect(page.getByText(lt.scan.replaceOld('4 006381 333931'))).toBeVisible();
       await expect(page.getByText(lt.scan.replaceNew('5 901234 123457'))).toBeVisible();
       await expectFits(page);
@@ -250,8 +250,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await field(page, lt.own.name).fill('Mano sriuba');
       await field(page, lt.own.fields.kcal).fill('50');
       await page.getByRole('button', { name: lt.own.save }).click();
-      await expect(page.getByText('⚠ ' + lt.scan.taken('Mano duona'))).toBeVisible();
-      await expect(page.getByText('⚠ ' + lt.own.failed)).toHaveCount(0);
+      await expect(page.getByText(lt.scan.taken('Mano duona'))).toBeVisible();
+      await expect(page.getByText(lt.own.failed)).toHaveCount(0);
       await expectFits(page);
       await shot(page, 'kodas-uzimtas-forma', scheme);
       expect(diary.foods).toHaveLength(1);

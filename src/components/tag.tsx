@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { lt } from '@/i18n/lt';
-import { RADII, SPACE } from '@/theme/shapes';
+import { HAIR, RADII, SPACE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
 import type { StatusKey } from '@/theme/tokens';
 import { Text } from './text';
@@ -43,7 +43,7 @@ export function Tag({ status, label, icon }: Props) {
 }
 
 const styles = StyleSheet.create({
-  tag: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, borderWidth: 1, borderRadius: RADII.tag, paddingHorizontal: SPACE.sm, paddingVertical: 2, alignSelf: 'flex-start', maxWidth: '100%' },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, borderWidth: 1, borderRadius: RADII.tag, paddingHorizontal: SPACE.sm, paddingVertical: HAIR, alignSelf: 'flex-start', maxWidth: '100%' },
   // a neutral tag has no fill and a square-cornered, dashed-free thin frame: nothing like the coloured status tags
   neutral: { backgroundColor: 'transparent', borderRadius: 0 },
   label: { flexShrink: 1 },

@@ -84,7 +84,7 @@ describe('Profilis: account', () => {
     await renderLive(client);
     await screen.findByText(`${lt.auth.signedInAs}: a@example.invalid`);
     await fireEvent.press(screen.getByRole('button', { name: new RegExp(lt.profile.signOut) }));
-    expect(await screen.findByText(`⚠ ${lt.auth.signOutFailed}`)).toBeTruthy();
+    expect(await screen.findByText(`${lt.auth.signOutFailed}`)).toBeTruthy();
   });
 
   it('has no account card in the sketch build', async () => {

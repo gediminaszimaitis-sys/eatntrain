@@ -27,8 +27,9 @@ import { LiveLogScreen } from '@/features/diary/live-log-screen';
 import { useFoodsApi } from '@/features/foods/foods-context';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
-import { MIN_TOUCH, RADIUS, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { RADII, SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
+import { useTokens } from '@/theme/theme-override';
 
 type Mode = 'frequent' | 'recent' | 'code' | 'paste';
 const MODES = [
@@ -49,7 +50,7 @@ export default function LogScreen() {
 }
 
 function SketchLogScreen() {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const router = useRouter();
   const sketch = useSketch();
   const { valgis, diena } = useLocalSearchParams<{ valgis?: string; diena?: string }>();
@@ -143,10 +144,10 @@ function SketchLogScreen() {
           accessibilityState={{ expanded: mealOpen }}
           accessibilityLabel={`${lt.log.mealRow}: ${lt.meals[meal]}`}
           onPress={() => setMealOpen((o) => !o)}
-          style={[styles.mealRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          style={[styles.mealRow, { backgroundColor: tok.color.surface, borderColor: tok.color.lineStrong }]}
         >
-          <Text variant="strong" style={styles.flex}>{`${lt.log.mealRow}: ${lt.meals[meal]}`}</Text>
-          <Icon name={mealOpen ? 'aukstyn' : 'zemyn'} size={22} color={colors.text} />
+          <Text variant="bodyStrong" style={styles.flex}>{`${lt.log.mealRow}: ${lt.meals[meal]}`}</Text>
+          <Icon name={mealOpen ? 'aukstyn' : 'zemyn'} size={22} color={tok.color.text} />
         </Pressable>
         {mealOpen ? (
           <MealPicker
@@ -206,7 +207,7 @@ function SketchLogScreen() {
             <Button label={lt.log.pasteReview} variant="secondary" onPress={() => setPasteReviewed(true)} />
             {pasteReviewed ? (
               <View style={styles.block}>
-                <Text variant="captionStrong" tone="textMuted">
+                <Text variant="smallStrong" tone="textMuted">
                   {lt.log.pasteResult}
                 </Text>
                 {[getFood('kiausinis-virtas')!, getFood('juoda-duona')!].map(renderFood)}
@@ -221,15 +222,15 @@ function SketchLogScreen() {
 }
 
 const styles = StyleSheet.create({
-  block: { gap: SPACING.sm },
+  block: { gap: SPACE.sm },
   flex: { flex: 1 },
   mealRow: {
     minHeight: MIN_TOUCH,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
+    gap: SPACE.sm,
     borderWidth: 1,
-    borderRadius: RADIUS,
-    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.card,
+    paddingHorizontal: SPACE.lg,
   },
 });

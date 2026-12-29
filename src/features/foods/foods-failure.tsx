@@ -22,6 +22,7 @@ export function FoodsFailure({
     return (
       <ScreenState
         kind="empty"
+        icon="klaida"
         title={titles?.auth ?? s.authTitle}
         hint={s.authHint}
         actionLabel={s.authAction}
@@ -31,7 +32,7 @@ export function FoodsFailure({
     );
   }
   if (reason === 'offline') {
-    return <ScreenState kind="empty" title={titles?.offline ?? s.offlineTitle} hint={s.offlineHint} actionLabel={retryLabel ?? lt.states.retry} onAction={onRetry} />;
+    return <ScreenState kind="empty" icon="klaida" title={titles?.offline ?? s.offlineTitle} hint={s.offlineHint} actionLabel={retryLabel ?? lt.states.retry} onAction={onRetry} />;
   }
-  return <ScreenState kind="empty" title={titles?.failed ?? s.failedTitle} hint={s.failedHint} actionLabel={retryLabel ?? lt.states.retry} onAction={onRetry} />;
+  return <ScreenState kind="empty" icon="klaida" title={titles?.failed ?? s.failedTitle} hint={s.failedHint} actionLabel={retryLabel ?? lt.states.retry} onAction={onRetry} />;
 }

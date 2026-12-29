@@ -22,8 +22,9 @@ import { StatusTag } from '@/features/eat/status-tag';
 import { Tag } from '@/components/tag';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
-import { MIN_TOUCH, SPACING } from '@/theme/layout';
-import { useTheme } from '@/theme/use-theme';
+import { SPACE } from '@/theme/shapes';
+import { MIN_TOUCH } from '@/theme/layout';
+import { useTokens } from '@/theme/theme-override';
 import { CopyPanel, type Copied } from './copy-panel';
 import { DayGoals } from './day-goals';
 import { dayWord, entryAmountText, useToday } from './describe';
@@ -41,20 +42,20 @@ function SumRow({ label, sum, unit, decimals = 1 }: { label: string; sum: Sum; u
   return (
     <View style={styles.row}>
       <View style={styles.flex}>
-        <Text variant="strong">{label}</Text>
+        <Text variant="bodyStrong">{label}</Text>
         {sum.known < sum.total ? (
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.live.knownOf(sum.known, sum.total)}
           </Text>
         ) : null}
       </View>
-      <Text variant="strong">{valueText(sum, unit, decimals)}</Text>
+      <Text variant="bodyStrong">{valueText(sum, unit, decimals)}</Text>
     </View>
   );
 }
 
 function Totals({ totals, entries }: { totals: DayTotals; entries: DiaryEntry[] }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const unverified = unverifiedKcal(entries);
   const hasUnverified = unverified.kcal > 0 || unverified.unknown > 0;
   return (
@@ -67,8 +68,8 @@ function Totals({ totals, entries }: { totals: DayTotals; entries: DiaryEntry[] 
       <SumRow label={lt.day.fat} sum={totals.fat} unit="g" />
       <SumRow label={lt.day.carbs} sum={totals.carbs} unit="g" />
       <View style={styles.oneLine}>
-        <Icon name={hasUnverified ? 'neaisku' : 'patikrinta'} size={22} color={hasUnverified ? colors.warning : colors.primary} />
-        <Text variant="strong" tone={hasUnverified ? 'warning' : 'primary'}>
+        <Icon name={hasUnverified ? 'neaisku' : 'patikrinta'} size={22} color={hasUnverified ? tok.state.unclear.text : tok.color.primary} />
+        <Text variant="bodyStrong" tone={hasUnverified ? 'unclear' : 'primary'}>
           {hasUnverified
             ? [unverified.kcal > 0 ? lt.live.unverifiedLine(formatKcal(unverified.kcal)) : null, unverified.unknown > 0 ? lt.live.unverifiedUnknown(unverified.unknown) : null]
                 .filter(Boolean)
@@ -82,7 +83,7 @@ function Totals({ totals, entries }: { totals: DayTotals; entries: DiaryEntry[] 
 
 /** Diena with real data: the entries of one day, sums with how much of the data is known, edit and delete with "Atšaukti". */
 export function LiveDayScreen({ api }: { api: DiaryApi }) {
-  const { colors } = useTheme();
+  const tok = useTokens();
   const router = useRouter();
   const params = useLocalSearchParams<{ diena?: string; taisyti?: string }>();
   // Real today: read every 30 s and when the person comes back to the app.
@@ -214,7 +215,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
       <View style={styles.dateBar}>
       <IconButton icon="atgal" label={lt.day.prev} onPress={() => goDay(addDays(date, -1))} />
       <View style={styles.dateMid}>
-        <Text variant="strong" style={styles.dateText} accessibilityLiveRegion="polite">
+        <Text variant="bodyStrong" style={styles.dateText} accessibilityLiveRegion="polite">
           {dateLabel(date)}
         </Text>
         {isToday ? null : (
@@ -230,7 +231,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
       {future ? (
         <Card>
           <Tag label={lt.copy.futureBanner} icon="diena" />
-          <Text variant="caption" tone="textMuted">
+          <Text variant="small" tone="textMuted">
             {lt.copy.futureBannerHint}
           </Text>
         </Card>
@@ -264,7 +265,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   const waterTarget = target.kind === 'loading' ? undefined : target.kind === 'ready' ? (target.data?.waterMl ?? null) : null;
 
   const renderEntry = (e: DiaryEntry) => (
-    <View key={e.id} style={[styles.entry, { borderTopColor: colors.border }]}>
+    <View key={e.id} style={[styles.entry, { borderTopColor: tok.color.line }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: editing === e.id }}
@@ -273,8 +274,8 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
         style={styles.entryMain}
       >
         <View style={styles.flex}>
-          <Text variant="strong" lines={2}>{e.name}</Text>
-          <Text variant="caption" tone="textMuted">
+          <Text variant="bodyStrong" lines={2}>{e.name}</Text>
+          <Text variant="small" tone="textMuted">
             {`${entryAmountText(e)} · ${e.kcal === null ? `${lt.day.calories}: ${lt.live.unknownSum}` : formatKcal(e.kcal)}`}
           </Text>
         </View>
@@ -311,7 +312,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
               {lt.meals[meal]}
             </Text>
             {items.length > 0 ? (
-              <Text variant="caption" tone="textMuted">
+              <Text variant="small" tone="textMuted">
                 {known.length === 0 ? lt.live.unknownSum : formatKcal(subtotal)}
                 {known.length < items.length && known.length > 0 ? ` · ${lt.live.knownOf(known.length, items.length)}` : ''}
               </Text>
@@ -402,7 +403,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
           )}
           {MEAL_IDS.map(renderMeal)}
           <Collapsible title={lt.day.more}>
-            <Text variant="caption" tone="textMuted">
+            <Text variant="small" tone="textMuted">
               {lt.day.moreHint}
             </Text>
             <SumRow label={lt.day.fiber} sum={totals.fiber} unit="g" />
@@ -417,14 +418,14 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
 }
 
 const styles = StyleSheet.create({
-  dateBar: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  dateMid: { flex: 1, alignItems: 'center', gap: SPACING.xs, minHeight: MIN_TOUCH, justifyContent: 'center' },
+  dateBar: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  dateMid: { flex: 1, alignItems: 'center', gap: SPACE.xs, minHeight: MIN_TOUCH, justifyContent: 'center' },
   dateText: { textAlign: 'center' },
-  oneLine: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 28 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  oneLine: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, minHeight: 28 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   flex: { flex: 1 },
-  copyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
-  mealBlock: { gap: SPACING.sm },
+  copyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  mealBlock: { gap: SPACE.sm },
   entry: { borderTopWidth: StyleSheet.hairlineWidth },
-  entryMain: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.xs },
+  entryMain: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingVertical: SPACE.xs },
 });

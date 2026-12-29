@@ -8,6 +8,7 @@ import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
+import { Notice } from '@/components/notice';
 import type { OffApi } from '@/data/off-foods';
 import { OwnFoodsError, type OwnFoodsApi } from '@/data/own-foods';
 import { showBarcode } from '@/domain/barcode';
@@ -17,11 +18,12 @@ import { FoodsFailure } from '@/features/foods/foods-failure';
 import { ReferenceFoodRow } from '@/features/foods/reference-food-row';
 import { lt } from '@/i18n/lt';
 import { store } from '@/mock/store';
-import { SPACING } from '@/theme/layout';
+
 import type { CameraProps } from './camera-view';
 import { zxingDecoder, type Decoder } from './decoder';
 import { OffLookup } from './off-lookup';
 import { ScanPanel, type GoodCode } from './scan-panel';
+import { SPACE } from '@/theme/shapes';
 
 type Camera = (props: CameraProps) => React.ReactElement | null;
 
@@ -177,7 +179,7 @@ function Attach({ api, foodId, code, carry, onAgain }: { api: OwnFoodsApi; foodI
       {state.kind === 'saving' ? <ScreenState kind="loading" /> : null}
       {state.kind === 'replace' ? (
         <Card>
-          <Text variant="h2" role="alert">{'⚠ ' + s.replaceTitle(state.name)}</Text>
+          <Notice variant="h2" role="alert">{s.replaceTitle(state.name)}</Notice>
           <Text>{s.replaceOld(showBarcode(state.old))}</Text>
           <Text>{s.replaceNew(showBarcode(code.code))}</Text>
           <Button
@@ -193,7 +195,7 @@ function Attach({ api, foodId, code, carry, onAgain }: { api: OwnFoodsApi; foodI
       ) : null}
       {state.kind === 'taken' ? (
         <Card>
-          <Text variant="h2" role="alert">{'⚠ ' + (state.holder ? s.taken(state.holder.name) : s.takenUnknown)}</Text>
+          <Notice variant="h2" role="alert">{(state.holder ? s.taken(state.holder.name) : s.takenUnknown)}</Notice>
           {state.holder ? <Button label={s.openHolder} variant="secondary" onPress={() => router.replace({ pathname: `/produktas/${(state.holder as OwnFood).id}` })} fullWidth /> : null}
         </Card>
       ) : null}
@@ -212,4 +214,4 @@ function Attach({ api, foodId, code, carry, onAgain }: { api: OwnFoodsApi; foodI
   );
 }
 
-const styles = StyleSheet.create({ wrap: { gap: SPACING.md } });
+const styles = StyleSheet.create({ wrap: { gap: SPACE.lg } });
