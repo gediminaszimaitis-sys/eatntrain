@@ -116,7 +116,15 @@ describe('data/usda files', () => {
   });
 
   it('the big USDA files are not in git', () => {
-    expect(fs.readdirSync(path.join(root, 'data', 'usda')).sort()).toEqual(['foods.csv', 'portions-selection.csv', 'portions.csv', 'selection.csv']);
+    // only chosen rows and notes (1.9 PR 2 added the stage 1 files); never a USDA download (.json / .zip) and nothing big
+    const dir = path.join(root, 'data', 'usda');
+    const files = fs.readdirSync(dir).sort();
+    expect(files).toEqual([
+      'SOURCES.md', 'composed-assumptions.md', 'composed-items.csv', 'composed.csv', 'deferred.csv', 'foods.csv', 'portions-selection.csv', 'portions.csv',
+      'selection.csv', 'stage1-curated.csv', 'stage1-foods.csv', 'stage1-name-doubts.csv', 'stage1-name-review.csv', 'stage1-rejected.csv', 'stage1-review.csv',
+      'stage1-selection.csv', 'stage1-summary.md',
+    ]);
+    for (const f of files) expect(fs.statSync(path.join(dir, f)).size).toBeLessThan(1_000_000);
   });
 
   it('the migration is exactly what the reviewed table gives (nothing edited by hand)', () => {

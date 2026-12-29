@@ -1,7 +1,7 @@
 // What a recipe contains. A value of the recipe is known only when EVERY ingredient knows it
 // (one unknown ingredient makes the total unknown, never a smaller number that looks complete);
 // `known` / `of` say how many ingredients knew it.
-import { NUTRIENT_KEYS, scalePer100g, type NutrientKey, type NutrientValues } from './entry-totals';
+import { NUTRIENT_KEYS, scalePer100g, type NutrientKey, type NutrientValues } from './entry-totals.ts';
 
 export type RecipeItem = { grams: number; per100: NutrientValues; deleted?: boolean };
 
