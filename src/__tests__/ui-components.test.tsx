@@ -15,20 +15,14 @@ import { lt } from '@/i18n/lt';
 import { MIN_TEXT, MONO_MIN_SIZE, TYPE, typeStyle } from '@/theme/typography';
 
 describe('icons', () => {
-  it('has exactly the agreed names (+ klaida for the error tag)', () => {
+  it('has exactly the agreed names (+ klaida for the error tag, virsyta for the ring)', () => {
     expect([...ICON_NAMES].sort()).toEqual(
-      ['diena', 'irasyti', 'nuotrauka', 'kodas', 'paieska', 'produktai', 'receptas', 'pokytis', 'profilis', 'vanduo', 'svoris', 'treniruote', 'kalorijos', 'patikrinta', 'ivertinta', 'neaisku', 'laikas', 'kopijuoti', 'uzdaryti', 'atgal', 'pirmyn', 'istrinti', 'taisyti', 'klaida'].sort(),
+      ['diena', 'irasyti', 'nuotrauka', 'kodas', 'paieska', 'produktai', 'receptas', 'pokytis', 'profilis', 'vanduo', 'svoris', 'treniruote', 'kalorijos', 'patikrinta', 'ivertinta', 'neaisku', 'laikas', 'kopijuoti', 'uzdaryti', 'atgal', 'pirmyn', 'istrinti', 'taisyti', 'klaida', 'virsyta'].sort(),
     );
   });
-  it.each(ICON_NAMES)('%s renders in both line-end variants', async (name) => {
-    await render(
-      <>
-        <Icon name={name} variant="square" label="a" />
-        <Icon name={name} variant="round" label="b" />
-      </>,
-    );
+  it.each(ICON_NAMES)('%s renders', async (name) => {
+    await render(<Icon name={name} label="a" />);
     expect(screen.getByLabelText('a')).toBeTruthy();
-    expect(screen.getByLabelText('b')).toBeTruthy();
   });
   it('is decoration (no name) unless a label is given', async () => {
     await render(<Icon name="diena" />);
@@ -112,8 +106,8 @@ describe('TextField', () => {
 describe('ring and bars: the numbers are always written', () => {
   it('ringText', () => {
     expect(ringText(1450, 2000, 'kcal')).toMatch(/1.?450 iš 2.?000 kcal/);
-    expect(ringText(2135, 2000, 'kcal')).toContain(lt.ui.overGoal);
-    expect(ringText(300, null, 'kcal')).toContain(lt.ui.noGoal);
+    expect(ringText(2135, 2000, 'kcal').replace(/\u00A0/g, ' ')).toBe('2 135 iš 2 000 kcal, viršyta 135 kcal, 7 procentai');
+    expect(ringText(300, null, 'kcal')).toBe('300 kcal, be tikslo');
   });
   it('fraction is clamped and a missing goal is 0, not a guess', () => {
     expect(ringFraction(1000, 2000)).toBe(0.5);

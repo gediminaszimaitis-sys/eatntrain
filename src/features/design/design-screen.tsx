@@ -29,6 +29,17 @@ import { useCustomFonts } from '@/theme/use-font-gate';
 
 type ThemeChoice = 'phone' | ThemeName;
 
+const RING_SIZES = [176, 140] as const;
+const RING_CASES = [
+  { key: 'zero', value: 0, goal: 2000 },
+  { key: 'part', value: 1450, goal: 2000 },
+  { key: 'exact', value: 2000, goal: 2000 },
+  { key: 'over7', value: 2135, goal: 2000 },
+  { key: 'over125', value: 4500, goal: 2000 },
+  { key: 'huge', value: 12345, goal: 2000 },
+  { key: 'nogoal', value: 1450, goal: null },
+] as const;
+
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
@@ -152,19 +163,15 @@ function Icons() {
     <View style={styles.gap} testID="icon-table">
       <View style={styles.iconRow}>
         <Text variant="micro" tone="textMuted" style={styles.iconName}> </Text>
-        <Text variant="micro" tone="textMuted" style={styles.iconGroup}>{lt.design.iconSquare}</Text>
-        <Text variant="micro" tone="textMuted" style={styles.iconGroup}>{lt.design.iconRound}</Text>
       </View>
       {ICON_NAMES.map((name) => (
         <View key={name} style={styles.iconRow}>
           <Text variant="micro" style={styles.iconName}>{name}</Text>
-          {(['square', 'round'] as const).map((variant) => (
-            <View key={variant} style={[styles.iconGroup, styles.iconSizes]}>
-              {[16, 20, 24].map((size) => (
-                <Icon key={size} name={name} size={size} variant={variant} color={t.color.text} />
-              ))}
-            </View>
-          ))}
+          <View style={[styles.iconGroup, styles.iconSizes]}>
+            {[16, 20, 24].map((size) => (
+              <Icon key={size} name={name} size={size} color={t.color.text} />
+            ))}
+          </View>
         </View>
       ))}
     </View>
@@ -221,12 +228,19 @@ function Components() {
       <TextField label={lt.design.fieldLabel} value="" onChangeText={() => undefined} error={lt.design.fieldError} />
 
       <Text variant="bodyStrong">{lt.design.ring}</Text>
-      <View style={styles.center}>
-        <ProgressRing value={1450} goal={2000} unit={lt.units.kcal} />
-      </View>
-      <View style={styles.center}>
-        <ProgressRing value={2135} goal={2000} unit={lt.units.kcal} size={140} />
-      </View>
+      {RING_SIZES.map((size) => (
+        <View key={size} style={styles.gap}>
+          <Text variant="micro" tone="textMuted">{lt.design.ringSize(size)}</Text>
+          <View style={styles.ringGrid}>
+            {RING_CASES.map((c, i) => (
+              <View key={c.key} style={styles.ringCell}>
+                <Text variant="micro" tone="textMuted" style={styles.center}>{lt.design.ringCases[i]}</Text>
+                <ProgressRing value={c.value} goal={c.goal} unit={lt.units.kcal} size={size} testID={`ring-${size}-${c.key}`} />
+              </View>
+            ))}
+          </View>
+        </View>
+      ))}
 
       <Text variant="bodyStrong">{lt.design.bars}</Text>
       <Card>
@@ -298,6 +312,8 @@ const styles = StyleSheet.create({
   gap: { gap: SPACE.md },
   flex: { flex: 1 },
   center: { alignItems: 'center' },
+  ringGrid: { gap: SPACE.lg, alignItems: 'center' },
+  ringCell: { gap: SPACE.xs, alignItems: 'center' },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.md, alignItems: 'center' },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.md },
   swatch: { width: 100, gap: 2 },

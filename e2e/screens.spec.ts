@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
 import { fakeSupabase, signIn } from './fake-supabase';
-import { expectTabLabelsNotClipped, minFontSize } from './helpers';
+import { expectTabLabelsNotClipped, minFontSize, noTextOverflow } from './helpers';
 
 const tabs = [
   { path: '/', tab: lt.tabs.day, title: lt.day.title },
@@ -53,6 +53,8 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(await minFontSize(page)).toBeGreaterThanOrEqual(12);
         await expectTouchTargets(page);
         await expectTabLabelsNotClipped(page);
+        // no text spills out of its box or the window (known problems: none found at 360 px in the empty state)
+        expect(await noTextOverflow(page)).toEqual([]);
 
         // All five tabs are visible, not cut off, and the current one is marked.
         for (const t of tabs) {

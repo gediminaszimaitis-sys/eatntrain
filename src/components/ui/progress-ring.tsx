@@ -1,56 +1,105 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { Icon } from '@/components/icon';
 import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { STROKE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
-import { typeStyle } from '@/theme/typography';
+import { FONT, typeStyle } from '@/theme/typography';
 import { useCustomFonts } from '@/theme/use-font-gate';
+import { overDash, ringModel, ringTextPlan, type RingLine, type RingModel } from './ring-math';
 import { Text } from './text';
 
 type Props = {
   /** What has been eaten (never a guess: 0 is a real zero). */
   value: number;
-  /** The goal; `null` = none set. */
+  /** The goal; `null` (or 0) = none set. */
   goal: number | null;
   unit: string;
+  /** 176 or 140. */
   size?: number;
+  testID?: string;
 };
 
-/** The words for the ring (also what a screen reader says): "1 450 iš 2 000 kcal", "135 kcal virš tikslo". */
+const percentText = (m: RingModel): string => (m.overUnderOnePercent ? lt.ui.ring.percentUnderOne : lt.ui.ring.percent(m.overPercent ?? 0));
+
+/** What a screen reader says: "2 135 iš 2 000 kcal, viršyta 135 kcal, 7 procentai". */
 export function ringText(value: number, goal: number | null, unit: string): string {
-  if (goal === null) return `${formatNumber(value)} ${unit}, ${lt.ui.noGoal}`;
-  if (value > goal) return `${formatNumber(value)} iš ${formatNumber(goal)} ${unit}, ${formatNumber(value - goal)} ${unit} ${lt.ui.overGoal}`;
-  return `${formatNumber(value)} iš ${formatNumber(goal)} ${unit}`;
+  const m = ringModel(value, goal);
+  const v = formatNumber(value);
+  if (!m.hasGoal) return lt.ui.ring.srNoGoal(v, unit);
+  const g = formatNumber(goal as number);
+  if (!m.isOver) return lt.ui.ring.srOf(v, g, unit);
+  const pct = m.overUnderOnePercent ? lt.ui.ring.srPercentUnderOne : lt.ui.ring.srPercent(m.overPercent ?? 0);
+  return lt.ui.ring.srOver(v, g, unit, formatNumber(m.overAmount), pct);
 }
 
 /** The share of the goal that is reached, 0..1 (more than the goal fills the ring). */
-export const ringFraction = (value: number, goal: number | null): number => (goal && goal > 0 ? Math.min(1, Math.max(0, value / goal)) : 0);
+export const ringFraction = (value: number, goal: number | null): number => ringModel(value, goal).fraction;
 
-/** Progress ring: the line is `primary` (dark in the light theme, lime in the dark theme) on a `line` track; the big number sits inside. */
-export function ProgressRing({ value, goal, unit, size = 176 }: Props) {
+/** The words of the line under the number, the longest first (a shorter one is used when the long one does not fit the circle). */
+export function ringLineCandidates(value: number, goal: number | null, unit: string): RingLine[] {
+  const m = ringModel(value, goal);
+  if (!m.hasGoal) return [{ text: lt.ui.ring.noGoalShort, icon: false }];
+  const g = formatNumber(goal as number);
+  if (!m.isOver) return [{ text: lt.ui.ring.ofGoalLine(g, unit), icon: false }, { text: lt.ui.ring.ofGoalLineShort(g), icon: false }];
+  const pct = percentText(m);
+  const full = lt.ui.ring.overLine(formatNumber(m.overAmount), unit, pct);
+  const short = lt.ui.ring.overLineShort(pct);
+  // the icon is dropped before the words are shortened: "+135 kcal · +7 %" says it by itself (a plus sign and words, not colour only)
+  return [{ text: full, icon: true }, { text: full, icon: false }, { text: short, icon: true }, { text: short, icon: false }];
+}
+
+/**
+ * Progress ring: the line is `primary` (dark in the light theme, lime in the dark theme) on a `line` track; the big number sits inside.
+ * Above the goal the ring is full and a second, dashed arc in `over` runs from 12 o'clock for the exceeded share (up to a full second turn);
+ * the line under the number says it in words with an icon ("+135 kcal · +7 %"). Everything inside stays in the inner circle (ring-math.ts).
+ */
+export function ProgressRing({ value, goal, unit, size = 176, testID }: Props) {
   const t = useTokens();
   const custom = useCustomFonts();
+  const m = ringModel(value, goal);
   const r = (size - STROKE.ring) / 2;
   const c = 2 * Math.PI * r;
-  const f = ringFraction(value, goal);
-  const over = goal !== null && value > goal;
+  const numberText = formatNumber(value);
+  const plan = ringTextPlan(size, numberText, ringLineCandidates(value, goal, unit));
+  const lineColor = m.isOver ? t.color.over : t.color.textMuted;
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={ringText(value, goal, unit)} accessibilityValue={goal ? { min: 0, max: goal, now: Math.min(value, goal) } : undefined} style={{ width: size, height: size }}>
+    <View testID={testID} accessible accessibilityRole="progressbar" accessibilityLabel={ringText(value, goal, unit)} accessibilityValue={m.hasGoal ? { min: 0, max: goal as number, now: Math.min(value, goal as number) } : undefined} style={{ width: size, height: size }}>
       <Svg width={size} height={size} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.color.line} strokeWidth={STROKE.ring} fill="none" />
-        {f > 0 ? (
-          <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.color.primary} strokeWidth={STROKE.ring} fill="none" strokeDasharray={`${c * f} ${c}`} rotation={-90} origin={`${size / 2}, ${size / 2}`} />
+        {m.fraction > 0 ? (
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.color.primary} strokeWidth={STROKE.ring} fill="none" strokeDasharray={`${c * m.fraction} ${c}`} rotation={-90} origin={`${size / 2}, ${size / 2}`} />
+        ) : null}
+        {m.overFraction > 0 ? (
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.color.over} strokeWidth={STROKE.ring} fill="none" strokeDasharray={overDash(c * m.overFraction, c).join(' ')} rotation={-90} origin={`${size / 2}, ${size / 2}`} testID="ring-over-arc" />
         ) : null}
       </Svg>
       <View style={styles.center} pointerEvents="none">
-        <Text variant="big" style={[typeStyle('big', custom), { fontSize: 40, lineHeight: 46 }]} testID="ring-number">
-          {formatNumber(value)}
+        <Text
+          variant="big"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          style={[typeStyle('big', custom), { fontSize: plan.numberSize, lineHeight: plan.numberHeight }]}
+          testID="ring-number"
+        >
+          {numberText}
         </Text>
-        <Text variant="small" tone="textMuted">
-          {goal === null ? lt.ui.noGoal : over ? `${formatNumber(value - goal)} ${unit} ${lt.ui.overGoal}` : `${lt.ui.of} ${formatNumber(goal)} ${unit}`}
-        </Text>
+        <View style={[styles.line, { height: plan.lineHeight, marginTop: 2 }]} testID="ring-line">
+          {plan.withIcon ? <Icon name="virsyta" size={plan.iconSize} color={t.color.over} /> : null}
+          {plan.withIcon ? <View style={{ width: plan.iconGap }} /> : null}
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            style={[typeStyle('smallStrong', custom), { fontSize: plan.lineSize, lineHeight: plan.lineHeight, color: lineColor }, custom ? { fontFamily: FONT.bodySemi } : null]}
+            testID="ring-line-text"
+          >
+            {plan.lineText}
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -58,4 +107,5 @@ export function ProgressRing({ value, goal, unit, size = 176 }: Props) {
 
 const styles = StyleSheet.create({
   center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
 });

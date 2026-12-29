@@ -5,10 +5,11 @@ import type { Tokens } from '@/theme/tokens';
 import { typeStyle, type TypeVariant } from '@/theme/typography';
 import { useCustomFonts } from '@/theme/use-font-gate';
 
-export type UiTone = 'text' | 'textMuted' | 'primary' | 'onPrimary' | 'onAccent' | 'onInk' | 'error';
+export type UiTone = 'text' | 'textMuted' | 'primary' | 'onPrimary' | 'onAccent' | 'onInk' | 'error' | 'over';
 
 export function toneColor(t: Tokens, tone: UiTone): string {
   if (tone === 'error') return t.state.error.text;
+  if (tone === 'over') return t.color.over;
   return t.color[tone];
 }
 

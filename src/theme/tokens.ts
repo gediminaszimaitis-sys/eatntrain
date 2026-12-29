@@ -33,6 +33,12 @@ export type Tokens = {
     /** The black of table headers and of the toast, the same in both themes, with its text colour. */
     ink: string;
     onInk: string;
+    /**
+     * ONLY for "more than the goal": the second arc of the progress ring and the words "+135 kcal · +7 %" (always with an icon).
+     * As text it needs 4.5:1 on bg and surface; the arc needs 3:1 against the ring track. Against the full ring (`primary`) it reaches 3:1
+     * in the light theme only (the lime ring of the dark theme is too bright for a text-readable red): the arc is therefore dashed.
+     */
+    over: string;
   };
   macro: { protein: MacroColors; fat: MacroColors; carbs: MacroColors };
   state: { verified: StateColors; estimated: StateColors; unclear: StateColors; error: StateColors };
@@ -56,6 +62,7 @@ export const tokens: Record<ThemeName, Tokens> = {
       lineStrong: '#7F8580',
       ink: '#111312',
       onInk: '#F2F4F0',
+      over: '#C21F1F',
     },
     macro: {
       protein: { fill: '#1F5BFF', text: '#1747CC' },
@@ -86,6 +93,7 @@ export const tokens: Record<ThemeName, Tokens> = {
       lineStrong: '#6B716C',
       ink: '#111312',
       onInk: '#F2F4F0',
+      over: '#FF8A80',
     },
     macro: {
       protein: { fill: '#6E95FF', text: '#6E95FF' },

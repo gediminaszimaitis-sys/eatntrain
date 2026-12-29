@@ -109,3 +109,44 @@ export function shownOnTop(page: Page, testId: string): Promise<number> {
     }).length;
   }, testId);
 }
+
+/**
+ * Text never leaves its own box: a visible text is not wider than its element (cut off or spilling over), does not stick out of a clipping
+ * parent, and stays inside the 360 px window. Returns one line per problem (empty = fine). `ignore` lists known problems
+ * (a part of the "name: problem" line), each with a reason in the test that passes it.
+ */
+export async function noTextOverflow(page: Page, ignore: readonly string[] = []): Promise<string[]> {
+  const found = await page.evaluate(() => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const seen = new Set<Element>();
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent?.trim();
+      const el = n.parentElement;
+      if (!text || !el || seen.has(el)) continue;
+      seen.add(el);
+      const st = getComputedStyle(el);
+      if (st.visibility === 'hidden' || st.display === 'none') continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const r = range.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      // the visually hidden heading of a screen (1 × 1 px, for screen readers) is meant to be clipped
+      const box = el.getBoundingClientRect();
+      if (box.width <= 1 && box.height <= 1) continue;
+      const name = `${text.slice(0, 40)}`;
+      if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) out.push(`${name}: wider than its box (${el.scrollWidth} > ${el.clientWidth})`);
+      if (r.left < -0.5 || r.right > document.documentElement.clientWidth + 0.5) out.push(`${name}: outside the window (${Math.round(r.left)}–${Math.round(r.right)})`);
+      for (let p: HTMLElement | null = el; p && p !== document.body; p = p.parentElement) {
+        const o = getComputedStyle(p);
+        if (o.overflowX === 'hidden' || o.overflowX === 'clip') {
+          const pr = p.getBoundingClientRect();
+          if (pr.width > 0 && (r.left < pr.left - 1 || r.right > pr.right + 1)) out.push(`${name}: cut off by its parent (${Math.round(r.left)}–${Math.round(r.right)} vs ${Math.round(pr.left)}–${Math.round(pr.right)})`);
+          break;
+        }
+      }
+    }
+    return out;
+  });
+  return found.filter((line) => !ignore.some((k) => line.includes(k)));
+}

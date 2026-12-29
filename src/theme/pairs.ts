@@ -24,6 +24,8 @@ export function contrastPairs(t: Tokens): ContrastPair[] {
   text('primary / surface', c.primary, c.surface);
   text('primary / accentSoft', c.primary, c.accentSoft);
   text('onInk / ink', c.onInk, c.ink);
+  text('over text / bg', c.over, c.bg);
+  text('over text / surface', c.over, c.surface);
   for (const k of ['protein', 'fat', 'carbs'] as const) {
     text(`${k} text / surface`, m[k].text, c.surface);
     text(`${k} text / bg`, m[k].text, c.bg);
@@ -47,6 +49,10 @@ export function contrastPairs(t: Tokens): ContrastPair[] {
   graphic('ring line (primary) / surface', c.primary, c.surface);
   graphic('ring line (primary) / line track', c.primary, c.line);
   graphic('selected frame (primary) / accentSoft', c.primary, c.accentSoft);
+  graphic('over arc / line track', c.over, c.line);
+  // The arc lies on the full ring (primary). 3:1 in the light theme; in the dark theme the lime ring is too bright for a red that is
+  // also readable as text (it would have to be in a 214–216 luminance band), so the arc is dashed there (and in light, for one look): see OVER_DASHED.
+  if (t.name === 'light') graphic('over arc / full ring (primary)', c.over, c.primary);
   return out;
 }
 
