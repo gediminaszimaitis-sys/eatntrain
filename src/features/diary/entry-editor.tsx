@@ -113,12 +113,18 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
         </Notice>
       ) : null}
       <View style={styles.actions}>
-        <Button label={busy ? lt.live.saving : lt.live.save} onPress={() => void save()} disabled={busy} />
-        <Button label={lt.live.remove} variant="secondary" icon="istrinti" onPress={() => void remove()} disabled={busy} />
+        <View style={styles.pair}>
+          <View style={styles.half}>
+            <Button label={busy ? lt.live.saving : lt.live.save} onPress={() => void save()} disabled={busy} fullWidth />
+          </View>
+          <View style={styles.half}>
+            <Button label={lt.live.remove} variant="secondary" icon="istrinti" onPress={() => void remove()} disabled={busy} fullWidth />
+          </View>
+        </View>
         {entry.foodId === null && entry.referenceFoodId === null ? (
-          <Button label={lt.own.entryFromGuess} variant="secondary" icon="naujasZmogus" onPress={() => router.push({ pathname: '/mano-produktas', params: { irasas: entry.id } })} disabled={busy} />
+          <Button label={lt.own.entryFromGuess} variant="secondary" icon="naujasZmogus" onPress={() => router.push({ pathname: '/mano-produktas', params: { irasas: entry.id } })} disabled={busy} fullWidth />
         ) : null}
-        <Button label={lt.live.closeEditor} variant="secondary" onPress={onClose} disabled={busy} />
+        <Button label={lt.live.closeEditor} variant="secondary" onPress={onClose} disabled={busy} fullWidth />
       </View>
     </View>
   );
@@ -126,5 +132,7 @@ export function EntryEditor({ api, entry, onClose, onChanged, onDeleted }: Props
 
 const styles = StyleSheet.create({
   box: { gap: SPACE.sm, paddingVertical: SPACE.sm },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  actions: { gap: SPACE.sm },
+  pair: { flexDirection: 'row', gap: SPACE.sm },
+  half: { flex: 1, minWidth: 0 },
 });

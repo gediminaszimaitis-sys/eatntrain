@@ -39,13 +39,13 @@ export function RecipeListScreen({ api }: { api: RecipesApi }) {
       {loaded.state.kind === 'ready' && loaded.state.data.length === 0 ? <ScreenState kind="empty" title={r.emptyTitle} hint={r.emptyHint} actionLabel={r.add} onAction={() => router.push('/receptas')} /> : null}
       {loaded.state.kind === 'ready' && loaded.state.data.length > 0 ? (
         <Card>
-          {loaded.state.data.map(({ recipe, values }) => (
+          {loaded.state.data.map(({ recipe, values }, index, all) => (
             <Pressable
               key={recipe.id}
               accessibilityRole="button"
               accessibilityLabel={`${r.rowOpen}: ${recipe.name}`}
               onPress={() => router.push({ pathname: '/receptas', params: { id: recipe.id } })}
-              style={[styles.row, { borderBottomColor: tok.color.line }]}
+              style={[styles.row, { borderBottomColor: tok.color.line }, index === all.length - 1 && styles.lastRow]}
             >
               <Text variant="bodyStrong" lines={2}>{recipe.name}</Text>
               <View style={styles.meta}>
@@ -65,6 +65,7 @@ export function RecipeListScreen({ api }: { api: RecipesApi }) {
 }
 
 const styles = StyleSheet.create({
+  lastRow: { borderBottomWidth: 0 },
   row: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingVertical: SPACE.xs, borderBottomWidth: StyleSheet.hairlineWidth, gap: HAIR },
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });
