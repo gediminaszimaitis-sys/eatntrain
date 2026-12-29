@@ -24,6 +24,8 @@ export function contrastPairs(t: Tokens): ContrastPair[] {
   text('primary / surface', c.primary, c.surface);
   text('primary / accentSoft', c.primary, c.accentSoft);
   text('onInk / ink', c.onInk, c.ink);
+  text('over text / bg', c.over, c.bg);
+  text('over text / surface', c.over, c.surface);
   for (const k of ['protein', 'fat', 'carbs'] as const) {
     text(`${k} text / surface`, m[k].text, c.surface);
     text(`${k} text / bg`, m[k].text, c.bg);
@@ -47,6 +49,12 @@ export function contrastPairs(t: Tokens): ContrastPair[] {
   graphic('ring line (primary) / surface', c.primary, c.surface);
   graphic('ring line (primary) / line track', c.primary, c.line);
   graphic('selected frame (primary) / accentSoft', c.primary, c.accentSoft);
+  graphic('over arc / line track', c.over, c.line);
+  // The overshoot arc lies on a halo in the background colour, so it is set apart from the full ring (primary) by that gap: it needs 3:1 against the
+  // background it is drawn on. (Against primary itself it is only 3.1:1 in light and 1.74:1 in dark: the lime ring is too bright for a red that is
+  // also readable as text; the halo, the words and the icon carry the meaning, never the colour pair alone.)
+  graphic('over arc / bg', c.over, c.bg);
+  graphic('over arc / surface', c.over, c.surface);
   return out;
 }
 

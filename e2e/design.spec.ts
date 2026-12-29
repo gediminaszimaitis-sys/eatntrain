@@ -5,7 +5,7 @@ import { tokens } from '../src/theme/tokens';
 import { contrastRatio } from '../src/theme/contrast';
 import { diaryBehaviour } from './fake-diary-server';
 import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
-import { minFontSize } from './helpers';
+import { minFontSize, noTextOverflow } from './helpers';
 
 // /dizainas: the design preview of style B (sketch build, no login). The shots go to SHOT_DIR (not into git).
 const SHOTS = process.env.UI_SHOT_DIR;
@@ -65,6 +65,79 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.waitForTimeout(300);
         await page.screenshot({ path: `${SHOTS}/dizainas-${scheme}.png` });
       }
+    });
+
+    test('ring: every text lies inside the inner circle at 176 and 140, nothing spills out', async ({ page }) => {
+      await page.goto('/dizainas');
+      await expect(page.getByRole('heading', { name: lt.design.title, level: 1 })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const t = tokens[scheme].color;
+      for (const size of [176, 140]) {
+        for (const key of ['zero', 'part', 'exact', 'over7', 'over125', 'huge', 'nogoal']) {
+          const ring = page.getByTestId(`ring-${size}-${key}`);
+          await ring.scrollIntoViewIfNeeded();
+          const res = await ring.evaluate((root, stroke) => {
+            const b = root.getBoundingClientRect();
+            const cx = b.left + b.width / 2;
+            const cy = b.top + b.height / 2;
+            const innerR = b.width / 2 - stroke;
+            const bad: string[] = [];
+            let minFont = Infinity;
+            let lines = 0;
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+              if (!n.textContent?.trim()) continue;
+              lines++;
+              const el = n.parentElement as HTMLElement;
+              minFont = Math.min(minFont, parseFloat(getComputedStyle(el).fontSize));
+              const range = document.createRange();
+              range.selectNodeContents(n);
+              // every client rect = every line the text is broken into: one line each
+              const rects = Array.from(range.getClientRects());
+              if (rects.length !== 1) bad.push(`"${n.textContent}" is on ${rects.length} lines`);
+              for (const r of rects) {
+                for (const [x, y] of [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]]) {
+                  if (Math.hypot(x - cx, y - cy) > innerR) bad.push(`"${n.textContent}" corner is outside the inner circle`);
+                }
+                if (r.width > 2 * innerR * 0.75 + 1) bad.push(`"${n.textContent}" is wider than 75 % of the inner circle`);
+              }
+              if (el.scrollWidth > el.clientWidth + 1) bad.push(`"${n.textContent}" is cut off`);
+            }
+            return { bad, minFont, lines };
+          }, 12);
+          expect(res.bad, `${size} ${key}`).toEqual([]);
+          expect(res.lines).toBe(2);
+          expect(res.minFont).toBeGreaterThanOrEqual(12);
+        }
+      }
+      // the second arc exists only above the goal; its colour is the `over` token
+      for (const key of ['zero', 'part', 'exact', 'nogoal']) await expect(page.getByTestId(`ring-176-${key}`).getByTestId('ring-over-arc')).toHaveCount(0);
+      for (const key of ['over7', 'over125', 'huge']) {
+        const arc = page.getByTestId(`ring-176-${key}`).getByTestId('ring-over-arc');
+        await expect(arc).toHaveCount(1);
+        const stroke = await arc.evaluate((n) => getComputedStyle(n).stroke);
+        const hex = t.over.replace('#', '');
+        expect(stroke).toBe(`rgb(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)})`);
+      }
+      // the arc is cut off from the full ring by a gap of the BACKGROUND colour at both ends (butt ends, no dashes); from +100 % the whole ring is `over`: no gap
+      const rgb = (hex: string) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
+      for (const size of [176, 140]) {
+        for (const [key, partial] of [['over7', true], ['over125', false], ['huge', false]] as const) {
+          const ring = page.getByTestId(`ring-${size}-${key}`);
+          const gap = ring.getByTestId('ring-over-gap');
+          await expect(gap).toHaveCount(partial ? 1 : 0);
+          if (partial) expect(await gap.evaluate((n) => getComputedStyle(n).stroke)).toBe(rgb(t.bg));
+          const arc = ring.getByTestId('ring-over-arc');
+          expect(await arc.evaluate((n) => getComputedStyle(n).strokeDasharray)).not.toMatch(/,.*,/); // solid: a single dash and a single gap, never a pattern
+          // the icon is ALWAYS inside the ring in the over line (never colour only)
+          await expect(ring.getByTestId('ring-line').locator('svg')).toHaveCount(1);
+        }
+        for (const key of ['zero', 'part', 'exact', 'nogoal']) await expect(page.getByTestId(`ring-${size}-${key}`).getByTestId('ring-line').locator('svg')).toHaveCount(0);
+      }
+      // the words say it too (not colour only)
+      await expect(page.getByTestId('ring-176-over7').getByText(/\+135.kcal · \+7.%/)).toBeVisible();
+      await expect(page.getByTestId('ring-176-over7')).toHaveAttribute('aria-label', /viršyta 135 kcal, 7 procentai/);
+      expect(await noTextOverflow(page)).toEqual([]);
     });
 
     test('theme switch, bottom sheet and toast with undo', async ({ page }) => {

@@ -30,6 +30,7 @@ import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import Pencil from 'lucide-react-native/icons/pencil';
+import CircleArrowUp from 'lucide-react-native/icons/circle-arrow-up';
 
 type IconProps = { size?: number; color?: string; strokeWidth?: number; strokeLinecap?: 'butt' | 'round' | 'square'; strokeLinejoin?: 'miter' | 'round' | 'bevel' };
 
@@ -58,30 +59,25 @@ const ICONS = {
   pirmyn: ChevronRight,
   istrinti: Trash2,
   taisyti: Pencil,
+  virsyta: CircleArrowUp,
 } as const satisfies Record<string, ComponentType<IconProps>>;
 
 export type IconName = keyof typeof ICONS;
 export const ICON_NAMES = Object.keys(ICONS) as IconName[];
-
-/** `square`: square line ends and sharp corners (the owner's choice); `round`: soft ends, shown next to it in /dizainas to compare. */
-export type IconVariant = 'square' | 'round';
 
 type Props = {
   name: IconName;
   size?: number;
   /** A colour of the current theme (from the tokens); the text colour by default. */
   color?: string;
-  variant?: IconVariant;
   /** Gives the icon a name for screen readers. Without it the icon is decoration and is hidden from them: put the words next to it. */
   label?: string;
 };
 
-export function Icon({ name, size = 20, color, variant = 'square', label }: Props) {
+export function Icon({ name, size = 20, color, label }: Props) {
   const t = useTokens();
   const Glyph = ICONS[name];
-  const cap = variant === 'square' ? ('square' as const) : ('round' as const);
-  const join = variant === 'square' ? ('miter' as const) : ('round' as const);
-  const glyph = <Glyph size={size} color={color ?? t.color.text} strokeWidth={STROKE.icon} strokeLinecap={cap} strokeLinejoin={join} />;
+  const glyph = <Glyph size={size} color={color ?? t.color.text} strokeWidth={STROKE.icon} strokeLinecap="square" strokeLinejoin="miter" />;
   if (label) {
     return (
       <View accessible accessibilityRole="image" accessibilityLabel={label} aria-label={label} role="img">
