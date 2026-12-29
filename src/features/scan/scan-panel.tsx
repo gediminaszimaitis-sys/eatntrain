@@ -118,6 +118,7 @@ export function ScanPanel({ decoder, onCode, Camera = CameraView }: { decoder: D
         <Card>
           <ScreenState
             kind="empty"
+            icon="klaida"
             title={{ denied: s.deniedTitle, unavailable: s.unavailableTitle, failed: s.readerFailedTitle, stopped: s.stoppedTitle }[status]}
             hint={{ denied: s.deniedHint, unavailable: s.unavailableHint, failed: s.readerFailedHint, stopped: s.stoppedHint }[status]}
             actionLabel={status === 'denied' ? s.cameraRetry : status === 'failed' || status === 'stopped' ? s.cameraRetryShort : undefined}

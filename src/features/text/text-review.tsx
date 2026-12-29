@@ -171,6 +171,7 @@ export function TextReview({ response, session, onSession, foods, diary, default
       {problem ? (
         <ScreenState
           kind="empty"
+          icon="klaida"
           title={problem === 'offline' ? lt.photo.offlineTitle : problem === 'conflict' ? lt.photo.conflictTitle : lt.photo.logFailedTitle}
           hint={problem === 'conflict' ? lt.photo.conflictHint : problem === 'offline' ? lt.photo.logOfflineHint : logged.length > 0 ? lt.text.partialHint : lt.photo.logFailedHint}
           actionLabel={problem === 'conflict' ? lt.photo.openDay : lt.states.retry}

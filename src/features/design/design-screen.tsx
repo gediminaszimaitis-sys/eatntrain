@@ -15,6 +15,7 @@ import { NutritionTable } from '@/components/ui/nutrition-table';
 import { ProgressRing } from '@/components/ui/progress-ring';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Tag } from '@/components/tag';
+import { Notice } from '@/components/notice';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { Toast } from '@/components/toast';
@@ -230,6 +231,12 @@ function Components() {
       <Text variant="bodyStrong">{lt.design.textFields}</Text>
       <TextField label={lt.design.fieldLabel} value={name} onChangeText={setName} placeholder={lt.design.fieldPlaceholder} />
       <TextField label={lt.design.fieldLabel} value="" onChangeText={() => undefined} error={lt.design.fieldError} />
+
+      <Text variant="bodyStrong">{lt.design.notices}</Text>
+      <Notice tone="ok">{lt.design.noticeOk}</Notice>
+      <Notice tone="unclear">{lt.design.noticeUnclear}</Notice>
+      <Notice tone="error" role="alert">{lt.design.noticeError}</Notice>
+      <Notice>{lt.design.noticeText}</Notice>
 
       <Text variant="bodyStrong">{lt.design.ring}</Text>
       {RING_SIZES.map((size) => (

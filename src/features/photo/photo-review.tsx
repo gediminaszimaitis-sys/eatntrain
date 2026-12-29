@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { ChipRow } from '@/components/chip-row';
 import { Checkbox } from '@/components/checkbox';
 import { Screen } from '@/components/screen';
 import { BackButton } from '@/components/back-button';
@@ -11,7 +12,6 @@ import { ScreenState } from '@/components/screen-state';
 import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
-import { Icon } from '@/components/icon';
 import { Notice } from '@/components/notice';
 import { failText } from '@/features/diary/entry-editor';
 import { DiaryError, type DiaryApi, type DiaryErrorKind, type LogItem } from '@/data/diary';
@@ -204,6 +204,7 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
       {problem ? (
         <ScreenState
           kind="empty"
+          icon="klaida"
           title={problem === 'offline' ? lt.photo.offlineTitle : problem === 'conflict' ? lt.photo.conflictTitle : lt.photo.logFailedTitle}
           hint={problem === 'conflict' ? lt.photo.conflictHint : problem === 'offline' ? lt.photo.logOfflineHint : lt.photo.logFailedHint}
           actionLabel={problem === 'conflict' ? lt.photo.openDay : lt.states.retry}
@@ -216,24 +217,12 @@ export function PhotoReview({ response, session, onSession, foods, diary, day, t
           <Text variant="h2" role="heading" aria-level={2}>
             {lt.photo.fractionTitle}
           </Text>
-          <View style={styles.fractionRow}>
-            {FRACTIONS.map((f) => (
-              <Pressable
-                key={f}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: fraction === f }}
-                aria-checked={fraction === f}
-                accessibilityLabel={lt.photo.fractionLabel[f]}
-                onPress={() => chooseFraction(f)}
-                style={[styles.fraction, { borderColor: fraction === f ? tok.color.primary : tok.color.lineStrong, backgroundColor: fraction === f ? tok.color.accentSoft : tok.color.surface }]}
-              >
-                {fraction === f ? <Icon name="varnele" size={16} color={tok.color.primary} /> : null}
-                <Text variant="bodyStrong" tone={fraction === f ? 'primary' : 'text'}>
-                  {lt.photo.fractionLabel[f]}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <ChipRow
+            label={lt.photo.fractionTitle}
+            options={FRACTIONS.map((f) => ({ value: String(f), label: lt.photo.fractionLabel[f] }))}
+            value={String(fraction)}
+            onChange={(v) => chooseFraction(Number(v) as (typeof FRACTIONS)[number])}
+          />
           <Text variant="small" tone="textMuted">
             {lt.photo.fractionHint}
           </Text>
@@ -542,8 +531,6 @@ const styles = StyleSheet.create({
   valueRow: { gap: HAIR },
   hiddenRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingVertical: SPACE.xs, borderBottomWidth: StyleSheet.hairlineWidth },
   warn: { borderWidth: 2, borderRadius: RADII.card, padding: SPACE.sm },
-  fractionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
-  fraction: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, borderWidth: 1, borderRadius: RADII.card, paddingHorizontal: SPACE.lg, justifyContent: 'center', alignItems: 'center' },
   option: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: RADII.card, paddingHorizontal: SPACE.lg, justifyContent: 'center', flexDirection: 'row', alignItems: 'center' },
   check: { gap: SPACE.xs, borderWidth: 1, borderRadius: RADII.card, padding: SPACE.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },

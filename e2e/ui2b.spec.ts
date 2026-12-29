@@ -167,6 +167,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: r.addIngredient }).click();
       await field(page, lt.photo.searchLabel).fill('vištienos');
       await page.getByRole('button', { name: /Vištienos/ }).first().click();
+      await field(page, r.ingredientGrams('Vištienos krūtinėlė, kepta orkaitėje')).fill('200');
       await ok(page, 'receptas-forma', 'receptas-forma');
       await page.getByRole('button', { name: r.save }).click();
       await expect(page.getByTestId('recipe-value-kcal')).toBeVisible();

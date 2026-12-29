@@ -33,7 +33,7 @@ export function Notice({ children, tone = 'text', variant = 'body', icon, role, 
   const lineHeight = TYPE[variant].lineHeight;
   const iconSize = TYPE[variant].size >= 16 ? 20 : 16;
   return (
-    <View role={role} testID={testID} style={[styles.row, style]}>
+    <View {...(role ? { accessible: true, accessibilityRole: role === 'alert' ? ('alert' as const) : undefined, role } : null)} testID={testID} style={[styles.row, style]}>
       <View style={{ height: lineHeight, justifyContent: 'center' }}>
         <Icon name={icon ?? ICON_OF[tone]} size={iconSize} color={toneColor(t, textTone)} />
       </View>
