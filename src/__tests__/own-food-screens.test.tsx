@@ -80,6 +80,74 @@ describe('the product form', () => {
     expect(screen.queryByText(lt.own.warn.title, { exact: false })).toBeNull();
   });
 
+  describe('the check of numbers read from a label', () => {
+    // sugar 5,5 over carbs 5 by 0,5: above the 0,1 g rounding slack, but not a hard problem for the database (that starts above 0,5)
+    const SOFT = { ...emptyText(), kcal: '60', protein: '4', fat: '0,5', carbs: '5', sugar: '5,4' };
+    const JACOBS_TEXT = { ...emptyText(), kcal: '441,4', protein: '7,7', fat: '25', carbs: '74', sugar: '63', satFat: '15' };
+
+    it('the Jacobs numbers (106,7 g) are marked at once: notice, marked fields, and saving is refused', async () => {
+      const { onSave } = await form({ start: startOf({ text: JACOBS_TEXT }), kj: 1847 });
+      expect(screen.getByTestId('label-check')).toBeTruthy();
+      expect(screen.getByText(lt.own.check.macros('106,7', 'g'))).toBeTruthy();
+      // fat, carbs and protein carry the mark text; sugar and saturates (fine) do not
+      expect(screen.getAllByText(lt.own.check.fieldMark)).toHaveLength(3 + 1); // three fields + the notice title
+      await press(lt.own.save);
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('correcting the fat to 15 g clears the notice and the marks, and saving works', async () => {
+      const { onSave } = await form({ start: startOf({ text: JACOBS_TEXT }), kj: 1847 });
+      await typeInto(lt.own.fields.fat, '15');
+      expect(screen.queryByTestId('label-check')).toBeNull();
+      expect(screen.queryByText(lt.own.check.fieldMark)).toBeNull();
+      expect(screen.queryByText(lt.own.warn.title, { exact: false })).toBeNull(); // 462 kcal against 441 kJ: no warning either
+      await press(lt.own.save);
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('a soft error (sugar above carbohydrate by a hair) needs the person to tick that all was checked', async () => {
+      const { onSave } = await form({ start: startOf({ text: SOFT }) });
+      expect(screen.getByText(lt.own.check.sugar)).toBeTruthy();
+      await press(lt.own.save);
+      expect(screen.getByText(lt.own.check.needConfirm)).toBeTruthy();
+      expect(onSave).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole('checkbox', { name: lt.own.check.confirm }));
+      await press(lt.own.save);
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('changing a number takes the tick away again', async () => {
+      await form({ start: startOf({ text: SOFT }) });
+      await fireEvent.press(screen.getByRole('checkbox', { name: lt.own.check.confirm }));
+      expect(screen.getByRole('checkbox', { name: lt.own.check.confirm }).props.accessibilityState.checked).toBe(true);
+      await typeInto(lt.own.fields.protein, '4,1');
+      expect(screen.getByRole('checkbox', { name: lt.own.check.confirm }).props.accessibilityState.checked).toBe(false);
+    });
+
+    it('kcal and kJ that disagree only warn, and a correct label shows nothing', async () => {
+      const { onSave } = await form({ start: startOf({ text: { ...emptyText(), kcal: '300', protein: '4', fat: '3', carbs: '5' } }), kj: 251 });
+      expect(screen.getByText(lt.own.check.kj('300', '251', '60'))).toBeTruthy();
+      expect(screen.queryByTestId('label-check')).toBeNull();
+      await press(lt.own.save);
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('a correct label has no notice, no mark and no tick box', async () => {
+      await form({ start: startOf({ text: { ...emptyText(), kcal: '441,4', protein: '7,7', fat: '15', carbs: '74', sugar: '63', satFat: '9' } }), kj: 1847 });
+      expect(screen.queryByTestId('label-check')).toBeNull();
+      expect(screen.queryByText(lt.own.check.fieldMark)).toBeNull();
+      expect(screen.queryByRole('checkbox', { name: lt.own.check.confirm })).toBeNull();
+      expect(screen.queryByText(lt.own.warn.title, { exact: false })).toBeNull();
+    });
+
+    it('values typed by hand (not from a label) are not held back by the check', async () => {
+      const { onSave } = await form({ start: startOf({ origin: 'manual', text: SOFT }) });
+      expect(screen.queryByTestId('label-check')).toBeNull();
+      await press(lt.own.save);
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('a double tap on "Išsaugoti" sends once', async () => {
     let finish: () => void = () => undefined;
     const onSave = jest.fn(() => new Promise<void>((ok) => { finish = ok; }));

@@ -15,13 +15,13 @@ const square = read('icon-square.svg');
 // The letters only: the two <path> elements of the master drawing.
 const letters = square.match(/<path[^>]*\/>/g).join('');
 const BG = '#111312';
-// The letters' box in the 112 drawing is x 25.5..90.5, y 29.5..82.5 (stroke caps included): centre (58, 56), half-diagonal 41.9.
-const CENTRE = 'translate(-2 0)';
+// The letters' box in the 112 drawing is x 22.5..89.5, y 29.5..82.5 (stroke caps included): centre (56, 56), half-diagonal 42.7.
+// Every variant uses this same centred drawing; the variants below only scale it around (56, 56).
 
 /** The letters on a transparent or filled square, scaled around the centre of the drawing (112 x 112). */
-const lettersSvg = ({ scale = 1, fill = null, centred = true, mono = null }) => {
+const lettersSvg = ({ scale = 1, fill = null, mono = null }) => {
   const g = letters.replace(/stroke="#[0-9A-Fa-f]{6}"/g, (m) => (mono ? `stroke="${mono}"` : m));
-  const t = `translate(56 56) scale(${scale}) translate(-56 -56) ${centred ? CENTRE : ''}`;
+  const t = `translate(56 56) scale(${scale}) translate(-56 -56)`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112">${fill ? `<rect width="112" height="112" fill="${fill}"/>` : ''}<g transform="${t}">${g}</g></svg>`;
 };
 
@@ -37,10 +37,10 @@ const jobs = [
   // PWA "any": square, so a launcher that puts it on a plate shows no light corners
   out('public/icon-192.png', square, 192, false),
   out('public/icon-512.png', square, 512, false),
-  // PWA maskable: full-bleed background, letters centred and 100 % scale (their box sits inside the 80 % safe circle: radius 41.9 of 44.8)
+  // PWA maskable: full-bleed background, letters centred and 100 % scale (their box sits inside the 80 % safe circle: radius 42.7 of 44.8)
   out('public/icon-maskable-192.png', lettersSvg({ fill: BG }), 192, false),
   out('public/icon-maskable-512.png', lettersSvg({ fill: BG }), 512, false),
-  // Expo (native, later): icon = opaque square 1024; Android adaptive: letters within the 66/108 safe circle (scale 0.8: radius 33.5 of 34.2), transparent;
+  // Expo (native, later): icon = opaque square 1024; Android adaptive: letters within the 66/108 safe circle (scale 0.8: radius 34.2 of 34.2), transparent;
   // monochrome = the same shape in one colour; splash = the same letters on transparent (the splash colour is #111312 in app.json)
   out('assets/images/icon.png', square, 1024, false),
   out('assets/images/android-icon-foreground.png', lettersSvg({ scale: 0.8 }), 1024, true),

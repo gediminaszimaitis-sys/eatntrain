@@ -181,6 +181,37 @@ for (const scheme of ['light', 'dark'] as const) {
       await shot(page, 'mano-100ml', scheme);
     });
 
+    // the owner's real test (2026-12-29): the AI read fat 25 where 15 is printed (106,7 g in 100 g is impossible)
+    test('a label whose numbers cannot be right is marked, not saved silently; correcting the fat clears it', async ({ page }) => {
+      const JACOBS = labelBody('Kavos mišinys', [variant({ per_100g: nutrients({ kj: 1847, fat_g: 25, carbs_g: 74, protein_g: 7.7, sugar_g: 63, sat_fat_g: 15 }) })]);
+      const { diary } = await start(page, '/mano-produktas?nuo=etikete', { label: JACOBS });
+      await readLabel(page);
+      await expect(page.getByTestId('label-check')).toBeVisible();
+      await expect(page.getByText(lt.own.check.macros('106,7', 'g'))).toBeVisible();
+      // three marked fields (fat, carbohydrate, protein), each with its own words; the fine ones are not marked
+      await expect(page.getByRole('alert').filter({ hasText: lt.own.check.fieldMark })).toHaveCount(1 + 3);
+      await expectFits(page);
+      await shot(page, 'mano-etikete-patikra', scheme);
+      await page.getByRole('button', { name: lt.own.save }).click();
+      await expect(page.getByText(lt.own.problem.fix)).toBeVisible();
+      expect(diary.foodWrites).toHaveLength(0);
+      await field(page, lt.own.fields.fat).fill('15');
+      await expect(page.getByTestId('label-check')).toHaveCount(0);
+      await expect(page.getByText(lt.own.warn.title)).toHaveCount(0); // 462 kcal by the macros, 441 kcal printed: close enough
+      await page.getByRole('button', { name: lt.own.save }).click();
+      await expect(page.getByText(lt.own.statusLabel)).toBeVisible();
+      expect(own(diary)[0]).toMatchObject({ fat_g_per100: 15, carbs_g_per100: 74 });
+    });
+
+    test('a correct label shows no check notice at all', async ({ page }) => {
+      await start(page, '/mano-produktas?nuo=etikete');
+      await readLabel(page);
+      await expect(field(page, lt.own.fields.kcal)).toHaveValue('60');
+      await expect(page.getByTestId('label-check')).toHaveCount(0);
+      await expect(page.getByText(lt.own.check.fieldMark)).toHaveCount(0);
+      await expect(page.getByRole('checkbox', { name: lt.own.check.confirm })).toHaveCount(0);
+    });
+
     test('dry and prepared on one label: choose one, or save both as separate products', async ({ page }) => {
       const { diary } = await start(page, '/mano-produktas?nuo=etikete', { label: RICE });
       await readLabel(page, { w: 1000, h: 800 });
