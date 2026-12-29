@@ -98,6 +98,26 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 - **Migracijos nenumatoma:** `targets.reason`, `source`, `inputs` jau yra; suvartojimas skaitomas iš `log_entries`; „Atmesti“ prisimenama tik įrenginyje. **PR 2:** tikri `targets` stulpeliai patikrinti pagal migracijas (`authenticated` turi `select, insert` visoms lentelės stulpeliams, `reason` be ilgio ribos, `source` auto/manual, `inputs` ≤ 2 000 simbolių): migracijos nereikia.
 - **Baigta, kai:** savininkas telefone pamato siūlomą tikslą su priežastimi ir patvirtina; per mažai duomenų – aiškiai pasakyta ko trūksta ir nieko nesiūloma; savaitės apžvalga rodo vieną pokytį, vieną problemą ir vieną veiksmą.
 
+## UI grupė. Vizualinis atnaujinimas (stilius B „Sportiška ir tiksli“, savininko patvirtintas 2026-12-29)
+
+> Eilė: UI.1 → UI.2 → UI.3 → UI.4. Viena užduotis vienu metu; kitą pradėti tik savininkui leidus. Visos be duomenų bazės migracijų. UI.1 plano patvirtinimas laukiamas prieš kodą.
+
+### [ ] UI.1 Dizaino pagrindas
+- Tokenai `src/theme/` (šviesi ir tamsi pagal telefono nustatymą), šriftai (Space Grotesk, Inter, JetBrains Mono), ikonos (viena biblioteka, vienas `Icon` komponentas), bendri komponentai, peržiūros ekranas `/dizainas`, `docs/BRANDBOOK.md`; esami ekranai perjungiami į naujus tokenus ir komponentus be išdėstymo keitimo.
+- **Baigta, kai:** kontrasto testas žalias abiem temoms, jokių spalvų kode už `src/theme`, peržiūros ekranas matomas 360 px abiem temomis, esami e2e žali.
+
+### [ ] UI.2 Nauja Diena
+- Suvestinė (kcal žiedas ir B/R/A juostos), valgiai grupėmis su sumomis, vandens ir svorio plytelės, 4 skirtukai (Diena, Produktai, Pokytis, Profilis) ir centrinis „+“ (skirtukas „Įrašyti“ išnyksta).
+- **Baigta, kai:** Dienos ekranas veikia su tikrais duomenimis abiem temomis, e2e atnaujinti.
+
+### [ ] UI.3 Įrašymas lapais iš apačios
+- „+“ lapas (teksto laukas, Nuotrauka/Kodas/Paieška, valgis ir laikas, Dažni/Neseniai/Receptai); AI rezultato lapas (miniatiūra, didelis kcal, B/R/A, vienas sakinys „Supratau…“, sudėtis su − g +, patikslinimas, vienas pagrindinis mygtukas); „Kiek?“ lapas (greiti 50/100/150/200 g ir porcija, skaičiuoklis, 4 vertės).
+- **Baigta, kai:** visi įrašymo keliai (tekstas, nuotrauka, kodas, paieška) veikia per lapus.
+
+### [ ] UI.4 Įrašo veiksmų lapas ir kopijavimo kalendorius
+- Paspaudus įrašą: taisyti, kopijuoti į kitą dieną, perkelti, išsaugoti kaip receptą, ištrinti su „Atšaukti“; kopijavimo kalendorius su kiekvienos dienos kcal.
+- **Baigta, kai:** visi veiksmai veikia, ištrynimas atšaukiamas, e2e žali.
+
 ## 2 etapas. AI per prenumeratą
 
 ### [-] 2.1 EAT jungtis (MCP) – atidėta
