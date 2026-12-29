@@ -1,5 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
@@ -49,6 +49,24 @@ export function textProblem(kind: PhotoErrorKind): { title: string; hint: string
 
 /** "Aprašyti tekstu": consent (once) → text → recognition → review by day and meal → one log_meal per group. */
 export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: FoodsApi; diary: DiaryApi }) {
+  // A fresh open is ALWAYS empty: the draft is only kept for the trip to the label photo screen and back (`returning`).
+  // Resetting is harmless to repeat (React may run an initializer twice).
+  useState(() => {
+    if (!textDraft.returning) resetTextDraft();
+  });
+  // Getting focus again (back from the label screen, with or without a saved product): the trip is over.
+  useFocusEffect(
+    useCallback(() => {
+      textDraft.returning = false;
+    }, []),
+  );
+  // Leaving the screen throws the draft away, unless it is only off to the label screen.
+  useEffect(
+    () => () => {
+      if (!textDraft.returning) resetTextDraft();
+    },
+    [],
+  );
   const router = useRouter();
   const auth = useAuth();
   const { valgis, diena } = useLocalSearchParams<{ valgis?: string; diena?: string }>();
@@ -218,11 +236,13 @@ export function TextScreen({ photo, foods, diary }: { photo: PhotoApi; foods: Fo
         defaults={{ day, meal }}
         today={today}
         onBack={() => setStage('write')}
+        onDone={resetTextDraft}
         onRefine={sentText !== null ? refine : undefined}
         describeProblem={(kind) => textProblem(kind) ?? problemText({ kind })}
         onLabel={(key) => {
           textDraft.labelLine = key;
           textDraft.created = null;
+          textDraft.returning = true;
           router.push({ pathname: '/mano-produktas', params: { nuo: 'etikete', grizti: 'tekstas' } });
         }}
       />

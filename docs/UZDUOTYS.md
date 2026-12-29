@@ -98,6 +98,19 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 - **Migracijos nenumatoma:** `targets.reason`, `source`, `inputs` jau yra; suvartojimas skaitomas iš `log_entries`; „Atmesti“ prisimenama tik įrenginyje. **PR 2:** tikri `targets` stulpeliai patikrinti pagal migracijas (`authenticated` turi `select, insert` visoms lentelės stulpeliams, `reason` be ilgio ribos, `source` auto/manual, `inputs` ≤ 2 000 simbolių): migracijos nereikia.
 - **Baigta, kai:** savininkas telefone pamato siūlomą tikslą su priežastimi ir patvirtina; per mažai duomenų – aiškiai pasakyta ko trūksta ir nieko nesiūloma; savaitės apžvalga rodo vieną pokytį, vieną problemą ir vieną veiksmą.
 
+### [ ] 1.8 Įrašo taisymas tekstu (savininko „B“)
+- Dienoje atidarai įrašą ir spaudi „Patikslinti tekstu“; įrašai rašomas pataisymas (pvz. „tai buvo bulvytės fri, ne virtos“). AI grąžina pakeistą TĄ PATĮ eilutę (produktas, kiekis), rodoma „prieš / po“ (pavadinimas, kiekis, kcal, B/R/A, būsena Patikrinta / Įvertinta / Neaišku), mygtukai „Taikyti“ ir „Atmesti“; po taikymo pranešimas su „Atšaukti“ (grąžina ankstesnę eilutę).
+- Taikoma tik naudotojui patvirtinus. Vertės lieka įrašo kopija (CLAUDE.md): kopijuojamos iš naujai pasirinkto produkto, senos kitų įrašų vertės nekeičiamos. Pataisymas skaičiuojamas į AI dienos ir mėnesio ribas kaip kita užklausa; tos pačios taisyklės kaip kituose AI keliuose (sąrašo produktas tik to paties maisto IR to paties paruošimo, „Neaišku“ be atitikmens).
+- UI.4 vėliau tik perkelia mygtuką į įrašo veiksmų lapą.
+- **Migracijos nenumatoma (patikrinta skaitant kodą):** `authenticated` jau turi `update` teisę į `log_entries` vertės stulpelius (`20261218090000_food_model.sql`, `grant update (… grams, kcal_per100 …)`), o `updateEntry` (`src/data/diary.ts`) jau taiso įrašą; reikia tik naujo AI režimo (`photo-log`, kaip „patikslinimas“) ir ekrano. Jei darant paaiškėtų, kad stulpelio teisės trūksta, migracija eina atskiru PR.
+- **Baigta, kai:** e2e: atidaromas įrašas, pataisoma tekstu, matoma prieš / po, „Taikyti“ pakeičia tik tą įrašą, „Atmesti“ nieko nekeičia, „Atšaukti“ grąžina; vienetų testai (kopijos taisyklė, limitai); nė viena kita diena ar įrašas nepasikeičia.
+
+### [ ] 1.9 Produktų bazės plėtimas
+- **Problema:** dabar bazėje tik 76 USDA produktai, todėl dažni patiekalai (bulvytės fri, padažai, mėsainiai, populiarūs lietuviški ir greito maisto produktai) neranda atitikmens ir lieka „Neaišku“.
+- **PIRMAS ŽINGSNIS – PLANAS, ne kodas.** Planas aprašo: (1) šaltinius ir licencijas: USDA FoodData Central (viešas, be apribojimų), Open Food Facts (atskirai, su šaltiniu ir licencija pagal CLAUDE.md, nemaišyti su savais), kiti (pvz. valstybiniai lentelių rinkiniai) – tik su aiškia licencija; (2) kiek produktų ir kuriuos (dažniausi LT ir greito maisto); (3) kaip saugomas paruošimo būdas (žalias / virtas / kepta / gruzdinta / paniruota – lauku, ne pavadinimo žodžiais; sąsaja su `food-states.ts`); (4) kaip neišpūsti AI užklausos: paieška pagal tekstą prieš AI (į užklausą eina tik keli tinkami kandidatai), o ne visas sąrašas; (5) kainą (AI žetonai, saugykla, darbo apimtis) ir migracijų poreikį.
+- Pradėti tik savininkui pritarus planui.
+- **Baigta, kai:** savininkas patvirtina planą (tada kuriamos atskiros užduotys įgyvendinimui).
+
 ## UI grupė. Vizualinis atnaujinimas (stilius B „Sportiška ir tiksli“, savininko patvirtintas 2026-12-29)
 
 > Eilė: UI.1 → UI.2 → UI.3 → UI.4. Viena užduotis vienu metu; kitą pradėti tik savininkui leidus. Visos be duomenų bazės migracijų.
@@ -111,6 +124,7 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
   - Neaktyvus pagrindinis mygtukas šviesioje temoje (pvz. „SIŲSTI ATPAŽINIMUI“ tuščiu lauku, „PATIKSLINTI“): užrašas per blyškus. Neaktyvus mygtukas: užrašas ≥4,5:1 su savo fonu, bet aiškiai skiriasi nuo aktyvaus (pvz. neutralus fonas be laimo, ne permatomas laimas); testas abiem temomis.
   - Receptų tuščioje būsenoje du vienodi „NAUJAS RECEPTAS“ mygtukai: palikti vieną.
   - Tekstiniai prefiksai „ℹ“ ir „↻“ (patarėjo savaitės apžvalgoje, mano produkto formoje) pakeisti `Icon`. „•“ sąrašuose ir „≤“ matematiniame kontekste lieka; „→“ eilutės viduryje lieka.
+- Dienos kortelių rodymas / slėpimas ir tvarka („Tvarkyti korteles“, kaip 0xCal „Customise“).
 - Suvestinė (kcal žiedas ir B/R/A juostos), valgiai grupėmis su sumomis, vandens ir svorio plytelės, 4 skirtukai (Diena, Produktai, Pokytis, Profilis) ir centrinis „+“ (skirtukas „Įrašyti“ išnyksta).
 - **Baigta, kai:** Dienos ekranas veikia su tikrais duomenimis abiem temomis, e2e atnaujinti.
 
@@ -157,3 +171,7 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 - **Baigta, kai:** vidutinė absoliuti paklaida ne didesnė kaip 20 % ir 10 %. Jei didesnė, pirma taisomas registravimas.
 
 4–7 etapų užduotys bus suskaidytos po 3 etapo.
+
+## Idėjos (nepradėta; ypač native versijai)
+- Braukimas žemyn atidaro kamerą (naršyklėje konfliktuoja su puslapio atnaujinimu braukiant žemyn, todėl tinka tik native programėlei).
+- Telefono pradžios ekrano valdiklis (widget) su dienos kcal ir greitu „Fotografuoti“.

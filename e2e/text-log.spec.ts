@@ -280,6 +280,25 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(photo.requests).toHaveLength(1);
     });
 
+    test('a new "Aprašyti tekstu" is empty: not the earlier text or result, also after a successful log', async ({ page }) => {
+      const { diary } = await start(page, { path: '/' });
+      await page.getByRole('button', { name: lt.text.button }).click();
+      await toReview(page);
+      // leave without logging (Diena), open again: empty, no review, no "back to review"
+      await page.goto('/');
+      await page.getByRole('button', { name: lt.text.button }).click();
+      await expect(page.getByLabel(lt.text.label)).toHaveValue('');
+      await expect(page.getByRole('button', { name: lt.text.backToReview })).toHaveCount(0);
+      // a successful log, then a new open is empty again
+      await toReview(page);
+      await page.getByRole('button', { name: lt.text.log, exact: true }).click();
+      await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
+      expect(diary.rows.length).toBeGreaterThan(0);
+      await page.getByRole('button', { name: lt.text.button }).click();
+      await expect(page.getByLabel(lt.text.label)).toHaveValue('');
+      await expect(page.getByRole('button', { name: lt.text.backToReview })).toHaveCount(0);
+    });
+
     test('the first time it asks for consent; refusing sends nothing', async ({ page }) => {
       const { photo } = await start(page, { consent: false });
       await expect(page.getByRole('heading', { name: lt.text.consentTitle })).toBeVisible();

@@ -28,8 +28,9 @@ const type = async (text: string) => { await fireEvent.changeText(screen.getByLa
 const press = async (name: string | RegExp) => { await fireEvent.press(screen.getByRole('button', { name })); await settle(); };
 
 async function open(api: PhotoApi) {
-  await render(<TextScreen photo={api} foods={foods} diary={fakeDiary().api} />);
+  const view = await render(<TextScreen photo={api} foods={foods} diary={fakeDiary().api} />);
   await settle();
+  return view;
 }
 
 beforeEach(() => {
@@ -139,6 +140,85 @@ describe('the text screen', () => {
 });
 
 describe('the words for a problem of a text', () => {
+  describe('the draft: only a trip to the label photo keeps it', () => {
+    beforeEach(() => { mockConsent = true; });
+    const NONE = parseTextResponse({
+      request_id: 'r2', model: 'm', mode: 'text', today: '2026-12-16', dropped: 0,
+      items: [{ key: 'z', name: 'dešrelė', grams: 60, kind: 'food', include_by_default: true, prepared: 'asis', match: 'none', food_id: null, food_source: null, suggested_food_id: null, warning: null, estimate: { kcal: 250, protein_g: 12, fat_g: 20, carbs_g: 2 }, candidates: [], day: null, meal: null }],
+    })!;
+
+    it('a fresh open after an earlier result is empty (write stage, nothing restored)', async () => {
+      const api = photoApi(async () => ANSWER);
+      const first = await render(<TextScreen photo={api} foods={foods} diary={fakeDiary().api} />);
+      await settle();
+      await type('kiaušinis');
+      await press(lt.text.send);
+      expect(screen.getByText(lt.text.reviewTitle)).toBeTruthy();
+      // leaving the screen throws the draft away ...
+      await first.unmount();
+      expect(textDraft.text).toBe('');
+      expect(textDraft.session).toBeNull();
+      expect(textDraft.response).toBeNull();
+      expect(textDraft.sentText).toBeNull();
+      // ... and even a draft left in memory is not restored by a fresh open
+      textDraft.text = 'senas tekstas';
+      textDraft.sentText = 'senas tekstas';
+      await open(api);
+      expect(screen.queryByText(lt.text.reviewTitle)).toBeNull();
+      expect(screen.getByLabelText(lt.text.label).props.value).toBe('');
+      expect(screen.queryByRole('button', { name: lt.text.backToReview })).toBeNull();
+      expect(screen.queryByRole('button', { name: lt.text.startOver })).toBeNull();
+    });
+
+    it('a fresh open still asks for consent when there is none', async () => {
+      mockConsent = false;
+      textDraft.text = 'senas tekstas';
+      await open(photoApi(async () => ANSWER));
+      expect(screen.getByText(lt.text.consentTitle)).toBeTruthy();
+    });
+
+    it('after a successful log the draft is cleared', async () => {
+      const diary = fakeDiary();
+      const api = photoApi(async () => ANSWER);
+      await render(<TextScreen photo={api} foods={foods} diary={diary.api} />);
+      await settle();
+      await type('kiaušinis');
+      await press(lt.text.send);
+      expect(textDraft.session).not.toBeNull();
+      await press(lt.text.log);
+      expect(diary.api.logMeal).toHaveBeenCalledTimes(1);
+      expect(textDraft.text).toBe('');
+      expect(textDraft.session).toBeNull();
+      expect(textDraft.response).toBeNull();
+      expect(textDraft.sentText).toBeNull();
+    });
+
+    it('back from the label photo keeps the text, the answer and the corrections; the trip ends when the screen has focus again', async () => {
+      const api = photoApi(async () => NONE);
+      const first = await render(<TextScreen photo={api} foods={foods} diary={fakeDiary().api} />);
+      await settle();
+      await type('dešrelė');
+      await press(lt.text.send);
+      await press(lt.text.labelButton);
+      expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/mano-produktas' }));
+      expect(textDraft.returning).toBe(true);
+      // the label screen saved a product and replaced itself with a NEW text screen
+      // leaving for the label screen keeps the draft
+      await first.unmount();
+      expect(textDraft.text).toBe('dešrelė');
+      expect(textDraft.session).not.toBeNull();
+      textDraft.created = { id: EGG, name: 'Dešrelė Pienas', basis: 'g' };
+      const second = await open(api);
+      expect(screen.getByText(lt.text.reviewTitle)).toBeTruthy();
+      expect(textDraft.text).toBe('dešrelė');
+      expect(textDraft.returning).toBe(false);
+      // the trip is over: leaving the screen now throws the draft away (the next open is a fresh one)
+      await second.unmount();
+      expect(textDraft.text).toBe('');
+      expect(textDraft.session).toBeNull();
+    });
+  });
+
   it('say "text", not "photo"', () => {
     for (const k of ['cancelled', 'timeout', 'offline', 'day_limit', 'month_limit', 'running', 'expired', 'refused', 'rejected', 'too_large'] as const) {
       const t = textProblem(k)!;

@@ -56,6 +56,8 @@ type Props = {
   defaults: Choice;
   today: string;
   onBack: () => void;
+  /** Everything is logged and the person is leaving: the draft is thrown away. */
+  onDone?: () => void;
   /** "Nufotografuoti etiketę" on a line: the screen keeps everything and opens the label photo. */
   onLabel: (lineKey: string) => void;
   /** Patikslinti: sends the correction with the same text and gives the new answer back. Throws PhotoError. */
@@ -64,7 +66,7 @@ type Props = {
 };
 
 /** The review of a described meal: lines under a heading per day and meal, each heading with its own day and meal to change. */
-export function TextReview({ response, session, onSession, foods, diary, defaults, today, onBack, onLabel, onRefine, describeProblem }: Props) {
+export function TextReview({ response, session, onSession, foods, diary, defaults, today, onBack, onDone, onLabel, onRefine, describeProblem }: Props) {
   const router = useRouter();
   const tok = useTokens();
   const [lines, setLines] = useState<TextLine[]>(session.lines);
@@ -86,6 +88,8 @@ export function TextReview({ response, session, onSession, foods, diary, default
       first.current = false;
       return;
     }
+    // everything is logged and the draft was thrown away: do not write it back
+    if (done.current) return;
     onSession({ requestId: session.requestId, lines, overrides, batchIds: batchIds.current, logged: loggedRef.current, loggedCount: loggedCount.current, touched: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lines, overrides, logged]);
@@ -135,6 +139,7 @@ export function TextReview({ response, session, onSession, foods, diary, default
         },
       });
       done.current = true;
+      onDone?.();
       const landing = plans.map((p) => p.day).filter((d) => d <= today).sort()[0] ?? today;
       router.replace({ pathname: '/', params: landing === today ? {} : { diena: landing } });
     } catch (e) {
