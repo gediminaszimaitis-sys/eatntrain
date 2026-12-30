@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
-import { vilniusDay } from './helpers';
+import { openLog, vilniusDay } from './helpers';
 
 const yesterday = vilniusDay(1);
 const tabBarTop = async (page: Page) =>
@@ -42,7 +42,10 @@ for (const scheme of ['light', 'dark'] as const) {
     test('Įrašyti: search on top, one-line meal, one-line modes, at least 4 products without scrolling', async ({ page }) => {
       await page.goto('/irasyti');
       const search = (await page.getByLabel(lt.common.search).boundingBox())!;
-      expect(search.y).toBeLessThan(40);
+      // below the "Uždaryti" row (44 px), nothing else above it
+      const closeBox = (await page.getByRole('button', { name: lt.common.close }).boundingBox())!;
+      expect(closeBox.y).toBeLessThan(search.y);
+      expect(search.y).toBeLessThan(120);
 
       const meal = (await page.getByRole('button', { name: new RegExp(`^${lt.log.mealRow}: `) }).boundingBox())!;
       expect(meal.y).toBeGreaterThan(search.y);
@@ -84,7 +87,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.goto('/');
       await expect(page.getByLabel(`${lt.day.entryOpen}: Kiaušinis virtas`)).toHaveCount(0);
 
-      await page.getByRole('tab', { name: lt.tabs.log }).click();
+      await openLog(page);
       await page.getByRole('button', { name: new RegExp(`^${lt.log.addAria}: Kiaušinis virtas`) }).click();
       await expect(page.getByText(/Įrašyta: Kiaušinis virtas/)).toBeVisible();
 

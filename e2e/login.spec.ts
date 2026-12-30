@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
 import { fakeSupabase, GOOD, signIn } from './fake-supabase';
-import { shownOnTop } from './helpers';
+import { openLog, shownOnTop } from './helpers';
 
 
 test.describe('published build: login', () => {
@@ -76,12 +76,14 @@ test.describe('published build: login', () => {
     await fakeSupabase(page);
     await page.goto('/');
     await signIn(page);
-    // Diena, Įrašyti, Produktai, Pokytis and Profilis show real data now, so they have no sample-data banner.
-    for (const tab of [lt.tabs.day, lt.tabs.log, lt.tabs.foods, lt.tabs.trends, lt.tabs.profile]) {
+    // Diena, Produktai, Pokytis and Profilis show real data now, so they have no sample-data banner.
+    for (const tab of [lt.tabs.day, lt.tabs.foods, lt.tabs.trends, lt.tabs.profile]) {
       await page.getByRole('tab', { name: tab }).click();
       await expect(page.getByRole('tab', { name: tab, selected: true })).toBeVisible();
       await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: tab }).toBe(0);
     }
+    await openLog(page); // the centre "+" (it replaced the Įrašyti tab)
+    await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: lt.tabs.log }).toBe(0);
     await page.goto('/produktas/obuolys');
     await expect.poll(() => shownOnTop(page, 'sample-data-banner')).toBe(1);
   });
@@ -108,11 +110,13 @@ test.describe('sketch build (previews)', () => {
     await expect(page.getByTestId('env-ribbon')).toHaveText(lt.env.ribbon);
     await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
     await expect(page.getByLabel(lt.auth.email)).toHaveCount(0);
-    for (const tab of [lt.tabs.log, lt.tabs.foods, lt.tabs.trends, lt.tabs.profile]) {
+    for (const tab of [lt.tabs.foods, lt.tabs.trends, lt.tabs.profile]) {
       await page.getByRole('tab', { name: tab }).click();
       await expect.poll(() => shownOnTop(page, 'env-ribbon')).toBe(1);
       await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: tab }).toBe(1);
     }
+    await openLog(page);
+    await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: lt.tabs.log }).toBe(1);
     expect(requests).toEqual([]);
   });
 

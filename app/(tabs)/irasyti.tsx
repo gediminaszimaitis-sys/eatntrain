@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { LogCloseButton } from '@/components/log-close-button';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -116,8 +117,8 @@ function SketchLogScreen() {
   );
 
   return (
-    <SketchGate title={lt.log.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.log.title} hideTitle>
+    <SketchGate title={lt.log.title} state={sketch.state} onRetry={sketch.clear} top={<LogCloseButton />}>
+      <Screen title={lt.log.title} hideTitle top={<LogCloseButton />}>
         {/* Search first, right at the top */}
         {mode === 'frequent' || mode === 'recent' ? (
           <TextField

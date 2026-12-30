@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
+import { openLog } from './helpers';
 
 // 2026-12-16 08:00 in Vilnius (UTC+2) – morning, so the meal "by time of day" is Pusryčiai.
 const MORNING = new Date('2026-12-16T06:00:00Z');
@@ -30,7 +31,7 @@ test.describe('which day and meal "Įrašyti" starts with', () => {
     await page.getByRole('button', { name: lt.day.today, exact: true }).click();
     await expect(page).not.toHaveURL(/diena=/);
 
-    await tab(page, lt.tabs.log).click();
+    await openLog(page);
     await expect(page).not.toHaveURL(/diena=|valgis=/); // the old day and meal are gone from the address
     await expect(banner(page)).toHaveCount(0);
     await expect(mealLine(page, lt.meals.pusryciai)).toBeVisible();
@@ -47,7 +48,7 @@ test.describe('which day and meal "Įrašyti" starts with', () => {
   test('pressing the tab again also forgets a day and meal chosen by hand', async ({ page }) => {
     await page.goto(`/irasyti?valgis=vakariene&diena=${YESTERDAY}`);
     await expect(mealLine(page, lt.meals.vakariene)).toBeVisible();
-    await tab(page, lt.tabs.log).click();
+    await openLog(page);
     await expect(page).not.toHaveURL(/diena=|valgis=/);
     await expect(mealLine(page, lt.meals.pusryciai)).toBeVisible();
     await expect(banner(page)).toHaveCount(0);

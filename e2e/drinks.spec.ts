@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { lt } from '../src/i18n/lt';
 import { diaryBehaviour, type DiaryBehaviour } from './fake-diary-server';
 import { fakeSupabase, foodsBehaviour, photoBehaviour, signIn } from './fake-supabase';
-import { minFontSize, shot } from './helpers';
+import { minFontSize, openLog, shot } from './helpers';
 
 // Drinks in ml: a label with a 100 ml column -> saved -> logged 330 ml -> the day says 330 ml and the right kcal -> corrected to 250 ml
 // -> deleted -> brought back. The published build with a made-up server.
@@ -127,8 +127,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await field(page, lt.live.formMlLabel).fill('330');
       await page.getByRole('button', { name: lt.live.formSubmit }).click();
       await expect(page.getByText(/^Įrašyta: Cola/)).toBeVisible();
-      await page.getByRole('tab', { name: lt.tabs.log }).click();
-      await expect(page.getByText(text('330 ml · '))).toBeVisible();
+      await openLog(page);
+      // Diena stays mounted behind the log screen (inactive tabs are kept), so look inside the log list row
+      await expect(page.getByRole('link', { name: 'Atidaryti: Cola' }).getByText(text('330 ml · '))).toBeVisible();
       await page.getByRole('button', { name: /^Įrašyti: Cola/ }).click();
       await expect.poll(() => diary.rows.length).toBe(2);
       expect(diary.rows[1]).toMatchObject({ basis: 'ml', ml: 330, grams: null });

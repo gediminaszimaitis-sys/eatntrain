@@ -48,6 +48,18 @@ export function minFontSize(page: Page): Promise<number> {
   });
 }
 
+/** Presses the centre "+" of the bottom bar (it replaced the "Įrašyti" tab) and waits for the log screen. */
+export async function openLog(page: Page) {
+  // a tab bar hidden under a product screen may still be in the page: only the shown one counts
+  await page.getByTestId('tab-plus').filter({ visible: true }).click();
+  await expect(page.getByRole('heading', { name: lt.log.title, level: 1 })).toBeVisible();
+}
+
+/** A button by its name, without the centre "+" of the bar (its name is also "Įrašyti", like the save buttons of forms). */
+export function buttonNamed(page: Page, name: string | RegExp, exact = false) {
+  return page.getByRole('button', { name, exact }).and(page.locator(':not([data-testid=tab-plus])'));
+}
+
 /** Local calendar day in Europe/Vilnius, `daysAgo` days back, as YYYY-MM-DD. */
 export function vilniusDay(daysAgo = 0): string {
   const t = new Date(Date.now() - daysAgo * 86_400_000);
@@ -59,13 +71,13 @@ export function vilniusDay(daysAgo = 0): string {
  * enough line height, no overflowing content, and no clipping parent cutting the text.
  */
 export async function expectTabLabelsNotClipped(page: Page) {
-  const problems = await page.evaluate(() => {
+  const problems = await page.evaluate((names) => {
     const out: string[] = [];
     let checked = 0;
-    // The bottom tab bar is the container that holds exactly the five main tabs.
+    // The bottom tab bar is the container that holds exactly the four main tabs.
     document.querySelectorAll<HTMLElement>('[role=tab]').forEach((tab) => {
       const bar = tab.closest<HTMLElement>('[role=tablist]');
-      if (!bar || bar.querySelectorAll('[role=tab]').length !== 5) return;
+      if (!bar || bar.querySelectorAll('[role=tab]').length !== 4 || !bar.textContent?.includes(names.day)) return; // not the 4 modes of the log screen
       const labels = Array.from(tab.querySelectorAll<HTMLElement>('div')).filter(
         (d) => d.children.length === 0 && d.textContent?.trim(),
       );
@@ -91,9 +103,9 @@ export async function expectTabLabelsNotClipped(page: Page) {
         if (text.bottom > barBox.bottom - 2 || text.bottom > window.innerHeight) out.push(`${name}: text touches the bottom edge`);
       }
     });
-    if (checked !== 5) out.push(`expected to check 5 tab labels, checked ${checked}`);
+    if (checked !== 4) out.push(`expected to check 4 tab labels, checked ${checked}`);
     return out;
-  });
+  }, { day: lt.tabs.day });
   expect(problems, `tab bar labels are clipped:\n${problems.join('\n')}`).toEqual([]);
 }
 

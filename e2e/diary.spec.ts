@@ -4,7 +4,7 @@ import { lt } from '../src/i18n/lt';
 import { diaryBehaviour } from './fake-diary-server';
 import { FAKE_FOOD_ID } from './fake-foods';
 import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
-import { closeDayDetails, expectTabLabelsNotClipped, minFontSize, openDayDetails, shot } from './helpers';
+import { buttonNamed, closeDayDetails, expectTabLabelsNotClipped, minFontSize, openDayDetails, openLog, shot } from './helpers';
 
 // The published build (real app behind a login) with a made-up server that also keeps a made-up diary.
 test.use({ baseURL: 'http://localhost:8082' });
@@ -58,8 +58,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectFits(page);
       await expectTabLabelsNotClipped(page);
       await shot(page, 'pr3b-diena-tuscia', scheme);
-      await page.getByRole('button', { name: lt.live.emptyDayAction }).click();
-      await expect(page.getByRole('tab', { name: lt.tabs.log, selected: true })).toBeVisible();
+      await buttonNamed(page, lt.live.emptyDayAction, true).click();
+      await expect(page.getByRole('heading', { name: lt.log.title, level: 1 })).toBeVisible();
+      await expect(page.getByTestId('tab-plus')).not.toHaveAttribute('aria-selected', 'true');
     });
 
     test('whole path: search -> log -> Diena -> correct -> delete -> "Atšaukti"', async ({ page }) => {
@@ -116,7 +117,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await openEgg(page);
       await page.getByRole('button', { name: lt.live.formSubmit }).click();
       await expect(page.getByText(/^Įrašyta: /)).toBeVisible();
-      await page.getByRole('tab', { name: lt.tabs.log }).click();
+      await openLog(page);
       await expect(page.getByText(lt.live.listEmptyTitle)).toHaveCount(0);
       const line = page.getByText(/^1\s×\skiaušinis,\sM\sdydis\s·\s50\sg\s·\s.+\s·\sšiandien$/);
       await expect(line).toBeVisible();
@@ -132,7 +133,7 @@ for (const scheme of ['light', 'dark'] as const) {
       // the Diena tab stayed mounted: it must show the new entry when it is opened again
       await page.getByRole('tab', { name: lt.tabs.day }).click();
       await expect(page.getByText(exact('1 × kiaušinis, M dydis · 50 g · 78 kcal')).filter({ visible: true })).toHaveCount(2);
-      await page.getByRole('tab', { name: lt.tabs.log }).click();
+      await openLog(page);
       await page.getByRole('button', { name: lt.common.cancel }).click();
       await expect.poll(() => diary.rows.filter((r) => r.deleted_at === null).length).toBe(1);
     });
