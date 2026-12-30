@@ -1,12 +1,14 @@
 const NBSP = '\u00A0';
+/** Between the thousands: a narrow no-break space (U+202F), so the big mono numbers read "2 350", not "2  350". The unit joiner stays a normal NBSP. */
+export const THOUSANDS = '\u202F';
 const MINUS = '\u2212';
 
-/** Lithuanian number: decimal comma, thousands separated by a (non-breaking) space. */
+/** Lithuanian number: decimal comma, thousands separated by a narrow no-break space. */
 export function formatNumber(value: number, maxDecimals = 0): string {
   const factor = 10 ** maxDecimals;
   const rounded = Math.round(Math.abs(value) * factor) / factor;
   const [intPart, frac] = rounded.toFixed(maxDecimals).split('.');
-  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, THOUSANDS);
   const trimmedFrac = frac ? frac.replace(/0+$/, '') : '';
   const sign = value < 0 && rounded !== 0 ? MINUS : '';
   return sign + grouped + (trimmedFrac ? ',' + trimmedFrac : '');
@@ -38,9 +40,9 @@ export const formatGrams = (v: number, maxDecimals = 0): string => withUnit(v, '
 export const formatMl = (v: number): string => withUnit(v, 'ml');
 export const formatKg = (v: number, maxDecimals = 1): string => withUnit(v, 'kg', maxDecimals);
 
-/** Parses user input such as "150", "150,5" or "1 250" (comma or dot). Returns null if invalid. */
+/** Parses user input such as "150", "150,5" or "1 250" (comma or dot; any of the spaces: plain, U+00A0, U+202F, U+2009). Returns null if invalid. */
 export function parseDecimal(input: string): number | null {
-  const cleaned = input.replace(/[\s\u00A0]/g, '').replace(',', '.');
+  const cleaned = input.replace(/[\s\u00A0\u202F\u2009]/g, '').replace(',', '.');
   if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : null;

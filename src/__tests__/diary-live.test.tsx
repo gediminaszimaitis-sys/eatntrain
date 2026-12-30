@@ -339,6 +339,11 @@ describe('Diena with real data', () => {
     ]);
     await open(d);
     expect(screen.getByText(new RegExp(lt.live.goalUnset))).toBeTruthy();
+    // the header is compact; the sums and "how much is known" are in the details sheet (a tap on the kcal tile)
+    expect(screen.getByRole('button', { name: /^Kalorijos 143/ })).toBeTruthy();
+    expect(screen.getByText(lt.dayHeader.known(50))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^Kalorijos 143/ }));
+    expect(screen.getByText(lt.dayHeader.detailsTitle)).toBeTruthy();
     expect(screen.getAllByText(lt.live.knownOf(1, 2), { exact: false }).length).toBeGreaterThan(0);
     expect(screen.getAllByText(lt.live.unknownSum).length).toBeGreaterThan(0); // fat: nothing known
     expect(screen.getByText(lt.live.unverifiedUnknown(1), { exact: false })).toBeTruthy();

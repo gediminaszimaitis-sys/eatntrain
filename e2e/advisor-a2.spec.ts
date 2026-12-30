@@ -5,7 +5,7 @@ import { lt } from '../src/i18n/lt';
 import { accountBehaviour, type AccountBehaviour, type MeasurementRow } from './fake-account-server';
 import { diaryBehaviour, type DiaryBehaviour } from './fake-diary-server';
 import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
-import { minFontSize, vilniusDay } from './helpers';
+import { minFontSize, openDayDetails, vilniusDay } from './helpers';
 
 // A2: "Siūlomas naujas tikslas" in Pokytis, with a made-up server behind the published build. Made-up man: 180 cm, born 1990, loses 0.5 % a week.
 test.use({ baseURL: 'http://localhost:8082' });
@@ -14,6 +14,7 @@ const c = lt.advisor.card;
 const TODAY = vilniusDay();
 const U = 'aaaaaaaa-0000-4000-8000-000000000001';
 const NBSP = '\u00a0';
+const NARROW = '\u202f';
 const PROFILE = { user_id: U, height_cm: 180, birth_year: 1990, sex: 'male', activity: 'light', goal: 'lose', goal_rate_pct: 0.5 };
 const TARGET = { id: 'cccccccc-0000-4000-8000-000000000001', user_id: U, valid_from: addDays(TODAY, -20), kcal: 2000, protein_g: 160, fat_g: 55.6, carbs_g: 200, water_ml: 2400, reason: 'Apskaičiuota', source: 'auto', inputs: { weight_g: 81000 } };
 
@@ -94,7 +95,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('a suggestion: reason with the days that were not counted, the numbers to be saved; nothing is written until "Patvirtinti"; then Diena and Profilis show the new target', async ({ page }) => {
       const { state, diaryState } = await startTrends(page, suggestAccount(), diary(4));
-      await expect(page.getByText(c.kcalChange(`2${NBSP}000`, `2${NBSP}135`, '+135'))).toBeVisible();
+      await expect(page.getByText(c.kcalChange(`2${NARROW}000`, `2${NARROW}135`, '+135'))).toBeVisible();
       await expect(page.getByText(/neįskaičiuota – 4 \(4 – be įrašų\)/)).toBeVisible();
       await expect(page.getByText(c.willSave)).toBeVisible();
       await expect(page.getByText(c.autoNote)).toBeVisible();
@@ -115,7 +116,8 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(state.writes).toEqual(['POST']);
 
       await page.goto('/');
-      await expect(page.getByText(lt.goals.eatenOf(`0${NBSP}kcal`, `2${NBSP}135${NBSP}kcal`))).toBeVisible();
+      await openDayDetails(page);
+      await expect(page.getByText(lt.goals.eatenOf(`0${NBSP}kcal`, `2${NARROW}135${NBSP}kcal`))).toBeVisible();
       await page.goto('/profilis');
       await expect(page.getByLabel(lt.goals.kcalLabel)).toHaveValue('2135');
     });
@@ -144,7 +146,7 @@ for (const scheme of ['light', 'dark'] as const) {
       state.failTargets = true;
       await page.getByRole('button', { name: c.confirm }).click();
       await expect(page.getByText(c.failOffline)).toBeVisible();
-      await expect(page.getByText(c.kcalChange(`2${NBSP}000`, `2${NBSP}135`, '+135'))).toBeVisible();
+      await expect(page.getByText(c.kcalChange(`2${NARROW}000`, `2${NARROW}135`, '+135'))).toBeVisible();
       expect(state.targets).toHaveLength(1);
       state.failTargets = false;
       await page.getByRole('button', { name: c.failRetry }).click();

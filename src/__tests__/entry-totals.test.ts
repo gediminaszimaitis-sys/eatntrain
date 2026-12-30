@@ -61,7 +61,7 @@ describe('a tiny amount is shown as "<0,01", never as a real 0', () => {
     [0.0049, '<0,01'],
     [0.01, '0,01'],
     [0.5, '0,5'],
-    [1234.5678, '1\u00a0234,57'],
+    [1234.5678, '1\u202F234,57'],
   ])('%s -> %s', (value, text) => {
     expect(formatAmount(value as number | null)).toBe(text);
   });

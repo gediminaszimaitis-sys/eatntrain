@@ -7,6 +7,12 @@ export function dateLabel(iso: string): string {
   return `${w.charAt(0).toUpperCase()}${w.slice(1)}, ${lt.monthsGenitive[monthIndex(iso)]} ${dayOfMonth(iso)}\u00a0d.`;
 }
 
+/** "Antr., gruodžio 29 d." – the short form for the one-line row "‹ date ›" of a day that is not today. */
+export function dateLabelShort(iso: string): string {
+  const w = lt.weekdaysShort[weekdayIndex(iso)];
+  return `${w.charAt(0).toUpperCase()}${w.slice(1)}, ${lt.monthsGenitive[monthIndex(iso)]} ${dayOfMonth(iso)}\u00a0d.`;
+}
+
 /** "Vakar · antradienis, gruodžio 15 d." for yesterday, plain label otherwise. */
 export function dayLabelWithRelative(iso: string, today: string): string {
   return daysBetween(iso, today) === 1 ? `${lt.day.yesterday} · ${dateLabel(iso).toLowerCase()}` : dateLabel(iso);

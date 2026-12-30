@@ -1,4 +1,4 @@
-// Pieces shared by the two preview variants of the compact Day header: the metric names, the over-target line, the thin bar,
+// Pieces of the compact Day header: the metric names, the over-target line, the thin bar,
 // the tappable frame and the "žinoma N %" line. Presentational only (numbers in, no data fetching).
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -71,6 +71,7 @@ export function TilePress({ label, onPress, style, testID, children }: { label: 
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={lt.dayHeader.detailsHint}
       onPress={onPress}
       testID={testID}
       style={[styles.tile, { backgroundColor: t.color.surface, borderColor: t.color.line }, style]}

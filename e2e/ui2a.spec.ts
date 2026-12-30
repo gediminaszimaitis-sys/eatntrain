@@ -5,7 +5,7 @@ import { accountBehaviour, type MeasurementRow } from './fake-account-server';
 import { diaryBehaviour, type DiaryBehaviour } from './fake-diary-server';
 import { FAKE_FOOD_ID } from './fake-foods';
 import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
-import { KNOWN_ISSUES, noTextOverflow, textContrastProblems, vilniusDay } from './helpers';
+import { KNOWN_ISSUES, noTextOverflow, openDayDetails, textContrastProblems, vilniusDay } from './helpers';
 
 // UI.1 PR 2a: the new components on the real screens, WITH DATA, at 360 px in the light and the dark theme: text never leaves its box.
 // The data is made up: a ~60 character product name, 12 345 kcal, 1 234 g, 9 entries in one day, "Neaišku" tags, an exceeded goal.
@@ -96,19 +96,24 @@ for (const scheme of ['light', 'dark'] as const) {
     test('Diena: 9 entries, a ~60 character name, "Neaišku" tags, an exceeded goal (2 135 of 2 000): the ring, the macro bars, every text fits', async ({ page }) => {
       await start(page, '/', dayRows());
       await expect(page.getByText(LONG).first()).toBeVisible();
-      // the ring says it in words with an icon, and the long name keeps its full accessible name
+      await expect(page.getByLabel(`${lt.live.editEntry}: ${LONG}`)).toBeVisible();
+      await expectNoOverflow(page, 'diena');
+      await shot(page, 'diena-virsyta', scheme);
+      // the big ring (now in "Detalės") says it in words with an icon, and the long name keeps its full accessible name
+      await openDayDetails(page);
       await expect(page.getByRole('progressbar', { name: /2.?135 iš 2.?000 kcal, viršyta 135 kcal, 7 procentai/ })).toBeVisible();
       await expect(page.getByTestId('ring-line').locator('svg')).toHaveCount(1);
       await expect(page.getByRole('progressbar', { name: new RegExp(`^${lt.day.protein} `) })).toBeVisible();
-      await expect(page.getByLabel(`${lt.live.editEntry}: ${LONG}`)).toBeVisible();
       await expect(page.getByText(lt.status.unclear).first()).toBeVisible();
       await expectNoOverflow(page, 'diena');
-      await shot(page, 'diena-virsyta', scheme);
     });
 
     test('Diena: 12 345 kcal and 1 234 g: big numbers fit, the whole ring is in the over colour', async ({ page }) => {
       await start(page, '/', dayRows([entry(TODAY, 'pietus', 'Didelė porcija', 10210, { grams: 1234, protein_g: '1234', fat_g: '500', carbs_g: '900' })]));
+      await expectNoOverflow(page, 'diena'); // the compact header with a 5-digit number
+      await openDayDetails(page);
       await expect(page.getByRole('progressbar', { name: /12.?345 iš 2.?000 kcal, viršyta 10.?345 kcal/ })).toBeVisible();
+      await page.waitForTimeout(700);
       await expectNoOverflow(page, 'diena');
       await shot(page, 'diena-12345', scheme);
     });

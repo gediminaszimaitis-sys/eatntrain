@@ -11,7 +11,8 @@ test.use({ baseURL: 'http://localhost:8082' });
 
 const TODAY = vilniusDay();
 const NBSP = '\u00a0';
-const ML = (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP)}${NBSP}ml`;
+const NARROW = '\u202f';
+const ML = (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, NARROW)}${NBSP}ml`;
 const KG = (text: string) => `${text}${NBSP}kg`;
 
 let seq = 0;

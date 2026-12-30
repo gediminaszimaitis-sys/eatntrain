@@ -92,8 +92,8 @@ describe('the worked example of the owner: 2 300 kcal, trend −1,0 kg in 28 day
   it('the reason says how many days were counted and not counted, the numbers and the change', () => {
     const text = renderReason(r, lt.advisor.adapt);
     expect(text).toBe(
-      'Per 28 d.: įskaičiuota dienų – 28, neįskaičiuota – 0. Vidutiniškai suvalgyta 2\u00A0300 kcal per dieną, svoris sumažėjo 1 kg, tad sąnaudos ≈ 2\u00A0575 kcal per dieną. '
-        + 'Kalorijų tikslas keičiamas 2\u00A0000 → 2\u00A0135 kcal.',
+      'Per 28 d.: įskaičiuota dienų – 28, neįskaičiuota – 0. Vidutiniškai suvalgyta 2\u202F300 kcal per dieną, svoris sumažėjo 1 kg, tad sąnaudos ≈ 2\u202F575 kcal per dieną. '
+        + 'Kalorijų tikslas keičiamas 2\u202F000 → 2\u202F135 kcal.',
     );
     expect(text.length).toBeLessThanOrEqual(500);
   });
