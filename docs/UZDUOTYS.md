@@ -2,6 +2,8 @@
 
 Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena užduotis – viena šaka.
 
+> **Eilė po 0xCal palyginimo (savininko sprendimas 2026-12-30):** (1) užduočių sąrašo atnaujinimas (šis docs PR) → (2) UI.2 → (3) UI.3 (3a–3d) → (4) UI.4 kartu su 1.8 (viena vieta tam pačiam darbui) → (5) nauja 1.10 Bendra produktų bazė (pirmiausia planas) → (6) 1.9 PR 4–6. Viena užduotis vienu metu; kitą pradėti tik savininkui leidus. UI.1 lieka `[~]`, kol savininkas patvirtins telefone.
+
 ## 0 etapas. Pagrindas
 
 ### [x] 0.1 Projekto karkasas
@@ -85,10 +87,10 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 - **Paskelbimas:** per GitHub Actions su apribotu Supabase raktu (žingsniai bus `docs/PASKELBIMAS.md`; šios taisyklės keitimas – 1.6b).
 - **iPhone:** Safari kamera, HEIC ir pasukta nuotrauka turi veikti; ko negalima patikrinti čia – bandymo žingsniai savininkui.
 - **Kaina:** vienos nuotraukos kainos įvertis prieš kodą, žetonai ir kaina registruojami `ai_usage`; modelių palyginimas su savininko pasvertais patiekalais.
-- **1.6c (ekranai) – padaryta šakoje `claude/pr-1-6c-photo-screens`, laukia savininko patvirtinimo:** mygtukas „Fotografuoti“ Dienoje ir Įrašyti; sutikimas (vieną kartą, naršyklėje); kamera ir galerija, pastaba neprivaloma; nuotrauka sumažinama, pasukama ir be EXIF/vietos; laukimas su „Atšaukti“; ryšio klaida – tas pats `request_id`, nauja nuotrauka – naujas; peržiūra su „Reikia pasirinkti“, įspėjimais, paslėptais riebalais, keitimu/pridėjimu/šalinimu; „Patikrinta“ tik su produktu + „Pasvėriau“ + gramais; vienas `log_meal` su vienu `batch_id`; „Atšaukti“ visam valgiui; būsenos (AI neįjungtas, kreditai, ribos, neatpažinta, per ilgai). Migracijos nėra.
+- **1.6c (ekranai) – sujungta (#17), vėliau papildyta (žr. A, B ir kitus punktus žemiau):** mygtukas „Fotografuoti“ Dienoje ir Įrašyti; sutikimas (vieną kartą, naršyklėje); kamera ir galerija, pastaba neprivaloma; nuotrauka sumažinama, pasukama ir be EXIF/vietos; laukimas su „Atšaukti“; ryšio klaida – tas pats `request_id`, nauja nuotrauka – naujas; peržiūra su „Reikia pasirinkti“, įspėjimais, paslėptais riebalais, keitimu/pridėjimu/šalinimu; „Patikrinta“ tik su produktu + „Pasvėriau“ + gramais; vienas `log_meal` su vienu `batch_id`; „Atšaukti“ visam valgiui; būsenos (AI neįjungtas, kreditai, ribos, neatpažinta, per ilgai). Migracijos nėra.
 - **A (po pirmo tikro bandymo): „Kiek suvalgiau“, dienos tikslai, AI kainos skaitiklis.** A-1 (migracija `ai_eaten_fraction`) sujungta ir pritaikyta (PR 18). **A-2 (ekranai) – sujungta (PR 19):** „Kiek suvalgiau“ (Viskas/¾/½/¼) peržiūroje; kcal ir baltymų dienos tikslas Profilyje; Diena rodo, kiek liko (su pastaba, kai skaičius nepilnas); mėnesio AI kaina Profilyje iš `ai_usage` (su nepavykusiais kvietimais, jei kainavo). Migracijos nėra.
-- **B (savi produktai): B-1 (migracija `own_foods`) – padaryta šakoje `claude/pr-b1-own-foods`.** `foods` gauna vertės kilmę (etiketė / ranka / AI spėjimas), etiketės varnelės laiką ir „sausas / paruoštas“; `log_meal` priima savo `food_id`; `ai_usage.kind` leidžia `label`. B-2 (serverio funkcijos: savi produktai AI sąraše, etiketės skaitymas) – sujungta ir paskelbta. **B-3 (ekranai: pridėti savo produktą nuotrauka ar ranka, taisyti, ištrinti, „Mano“ visur) – sujungta (PR #22) ir paskelbta. Laukia savininko bandymo telefone su tikromis etiketėmis; nauja užduotis nepradėta.**
-- **Etiketės skaičių patikra (D) – padaryta PR #80 (laukia savininko „jungti #80“):** perskaitytos etiketės skaičiai tikrinami prieš išsaugant (`src/domain/label-check.ts`): baltymai + riebalai + angliavandeniai (+ skaidulos) negali viršyti 100 g / 100 ml, cukrūs ≤ angliavandeniai, sotieji ≤ riebalai, kcal pagal makroelementus ir kcal pagal kJ. Abejotini laukai pažymimi ir reikia pataisyti arba pažymėti „Viską patikrinau“; kcal neatitikimas tik įspėja. Be migracijos, be funkcijos pakeitimų. Taisyklės ir ribos – `SPRENDIMAI.md`.
+- **B (savi produktai): B-1 (migracija `own_foods`) – sujungta (#20) ir pritaikyta.** `foods` gauna vertės kilmę (etiketė / ranka / AI spėjimas), etiketės varnelės laiką ir „sausas / paruoštas“; `log_meal` priima savo `food_id`; `ai_usage.kind` leidžia `label`. B-2 (serverio funkcijos: savi produktai AI sąraše, etiketės skaitymas) – sujungta ir paskelbta. **B-3 (ekranai: pridėti savo produktą nuotrauka ar ranka, taisyti, ištrinti, „Mano“ visur) – sujungta (PR #22) ir paskelbta. Laukia savininko bandymo telefone su tikromis etiketėmis; nauja užduotis nepradėta.**
+- **Etiketės skaičių patikra (D) – sujungta (#80):** perskaitytos etiketės skaičiai tikrinami prieš išsaugant (`src/domain/label-check.ts`): baltymai + riebalai + angliavandeniai (+ skaidulos) negali viršyti 100 g / 100 ml, cukrūs ≤ angliavandeniai, sotieji ≤ riebalai, kcal pagal makroelementus ir kcal pagal kJ. Abejotini laukai pažymimi ir reikia pataisyti arba pažymėti „Viską patikrinau“; kcal neatitikimas tik įspėja. Be migracijos, be funkcijos pakeitimų. Taisyklės ir ribos – `SPRENDIMAI.md`.
 - **Baigta, kai:** nuotrauka telefone tampa teisingu įrašu po patvirtinimo; be rakto ar be kreditų – aiški klaida be programos lūžio; kito naudotojo duomenys nepasiekiami.
 
 ### [~] 1.7 Patarėjas: savaitinis tikslų perskaičiavimas ir savaitės apžvalga (A2, A5) – pradėta 2026-12-27
@@ -99,10 +101,11 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 - **Migracijos nenumatoma:** `targets.reason`, `source`, `inputs` jau yra; suvartojimas skaitomas iš `log_entries`; „Atmesti“ prisimenama tik įrenginyje. **PR 2:** tikri `targets` stulpeliai patikrinti pagal migracijas (`authenticated` turi `select, insert` visoms lentelės stulpeliams, `reason` be ilgio ribos, `source` auto/manual, `inputs` ≤ 2 000 simbolių): migracijos nereikia.
 - **Baigta, kai:** savininkas telefone pamato siūlomą tikslą su priežastimi ir patvirtina; per mažai duomenų – aiškiai pasakyta ko trūksta ir nieko nesiūloma; savaitės apžvalga rodo vieną pokytį, vieną problemą ir vieną veiksmą.
 
-### [ ] 1.8 Įrašo taisymas tekstu (savininko „B“)
+### [ ] 1.8 Įrašo taisymas tekstu (savininko „B“) – vykdoma KARTU SU UI.4 (eilėje „UI.4 + 1.8“)
+- **Viena vieta darbui:** 1.8 ir UI.4 „Taisyti“ yra tas pats darbas, todėl daromi kartu viename eilės žingsnyje (UI.4 + 1.8); šis aprašas lieka kaip 1.8 reikalavimai, ekrano dalis aprašyta UI.4.
 - Dienoje atidarai įrašą ir spaudi „Patikslinti tekstu“; įrašai rašomas pataisymas (pvz. „tai buvo bulvytės fri, ne virtos“). AI grąžina pakeistą TĄ PATĮ eilutę (produktas, kiekis), rodoma „prieš / po“ (pavadinimas, kiekis, kcal, B/R/A, būsena Patikrinta / Įvertinta / Neaišku), mygtukai „Taikyti“ ir „Atmesti“; po taikymo pranešimas su „Atšaukti“ (grąžina ankstesnę eilutę).
 - Taikoma tik naudotojui patvirtinus. Vertės lieka įrašo kopija (CLAUDE.md): kopijuojamos iš naujai pasirinkto produkto, senos kitų įrašų vertės nekeičiamos. Pataisymas skaičiuojamas į AI dienos ir mėnesio ribas kaip kita užklausa; tos pačios taisyklės kaip kituose AI keliuose (sąrašo produktas tik to paties maisto IR to paties paruošimo, „Neaišku“ be atitikmens).
-- UI.4 vėliau tik perkelia mygtuką į įrašo veiksmų lapą.
+- Mygtukas „Taisyti“ gyvena UI.4 įrašo veiksmų lape (ne atskirame ekrane); darbas vykdomas kartu su UI.4.
 - **Migracijos nenumatoma (patikrinta skaitant kodą):** `authenticated` jau turi `update` teisę į `log_entries` vertės stulpelius (`20261218090000_food_model.sql`, `grant update (… grams, kcal_per100 …)`), o `updateEntry` (`src/data/diary.ts`) jau taiso įrašą; reikia tik naujo AI režimo (`photo-log`, kaip „patikslinimas“) ir ekrano. Jei darant paaiškėtų, kad stulpelio teisės trūksta, migracija eina atskiru PR.
 - **Baigta, kai:** e2e: atidaromas įrašas, pataisoma tekstu, matoma prieš / po, „Taikyti“ pakeičia tik tą įrašą, „Atmesti“ nieko nekeičia, „Atšaukti“ grąžina; vienetų testai (kopijos taisyklė, limitai); nė viena kita diena ar įrašas nepasikeičia.
 
@@ -121,6 +124,15 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
   - [ ] Gėrimai (ml ≠ g) – atidėta: gėrimai ir kiti skysčiai į 1 etapą neįtraukti, nes `reference_foods` neturi ml vieneto (tik 100 g, žr. SPRENDIMAI 1.3b). Atidėta 29 eilutės (`data/usda/deferred.csv`, priežastis „needs ml basis for reference foods“). Reikia atskiros užduoties: `basis` stulpelis `reference_foods` ir ml kelias (AI, įrašai, paieška).
 - **Baigta, kai:** visi 6 PR sujungti, produktų bazėje ~600–900 produktų, ir po 2 savaičių matavimo savininkas mato naudą.
 
+### [ ] 1.10 Bendra produktų bazė (savininko sprendimai 2026-12-30) – PIRMIAUSIA TIK PLANAS
+- **Kelias:** kodas nerastas → etiketės nuotrauka (AI + esama `label-check`) → naudotojas patvirtina → produktas įrašomas į BENDRĄ bazę su brūkšniniu kodu; kitą kartą randamas visiems naudotojams pagal kodą ir paieškoje.
+- **Paieškos tvarka:** savi produktai → bendra bazė → `reference_foods` → Open Food Facts.
+- **Teisės ir privatumas:** rašoma tik per serverio funkciją; skaito visi prisijungę. Saugomi tik produkto duomenys; kas pridėjo – saugoma, bet kitiems nerodoma; kas ir kada valgė – niekada.
+- **Būsena:** laukia (žyma Įvertinta) / patvirtinta (Patikrinta). Kol kas moderatorius – savininkas (patvirtina vienu mygtuku); vėliau automatinis patvirtinimas, kai tas pačias vertes patvirtina 2+ naudotojai. „Pranešti apie klaidą“, piktnaudžiavimo ribos.
+- **Open Food Facts atskirai:** OFF įrašų ir nuotraukų NEKOPIJUOTI į bendrą bazę (ODbL reikalautų atverti visą mūsų bazę); prie OFF produktų rodoma „Šaltinis: Open Food Facts“; OFF produkto klaidos pataisa į mūsų bazę neina (įvesti iš naujo nuo etiketės). Siuntimas į OFF atidėtas.
+- **Prieš įleidžiant kitus naudotojus:** naudojimo sąlygos ir privatumo politika.
+- **Reikės migracijos** (nauja lentelė, RLS, testas, kad kitas naudotojas nemato pridėjusio asmens). Pirmiausia planas ir savininko patvirtinimas; kodo ir migracijos dar nėra. Eilėje po UI.4 + 1.8.
+
 ## UI grupė. Vizualinis atnaujinimas (stilius B „Sportiška ir tiksli“, savininko patvirtintas 2026-12-29)
 
 > Eilė: UI.1 → UI.2 → UI.3 → UI.4. Viena užduotis vienu metu; kitą pradėti tik savininkui leidus. Visos be duomenų bazės migracijų.
@@ -134,18 +146,29 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
   - Neaktyvus pagrindinis mygtukas šviesioje temoje (pvz. „SIŲSTI ATPAŽINIMUI“ tuščiu lauku, „PATIKSLINTI“): užrašas per blyškus. Neaktyvus mygtukas: užrašas ≥4,5:1 su savo fonu, bet aiškiai skiriasi nuo aktyvaus (pvz. neutralus fonas be laimo, ne permatomas laimas); testas abiem temomis.
   - Receptų tuščioje būsenoje du vienodi „NAUJAS RECEPTAS“ mygtukai: palikti vieną.
   - Tekstiniai prefiksai „ℹ“ ir „↻“ (patarėjo savaitės apžvalgoje, mano produkto formoje) pakeisti `Icon`. „•“ sąrašuose ir „≤“ matematiniame kontekste lieka; „→“ eilutės viduryje lieka.
+  - **Kompaktiška Dienos viršutinė dalis (savininko pastaba iš 0xCal palyginimo):** dabar kcal žiedas užima ~pusę ekrano – per daug. Antraštė „Šiandien“, po ja viena eilutė iš 4 mažų plytelių kcal / A / B / R („suvalgyta / tikslas“, plonas progreso brūkšnys arba mažas žiedas). Įrašų sąrašas matomas be slinkimo 360 px. Paspaudus plytelę – detalės su dideliu žiedu. Išlaikyti: viršijimas % kita spalva + ikona, tekstas niekada neišlenda, „žinoma N %“. **Prieš kodą – du variantai peržiūrai (4 plytelės / 3 maži žiedai A/R/B kaip MyFitnessPal); renkasi savininkas.**
+  - **Dienų perjungimas braukiant:** į dešinę – praėjusi diena, į kairę – kita, ne toliau nei šiandien. Braukimas skaičiuojamas tik jei pradėtas ne nuo ekrano krašto (Safari „atgal“ gestas). Rodyklės ‹ › ir datos mygtukas lieka.
 - Dienos kortelių rodymas / slėpimas ir tvarka („Tvarkyti korteles“, kaip 0xCal „Customise“).
 - Suvestinė (kcal žiedas ir B/R/A juostos), valgiai grupėmis su sumomis, vandens ir svorio plytelės, 4 skirtukai (Diena, Produktai, Pokytis, Profilis) ir centrinis „+“ (skirtukas „Įrašyti“ išnyksta).
 - **Baigta, kai:** Dienos ekranas veikia su tikrais duomenimis abiem temomis, e2e atnaujinti.
 
-### [ ] UI.3 Įrašymas lapais iš apačios
+### [ ] UI.3 Įrašymas lapais iš apačios – skaidoma į PR 3a–3d
+- **Skaidymas (savininko sprendimas 2026-12-30; kiekvienas PR atskiras, jungiamas tik savininkui parašius „jungti #N“):**
+  - **3a (serveris, `photo-log`):** AI visada grupuoja vienos lėkštės dalis į vieną patiekalą (`dish`): mėsa/žuvis, garnyras ir padažas – atskiros dalys iš bazės; laukas `summary` – vienas lietuviškas sakinys, ką ir kiek prielaidavo (pvz. „Vištienos troškinys su ryžiais ir salotomis, ~450 g“). Nuotraukoms ir tekstui. Schemos registruojamos `schemas.ts`, taisyklių testas (`ai-schemas.test.ts`).
+  - **3b (rezultato lapas):** viršuje sakinys ir miniatiūra dešinėje; suskleista – viena eilutė kcal/A/R/B ir „N produktai ›“; išskleista – kiekviena dalis: pavadinimas, po juo žyma su ikona (Patikrinta / Įvertinta / Neaišku), dešinėje „− g +“ ir kcal; „+ Pridėti produktą“, „Suskleisti“; eilutė „Iš viso“ (A/R/B smulkiai, didelis kcal); apačioje patikslinimo laukas ir patvirtinimo mygtukas. Suskleista ir išskleista suma visada iš tų pačių dalių. Paspaudus žymą Įvertinta/Neaišku – paieška bazėje ir dalies pakeitimas produktu, žyma tampa Patikrinta, sumos perskaičiuojamos. Klaviatūra neatsidaro automatiškai.
+  - **3c (viena kamera):** vienas kameros ekranas gyvai atpažįsta brūkšninį kodą (rado – produktas iš kodo), o fotografavimo mygtukas – patiekalo/etiketės nuotrauka AI. Palaikius „+“ – iš karto kamera. Mastelio objektas (šakutė, lėkštė) AI nurodymuose. LiDAR – tik į Idėjas native versijai.
+  - **3d („Kiek?“ lapas):** greiti 30/50/100/150/200 g.
+- Žemiau – bendras UI.3 turinys (3a–3d dalys jame nurodytos aukščiau).
 - **Perkelta iš UI.1 peržiūros:** skenavimo klaidos („nėra ryšio“) būsenoje du ryškūs laimo mygtukai („Bandyti dar kartą“, „Įvesti ranka“): palikti vieną pagrindinį. Pavadinimo laukai mano produkto ir recepto formose yra vienos eilutės (60 simbolių pavadinimas slenka lauke): padaryti kelių eilučių arba aiškiai rodyti visą tekstą.
 - „+“ lapas (teksto laukas, Nuotrauka/Kodas/Paieška, valgis ir laikas, Dažni/Neseniai/Receptai); AI rezultato lapas (miniatiūra, didelis kcal, B/R/A, vienas sakinys „Supratau…“, sudėtis su − g +, patikslinimas, vienas pagrindinis mygtukas); „Kiek?“ lapas (greiti 50/100/150/200 g ir porcija, skaičiuoklis, 4 vertės).
 - **AI atsakyme naujas laukas „summary“** – vienas trumpas lietuviškas sakinys, ką ir kokį kiekį AI prielaidavo (pvz. „1 pakelis ~18 g sauso mišinio, paruošta su ~200 ml vandens“); rodomas peržiūroje virš sąrašo. Schema registruojama `supabase/functions/photo-log/schemas.ts` ir tikrinama taisyklių testu (`src/__tests__/ai-schemas.test.ts`). Čia tik užduoties pastaba, kodo dar nėra.
 - **Baigta, kai:** visi įrašymo keliai (tekstas, nuotrauka, kodas, paieška) veikia per lapus.
 
 ### [ ] UI.4 Įrašo veiksmų lapas ir kopijavimo kalendorius
+- **Vykdoma KARTU SU 1.8 (eilėje „UI.4 + 1.8“).**
 - Paspaudus įrašą: taisyti, kopijuoti į kitą dieną, perkelti, išsaugoti kaip receptą, ištrinti su „Atšaukti“; kopijavimo kalendorius su kiekvienos dienos kcal.
+- **Įrašo meniu (palaikius įrašą):** Taisyti, Kopijuoti, Perkelti, Išsaugoti kaip receptą, Ištrinti. **Taisyti** atidaro tą patį rezultato lapą (UI.3b) su maža fiksuota nuotrauka ir patikslinimo lauku (tekstu pataisymas pagal 1.8). **Kopijuoti / Perkelti** – kalendorius su kiekvienos dienos kcal.
+- **ATVIRA savininko sprendimui (klausti PRIEŠ UI.4):** ar rodyti nuotraukos miniatiūrą prie įrašo (~30 KB, privati saugykla; reikėtų migracijos, nes dabar nuotrauka nesaugoma).
 - Pabaigoje pašalinti `/dizainas` ir nuorodą „Dizaino peržiūra“ Profilio apačioje (savininko sprendimas 2026-12-29).
 - **Baigta, kai:** visi veiksmai veikia, ištrynimas atšaukiamas, e2e žali.
 
@@ -168,7 +191,7 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
   - [x] PR 2c (#55) – migracija `20261231090000_dish_group.sql`: patiekalo pavadinimas ir patiekalo id įrašuose (`log_meal`, `copy_entries`; įprasta, tik papildo): pritaikyta 2026-12-23 (20 iš 20 migracijų).
   - [ ] PR 2d – patiekalas. Skaidoma į dvi dalis (be migracijų; 2d-1 sujungtas #56):
     - [x] 2d-1 (#56) – DI grąžina patiekalą (`dish_name` prie dalių, nuotrauka ir tekstas), peržiūros ekrane patiekalo kortelė (pavadinimas, bendras svoris, kcal, B/R/A, silpniausias patikimumas, „Rodyti sudėtį“), „Pridėti“ įrašo dalis su tuo pačiu `dish_id` ir pavadinimu: sujungta, funkcija `photo-log` paskelbta.
-    - [ ] 2d-2 – Dienoje viena išskleidžiama patiekalo eilutė (sumos iš dalių, „Žinoma X iš Y dalių“, silpniausia žyma žodžiais, „Rodyti sudėtį“), trynimas ir „Atšaukti“ visam patiekalui (po vieną užklausą), „Išsaugoti kaip receptą“ patiekalo kortelėje ir Dienos eilutėje (per `save_recipe`; dalis tik su AI įverčiu, gėrimas ar be gramų ingredientu būti negali – pasirinkti produktą arba aiškiai „Be šių eilučių“): PR atidarytas, laukia savininko patvirtinimo.
+    - [x] 2d-2 (#57, sujungta) – Dienoje viena išskleidžiama patiekalo eilutė (sumos iš dalių, „Žinoma X iš Y dalių“, silpniausia žyma žodžiais, „Rodyti sudėtį“), trynimas ir „Atšaukti“ visam patiekalui (po vieną užklausą), „Išsaugoti kaip receptą“ patiekalo kortelėje ir Dienos eilutėje (per `save_recipe`; dalis tik su AI įverčiu, gėrimas ar be gramų ingredientu būti negali – pasirinkti produktą arba aiškiai „Be šių eilučių“).
   - [ ] PR 3 – paieška internete firminiams produktams (leisti tik circlek.lt, mcdonalds.lt, hesburger.lt, kfc.lt, lidl.lt, rimi.lt, barbora.lt; riba 10 paieškų per dieną; vertės tik „Neaišku“ su šaltinio nuoroda; `'web'` į `src/domain/own-food.ts`): vėliau, kai savininkas įjungs „Web search“ Anthropic konsolėje ir pasakys.
 - **Baigta, kai:** nuotrauka iš Claude programėlės telefone tampa teisingu EAT įrašu.
 
@@ -186,4 +209,5 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 ## Idėjos (nepradėta; ypač native versijai)
 - Braukimas žemyn atidaro kamerą (naršyklėje konfliktuoja su puslapio atnaujinimu braukiant žemyn, todėl tinka tik native programėlei).
 - Telefono pradžios ekrano valdiklis (widget) su dienos kcal ir greitu „Fotografuoti“.
-- Gėrimai gali automatiškai pridėti savo ml prie vandens skaitiklio (su nustatymu: įjungta / išjungta).
+- Gėrimai gali automatiškai pridėti savo ml prie vandens skaitiklio (su nustatymu: įjungta / išjungta). Papildymas (2026-12-30): gėrimai įskaičiuojami į vandenį (ml) ir kofeiną, su nustatymu.
+- LiDAR porcijos dydžiui įvertinti (tik native versijai).
