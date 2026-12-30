@@ -107,7 +107,7 @@ describe('TextField', () => {
 describe('ring and bars: the numbers are always written', () => {
   it('ringText', () => {
     expect(ringText(1450, 2000, 'kcal')).toMatch(/1.?450 iš 2.?000 kcal/);
-    expect(ringText(2135, 2000, 'kcal').replace(/\u00A0/g, ' ')).toBe('2 135 iš 2 000 kcal, viršyta 135 kcal, 7 procentai');
+    expect(ringText(2135, 2000, 'kcal').replace(/[\u00A0\u202F]/g, ' ')).toBe('2 135 iš 2 000 kcal, viršyta 135 kcal, 7 procentai');
     expect(ringText(300, null, 'kcal')).toBe('300 kcal, be tikslo');
   });
   it('fraction is clamped and a missing goal is 0, not a guess', () => {

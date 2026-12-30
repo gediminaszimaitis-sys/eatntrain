@@ -186,7 +186,7 @@ describe('the sentences', () => {
     const r = weekReview(input({ entries: week(WEEK, 2500) }));
     const t = renderWeekReview(r, lt.advisor.week);
     expect(t.trend).toBe('Svoris pagal tendenciją beveik nepasikeitė. Tai lėtesnis pokytis, nei numatyta tiksle.');
-    expect(t.problem).toBe('Vidutiniškai suvalgyta 2\u00A0500 kcal per dieną, tikslas – 2\u00A0200 kcal: valgyta daugiau.');
+    expect(t.problem).toBe('Vidutiniškai suvalgyta 2\u202F500 kcal per dieną, tikslas – 2\u202F200 kcal: valgyta daugiau.');
     expect(t.action).toBe('Kitą savaitę stenkitės valgyti apie 300 kcal per dieną mažiau.');
   });
   it('every problem and action has a sentence', () => {

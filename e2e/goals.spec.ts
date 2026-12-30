@@ -5,7 +5,7 @@ import { lt } from '../src/i18n/lt';
 import { accountBehaviour, type AccountBehaviour } from './fake-account-server';
 import { diaryBehaviour } from './fake-diary-server';
 import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
-import { minFontSize, shot, vilniusDay } from './helpers';
+import { minFontSize, openDayDetails, shot, vilniusDay } from './helpers';
 
 // A1: "Apskaičiuoti tikslus" in Profilis, with a made-up server behind the published build.
 test.use({ baseURL: 'http://localhost:8082' });
@@ -99,6 +99,7 @@ for (const scheme of ['light', 'dark'] as const) {
       // the manual card above shows the new goal, and Diena counts against it
       await expect(page.getByLabel(lt.goals.kcalLabel)).toHaveValue('2200');
       await page.getByRole('tab', { name: lt.tabs.day }).click();
+      await openDayDetails(page);
       await expect(page.getByText(/Suvalgyta.*iš.*2\s?200/)).toBeVisible();
     });
 

@@ -2,9 +2,8 @@ import { useRouter } from 'expo-router';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { ScreenState } from '@/components/screen-state';
 import { Icon } from '@/components/icon';
-import { MacroBar } from '@/components/ui/macro-bar';
+import { MacroBar, type MacroAmount } from '@/components/ui/macro-bar';
 import { ProgressRing } from '@/components/ui/progress-ring';
 import { Text } from '@/components/text';
 import type { DayTotals, DiaryEntry } from '@/domain/diary';
@@ -33,13 +32,13 @@ export function unclearKcal(entries: readonly DiaryEntry[]): { kcal: number; cou
 }
 
 /**
- * Diena: what is left of the day's kcal and protein target. Unknown values are not counted as 0: when some entries have no
- * kcal (or protein) the card says the number is incomplete. "Neaišku" kcal are counted and shown separately.
+ * Diena: the message under the header when the target could not be loaded (with a retry) or is not set yet (with a way to set it).
+ * Loading is handled by the screen (it shows the loading state instead of the header).
  */
-export function DayGoals({ target, totals, entries, onRetry }: { target: Load<Target | null>; totals: DayTotals; entries: readonly DiaryEntry[]; onRetry: () => void }) {
+export function DayTargetNotice({ target, onRetry }: { target: Load<Target | null>; onRetry: () => void }) {
   const router = useRouter();
   const tk = useTokens();
-  if (target.kind === 'loading') return <ScreenState kind="loading" />;
+  if (target.kind === 'loading') return null;
   if (target.kind === 'error') {
     return (
       <Card>
@@ -63,14 +62,32 @@ export function DayGoals({ target, totals, entries, onRetry }: { target: Load<Ta
       </Card>
     );
   }
+  return null;
+}
+
+/** What is eaten: a day without entries is a real 0; a day with entries but nothing known stays unknown (null). */
+const eatenOrNull = (s: { sum: number | null }, entries: number): number | null => (entries === 0 ? 0 : s.sum);
+
+/**
+ * The details sheet of Diena: what is left of the day's kcal and protein target (the big ring, the words) and the B / R / A bars.
+ * Unknown values are not counted as 0: when some entries have no kcal (or protein) the card says the number is incomplete.
+ * "Neaišku" kcal are counted and shown separately.
+ */
+export function DayGoalCards({ target, totals, entries }: { target: Target | null; totals: DayTotals; entries: readonly DiaryEntry[] }) {
+  const t = target;
   const unclear = unclearKcal(entries);
   const kcalMissing = totals.entries - totals.kcal.known;
   const proteinMissing = totals.entries - totals.protein.known;
   const eatenKcal = totals.kcal.sum ?? 0;
   const eatenProtein = totals.protein.sum ?? 0;
+  const macros = {
+    protein: { value: eatenOrNull(totals.protein, totals.entries), goal: t?.proteinG ?? null } satisfies MacroAmount,
+    fat: { value: eatenOrNull(totals.fat, totals.entries), goal: t?.fatG ?? null } satisfies MacroAmount,
+    carbs: { value: eatenOrNull(totals.carbs, totals.entries), goal: t?.carbsG ?? null } satisfies MacroAmount,
+  };
   return (
     <>
-      {t.kcal !== null ? (
+      {t && t.kcal !== null ? (
         <GoalCard
           title={lt.day.calories}
           statement={kcalStatement(goalStatus(t.kcal, eatenKcal))}
@@ -88,16 +105,23 @@ export function DayGoals({ target, totals, entries, onRetry }: { target: Load<Ta
           ]}
         />
       ) : null}
-      {t.proteinG !== null ? (
+      {t && t.proteinG !== null ? (
         <GoalCard
           title={lt.day.protein}
           statement={proteinStatement(goalStatus(t.proteinG, eatenProtein))}
           detail={lt.goals.eatenOf(formatGrams(eatenProtein), formatGrams(t.proteinG))}
-          visual={<MacroBar protein={{ value: eatenProtein, goal: t.proteinG }} />}
+          visual={<MacroBar {...macros} />}
           reached={eatenProtein >= t.proteinG}
           notes={[proteinMissing > 0 ? lt.goals.incompleteProtein(proteinMissing, totals.entries) : null]}
         />
-      ) : null}
+      ) : (
+        <Card>
+          <Text variant="smallStrong" tone="textMuted">
+            {lt.dayHeader.detailsMacros}
+          </Text>
+          <MacroBar {...macros} />
+        </Card>
+      )}
     </>
   );
 }

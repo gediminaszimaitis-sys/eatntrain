@@ -5,7 +5,7 @@ import { accountBehaviour, type AccountBehaviour } from './fake-account-server';
 import { diaryBehaviour, type DiaryBehaviour } from './fake-diary-server';
 import { FAKE_FOOD_ID } from './fake-foods';
 import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
-import { minFontSize, shot, vilniusDay } from './helpers';
+import { closeDayDetails, minFontSize, openDayDetails, shot, vilniusDay } from './helpers';
 
 // Daily targets (Profilis + "Liko" on Diena) and the AI cost counter, with a made-up server behind the published build.
 test.use({ baseURL: 'http://localhost:8082' });
@@ -169,23 +169,29 @@ for (const scheme of ['light', 'dark'] as const) {
           entry(4, YESTERDAY, { kcal: '1000', protein_g: '90' }),
         ],
       });
-      // today: goal 1800, eaten 500 + 350 (+ one entry with no kcal)
+      // today: goal 1800, eaten 500 + 350 (+ one entry with no kcal): the header is compact, the words are in "Detalės"
+      await expect(page.getByTestId('tile-kcal')).toBeVisible();
+      await openDayDetails(page);
       await expect(page.getByText(/Liko\s950/)).toBeVisible();
       await expect(page.getByText(/Skaičius nepilnas: 1 iš 3 įrašų kalorijų neturi/)).toBeVisible();
       await expect(page.getByText(/Į sumą įskaityta „Neaišku“: 350.*1 įrašas/)).toBeVisible();
       await expect(page.getByText(/Skaičius nepilnas: 2 iš 3 įrašų baltymų neturi/)).toBeVisible();
       await shot(page, 'diena-liko', scheme);
+      await closeDayDetails(page);
       await expectFits(page);
       // yesterday: its own (older) goal of 2300
       await page.getByRole('button', { name: lt.day.prev }).click();
+      await openDayDetails(page);
       await expect(page.getByText(/Liko\s1\s?300/)).toBeVisible();
       await expect(page.getByText(/Suvalgyta.*iš.*2\s?300/)).toBeVisible();
     });
 
     test('Diena: over the goal is said in words; the goal could not be loaded: a message with a retry', async ({ page }) => {
       const { account } = await start(page, { path: '/', rows: [entry(1, TODAY, { kcal: '2500', protein_g: '200' })] });
+      await openDayDetails(page);
       await expect(page.getByText(/Viršyta\s200/)).toBeVisible();
       await expect(page.getByText(lt.day.goalReached)).toBeVisible();
+      await closeDayDetails(page);
       account.failTargets = true;
       await page.getByRole('button', { name: lt.day.prev }).click();
       await page.getByRole('button', { name: lt.day.next }).click();
@@ -193,6 +199,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await shot(page, 'diena-tikslas-klaida', scheme);
       account.failTargets = false;
       await page.getByRole('button', { name: lt.states.retry }).click();
+      await openDayDetails(page);
       await expect(page.getByText(/Viršyta\s200/)).toBeVisible();
     });
   });

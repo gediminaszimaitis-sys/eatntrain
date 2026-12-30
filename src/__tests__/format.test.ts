@@ -1,12 +1,18 @@
 import { formatKcal, formatNumber, formatSigned, parseDecimal, withUnit } from '@/i18n/format';
 
 const NBSP = '\u00A0';
+const NARROW = '\u202F';
 
 describe('formatNumber', () => {
   it('uses a decimal comma', () => expect(formatNumber(84.3, 1)).toBe('84,3'));
   it('groups thousands with a space', () => {
-    expect(formatNumber(1234)).toBe(`1${NBSP}234`);
-    expect(formatNumber(1234567.5, 1)).toBe(`1${NBSP}234${NBSP}567,5`);
+    expect(formatNumber(1234)).toBe(`1${NARROW}234`);
+    expect(formatNumber(1234567.5, 1)).toBe(`1${NARROW}234${NARROW}567,5`);
+  });
+  it('the group gap is the narrow no-break space U+202F, never the wide NBSP or a plain space', () => {
+    const t = formatNumber(2350);
+    expect(t).toBe('2\u202F350');
+    expect(t).not.toMatch(/[\u00A0 ]/);
   });
   it('does not group numbers below 1000', () => expect(formatNumber(999)).toBe('999'));
   it('rounds and drops trailing zeros', () => {
@@ -26,11 +32,15 @@ describe('formatSigned / units', () => {
   it('shows plain 0', () => expect(formatSigned(0, 1)).toBe('0'));
   it('joins number and unit with a non-breaking space', () => {
     expect(withUnit(150, 'g')).toBe(`150${NBSP}g`);
-    expect(formatKcal(2300)).toBe(`2${NBSP}300${NBSP}kcal`);
+    expect(formatKcal(2300)).toBe(`2${NARROW}300${NBSP}kcal`);
   });
 });
 
 describe('parseDecimal', () => {
+  it('accepts all four spaces between thousands: plain, NBSP, narrow NBSP, thin space', () => {
+    for (const sp of [' ', '\u00A0', '\u202F', '\u2009']) expect(parseDecimal(`1${sp}250`)).toBe(1250);
+    expect(parseDecimal(formatNumber(12345.5, 1))).toBe(12345.5);
+  });
   it.each([['150', 150], ['150,5', 150.5], ['150.5', 150.5], ['1 250', 1250], [' 84,3 ', 84.3]])('parses %p', (input, out) =>
     expect(parseDecimal(input)).toBe(out),
   );

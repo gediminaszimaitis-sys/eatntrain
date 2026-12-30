@@ -1,8 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Icon } from '@/components/icon';
 import { Button, IconButton } from '@/components/button';
 import { Card } from '@/components/card';
 import { Collapsible } from '@/components/collapsible';
@@ -13,9 +12,9 @@ import type { DiaryApi } from '@/data/diary';
 import { addDays, isIsoDate, localDate } from '@/domain/dates';
 import { clampViewDay, entriesWord, isFutureDay, lastPlanDay } from '@/domain/copy';
 import { dayItems, type DayDish } from '@/domain/day-dish';
-import { unverifiedKcal, type DayTotals, type DiaryEntry, type Sum } from '@/domain/diary';
+import type { DiaryEntry } from '@/domain/diary';
 import { MEAL_IDS, type MealId } from '@/domain/meals';
-import { formatKcal, formatNumber } from '@/i18n/format';
+import { formatKcal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { dateLabel, dateTiny } from '@/features/eat/day-label';
 import { StatusTag } from '@/features/eat/status-tag';
@@ -25,8 +24,13 @@ import { store } from '@/mock/store';
 import { SPACE } from '@/theme/shapes';
 import { MIN_TOUCH } from '@/theme/layout';
 import { useTokens } from '@/theme/theme-override';
+import { DayHeaderRings } from '@/features/day-header/day-header-rings';
+import { dayHeaderData } from '@/features/day-header/day-header-data';
 import { CopyPanel, type Copied } from './copy-panel';
-import { DayGoals } from './day-goals';
+import { DayDetails } from './day-details';
+import { DayTargetNotice } from './day-goals';
+import { SumRow } from './day-sums';
+import { SwipeSurface } from './swipe-surface';
 import { dayWord, entryAmountText, useToday } from './describe';
 import { useAccountApis } from '@/features/profile/account-context';
 import { useRecipesApi } from '@/features/recipes/recipes-context';
@@ -34,52 +38,6 @@ import { DishRow } from './dish-row';
 import { EntryEditor } from './entry-editor';
 import { useLoad, useRefreshOnFocus } from './use-load';
 import { WaterCard } from './water-card';
-
-const valueText = (sum: Sum, unit: string, decimals: number) =>
-  sum.sum === null ? lt.live.unknownSum : `${formatNumber(sum.sum, decimals)} ${unit}`;
-
-function SumRow({ label, sum, unit, decimals = 1 }: { label: string; sum: Sum; unit: string; decimals?: number }) {
-  return (
-    <View style={styles.row}>
-      <View style={styles.flex}>
-        <Text variant="bodyStrong">{label}</Text>
-        {sum.known < sum.total ? (
-          <Text variant="small" tone="textMuted">
-            {lt.live.knownOf(sum.known, sum.total)}
-          </Text>
-        ) : null}
-      </View>
-      <Text variant="bodyStrong">{valueText(sum, unit, decimals)}</Text>
-    </View>
-  );
-}
-
-function Totals({ totals, entries }: { totals: DayTotals; entries: DiaryEntry[] }) {
-  const tok = useTokens();
-  const unverified = unverifiedKcal(entries);
-  const hasUnverified = unverified.kcal > 0 || unverified.unknown > 0;
-  return (
-    <Card>
-      <Text variant="h2" role="heading" aria-level={2}>
-        {lt.live.sumsTitle}
-      </Text>
-      <SumRow label={lt.day.calories} sum={totals.kcal} unit="kcal" decimals={0} />
-      <SumRow label={lt.day.protein} sum={totals.protein} unit="g" />
-      <SumRow label={lt.day.fat} sum={totals.fat} unit="g" />
-      <SumRow label={lt.day.carbs} sum={totals.carbs} unit="g" />
-      <View style={styles.oneLine}>
-        <Icon name={hasUnverified ? 'neaisku' : 'patikrinta'} size={22} color={hasUnverified ? tok.state.unclear.text : tok.color.primary} />
-        <Text variant="bodyStrong" tone={hasUnverified ? 'unclear' : 'primary'}>
-          {hasUnverified
-            ? [unverified.kcal > 0 ? lt.live.unverifiedLine(formatKcal(unverified.kcal)) : null, unverified.unknown > 0 ? lt.live.unverifiedUnknown(unverified.unknown) : null]
-                .filter(Boolean)
-                .join(' · ')
-            : lt.day.allVerified}
-        </Text>
-      </View>
-    </Card>
-  );
-}
 
 /** Diena with real data: the entries of one day, sums with how much of the data is known, edit and delete with "Atšaukti". */
 export function LiveDayScreen({ api }: { api: DiaryApi }) {
@@ -114,6 +72,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   const loadPrev = useCallback(() => api.day(prevDate), [api, prevDate]);
   const { state: prev, reload: reloadPrev } = useLoad(loadPrev, prevDate, { keepOnReload: true });
   const prevEntries = prev.kind === 'ready' ? prev.data.entries : [];
+  const [details, setDetails] = useState(false);
   const [copy, setCopy] = useState<{ kind: 'meal' | 'day'; dir: 'from' | 'to'; meal?: MealId } | null>(null);
   const reloadAll = useCallback(() => {
     reload();
@@ -210,44 +169,48 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
 
   const openPhoto = () => router.push({ pathname: '/foto', params: dayParam });
   const openText = () => router.push({ pathname: '/tekstas', params: dayParam });
-  const dateBar = (
-    <>
-      <View style={styles.dateBar}>
+  const dateRow = (
+    <View style={styles.dateBar}>
       <IconButton icon="atgal" label={lt.day.prev} onPress={() => goDay(addDays(date, -1))} />
       <View style={styles.dateMid}>
         <Text variant="bodyStrong" style={styles.dateText} accessibilityLiveRegion="polite">
           {dateLabel(date)}
         </Text>
-        {isToday ? null : (
-          <Button
-            label={lt.day.today}
-            variant="secondary"
-            onPress={() => goDay(localDate(new Date()))}
-          />
-        )}
+        {isToday ? null : <Button label={lt.day.today} variant="secondary" onPress={() => goDay(localDate(new Date()))} />}
       </View>
       <IconButton icon="pirmyn" label={lt.day.next} disabled={date >= lastPlanDay(today)} onPress={() => goDay(addDays(date, 1))} />
-      </View>
-      {future ? (
-        <Card>
-          <Tag label={lt.copy.futureBanner} icon="diena" />
-          <Text variant="small" tone="textMuted">
-            {lt.copy.futureBannerHint}
-          </Text>
-        </Card>
-      ) : (
-        <>
-          <Button label={lt.photo.button} icon="nuotrauka" onPress={openPhoto} fullWidth />
-          <Button label={lt.text.button} icon="taisyti" variant="secondary" onPress={openText} fullWidth />
-        </>
-      )}
+    </View>
+  );
+  const actions = future ? (
+    <Card>
+      <Tag label={lt.copy.futureBanner} icon="diena" />
+      <Text variant="small" tone="textMuted">
+        {lt.copy.futureBannerHint}
+      </Text>
+    </Card>
+  ) : (
+    <>
+      <Button label={lt.photo.button} icon="nuotrauka" onPress={openPhoto} fullWidth />
+      <Button label={lt.text.button} icon="taisyti" variant="secondary" onPress={openText} fullWidth />
     </>
+  );
+  // Swiping sideways changes the day: right = the day before, left = the day after, never beyond today. Not while something is open.
+  const swipeable = !details && editing === null && copy === null;
+  const onSwipe = (dir: 'prev' | 'next') => {
+    if (dir === 'prev') goDay(addDays(date, -1));
+    else if (date < today) goDay(addDays(date, 1));
+  };
+  const swipe = (content: ReactNode) => (
+    <SwipeSurface enabled={swipeable} onSwipe={onSwipe}>
+      {content}
+    </SwipeSurface>
   );
 
   if (state.kind !== 'ready') {
-    return (
+    return swipe(
       <Screen title={lt.day.title}>
-        {dateBar}
+        {dateRow}
+        {actions}
         {state.kind === 'loading' ? <ScreenState kind="loading" /> : null}
         {state.kind === 'error' ? (
           <FoodsFailure
@@ -256,7 +219,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
             titles={{ offline: lt.foods.search.offlineTitle, auth: lt.foods.search.authTitle, failed: lt.live.loadFailedDay }}
           />
         ) : null}
-      </Screen>
+      </Screen>,
     );
   }
 
@@ -357,14 +320,24 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
     );
   };
 
-  return (
+  const activeTarget = target.kind === 'ready' ? target.data : null;
+
+  return swipe(
     <Screen title={lt.day.title}>
-      {dateBar}
+      {dateRow}
 
-      <DayGoals target={target} totals={totals} entries={entries} onRetry={reloadTarget} />
+      {target.kind === 'loading' ? (
+        <ScreenState kind="loading" />
+      ) : (
+        <>
+          <DayHeaderRings data={dayHeaderData(totals, activeTarget)} onPressMetric={() => setDetails(true)} testID="day-header" />
+          <DayTargetNotice target={target} onRetry={reloadTarget} />
+        </>
+      )}
 
-      <WaterCard date={date} today={today} targetMl={waterTarget} />
+      {actions}
 
+      {/* the meals come right after the header and the log buttons: the entries are the point of the screen (water and the copy buttons follow) */}
       {entries.length === 0 ? (
         <>
           <Card>
@@ -387,10 +360,11 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
           {copy?.kind === 'day' && copy.dir === 'from' ? copyPanel(prevEntries, 'day', 'from', null) : null}
           {/* the meals the day before had: each has its own "Kaip gruod. 15" */}
           {MEAL_IDS.filter((m) => prevEntries.some((e) => e.meal === m)).map(renderMeal)}
+          <WaterCard date={date} today={today} targetMl={waterTarget} />
         </>
       ) : (
         <>
-          <Totals totals={totals} entries={entries} />
+          {MEAL_IDS.map(renderMeal)}
           {copy?.kind === 'day' ? (
             copyPanel(copy.dir === 'from' ? prevEntries : entries, 'day', copy.dir, null)
           ) : (
@@ -401,7 +375,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
               ) : null}
             </View>
           )}
-          {MEAL_IDS.map(renderMeal)}
+          <WaterCard date={date} today={today} targetMl={waterTarget} />
           <Collapsible title={lt.day.more}>
             <Text variant="small" tone="textMuted">
               {lt.day.moreHint}
@@ -413,7 +387,8 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
           </Collapsible>
         </>
       )}
-    </Screen>
+      <DayDetails visible={details} onClose={() => setDetails(false)} target={activeTarget} totals={totals} entries={entries} />
+    </Screen>,
   );
 }
 

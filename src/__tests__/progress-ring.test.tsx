@@ -6,7 +6,7 @@ import { STROKE } from '@/theme/shapes';
 import { tokens } from '@/theme/tokens';
 import { contrastRatio } from '@/theme/contrast';
 
-const plain = (s: string) => s.replace(/\u00A0/g, ' ');
+const plain = (s: string) => s.replace(/[\u00A0\u202F]/g, ' ');
 
 describe('ringModel: the overshoot arc', () => {
   it('under and exactly at the goal is not over', () => {

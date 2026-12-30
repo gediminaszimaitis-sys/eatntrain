@@ -127,8 +127,8 @@ for (const scheme of ['light', 'dark'] as const) {
       const base = account();
       const water: MeasurementRow[] = weekDays.map((day, i) => ({ id: id('99999999', i + 1), kind: 'water', amount: 1000, local_date: day, measured_at: `${day}T09:00:00.000Z`, client_id: id('88888888', i + 1), deleted_at: null }));
       await startTrends(page, { ...base, measurements: [...(base.measurements ?? []), ...water] }, diary(weekDays, 2200, 150));
-      await expect(page.getByText(w.problem.water_low('1\u00a0000', '2\u00a0400'))).toBeVisible();
-      await expect(page.getByText(w.action.more_water('1\u00a0400'))).toBeVisible();
+      await expect(page.getByText(w.problem.water_low('1\u202f000', '2\u202f400'))).toBeVisible();
+      await expect(page.getByText(w.action.more_water('1\u202f400'))).toBeVisible();
       await page.getByRole('button', { name: t.howShow }).click();
       await expect(page.getByText(t.water(formatMl(1000), 7, formatMl(2400)))).toBeVisible();
     });
@@ -210,7 +210,7 @@ test.describe('the week turns at Monday 00:00 in Vilnius', () => {
     await page.clock.setFixedTime(new Date(MONDAY));
     await comeBack(page);
     await expect(page.getByText(t.range(short('2026-12-21'), short('2026-12-27')))).toBeVisible();
-    await expect(page.getByText(w.problem.kcal_under('1\u00a0700', '2\u00a0200'))).toBeVisible();
+    await expect(page.getByText(w.problem.kcal_under('1\u202f700', '2\u202f200'))).toBeVisible();
     await expect(page.getByText(w.action.kcal_more('500'))).toBeVisible();
   });
 });

@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
+import { lt } from '../src/i18n/lt';
+
 export const SHOT_DIR = process.env.SCREENSHOT_DIR ?? 'test-results/screens';
 export const VIEW = { width: 360, height: 740 };
 
@@ -217,4 +219,16 @@ export async function textContrastProblems(page: Page, min = 3): Promise<string[
     }
     return out;
   }, min);
+}
+
+/** Diena: opens the "Detalės" sheet (the big kcal ring, B / R / A bars, "Liko ...", sums) with a tap on the kcal tile of the header. */
+export async function openDayDetails(page: Page) {
+  await page.getByTestId('tile-kcal').filter({ visible: true }).click(); // a Diena tab kept mounted behind another tab is hidden, not removed
+  await expect(page.getByRole('dialog', { name: lt.dayHeader.detailsTitle })).toBeVisible();
+}
+
+/** Closes the "Detalės" sheet with the Escape key. */
+export async function closeDayDetails(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: lt.dayHeader.detailsTitle })).toHaveCount(0);
 }

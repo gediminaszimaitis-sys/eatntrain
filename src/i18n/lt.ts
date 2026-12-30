@@ -1601,16 +1601,15 @@ export const lt = {
     loading: 'Kraunama…',
   },
   dayHeader: {
-    // UI.2 PR 1: two preview variants of the compact top of Diena on /dizainas (the real Diena is not changed yet)
-    section: 'Dienos viršus – variantai (UI.2)',
-    sectionHint: 'Du variantai tai pačiai dienos daliai, su tais pačiais išgalvotais duomenimis. Paspaudus plytelę nieko tikro neatsitinka.',
+    // UI.2: the compact top of Diena (kcal tile + three small rings); /dizainas shows it with made-up examples
+    section: 'Dienos viršus (UI.2)',
+    sectionHint: 'Taip atrodo Dienos viršus, čia su išgalvotais pavyzdžiais. Paspaudus plytelę ar žiedą tikroje Dienoje atsidaro detalės.',
     today: 'Šiandien',
-    variantA: 'A – 4 plytelės',
-    variantAHint: 'Visi keturi skaičiai ir tikslai vienoje eilutėje; kompaktiškiausia, bet smulkiau.',
-    variantB: 'B – kcal ir 3 žiedai',
-    variantBHint: 'Kcal didelis, B/R/A mažais žiedais; vaizdingiau, bet šiek tiek aukščiau.',
     states: ['Normalu', 'Arti tikslo', 'Viršyta +12 %', 'Nežinoma dalis'],
-    detailsNote: 'Čia atsidarys detalės su dideliu žiedu',
+    detailsNote: 'Tikroje Dienoje čia atsidaro detalės su dideliu žiedu',
+    detailsHint: 'Atidaro detales',
+    detailsTitle: 'Detalės',
+    detailsMacros: 'Baltymai, riebalai, angliavandeniai',
     unknownValue: '–',
     known: (n: number) => `žinoma ${n} %`,
     percentOf: (n: number) => `${n}\u00A0%`,

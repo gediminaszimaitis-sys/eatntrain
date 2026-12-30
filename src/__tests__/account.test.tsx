@@ -5,7 +5,7 @@ import { createTargetsApi, TargetsError, type TargetsApi, type TargetsClient } f
 import { summarizeUsage } from '@/domain/ai-usage';
 import { parseTargetInput, toTarget, type Target } from '@/domain/targets';
 import { lt } from '@/i18n/lt';
-import { DayGoals, unclearKcal } from '@/features/diary/day-goals';
+import { DayGoalCards, DayTargetNotice, unclearKcal } from '@/features/diary/day-goals';
 import { AccountProvider } from '@/features/profile/account-context';
 import { GoalsCard } from '@/features/profile/goals-card';
 import { UsageCard } from '@/features/profile/usage-card';
@@ -161,23 +161,23 @@ describe('Diena: what is left', () => {
   beforeEach(() => resetTestWorld());
   it('says how much is left, and counts "Neaišku" kcal but shows how many they are', async () => {
     const entries = [entry({ confidence: 'unclear', kcal: 350 }), entry({ id: 'y', kcal: 850 })];
-    await render(<DayGoals target={{ kind: 'ready', data: TARGET }} totals={totals()} entries={entries} onRetry={jest.fn()} />);
+    await render(<DayGoalCards target={TARGET} totals={totals()} entries={entries} />);
     expect(screen.getByText(`${lt.day.left} 800 kcal`.replace(' kcal', ''), { exact: false })).toBeTruthy();
     expect(screen.getByText(/Į sumą įskaityta „Neaišku“: 350.*1 įrašas/)).toBeTruthy();
     expect(unclearKcal(entries)).toEqual({ kcal: 350, count: 1 });
   });
   it('an incomplete day (entries without kcal or protein) says so, and over the target is words, not a negative number', async () => {
-    await render(<DayGoals target={{ kind: 'ready', data: TARGET }} totals={totals({ entries: 4, kcal: { sum: 2100, known: 3 }, protein: { sum: 10, known: 2 } })} entries={[]} onRetry={jest.fn()} />);
+    await render(<DayGoalCards target={TARGET} totals={totals({ entries: 4, kcal: { sum: 2100, known: 3 }, protein: { sum: 10, known: 2 } })} entries={[]} />);
     expect(screen.getByText(/Viršyta/)).toBeTruthy();
     expect(screen.getByText(/Skaičius nepilnas: 1 iš 4 įrašų kalorijų neturi/)).toBeTruthy();
     expect(screen.getByText(/Skaičius nepilnas: 2 iš 4 įrašų baltymų neturi/)).toBeTruthy();
   });
   it('no target: a plain note and a way to set it; error: a message with "Bandyti dar kartą"', async () => {
-    const { rerender } = await render(<DayGoals target={{ kind: 'ready', data: null }} totals={totals()} entries={[]} onRetry={jest.fn()} />);
+    const { rerender } = await render(<DayTargetNotice target={{ kind: 'ready', data: null }} onRetry={jest.fn()} />);
     expect(screen.getByText(lt.goals.unsetTitle)).toBeTruthy();
     expect(screen.getByRole('button', { name: lt.goals.unsetAction })).toBeTruthy();
     const retry = jest.fn();
-    await rerender(<DayGoals target={{ kind: 'error', reason: 'failed' }} totals={totals()} entries={[]} onRetry={retry} />);
+    await rerender(<DayTargetNotice target={{ kind: 'error', reason: 'failed' }} onRetry={retry} />);
     await fireEvent.press(screen.getByRole('button', { name: lt.states.retry }));
     expect(retry).toHaveBeenCalled();
   });

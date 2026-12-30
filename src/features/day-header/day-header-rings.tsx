@@ -1,4 +1,4 @@
-// Variant B of the compact Day header: one wider kcal tile (number, "/ target", thin bar) and three small rings for B, R, A.
+// The compact Day header (UI.2, the owner's choice B): one wider kcal tile (number, "/ target", thin bar) and three small rings for B, R, A.
 // Pure presentation: numbers in, `onPressMetric` out. The small ring is its own tiny drawing (the big ProgressRing has a 12 px line and
 // text rules made for 140-176 px); the over-goal rules (full ring, "over" colour, icon + "+12 %") are the same as the big ring's.
 import { StyleSheet, View } from 'react-native';

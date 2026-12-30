@@ -4,7 +4,7 @@ import { addDays, localDate } from '../src/domain/dates';
 import { lt } from '../src/i18n/lt';
 import { diaryBehaviour, type DiaryBehaviour } from './fake-diary-server';
 import { fakeSupabase, foodsBehaviour, photoBehaviour, signIn } from './fake-supabase';
-import { minFontSize, shot } from './helpers';
+import { closeDayDetails, minFontSize, openDayDetails, shot } from './helpers';
 
 // Copying a meal (R7): "Kaip gruod. 15" in two presses -> the day shows the copies -> "Atšaukti" removes only them;
 // "Kopijuoti į…" into tomorrow -> tomorrow is shown plainly as a plan. The published build with a made-up server.
@@ -104,7 +104,9 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(diary.copyBodies[0]).toMatchObject({ p_local_date: tomorrow, p_meal: 'pietus' });
 
       // a plan does not count into today: the sums of today stay what they were
+      await openDayDetails(page);
       await expect(page.getByText(/Suvalgyta\s280\skcal/)).toBeVisible();
+      await closeDayDetails(page);
       expect(diary.rows.filter((r) => r.local_date === today && r.deleted_at === null)).toHaveLength(3);
 
       await page.getByRole('button', { name: lt.day.next }).click();
@@ -138,6 +140,7 @@ test.describe('copying: plans and quick presses', () => {
     await expect(page.getByText(lt.copy.futureBanner)).toHaveCount(0);
     await expect(page.getByRole('button', { name: `${lt.live.addToMeal}: ${lt.meals.pietus}` })).toBeVisible();
     await expect(page.getByRole('button', { name: lt.photo.button })).toBeVisible();
+    await openDayDetails(page);
     await expect(page.getByText(/Suvalgyta\s280\skcal/)).toBeVisible();
   });
 
