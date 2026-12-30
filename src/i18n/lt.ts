@@ -59,6 +59,7 @@ export const lt = {
     estimated: 'Įvertinta',
     unclear: 'Neaišku',
   },
+  weekdaysShort: ['sekm.', 'pirm.', 'antr.', 'treč.', 'ketv.', 'penkt.', 'šešt.'],
   weekdays: ['sekmadienis', 'pirmadienis', 'antradienis', 'trečiadienis', 'ketvirtadienis', 'penktadienis', 'šeštadienis'],
   monthsGenitive: ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'],
   day: {
@@ -1619,6 +1620,7 @@ export const lt = {
     srOver: (name: string, eaten: string, target: string, unit: string, percent: string) => `${name} ${eaten} iš ${target} ${unit}, viršyta ${percent}`,
     srNoGoal: (name: string, eaten: string, unit: string) => `${name} ${eaten} ${unit}, be tikslo`,
     srUnknown: (name: string) => `${name} nežinoma`,
+    srOverShort: (percent: string) => `viršyta ${percent}`,
     srKnown: (n: number) => `Žinoma ${n} % dienos duomenų`,
   },
   design: {

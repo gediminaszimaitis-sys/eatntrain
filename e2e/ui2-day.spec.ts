@@ -15,6 +15,12 @@ test.use({ baseURL: 'http://localhost:8082', hasTouch: true });
 const TODAY = vilniusDay();
 const YESTERDAY = vilniusDay(1);
 const SHOT_DIR = process.env.UI_SHOT_DIR;
+// the day in the last 14 months whose short date ("Penkt., rugpjūčio 28 d.") is the longest: the worst case for the one-line row
+const shortLabel = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return `${lt.weekdaysShort[d.getUTCDay()]}, ${lt.monthsGenitive[d.getUTCMonth()]} ${d.getUTCDate()} d.`;
+};
+const LONGEST = Array.from({ length: 430 }, (_, i) => vilniusDay(i + 2)).reduce((a, b) => (shortLabel(b).length > shortLabel(a).length ? b : a));
 
 let seq = 0;
 function entry(day: string, over: Record<string, unknown> = {}) {
@@ -180,6 +186,60 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await noTextOverflow(page)).toEqual([]);
       expect(await readable(page)).toEqual([]);
     });
+
+    test('details: a B / R / A row over its goal says so with an icon and "+27 %", not by colour alone; the rows under the goal do not', async ({ page }) => {
+      // fat 95 of 75 g = +27 %, protein 100 of 150 and carbs 200 of 250 are under the goal
+      await start(page, [entry(TODAY, { meal: 'pusryciai', kcal: '1500', protein_g: '100', fat_g: '95', carbs_g: '200' })]);
+      await openDayDetails(page);
+      const sheet = page.getByRole('dialog', { name: lt.dayHeader.detailsTitle });
+      const over = sheet.getByTestId('macro-over-fat');
+      await expect(over).toBeVisible();
+      await expect(over).toHaveText(/^\+27\s%$/);
+      await expect(over.locator('svg')).toHaveCount(1);
+      await expect(sheet.getByTestId('macro-over-protein')).toHaveCount(0);
+      await expect(sheet.getByTestId('macro-over-carbs')).toHaveCount(0);
+      await expect(sheet.getByRole('progressbar', { name: /^Riebalai 95.\/.75.g, viršyta \+27.%$/ })).toBeVisible();
+      await expect(sheet.getByRole('progressbar', { name: /^Baltymai 100.\/.150.g$/ })).toBeVisible();
+      await page.waitForTimeout(600);
+      expect(await noTextOverflow(page)).toEqual([]);
+      expect(await readable(page)).toEqual([]);
+    });
+
+    for (const [name, day] of [['yesterday', YESTERDAY], ['the day with the longest short date', LONGEST]] as const) {
+      test(`the date row of a day that is not today (${name}): ONE line "‹ date ›" with the arrows, and a small "Šiandien" under it`, async ({ page }) => {
+        await start(page, [entry(day, { name: 'Senas įrašas' })], {}, `/?diena=${day}`);
+        await expect(page.getByText('Senas įrašas')).toBeVisible();
+        const prev = (await page.getByRole('button', { name: lt.day.prev }).boundingBox())!;
+        const next = (await page.getByRole('button', { name: lt.day.next }).boundingBox())!;
+        const dateEl = page.getByText(/^[A-ZĄČĘĖĮŠŲŪŽ][a-ząčęėįšųūž]+\., \S+ \d+\sd\.$/);
+        const date = (await dateEl.boundingBox())!;
+        const today = (await page.getByTestId('day-today').boundingBox())!;
+        console.log(`${scheme} ${day}: ${await dateEl.textContent()} width ${Math.round(date.width)}, row y ${Math.round(prev.y)}, today y ${Math.round(today.y)}`);
+        // one line: the date sits between the arrows, centred on the same row
+        expect(date.x).toBeGreaterThan(prev.x + prev.width - 1);
+        expect(date.x + date.width).toBeLessThan(next.x + 1);
+        expect(Math.abs(date.y + date.height / 2 - (prev.y + prev.height / 2))).toBeLessThan(6);
+        expect(date.height).toBeLessThan(30);
+        // "Šiandien" is on its own line, under the row; every control has at least 44 px
+        expect(today.y).toBeGreaterThanOrEqual(prev.y + prev.height - 1);
+        expect(Math.min(prev.width, prev.height, next.width, next.height, today.width, today.height)).toBeGreaterThanOrEqual(43.5);
+        const w = await page.evaluate(() => ({ c: document.documentElement.clientWidth, s: document.documentElement.scrollWidth }));
+        expect(w.s).toBeLessThanOrEqual(w.c);
+        expect(await noTextOverflow(page)).toEqual([]);
+        expect(await readable(page)).toEqual([]);
+        if (SHOT_DIR && day === YESTERDAY) await page.screenshot({ path: `${SHOT_DIR}/diena-kita-diena-${scheme}.png` });
+        // the arrow and "Šiandien" still work
+        if (day === YESTERDAY) {
+          await page.getByTestId('day-today').click();
+          await expect.poll(() => dayParam(page)).toBeNull();
+        } else {
+          await page.getByRole('button', { name: lt.day.next }).click();
+          await expect.poll(() => dayParam(page)).not.toBe(day);
+          await page.getByTestId('day-today').click();
+          await expect.poll(() => dayParam(page)).toBeNull();
+        }
+      });
+    }
 
     test('the entries are visible without scrolling (long product names too)', async ({ page }) => {
       const rows = normalDay();

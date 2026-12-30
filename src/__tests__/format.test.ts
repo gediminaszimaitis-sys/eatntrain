@@ -46,3 +46,11 @@ describe('parseDecimal', () => {
   );
   it.each(['', 'abc', '1,2,3', '-5', '12g'])('rejects %p', (input) => expect(parseDecimal(input)).toBeNull());
 });
+
+describe('dateLabelShort', () => {
+  it('abbreviated weekday, month and day: one short line', () => {
+    const { dateLabelShort } = jest.requireActual('@/features/eat/day-label') as typeof import('@/features/eat/day-label');
+    expect(dateLabelShort('2026-12-29')).toBe('Antr., gruodžio 29\u00a0d.');
+    expect(dateLabelShort('2026-08-28')).toBe('Penkt., rugpjūčio 28\u00a0d.');
+  });
+});

@@ -16,7 +16,7 @@ import type { DiaryEntry } from '@/domain/diary';
 import { MEAL_IDS, type MealId } from '@/domain/meals';
 import { formatKcal } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
-import { dateLabel, dateTiny } from '@/features/eat/day-label';
+import { dateLabel, dateLabelShort, dateTiny } from '@/features/eat/day-label';
 import { StatusTag } from '@/features/eat/status-tag';
 import { Tag } from '@/components/tag';
 import { FoodsFailure } from '@/features/foods/foods-failure';
@@ -170,15 +170,23 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   const openPhoto = () => router.push({ pathname: '/foto', params: dayParam });
   const openText = () => router.push({ pathname: '/tekstas', params: dayParam });
   const dateRow = (
-    <View style={styles.dateBar}>
-      <IconButton icon="atgal" label={lt.day.prev} onPress={() => goDay(addDays(date, -1))} />
-      <View style={styles.dateMid}>
-        <Text variant="bodyStrong" style={styles.dateText} accessibilityLiveRegion="polite">
-          {dateLabel(date)}
-        </Text>
-        {isToday ? null : <Button label={lt.day.today} variant="secondary" onPress={() => goDay(localDate(new Date()))} />}
+    <View style={styles.dateWrap}>
+      <View style={styles.dateBar}>
+        <IconButton icon="atgal" label={lt.day.prev} onPress={() => goDay(addDays(date, -1))} />
+        <View style={styles.dateMid}>
+          <Text variant="bodyStrong" numberOfLines={1} style={styles.dateText} accessibilityLiveRegion="polite" accessibilityLabel={dateLabel(date)}>
+            {isToday ? dateLabel(date) : dateLabelShort(date)}
+          </Text>
+        </View>
+        <IconButton icon="pirmyn" label={lt.day.next} disabled={date >= lastPlanDay(today)} onPress={() => goDay(addDays(date, 1))} />
       </View>
-      <IconButton icon="pirmyn" label={lt.day.next} disabled={date >= lastPlanDay(today)} onPress={() => goDay(addDays(date, 1))} />
+      {isToday ? null : (
+        <Pressable accessibilityRole="button" accessibilityLabel={lt.day.today} onPress={() => goDay(localDate(new Date()))} style={styles.todayHit} testID="day-today">
+          <View style={[styles.todayPill, { borderColor: tok.color.lineStrong, backgroundColor: tok.color.surface }]}>
+            <Text variant="smallStrong">{lt.day.today}</Text>
+          </View>
+        </Pressable>
+      )}
     </View>
   );
   const actions = future ? (
@@ -393,8 +401,11 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
 }
 
 const styles = StyleSheet.create({
-  dateBar: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
-  dateMid: { flex: 1, alignItems: 'center', gap: SPACE.xs, minHeight: MIN_TOUCH, justifyContent: 'center' },
+  dateWrap: { alignItems: 'center', gap: SPACE.xs },
+  dateBar: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, alignSelf: 'stretch' },
+  todayHit: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  todayPill: { minHeight: 28, paddingHorizontal: SPACE.md, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  dateMid: { flex: 1, alignItems: 'center', minHeight: MIN_TOUCH, justifyContent: 'center' },
   dateText: { textAlign: 'center' },
   oneLine: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, minHeight: 28 },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },

@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ICON_NAMES, Icon } from '@/components/icon';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/button';
-import { MacroBar, macroText } from '@/components/ui/macro-bar';
+import { MacroBar, macroOverText, macroText } from '@/components/ui/macro-bar';
 import { MacroChip } from '@/components/ui/macro-chip';
 import { NutritionTable } from '@/components/ui/nutrition-table';
 import { ringFraction, ringText } from '@/components/ui/progress-ring';
@@ -120,6 +120,14 @@ describe('ring and bars: the numbers are always written', () => {
   it('macroText', () => {
     expect(macroText({ value: 80, goal: 120 })).toMatch(/80 \/ 120 g/);
     expect(macroText({ value: 80, goal: null })).toMatch(/^80 g$/);
+  });
+  it('macroOverText: "+27 %" only above the goal; never for unknown, no goal, exactly the goal or under', () => {
+    expect(macroOverText({ value: 95, goal: 75 })).toMatch(/^\+27\u00A0%$/);
+    expect(macroOverText({ value: 75, goal: 75 })).toBeNull();
+    expect(macroOverText({ value: 60, goal: 75 })).toBeNull();
+    expect(macroOverText({ value: null, goal: 75 })).toBeNull();
+    expect(macroOverText({ value: 95, goal: null })).toBeNull();
+    expect(macroOverText({ value: 75.4, goal: 75 })).toMatch(/^\+<1/);
   });
   it('MacroBar has three rows with B, R, A', async () => {
     await render(<MacroBar protein={{ value: 1, goal: 2 }} fat={{ value: 1, goal: 2 }} carbs={{ value: 1, goal: null }} />);
