@@ -17,7 +17,7 @@ const usda = new Map<number, UsdaEntry>();
 for (const [dataset, list] of Object.entries(fixture as unknown as Record<string, UsdaFoodRaw[]>)) {
   for (const food of list) usda.set(food.fdcId, { dataset: dataset as UsdaEntry['dataset'], version: 'test', food });
 }
-const cur = (fdc: number, lt: string, o: Partial<Curated> = {}): Curated => ({ fdc_id: String(fdc), lt_name: lt, aliases: '', food_group: 'mėsa', common: false, name_doubt: false, prep: '', note: '', ...o });
+const cur = (fdc: number, lt: string, o: Partial<Curated> = {}): Curated => ({ fdc_id: String(fdc), lt_name: lt, aliases: '', food_group: 'mėsa', common: false, name_doubt: false, name_reviewed: false, prep: '', note: '', ...o });
 const run = (curated: Curated[], reviews: Review[] = []) => buildStage1({ usda, curated, reviews, existingIds: new Set(['171077']), existingNames: new Set([foldName('Jau esantis')]) });
 
 describe('stage 1 selection (fake USDA fixture)', () => {
@@ -79,7 +79,7 @@ describe('stage 1 selection (fake USDA fixture)', () => {
     expect(() => run([cur(1, 'Nėra')])).toThrow(/not found/);
     expect(() => run([cur(9001, 'A'), cur(9001, 'B')])).toThrow(/duplicate/);
   });
-  it('writes the foods.csv column shape plus the new columns, and name_reviewed false', () => {
+  it('writes the foods.csv column shape plus the new columns, and name_reviewed false by default', () => {
     const row = foodsRow(r.selected[0]!);
     expect(row).toHaveLength(STAGE1_FOODS_COLUMNS.length);
     expect(STAGE1_FOODS_COLUMNS.slice(0, FOODS_COLUMNS.length)).toEqual([...FOODS_COLUMNS]);
@@ -153,12 +153,13 @@ describe('committed stage 1 CSVs', () => {
       expect({ id: x.fdc_id, open }).toEqual({ id: x.fdc_id, open: [] });
     }
   });
-  it('prep values are valid, data_type fits the dataset, name_reviewed is false, common is within the limit', () => {
+  it('prep values are valid, data_type fits the dataset, name_reviewed matches name_doubt, common is within the limit', () => {
     const types: Record<string, string> = { Foundation: 'foundation', 'SR Legacy': 'sr_legacy', FNDDS: 'fndds' };
     for (const x of selected) {
       expect(['raw', 'dry', 'boiled', 'stewed', 'baked', 'grilled', 'pan_fried', 'deep_fried', 'breaded_fried', 'cured', 'processed', 'asis', 'unknown']).toContain(x.prep);
       expect(x.data_type).toBe(types[x.source]);
-      expect(x.name_reviewed).toBe('false');
+      expect(['true', 'false']).toContain(x.name_reviewed);
+      expect(x.name_doubt === 'true' && x.name_reviewed === 'true').toBe(false);
       expect(x.food_group.length).toBeGreaterThan(0);
       expect(x.food_group.length).toBeLessThanOrEqual(60);
     }
@@ -181,6 +182,29 @@ describe('committed stage 1 CSVs', () => {
     expect(review.length).toBeLessThanOrEqual(60);
     const ids = new Set(selected.map((x) => x.fdc_id));
     for (const x of review) expect(ids.has(x.fdc_id)).toBe(true);
+  });
+  it('the owner decided 55 names: exactly those, nothing else reviewed, the rest still doubtful', () => {
+    const doubts = readCsv('stage1-name-doubts.csv');
+    const decided = doubts.filter((x) => x.owner_name !== '');
+    expect(decided).toHaveLength(55);
+    const byId = new Map(selected.map((x) => [x.fdc_id, x]));
+    for (const x of decided) {
+      expect(byId.get(x.fdc_id)!.lt_name).toBe(x.owner_name);
+      expect(byId.get(x.fdc_id)!.name_reviewed).toBe('true');
+      expect(byId.get(x.fdc_id)!.name_doubt).toBe('false');
+    }
+    expect(selected.filter((x) => x.name_reviewed === 'true').map((x) => x.fdc_id).sort()).toEqual(decided.map((x) => x.fdc_id).sort());
+    expect(selected.filter((x) => x.name_doubt === 'true')).toHaveLength(17);
+  });
+  it('"rūgpienis" is not a synonym of Pasukos (buttermilk), and aliases fit the 500 character limit', () => {
+    const pasukos = selected.find((x) => x.fdc_id === '167697')!;
+    expect(foldName(pasukos.aliases!.split('|').join(' '))).not.toContain('rugpienis');
+    for (const x of selected) expect(x.aliases!.split('|').join(' ').length).toBeLessThanOrEqual(500);
+  });
+  it('the corrected raw strip steak is raw and named raw', () => {
+    const x = selected.find((y) => y.fdc_id === '171775')!;
+    expect(x.lt_name).toBe('Jautienos nugarinė (stripas), žalia');
+    expect(x.prep).toBe('raw');
   });
   it('the curated list and the reviews parse', () => {
     expect(curatedFromCsv(readCsv('stage1-curated.csv')).length).toBe(readCsv('stage1-selection.csv').length);

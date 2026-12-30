@@ -39,7 +39,7 @@ describe('log_meal through the API', () => {
     const foods = await a.rpc('search_reference_foods', { q: 'kiausinis' });
     egg = foods.data.find((f) => f.name === 'Kiaušinis (visas), žalias');
     const bres = await a.rpc('search_reference_foods', { q: 'duona viso' });
-    bread = bres.data[0];
+    bread = bres.data.find((f) => f.name === 'Duona, viso grūdo (kvietinė)'); // not data[0]: since stage 1 other whole-grain breads exist and rank first
     const p = await a.from('portions').select('id, label, grams').eq('reference_food_id', bread.id).is('user_id', null).eq('label', 'duonos riekė').single();
     slice = p.data;
     assert.ok(egg && bread && slice, 'tikri USDA produktai ir porcija turi būti bazėje');

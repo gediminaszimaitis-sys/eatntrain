@@ -7,10 +7,11 @@ Nekeiskite ranka: failas perrašomas paleidus scenarijų. Šaltiniai ir licencij
 | Atrinkta (`stage1-foods.csv`) | 762 |
 | Atmesta tikrinant (`stage1-rejected.csv`) | 22 (iš jų nepatikrintų: 0) |
 | Atidėta: gėrimai (`deferred.csv`), reikia ml vieneto | 29 |
-| Sudaryti lietuviški patiekalai (`composed.csv`) | 0 |
+| Sudaryti lietuviški patiekalai (`composed.csv`) | 32 |
 | Į dažnų sąrašą siūloma (`common`, riba 300) | 171 |
 | Su abejotinu paruošimo būdu (`prep_doubt`) | 240 |
-| Su abejotinu lietuvišku pavadinimu (`name_doubt`) | 72 (savininkui siunčiama 55) |
+| Su abejotinu lietuvišku pavadinimu (`name_doubt`), dar nepatikrintu | 17 |
+| Savininko patikrinti pavadinimai (`name_reviewed`) | 55 (iš 55 išsiųstų) |
 | Su nežinomomis vertėmis (null), ne visos 8 žinomos | 94 |
 | Priimtos išimtys (`stage1-review.csv`) | 5 |
 

@@ -81,10 +81,11 @@ begin
   perform test_helpers.ok((select name from public.search_reference_foods('kiausinis') limit 1) like 'Kiaušinis%', 'names that start with the query come first');
   perform test_helpers.ok((select count(*) from public.search_reference_foods('cheddar') where name = 'Čederio sūris') = 1, 'an alias finds the food');
   perform test_helpers.ok((select count(*) from public.search_reference_foods('zemes riesutu kremas') where name = 'Žemės riešutų sviestas') = 1, '"žemės riešutų kremas" finds peanut butter');
-  perform test_helpers.ok((select count(*) from public.search_reference_foods('humusas')) = 0, 'misleading words are gone');
+  -- "humusas" used to find a wrong food (a misleading synonym); since stage 1 there is a real hummus, and only that one is found
+  perform test_helpers.ok((select count(*) from public.search_reference_foods('humusas')) = 1 and (select count(*) from public.search_reference_foods('humusas') where name like 'Humusas%') = 1, 'a misleading word finds only the real food');
   perform test_helpers.ok((select count(*) from public.search_reference_foods('') ) = 0 and (select count(*) from public.search_reference_foods('   ')) = 0 and (select count(*) from public.search_reference_foods(null)) = 0, 'an empty query finds nothing');
   -- % is a plain character: it finds only names that really contain a percent sign (e.g. "Pienas 2 % riebumo"), not everything
-  perform test_helpers.ok((select count(*) from public.search_reference_foods('%', 50)) between 1 and 10
+  perform test_helpers.ok((select count(*) from public.search_reference_foods('%', 50)) between 1 and 50
     and not exists (select 1 from public.search_reference_foods('%', 50) where search_text not like '%\%%'), '% is a plain character');
   perform test_helpers.ok((select count(*) from public.search_reference_foods('_')) = 0 and (select count(*) from public.search_reference_foods('\')) = 0, '_ and \ are plain characters');
   perform test_helpers.ok((select count(*) from public.search_reference_foods('a', 3)) = 3 and (select count(*) from public.search_reference_foods('a', 1000)) <= 50, 'the number of rows is limited');

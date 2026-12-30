@@ -1,56 +1,56 @@
-fdc_id;usda_description;lt_name;why_doubtful;alternatives
-172181;Cheese, cottage, nonfat, uncreamed, dry, large or small curd;Varškė liesa, nesūdyta, sausa (biri);Lietuviškos varškės tikslaus atitikmens USDA neturi: imtas „cottage cheese, dry curd“ (sausa, birusi);varškė liesa (sausa)|biri varškė
-172182;Cheese, cottage, lowfat, 2% milkfat;Varškė (kreminis varškės sūris), 2 % riebumo;„Cottage cheese“ yra grūdėta varškė, ne klasikinė lietuviška;grūdėtoji varškė|varškė 2 %
-172179;Cheese, cottage, creamed, large or small curd;Varškė (kreminis varškės sūris), kreminė, riebi;„Cottage cheese“ yra grūdėta varškė, ne klasikinė lietuviška;grūdėtoji varškė|riebi varškė
-167697;Milk, buttermilk, fluid, cultured, reduced fat;Pasukos (rūgpienis), nenugriebtos mažai;USDA „buttermilk“ yra pasukos, ne rūgpienis;rūgpienis|pasukos|prarūgęs pienas
-171630;Headcheese, pork;Šaltiena (kiaulienos);Šaltiena = USDA „head cheese“ (kiaulienos drebučiai): panašu, bet ne tas pats patiekalas;šaltiena|galerta|drebučiai
-170204;Beef, cured, pastrami;Pastrama (rūkyta jautiena);„Pastrami“ lietuvių kalboje neįprasta;pastrama|rūkyta jautiena
-172951;Luncheon meat, pork with ham, minced, canned, includes Spam (Hormel);Mėsos konservai (kiaulienos ir kumpio, Spam tipo);„Spam“ tipo konservai: prekės ženklo neminime;mėsos konservai|kiaulienos konservai
-173859;Sausage, pork, chorizo, link or ground, raw;Čorizo dešra, žalia;Čorizo yra ispaniška dešra, nėra tikro lietuviško pavadinimo;čorizo|ispaniška rūkyta dešra
-171775;Beef, loin, top loin steak, boneless, lip-on, separable lean and fat, trimmed to 1/8" fat, all grades, raw;Jautienos nugarinė (išorinė), kepsnys, kepta;„Strip steak“ (nugarinė) vertimas;jautienos nugarinė|stripas|jautienos kepsnys
-168733;Beef, flank, steak, separable lean and fat, trimmed to 0" fat, all grades, cooked, broiled;Jautienos pilvo dalis (flank), kepta ant grotelių;„Flank steak“ vertimas: dalis nelietuviška;jautienos pilvo dalis|flankas
-168696;Beef, round, bottom round, roast, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, roasted;Jautienos kumpio kepsnys, kepta orkaitėje;„Round steak“ vertimas;jautienos kumpio kepsnys|jautienos šlaunies kepsnys
-169488;Beef, brisket, flat half, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, braised;Jautienos krūtinė (brisket), troškinta;„Brisket“ vertimas;jautienos krūtinė|krūtinėlė
-168222;Pork, fresh, leg (ham), whole, separable lean and fat, raw;Kiaulienos šlaunis (šviežias kumpis), žalias;„Fresh ham“ (šviežias, nerūkytas kumpis);kiaulienos šlaunis|šviežias kumpis
-168223;Pork, fresh, leg (ham), whole, separable lean and fat, cooked, roasted;Kiaulienos šlaunis (šviežias kumpis), kepta orkaitėje;„Fresh ham“ keptas;kiaulienos šlaunis, kepta|kepta kiauliena
-171964;Fish, haddock, raw;Ledžiukas (juodadėmė menkė), žalias;Haddock lietuviškai: ledžiukas ar juodadėmė menkė;ledžiukas|juodadėmė menkė|heidokas
-174198;Fish, haddock, cooked, dry heat;Ledžiukas (juodadėmė menkė), kepta orkaitėje;Haddock vertimas;ledžiukas, kepta|juodadėmė menkė, kepta
-174199;Fish, haddock, smoked;Ledžiukas (juodadėmė menkė), rūkytas;Haddock rūkytas;rūkytas ledžiukas|rūkyta juodadėmė menkė
-175129;Fish, pollock, Atlantic, raw;Atlanto polokas, žalias;Pollock: polokas ar jūrų lydeka;Atlanto polokas|menkė juodoji|polakas
-174237;Fish, pollock, Atlantic, cooked, dry heat;Atlanto polokas, kepta orkaitėje;Pollock vertimas;Atlanto polokas, kepta
-173725;Fish, pollock, Alaska, raw;Aliaskos polokas, žalias;Pollock vertimas;Aliaskos polokas|polakas
-171997;Fish, pike, walleye, cooked, dry heat;Starkis (sterkas), kepta orkaitėje;Walleye: starkis ar sterkas;starkis|sterkas|ešerinė lydeka
-171953;Fish, cisco, raw;Sykas (cisco), žalias;Cisco: sykas ar stinta (vertimas nevienareikšmis);sykas|seliava|ciskas
-171954;Fish, cisco, smoked;Sykas (cisco), rūkytas;Cisco rūkytas;rūkytas sykas
-173711;Fish, whitefish, mixed species, raw;Sykas (baltoji žuvis), žalias;Whitefish: sykas, nevienareikšmis;sykas|baltoji žuvis
-173703;Fish, swordfish, raw;Durklažuvė (miečiažuvė), žalia;Swordfish: durklažuvė ar miečiažuvė;durklažuvė|miečiažuvė
-174220;Mollusks, scallop, mixed species, raw;Šukutės (moliuskai), žalios;Scallop: šukutės ar šukučių moliuskai;šukutės|šukučių moliuskai
-171975;Mollusks, clam, mixed species, cooked, moist heat;Moliuskai (smiltinės), virti;Clam: moliuskai, tikslesnio lietuviško pavadinimo nėra;moliuskai|smiltinės|dvigeldžiai
-2707181;Egg, deviled;Įdaryti kiaušiniai (deviled);Deviled eggs: lietuviško pavadinimo nėra;įdaryti kiaušiniai|kiaušiniai su majonezu
-171242;Cheese, gruyere;Gruijero sūris;Gruyère rašyba lietuviškai;gruijero sūris|grijero sūris
-172684;Bread, rye;Ruginė duona (JAV tipo, šviesi);USDA „rye bread“ yra JAV šviesi ruginė duona, ne lietuviška juoda ruginė;ruginė duona (šviesi)|duona su rugiais
-172673;Bread, egg;Kiaušininė duona (challah tipo);Challah tipo duona;kiaušininė duona|chalė
-172761;Muffins, English, wheat;Angliškas bandelė (English muffin), kvietinė;English muffin: lietuviško pavadinimo nėra;angliška bandelė|angliškas mafinas
-172753;Danish pastry, cinnamon, enriched;Danų tešlos pyragaitis su cinamonu;Danish pastry: vertimas;danų tešlos pyragaitis|kreminis pyragaitis
-172740;Crackers, matzo, plain;Macai (mace), paprasti;Matzo vertimas;macai|neraugintas paplotis
-171867;Cookies, Marie biscuit;Sausainiai „Marie“ (arbatiniai);Prekės ženklas „Marie“ pašalintas, bet pavadinimas įprastas;arbatiniai sausainiai|sausainiai „Marie“
-174956;Cookies, gingersnaps;Imbieriniai sausainiai;Imbieriniai sausainiai ar meduoliai;imbieriniai sausainiai|meduoliai
-174940;Cake, pound, commercially prepared, other than all butter, enriched;Pyragas „kvadratinis“ (pound);Pound cake: keksas ar sviestinis pyragas;keksas|sviestinis pyragas
-168874;Quinoa, uncooked;Balandų kruopos (kvinoja), sausos;Quinoa: kvinoja ar balandų kruopos;kvinoja|balandų kruopos|kinva
-168917;Quinoa, cooked;Kvinoja, virta;Quinoa virta;kvinoja, virta|balandų kruopos, virtos
-173900;Cereals, CREAM OF RICE, dry;Ryžių kruopos (kvietinių tipo), sausos;Rice farina (kvietinių tipo): vertimas;ryžių kruopos|ryžių manų kruopos
-168905;Noodles, chinese, chow mein;Kinietiški traškūs lapšiai (chow mein);Chow mein vertimas;kinietiški traškūs lapšiai|chow mein
-170390;Cabbage, chinese (pak-choi), raw;Kinietiškas kopūstas (pak čoi);Bok choy;pak čoi|kinietiškas kopūstas
-168454;Rutabagas, raw;Griežčiai (kopūstinės ropės);Kale/rutabaga: USDA „turnip greens“ ar „rutabaga“ (vertimas);griežčiai|kopūstinės ropės|rūtabagos
-168424;Kohlrabi, raw;Kopūstgalvis (kalrabi);Kohlrabi;kopūstgalvis|kalrabi|kaliaropė
-169298;Squash, winter, spaghetti, raw;Spagečių moliūgas, žalias;Spaghetti squash;spagečių moliūgas|makaronų moliūgas
-168580;Mushrooms, oyster, raw;Gluosninės (austrinės) kūdrinės;Oyster mushrooms;gluosninės kūdrinės|austriniai grybai|šiaudinės kūdrinės
-168576;Peppers, jalapeno, raw;Chalapeno paprika;Jalapeno;chalapeno paprika|jalapeno
-170092;Potato pancakes;Bulviniai blynai (JAV tipo);JAV bulviniai blynai (hash browns ar pancakes): ne lietuviški;bulviniai blynai|bulvių plokštainiai
-170048;Potato puffs, frozen, oven-heated;Bulvių kukuliai (puffs), šaldyti, kepti orkaitėje;Tater tots;bulvių kukuliai|bulvių rutuliukai
-169941;Persimmons, japanese, raw;Persimonas (japoninė hurma);Persimmon;persimonas|hurma|kakis
-2706962;Gyro sandwich;Kebabas (gyros) lavaše su mėsa ir daržovėmis;Gyros / kebabas;kebabas lavaše|gyros|šaurma
-2708763;Ravioli, meat-filled, no sauce;Koldūnai (ravioliai) su mėsa, virti, be padažo;USDA „ravioli“, lietuviškai koldūnai ar virtiniai;koldūnai|ravioliai|virtiniai
-2708949;Noodle pudding;Makaronų apkepas su varške ir kiaušiniais (kugel);Kugel: makaronų apkepas ne lietuviškas kugelis;makaronų apkepas|kugelis
-2706551;Gefilte fish;Žuvies kukuliai (gefilte), paruošti;Gefilte fish;žuvies kukuliai|gefilte
-2708720;Pierogi;Pierogai (virtiniai su įdaru);Pierogi;pierogai|virtiniai|koldūnai
+fdc_id;usda_description;lt_name;why_doubtful;alternatives;owner_status
+172181;Cheese, cottage, nonfat, uncreamed, dry, large or small curd;Varškė liesa, biri;Lietuviškos varškės tikslaus atitikmens USDA neturi: imtas „cottage cheese, dry curd“ (sausa, birusi);varškė liesa (sausa)|biri varškė;savininko sprendimas
+172182;Cheese, cottage, lowfat, 2% milkfat;Grūdėta varškė, 2 %;„Cottage cheese“ yra grūdėta varškė, ne klasikinė lietuviška;grūdėtoji varškė|varškė 2 %;savininko sprendimas
+172179;Cheese, cottage, creamed, large or small curd;Grūdėta varškė, riebi;„Cottage cheese“ yra grūdėta varškė, ne klasikinė lietuviška;grūdėtoji varškė|riebi varškė;savininko sprendimas
+167697;Milk, buttermilk, fluid, cultured, reduced fat;Pasukos;USDA „buttermilk“ yra pasukos, ne rūgpienis;rūgpienis|pasukos|prarūgęs pienas;savininko sprendimas
+171630;Headcheese, pork;Šaltiena (kiaulienos);Šaltiena = USDA „head cheese“ (kiaulienos drebučiai): panašu, bet ne tas pats patiekalas;šaltiena|galerta|drebučiai;savininko sprendimas
+170204;Beef, cured, pastrami;Pastrama (rūkyta jautiena);„Pastrami“ lietuvių kalboje neįprasta;pastrama|rūkyta jautiena;savininko sprendimas
+172951;Luncheon meat, pork with ham, minced, canned, includes Spam (Hormel);Mėsos konservai (kiaulienos);„Spam“ tipo konservai: prekės ženklo neminime;mėsos konservai|kiaulienos konservai;savininko sprendimas
+173859;Sausage, pork, chorizo, link or ground, raw;Čorizo dešra, žalia;Čorizo yra ispaniška dešra, nėra tikro lietuviško pavadinimo;čorizo|ispaniška rūkyta dešra;savininko sprendimas
+171775;Beef, loin, top loin steak, boneless, lip-on, separable lean and fat, trimmed to 1/8" fat, all grades, raw;Jautienos nugarinė (stripas), žalia;„Strip steak“ (nugarinė) vertimas;jautienos nugarinė|stripas|jautienos kepsnys;savininko sprendimas
+168733;Beef, flank, steak, separable lean and fat, trimmed to 0" fat, all grades, cooked, broiled;Jautienos pilvo dalis, kepta ant grotelių;„Flank steak“ vertimas: dalis nelietuviška;jautienos pilvo dalis|flankas;savininko sprendimas
+168696;Beef, round, bottom round, roast, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, roasted;Jautienos kumpio kepsnys, keptas orkaitėje;„Round steak“ vertimas;jautienos kumpio kepsnys|jautienos šlaunies kepsnys;savininko sprendimas
+169488;Beef, brisket, flat half, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, braised;Jautienos krūtinė, troškinta;„Brisket“ vertimas;jautienos krūtinė|krūtinėlė;savininko sprendimas
+168222;Pork, fresh, leg (ham), whole, separable lean and fat, raw;Kiaulienos šlaunis, žalia;„Fresh ham“ (šviežias, nerūkytas kumpis);kiaulienos šlaunis|šviežias kumpis;savininko sprendimas
+168223;Pork, fresh, leg (ham), whole, separable lean and fat, cooked, roasted;Kiaulienos šlaunis, kepta orkaitėje;„Fresh ham“ keptas;kiaulienos šlaunis, kepta|kepta kiauliena;savininko sprendimas
+171964;Fish, haddock, raw;Juodadėmė menkė, žalia;Haddock lietuviškai: ledžiukas ar juodadėmė menkė;ledžiukas|juodadėmė menkė|heidokas;savininko sprendimas
+174198;Fish, haddock, cooked, dry heat;Juodadėmė menkė, kepta orkaitėje;Haddock vertimas;ledžiukas, kepta|juodadėmė menkė, kepta;savininko sprendimas
+174199;Fish, haddock, smoked;Juodadėmė menkė, rūkyta;Haddock rūkytas;rūkytas ledžiukas|rūkyta juodadėmė menkė;savininko sprendimas
+175129;Fish, pollock, Atlantic, raw;Atlanto polakas, žalias;Pollock: polokas ar jūrų lydeka;Atlanto polokas|menkė juodoji|polakas;savininko sprendimas
+174237;Fish, pollock, Atlantic, cooked, dry heat;Atlanto polakas, keptas orkaitėje;Pollock vertimas;Atlanto polokas, kepta;savininko sprendimas
+173725;Fish, pollock, Alaska, raw;Aliaskos polakas, žalias;Pollock vertimas;Aliaskos polokas|polakas;savininko sprendimas
+171997;Fish, pike, walleye, cooked, dry heat;Starkis, keptas orkaitėje;Walleye: starkis ar sterkas;starkis|sterkas|ešerinė lydeka;savininko sprendimas
+171953;Fish, cisco, raw;Seliava, žalia;Cisco: sykas ar stinta (vertimas nevienareikšmis);sykas|seliava|ciskas;savininko sprendimas
+171954;Fish, cisco, smoked;Seliava, rūkyta;Cisco rūkytas;rūkytas sykas;savininko sprendimas
+173711;Fish, whitefish, mixed species, raw;Sykas, žalias;Whitefish: sykas, nevienareikšmis;sykas|baltoji žuvis;savininko sprendimas
+173703;Fish, swordfish, raw;Durklažuvė, žalia;Swordfish: durklažuvė ar miečiažuvė;durklažuvė|miečiažuvė;savininko sprendimas
+174220;Mollusks, scallop, mixed species, raw;Šukutės, žalios;Scallop: šukutės ar šukučių moliuskai;šukutės|šukučių moliuskai;savininko sprendimas
+171975;Mollusks, clam, mixed species, cooked, moist heat;Moliuskai, virti;Clam: moliuskai, tikslesnio lietuviško pavadinimo nėra;moliuskai|smiltinės|dvigeldžiai;savininko sprendimas
+2707181;Egg, deviled;Įdaryti kiaušiniai;Deviled eggs: lietuviško pavadinimo nėra;įdaryti kiaušiniai|kiaušiniai su majonezu;savininko sprendimas
+171242;Cheese, gruyere;Gruyère sūris;Gruyère rašyba lietuviškai;gruijero sūris|grijero sūris;savininko sprendimas
+172684;Bread, rye;Ruginė duona, šviesi;USDA „rye bread“ yra JAV šviesi ruginė duona, ne lietuviška juoda ruginė;ruginė duona (šviesi)|duona su rugiais;savininko sprendimas
+172673;Bread, egg;Chalė (kiaušininė duona);Challah tipo duona;kiaušininė duona|chalė;savininko sprendimas
+172761;Muffins, English, wheat;Angliška bandelė, kvietinė;English muffin: lietuviško pavadinimo nėra;angliška bandelė|angliškas mafinas;savininko sprendimas
+172753;Danish pastry, cinnamon, enriched;Sluoksniuotas pyragaitis su cinamonu;Danish pastry: vertimas;danų tešlos pyragaitis|kreminis pyragaitis;savininko sprendimas
+172740;Crackers, matzo, plain;Macai;Matzo vertimas;macai|neraugintas paplotis;savininko sprendimas
+171867;Cookies, Marie biscuit;Arbatiniai sausainiai;Prekės ženklas „Marie“ pašalintas, bet pavadinimas įprastas;arbatiniai sausainiai|sausainiai „Marie“;savininko sprendimas
+174956;Cookies, gingersnaps;Imbieriniai sausainiai;Imbieriniai sausainiai ar meduoliai;imbieriniai sausainiai|meduoliai;savininko sprendimas
+174940;Cake, pound, commercially prepared, other than all butter, enriched;Keksas;Pound cake: keksas ar sviestinis pyragas;keksas|sviestinis pyragas;savininko sprendimas
+168874;Quinoa, uncooked;Kvinoja, sausa;Quinoa: kvinoja ar balandų kruopos;kvinoja|balandų kruopos|kinva;savininko sprendimas
+168917;Quinoa, cooked;Kvinoja, virta;Quinoa virta;kvinoja, virta|balandų kruopos, virtos;savininko sprendimas
+173900;Cereals, CREAM OF RICE, dry;Ryžių manų kruopos, sausos;Rice farina (kvietinių tipo): vertimas;ryžių kruopos|ryžių manų kruopos;savininko sprendimas
+168905;Noodles, chinese, chow mein;Kiniški traškūs makaronai;Chow mein vertimas;kinietiški traškūs lapšiai|chow mein;savininko sprendimas
+170390;Cabbage, chinese (pak-choi), raw;Pak choi kopūstas;Bok choy;pak čoi|kinietiškas kopūstas;savininko sprendimas
+168454;Rutabagas, raw;Griežčiai;Kale/rutabaga: USDA „turnip greens“ ar „rutabaga“ (vertimas);griežčiai|kopūstinės ropės|rūtabagos;savininko sprendimas
+168424;Kohlrabi, raw;Kaliaropė;Kohlrabi;kopūstgalvis|kalrabi|kaliaropė;savininko sprendimas
+169298;Squash, winter, spaghetti, raw;Spagečių moliūgas, žalias;Spaghetti squash;spagečių moliūgas|makaronų moliūgas;savininko sprendimas
+168580;Mushrooms, oyster, raw;Gluosninės kreivabudės, žalios;Oyster mushrooms;gluosninės kūdrinės|austriniai grybai|šiaudinės kūdrinės;savininko sprendimas
+168576;Peppers, jalapeno, raw;Jalapeño paprika;Jalapeno;chalapeno paprika|jalapeno;savininko sprendimas
+170092;Potato pancakes;Bulvių blyneliai (JAV tipo);JAV bulviniai blynai (hash browns ar pancakes): ne lietuviški;bulviniai blynai|bulvių plokštainiai;savininko sprendimas
+170048;Potato puffs, frozen, oven-heated;Bulvių kroketai, šaldyti, kepti orkaitėje;Tater tots;bulvių kukuliai|bulvių rutuliukai;savininko sprendimas
+169941;Persimmons, japanese, raw;Persimonas;Persimmon;persimonas|hurma|kakis;savininko sprendimas
+2706962;Gyro sandwich;Kebabas lavaše;Gyros / kebabas;kebabas lavaše|gyros|šaurma;savininko sprendimas
+2708763;Ravioli, meat-filled, no sauce;Ravioliai su mėsa, virti;USDA „ravioli“, lietuviškai koldūnai ar virtiniai;koldūnai|ravioliai|virtiniai;savininko sprendimas
+2708949;Noodle pudding;Makaronų apkepas su varške;Kugel: makaronų apkepas ne lietuviškas kugelis;makaronų apkepas|kugelis;savininko sprendimas
+2706551;Gefilte fish;Įdaryta žuvis (gefilte);Gefilte fish;žuvies kukuliai|gefilte;savininko sprendimas
+2708720;Pierogi;Virtiniai su įdaru;Pierogi;pierogai|virtiniai|koldūnai;savininko sprendimas

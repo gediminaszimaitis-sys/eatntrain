@@ -108,9 +108,9 @@ begin
   perform test_helpers.expect_error('insert into public.reference_foods (source_id, name, license, source_url, source_version, import_batch, data_type, composition) values (''LT-c4'', ''x'', ''c'', ''u'', ''v'', gen_random_uuid(), ''composed'', jsonb_build_object(''assumptions'', repeat(''x'', 4000)))', array['23514']);
   perform test_helpers.expect_error('insert into public.reference_foods (source_id, name, license, source_url, source_version, import_batch, data_type, composition) values (''LT-c5'', ''x'', ''c'', ''u'', ''v'', gen_random_uuid(), ''sr_legacy'', ''{"items":[]}''::jsonb)', array['23514']);
   insert into public.reference_foods (source_id, name, license, source_url, source_version, import_batch, data_type, composition, prep, food_group)
-    values ('LT-cepelinai', 'Cepelinai', 'sudaryta iš USDA ingredientų (CC0 1.0)', 'https://fdc.nal.usda.gov/', 'v', gen_random_uuid(), 'composed',
+    values ('LT-test-cepelinai', 'Cepelinai', 'sudaryta iš USDA ingredientų (CC0 1.0)', 'https://fdc.nal.usda.gov/', 'v', gen_random_uuid(), 'composed',
       '{"items":[{"source_id":"170026","grams":300}],"assumptions":"made-up test recipe"}', 'boiled', 'patiekalai');
-  perform test_helpers.ok((select source = 'usda' and data_type = 'composed' from public.reference_foods where source_id = 'LT-cepelinai'), 'a composed dish keeps source usda');
+  perform test_helpers.ok((select source = 'usda' and data_type = 'composed' from public.reference_foods where source_id = 'LT-test-cepelinai'), 'a composed dish keeps source usda');
   -- composition must not sit on a food that is not composed
   perform test_helpers.expect_error('update public.reference_foods set composition = ''{}''::jsonb where source_id = ''T-ok1''', array['23514']);
 end $$;
