@@ -212,15 +212,22 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect.poll(() => dayParam(page)).toBe(YESTERDAY);
       await expect(page.getByText('Vakarykštis sumuštinis')).toBeVisible();
       await expect(page.getByRole('button', { name: /^Kalorijos 320/ })).toBeVisible();
+      await page.waitForTimeout(500);
       await swipeLeft(page);
       await expect.poll(() => dayParam(page)).toBeNull();
       await expect(page.getByRole('button', { name: /^Kalorijos 1.500/ })).toBeVisible();
+      await page.waitForTimeout(500);
       expect(errors).toEqual([]);
-      // two days back, then one forward
+      // two days back, then one forward (each time after the new day has finished loading: a finger that lands on a card which is
+      // replaced while the finger is still down never reaches the screen, in a browser or on a phone)
       await swipeRight(page);
       await expect.poll(() => dayParam(page)).toBe(YESTERDAY);
+      await expect(page.getByRole('button', { name: /^Kalorijos 320/ })).toBeVisible();
+      await page.waitForTimeout(500);
       await swipeRight(page);
       await expect.poll(() => dayParam(page)).toBe(vilniusDay(2));
+      await expect(page.getByRole('button', { name: /^Kalorijos 0 / })).toBeVisible();
+      await page.waitForTimeout(500);
       await swipeLeft(page);
       await expect.poll(() => dayParam(page)).toBe(YESTERDAY);
     });
