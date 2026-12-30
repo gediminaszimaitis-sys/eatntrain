@@ -6,6 +6,7 @@ import { Text as RNText, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ICON_NAMES, Icon } from '@/components/icon';
+import { DayHeaderPreview } from '@/features/design/day-header-preview';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button, IconButton } from '@/components/button';
 import { Card } from '@/components/card';
@@ -302,6 +303,7 @@ function Page({ onChoice, choice }: { onChoice: (c: ThemeChoice) => void; choice
         <Section title={lt.design.shapes}><Shapes /></Section>
         <Section title={lt.design.icons} hint={lt.design.iconsHint}><Icons /></Section>
         <Section title={lt.design.components}><Components /></Section>
+        <Section title={lt.dayHeader.section} hint={lt.dayHeader.sectionHint}><DayHeaderPreview /></Section>
       </ScrollView>
     </View>
   );
