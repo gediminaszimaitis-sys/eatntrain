@@ -1,0 +1,23 @@
+fdc_id;dataset;usda_description;lt_name;kinds;reason;acknowledged
+173688;SR Legacy;Fish, salmon, chinook, raw;Karališkoji lašiša (chinook), žalia;water-sum;vanduo + baltymai + riebalai + angliavandeniai = 101.9 g / 100 g;true
+171999;SR Legacy;Fish, salmon, chinook, cooked, dry heat;Karališkoji lašiša (chinook), kepta orkaitėje;water-sum;vanduo + baltymai + riebalai + angliavandeniai = 104.7 g / 100 g;true
+168882;SR Legacy;Rice, white, short-grain, enriched, cooked;Apvalūs baltieji ryžiai, virti;conversion|missing-core;Skaidulos nežinomos, o angliavandeniai by difference 28.7 g (su skaidulomis): negalima paversti, paliekama null | nežinoma vertė: angliavandeniai;true
+168872;SR Legacy;Oat bran, raw;Avižų sėlenos, sausos;energy-macros;kcal 246 nesutampa su makroelementais (tikėtina 366–366);true
+168873;SR Legacy;Oat bran, cooked;Avižų sėlenų košė, virta;energy-macros;kcal 40 nesutampa su makroelementais (tikėtina 61–61);true
+168907;SR Legacy;Noodles, japanese, soba, cooked;Grikių lapšiai (soba), virti;conversion|missing-core;Skaidulos nežinomos, o angliavandeniai by difference 21.4 g (su skaidulomis): negalima paversti, paliekama null | nežinoma vertė: angliavandeniai;true
+169728;SR Legacy;Pasta, fresh-refrigerated, plain, cooked;Šviežiai šaldyti makaronai, virti;conversion|missing-core;Skaidulos nežinomos, o angliavandeniai by difference 24.9 g (su skaidulomis): negalima paversti, paliekama null | nežinoma vertė: angliavandeniai;true
+169228;SR Legacy;Eggplant, raw;Baklažanas, žalias;conversion|sugar-over-carbs;Cukrus 3.53 g didesnis už angliavandenius 2.88 g (+0,5) | cukrūs 3.53 g didesni už angliavandenius 2.88 g;true
+168421;SR Legacy;Kale, raw;Garbanotasis kopūstas (kelis), žalias;conversion|sugar-over-carbs;Cukrus 0.99 g didesnis už angliavandenius 0.32 g (+0,5) | cukrūs 0.99 g didesni už angliavandenius 0.32 g;true
+170051;SR Legacy;Tomatoes, red, ripe, canned, packed in tomato juice;Pomidorai, konservuoti savose sultyse;conversion|sugar-over-carbs;Cukrus 2.55 g didesnis už angliavandenius 1.57 g (+0,5) | cukrūs 2.55 g didesni už angliavandenius 1.57 g;true
+2346401;Foundation;Potatoes, russet, without skin, raw;Bulvės (rudosios), nulupta, žalios;energy-macros;kcal 81 nesutampa su makroelementais (tikėtina 54–54);true
+2346402;Foundation;Potatoes, red, without skin, raw;Bulvės (raudonosios), nulupta, žalios;energy-macros;kcal 73 nesutampa su makroelementais (tikėtina 48–48);true
+169092;SR Legacy;Melons, cantaloupe, raw;Melionas (kantalupa);conversion|sugar-over-carbs;Cukrus 7.86 g didesnis už angliavandenius 7.26 g (+0,5) | cukrūs 7.86 g didesni už angliavandenius 7.26 g;true
+168155;SR Legacy;Limes, raw;Laimas;energy-macros;kcal 30 nesutampa su makroelementais (tikėtina 41–41);true
+173946;SR Legacy;Blackberries, raw;Gervuogės;conversion|sugar-over-carbs;Cukrus 4.88 g didesnis už angliavandenius 4.31 g (+0,5) | cukrūs 4.88 g didesni už angliavandenius 4.31 g;true
+173963;SR Legacy;Currants, european black, raw;Juodieji serbentai;conversion|missing-core;Skaidulos nežinomos, o angliavandeniai by difference 15.4 g (su skaidulomis): negalima paversti, paliekama null | nežinoma vertė: angliavandeniai;true
+171721;SR Legacy;Crabapples, raw;Miško obuoliai (laukiniai obuoliai);conversion|missing-core;Skaidulos nežinomos, o angliavandeniai by difference 20 g (su skaidulomis): negalima paversti, paliekama null | nežinoma vertė: angliavandeniai;true
+168998;SR Legacy;Rose Hips, wild (Northern Plains Indians);Erškėtuogės;energy-macros;kcal 162 nesutampa su makroelementais (tikėtina 114–114);true
+2710819;Foundation;Chia seeds, dry, raw;Čia sėklos;conversion|missing-core;Skaidulos nežinomos, o angliavandeniai by difference 38.3 g (su skaidulomis): negalima paversti, paliekama null | nežinoma vertė: angliavandeniai;true
+172455;SR Legacy;Falafel, home-prepared;Falafelis, naminis;conversion|missing-core;Skaidulos nežinomos, o angliavandeniai by difference 31.8 g (su skaidulomis): negalima paversti, paliekama null | nežinoma vertė: angliavandeniai;true
+174272;SR Legacy;Tempeh;Tempe;conversion|missing-core;Skaidulos nežinomos, o angliavandeniai by difference 7.64 g (su skaidulomis): negalima paversti, paliekama null | nežinoma vertė: angliavandeniai;true
+172241;SR Legacy;Vinegar, balsamic;Balzamiko actas;conversion|missing-core;Skaidulos nežinomos, o angliavandeniai by difference 17 g (su skaidulomis): negalima paversti, paliekama null | nežinoma vertė: angliavandeniai;true

@@ -1,0 +1,188 @@
+source_id;ingredient_fdc_id;ingredient_lt_name;grams
+LT-cepelinai;170026;Bulvės, žalios (su žieve);900
+LT-cepelinai;170440;Bulvės, virtos be žievės;150
+LT-cepelinai;167902;Kiaulienos faršas, žalias;350
+LT-cepelinai;170000;Svogūnas;60
+LT-cepelinai;173468;Druska, valgomoji;10
+LT-saltibarsciai;170904;Kefyras, liesas, natūralus;600
+LT-saltibarsciai;169146;Burokėlis, virtas;150
+LT-saltibarsciai;168409;Agurkas (su žieve);100
+LT-saltibarsciai;170005;Svogūnų laiškai;30
+LT-saltibarsciai;172233;Krapai, švieži;10
+LT-saltibarsciai;173424;Kiaušinis, kietai virtas;100
+LT-saltibarsciai;171257;Grietinė (apie 19 % riebumo);50
+LT-saltibarsciai;173468;Druska, valgomoji;4
+LT-barsciai;169145;Burokėlis, žalias;300
+LT-barsciai;170026;Bulvės, žalios (su žieve);200
+LT-barsciai;170393;Morka;80
+LT-barsciai;170000;Svogūnas;60
+LT-barsciai;171025;Saulėgrąžų aliejus;15
+LT-barsciai;171257;Grietinė (apie 19 % riebumo);60
+LT-barsciai;173468;Druska, valgomoji;8
+LT-kopustu-sriuba;169975;Kopūstas baltagūžis;400
+LT-kopustu-sriuba;170026;Bulvės, žalios (su žieve);250
+LT-kopustu-sriuba;170393;Morka;80
+LT-kopustu-sriuba;170000;Svogūnas;60
+LT-kopustu-sriuba;167843;Kiaulienos mentė, žalia;150
+LT-kopustu-sriuba;171025;Saulėgrąžų aliejus;10
+LT-kopustu-sriuba;173468;Druska, valgomoji;10
+LT-raugintu-kopustu-sriuba;169279;Raugintų kopūstų salotos (rauginti kopūstai);400
+LT-raugintu-kopustu-sriuba;170026;Bulvės, žalios (su žieve);250
+LT-raugintu-kopustu-sriuba;168277;Šoninė (bekonas), žalia;100
+LT-raugintu-kopustu-sriuba;170000;Svogūnas;60
+LT-raugintu-kopustu-sriuba;170393;Morka;80
+LT-raugintu-kopustu-sriuba;171025;Saulėgrąžų aliejus;10
+LT-raugintu-kopustu-sriuba;173468;Druska, valgomoji;6
+LT-vistienos-sriuba-su-makaronais;173627;Vištienos šlaunelė be odos, žalia;400
+LT-vistienos-sriuba-su-makaronais;170393;Morka;100
+LT-vistienos-sriuba-su-makaronais;170000;Svogūnas;60
+LT-vistienos-sriuba-su-makaronais;170026;Bulvės, žalios (su žieve);200
+LT-vistienos-sriuba-su-makaronais;169736;Makaronai, sausi;100
+LT-vistienos-sriuba-su-makaronais;173468;Druska, valgomoji;10
+LT-bulviu-kugelis;170026;Bulvės, žalios (su žieve);1000
+LT-bulviu-kugelis;168277;Šoninė (bekonas), žalia;150
+LT-bulviu-kugelis;170000;Svogūnas;80
+LT-bulviu-kugelis;171287;Kiaušinis (visas), žalias;110
+LT-bulviu-kugelis;171267;Pienas 2 % riebumo;100
+LT-bulviu-kugelis;173468;Druska, valgomoji;8
+LT-bulviniai-blynai;170026;Bulvės, žalios (su žieve);800
+LT-bulviniai-blynai;170000;Svogūnas;60
+LT-bulviniai-blynai;171287;Kiaušinis (visas), žalias;55
+LT-bulviniai-blynai;168894;Kvietiniai miltai (balti, universalūs);40
+LT-bulviniai-blynai;173468;Druska, valgomoji;6
+LT-bulviniai-blynai;171025;Saulėgrąžų aliejus;45
+LT-balandeliai;169975;Kopūstas baltagūžis;600
+LT-balandeliai;171796;Jautienos faršas (apie 15 % riebumo), žalias;250
+LT-balandeliai;167902;Kiaulienos faršas, žalias;250
+LT-balandeliai;168878;Baltieji ryžiai (ilgagrūdžiai), virti;150
+LT-balandeliai;173468;Druska, valgomoji;10
+LT-balandeliai;170000;Svogūnas;80
+LT-balandeliai;170393;Morka;80
+LT-balandeliai;171025;Saulėgrąžų aliejus;20
+LT-kibinai;168894;Kvietiniai miltai (balti, universalūs);500
+LT-kibinai;173430;Sviestas, nesūdytas;100
+LT-kibinai;171287;Kiaušinis (visas), žalias;55
+LT-kibinai;171267;Pienas 2 % riebumo;100
+LT-kibinai;171796;Jautienos faršas (apie 15 % riebumo), žalias;250
+LT-kibinai;170000;Svogūnas;100
+LT-kibinai;173468;Druska, valgomoji;8
+LT-vedarai;170026;Bulvės, žalios (su žieve);1500
+LT-vedarai;168277;Šoninė (bekonas), žalia;250
+LT-vedarai;170000;Svogūnas;100
+LT-vedarai;173468;Druska, valgomoji;15
+LT-sakotis;171287;Kiaušinis (visas), žalias;600
+LT-sakotis;173430;Sviestas, nesūdytas;250
+LT-sakotis;169655;Cukrus, baltas;250
+LT-sakotis;168894;Kvietiniai miltai (balti, universalūs);300
+LT-sakotis;171257;Grietinė (apie 19 % riebumo);100
+LT-kolduniai-su-mesa;168894;Kvietiniai miltai (balti, universalūs);400
+LT-kolduniai-su-mesa;171287;Kiaušinis (visas), žalias;55
+LT-kolduniai-su-mesa;167902;Kiaulienos faršas, žalias;250
+LT-kolduniai-su-mesa;171796;Jautienos faršas (apie 15 % riebumo), žalias;250
+LT-kolduniai-su-mesa;170000;Svogūnas;80
+LT-kolduniai-su-mesa;173468;Druska, valgomoji;8
+LT-virtiniai-su-bulvemis;168894;Kvietiniai miltai (balti, universalūs);400
+LT-virtiniai-su-bulvemis;171287;Kiaušinis (visas), žalias;55
+LT-virtiniai-su-bulvemis;170440;Bulvės, virtos be žievės;600
+LT-virtiniai-su-bulvemis;170000;Svogūnas;80
+LT-virtiniai-su-bulvemis;171025;Saulėgrąžų aliejus;30
+LT-virtiniai-su-bulvemis;173468;Druska, valgomoji;8
+LT-virtiniai-su-varske;168894;Kvietiniai miltai (balti, universalūs);400
+LT-virtiniai-su-varske;171287;Kiaušinis (visas), žalias;110
+LT-virtiniai-su-varske;172179;Varškė (kreminis varškės sūris), kreminė, riebi;500
+LT-virtiniai-su-varske;169655;Cukrus, baltas;30
+LT-virtiniai-su-varske;173468;Druska, valgomoji;3
+LT-kotletai;167902;Kiaulienos faršas, žalias;300
+LT-kotletai;171796;Jautienos faršas (apie 15 % riebumo), žalias;300
+LT-kotletai;170000;Svogūnas;80
+LT-kotletai;171287;Kiaušinis (visas), žalias;55
+LT-kotletai;172793;Vakarinė bandelė, balta;60
+LT-kotletai;171267;Pienas 2 % riebumo;50
+LT-kotletai;171025;Saulėgrąžų aliejus;30
+LT-kotletai;173468;Druska, valgomoji;8
+LT-silke-pataluose;175118;Silkė (Atlanto), marinuota;300
+LT-silke-pataluose;170440;Bulvės, virtos be žievės;400
+LT-silke-pataluose;170393;Morka;200
+LT-silke-pataluose;169146;Burokėlis, virtas;400
+LT-silke-pataluose;170000;Svogūnas;100
+LT-silke-pataluose;173424;Kiaušinis, kietai virtas;150
+LT-silke-pataluose;171009;Majonezas (apie 70 % riebalų);250
+LT-silke-pataluose;173468;Druska, valgomoji;3
+LT-juoda-rugine-duona;168885;Ruginiai miltai (tamsūs);600
+LT-juoda-rugine-duona;168894;Kvietiniai miltai (balti, universalūs);100
+LT-juoda-rugine-duona;169655;Cukrus, baltas;15
+LT-juoda-rugine-duona;173468;Druska, valgomoji;10
+LT-varskes-surelis;172179;Varškė (kreminis varškės sūris), kreminė, riebi;400
+LT-varskes-surelis;169655;Cukrus, baltas;80
+LT-varskes-surelis;173430;Sviestas, nesūdytas;40
+LT-varskes-surelis;167587;Pieninis šokoladas;150
+LT-bulves-su-spirgucais;170440;Bulvės, virtos be žievės;600
+LT-bulves-su-spirgucais;168322;Šoninė (bekonas), keptas keptuvėje;100
+LT-bulves-su-spirgucais;170000;Svogūnas;50
+LT-bulves-su-spirgucais;173468;Druska, valgomoji;3
+LT-grikiai-su-spirgucais;170686;Grikiai (skrudinti), virti;600
+LT-grikiai-su-spirgucais;168322;Šoninė (bekonas), keptas keptuvėje;60
+LT-grikiai-su-spirgucais;170000;Svogūnas;100
+LT-grikiai-su-spirgucais;171025;Saulėgrąžų aliejus;15
+LT-grikiai-su-spirgucais;173468;Druska, valgomoji;4
+LT-makaronai-su-farsu;169737;Makaronai, virti;400
+LT-makaronai-su-farsu;171796;Jautienos faršas (apie 15 % riebumo), žalias;250
+LT-makaronai-su-farsu;170000;Svogūnas;80
+LT-makaronai-su-farsu;170457;Pomidoras;300
+LT-makaronai-su-farsu;171025;Saulėgrąžų aliejus;15
+LT-makaronai-su-farsu;173468;Druska, valgomoji;5
+LT-troskinti-kopustai-su-mesa;169975;Kopūstas baltagūžis;800
+LT-troskinti-kopustai-su-mesa;167843;Kiaulienos mentė, žalia;300
+LT-troskinti-kopustai-su-mesa;170000;Svogūnas;80
+LT-troskinti-kopustai-su-mesa;170393;Morka;80
+LT-troskinti-kopustai-su-mesa;171025;Saulėgrąžų aliejus;20
+LT-troskinti-kopustai-su-mesa;173468;Druska, valgomoji;8
+LT-sklindziai;168894;Kvietiniai miltai (balti, universalūs);250
+LT-sklindziai;171287;Kiaušinis (visas), žalias;55
+LT-sklindziai;171267;Pienas 2 % riebumo;150
+LT-sklindziai;169655;Cukrus, baltas;20
+LT-sklindziai;171688;Obuolys (su žieve);300
+LT-sklindziai;171025;Saulėgrąžų aliejus;60
+LT-lietiniai-blynai;168894;Kvietiniai miltai (balti, universalūs);250
+LT-lietiniai-blynai;171287;Kiaušinis (visas), žalias;110
+LT-lietiniai-blynai;171267;Pienas 2 % riebumo;400
+LT-lietiniai-blynai;171025;Saulėgrąžų aliejus;20
+LT-lietiniai-blynai;169655;Cukrus, baltas;15
+LT-lietiniai-blynai;173468;Druska, valgomoji;3
+LT-varskes-apkepas;172179;Varškė (kreminis varškės sūris), kreminė, riebi;500
+LT-varskes-apkepas;171287;Kiaušinis (visas), žalias;110
+LT-varskes-apkepas;168933;Manų kruopos (kvietinės), sausos;50
+LT-varskes-apkepas;169655;Cukrus, baltas;60
+LT-varskes-apkepas;173430;Sviestas, nesūdytas;20
+LT-varskes-apkepas;171257;Grietinė (apie 19 % riebumo);50
+LT-varskes-apkepas;168165;Razinos;50
+LT-varskeciai;172179;Varškė (kreminis varškės sūris), kreminė, riebi;500
+LT-varskeciai;171287;Kiaušinis (visas), žalias;55
+LT-varskeciai;168894;Kvietiniai miltai (balti, universalūs);80
+LT-varskeciai;169655;Cukrus, baltas;40
+LT-varskeciai;171025;Saulėgrąžų aliejus;40
+LT-zemaiciu-blynai;170026;Bulvės, žalios (su žieve);800
+LT-zemaiciu-blynai;167902;Kiaulienos faršas, žalias;250
+LT-zemaiciu-blynai;170000;Svogūnas;80
+LT-zemaiciu-blynai;171025;Saulėgrąžų aliejus;50
+LT-zemaiciu-blynai;173468;Druska, valgomoji;8
+LT-obuoliu-pyragas;168894;Kvietiniai miltai (balti, universalūs);250
+LT-obuoliu-pyragas;171287;Kiaušinis (visas), žalias;165
+LT-obuoliu-pyragas;169655;Cukrus, baltas;200
+LT-obuoliu-pyragas;173430;Sviestas, nesūdytas;150
+LT-obuoliu-pyragas;171688;Obuolys (su žieve);800
+LT-bulviu-apkepas-su-farsu;170440;Bulvės, virtos be žievės;700
+LT-bulviu-apkepas-su-farsu;171796;Jautienos faršas (apie 15 % riebumo), žalias;250
+LT-bulviu-apkepas-su-farsu;170000;Svogūnas;80
+LT-bulviu-apkepas-su-farsu;171267;Pienas 2 % riebumo;100
+LT-bulviu-apkepas-su-farsu;171287;Kiaušinis (visas), žalias;55
+LT-bulviu-apkepas-su-farsu;173430;Sviestas, nesūdytas;20
+LT-bulviu-apkepas-su-farsu;173468;Druska, valgomoji;6
+LT-kepta-duona;172684;Ruginė duona (JAV tipo, šviesi);300
+LT-kepta-duona;171025;Saulėgrąžų aliejus;60
+LT-kepta-duona;173468;Druska, valgomoji;3
+LT-tinginys;171867;Sausainiai „Marie“ (arbatiniai);400
+LT-tinginys;173430;Sviestas, nesūdytas;200
+LT-tinginys;171275;Sutirštintas pienas su cukrumi;200
+LT-tinginys;169593;Kakava, sausa (nesaldinta);50
+LT-tinginys;170187;Graikiniai riešutai;100

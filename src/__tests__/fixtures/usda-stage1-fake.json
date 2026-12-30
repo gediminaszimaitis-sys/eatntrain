@@ -1,0 +1,482 @@
+{
+ "Foundation": [
+  {
+   "fdcId": 9001,
+   "description": "Chicken, breast, meat only, raw",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 120
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 22.5
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 2.6
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 0
+    },
+    {
+     "nutrient": {
+      "id": 1079
+     },
+     "amount": 0
+    },
+    {
+     "nutrient": {
+      "id": 2000
+     },
+     "amount": 0
+    },
+    {
+     "nutrient": {
+      "id": 1258
+     },
+     "amount": 0.7
+    },
+    {
+     "nutrient": {
+      "id": 1093
+     },
+     "amount": 45
+    },
+    {
+     "nutrient": {
+      "id": 1051
+     },
+     "amount": 74
+    }
+   ]
+  }
+ ],
+ "SR Legacy": [
+  {
+   "fdcId": 9002,
+   "description": "Fake food, raw",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 500
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 60
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 30
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 30
+    },
+    {
+     "nutrient": {
+      "id": 1079
+     },
+     "amount": 0
+    }
+   ]
+  },
+  {
+   "fdcId": 9003,
+   "description": "Fake fruit, raw",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 40
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 0.5
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 0.2
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 5
+    },
+    {
+     "nutrient": {
+      "id": 1079
+     },
+     "amount": 1
+    },
+    {
+     "nutrient": {
+      "id": 2000
+     },
+     "amount": 9
+    }
+   ]
+  },
+  {
+   "fdcId": 9004,
+   "description": "Fake bar, raw",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 20
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 20
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 10
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 10
+    },
+    {
+     "nutrient": {
+      "id": 1079
+     },
+     "amount": 0
+    }
+   ]
+  },
+  {
+   "fdcId": 9005,
+   "description": "Fake rice, white, cooked",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 130
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 2.7
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 0.3
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 28
+    },
+    {
+     "nutrient": {
+      "id": 1079
+     },
+     "amount": 0.4
+    }
+   ]
+  },
+  {
+   "fdcId": 9006,
+   "description": "Beef, cooked",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 250
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 26
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 15
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 0
+    },
+    {
+     "nutrient": {
+      "id": 1079
+     },
+     "amount": 0
+    }
+   ]
+  },
+  {
+   "fdcId": 9007,
+   "description": "Beverage, fake cola",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 40
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 0
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 0
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 10
+    },
+    {
+     "nutrient": {
+      "id": 1079
+     },
+     "amount": 0
+    }
+   ]
+  },
+  {
+   "fdcId": 9008,
+   "description": "Fake cheese, plain",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 300
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 20
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 24
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 2
+    },
+    {
+     "nutrient": {
+      "id": 1079
+     },
+     "amount": 0
+    }
+   ]
+  },
+  {
+   "fdcId": 9009,
+   "description": "Fake cheese, plain, other",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 310
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 21
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 25
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 2
+    },
+    {
+     "nutrient": {
+      "id": 1079
+     },
+     "amount": 0
+    }
+   ]
+  },
+  {
+   "fdcId": 9010,
+   "description": "Fake potato, boiled",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 86
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 1.7
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 0.1
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "fdcId": 171077,
+   "description": "Chicken, existing",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 120
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 22.5
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 2.6
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 0
+    },
+    {
+     "nutrient": {
+      "id": 1079
+     },
+     "amount": 0
+    }
+   ]
+  }
+ ],
+ "FNDDS": [
+  {
+   "fdcId": 9011,
+   "description": "Fake stew, NFS",
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1008
+     },
+     "amount": 100
+    },
+    {
+     "nutrient": {
+      "id": 1003
+     },
+     "amount": 8
+    },
+    {
+     "nutrient": {
+      "id": 1004
+     },
+     "amount": 4
+    },
+    {
+     "nutrient": {
+      "id": 1005
+     },
+     "amount": 8
+    },
+    {
+     "nutrient": {
+      "id": 1079
+     },
+     "amount": 1
+    },
+    {
+     "nutrient": {
+      "id": 2000
+     },
+     "amount": 2
+    },
+    {
+     "nutrient": {
+      "id": 1258
+     },
+     "amount": 1.5
+    },
+    {
+     "nutrient": {
+      "id": 1093
+     },
+     "amount": 300
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+fdc_id;decision;kind;reason
+173688;reject;water-sum;USDA duomenų neatitikimas: vanduo plius makroelementai viršija 100 g (101.9)
+171999;reject;water-sum;USDA duomenų neatitikimas: vanduo plius makroelementai viršija 100 g (104.7)
+168882;reject;missing-core;skaidulos nežinomos, todėl angliavandeniai (be skaidulų) nežinomi, null nekeičiamas į 0
+168907;reject;missing-core;skaidulos nežinomos, todėl angliavandeniai nežinomi
+169728;reject;missing-core;skaidulos nežinomos, todėl angliavandeniai nežinomi
+173963;reject;missing-core;skaidulos nežinomos, todėl angliavandeniai nežinomi
+171721;reject;missing-core;skaidulos nežinomos, todėl angliavandeniai nežinomi
+2710819;reject;missing-core;skaidulos nežinomos, todėl angliavandeniai nežinomi
+172455;reject;missing-core;skaidulos nežinomos, todėl angliavandeniai nežinomi
+174272;reject;missing-core;skaidulos nežinomos, todėl angliavandeniai nežinomi
+172241;reject;missing-core;skaidulos nežinomos, todėl angliavandeniai nežinomi
+168872;reject;energy-macros;USDA kcal (246) nesutampa su makroelementais (apie 366): duomenys nepatikimi
+168873;reject;energy-macros;USDA kcal (40) nesutampa su makroelementais (apie 61): duomenys nepatikimi
+2346401;reject;energy-macros;Foundation: angliavandeniai be skaidulų tik 2.9 g, kcal 81: vertės nesuderintos (naudojama SR Legacy žalia bulvė)
+2346402;reject;energy-macros;Foundation: vertės nesuderintos (naudojama SR Legacy žalia bulvė)
+168998;reject;energy-macros;USDA kcal 162 nesutampa su makroelementais (apie 114)
+168155;reject;energy-macros;USDA kcal 30 nesutampa su makroelementais (apie 41)
+169228;reject;sugar-over-carbs;cukrūs didesni už angliavandenius daugiau nei 0.5 g: duombazė tokio įrašo nepriimtų
+168421;reject;sugar-over-carbs;cukrūs didesni už angliavandenius daugiau nei 0.5 g: duombazė tokio įrašo nepriimtų
+170051;reject;sugar-over-carbs;cukrūs didesni už angliavandenius daugiau nei 0.5 g: duombazė tokio įrašo nepriimtų
+169092;reject;sugar-over-carbs;cukrūs didesni už angliavandenius daugiau nei 0.5 g: duombazė tokio įrašo nepriimtų
+173946;reject;sugar-over-carbs;cukrūs didesni už angliavandenius daugiau nei 0.5 g: duombazė tokio įrašo nepriimtų
+171401;accept;extreme;grynas riebalas: 902 kcal / 100 g yra USDA vertė (riba 1000 kcal duombazėje)
+169593;accept;energy-macros;USDA oficiali kakavos energija (228 kcal): skaidulų daug, USDA naudoja specifinius koeficientus
+173746;accept;energy-macros;USDA oficiali energija (140 kcal), skiriasi nuo 4/9/4 skaičiavimo
+172237;accept;energy-macros;actas turi energijos iš acto rūgšties, kurios 4/9/4 formulė nemato
+172240;accept;energy-macros;vynuogių actas turi energijos iš acto rūgšties ir cukrų pėdsakų

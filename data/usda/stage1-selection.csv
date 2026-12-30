@@ -1,0 +1,814 @@
+fdc_id;dataset;source_version;usda_description;lt_name;food_group;common_proposal;status;prep;prep_doubt;known_values;reason
+167522;SR Legacy;2018-04;Pie, Dutch Apple, Commercially Prepared;Obuolių pyragas, parduotuvinis;saldumynai ir užkandžiai;false;selected;baked;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167542;SR Legacy;2018-04;Snacks, granola bars, hard, plain;Granolos batonėlis;saldumynai ir užkandžiai;true;selected;processed;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+167555;SR Legacy;2018-04;Snacks, pretzels, hard, plain, salted;Sūrūs pagaliukai (kietieji riestainiai);saldumynai ir užkandžiai;false;selected;processed;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167558;SR Legacy;2018-04;Snacks, tortilla chips, plain, white corn, salted;Kukurūzų traškučiai (tortilijų), sūdyti;saldumynai ir užkandžiai;false;selected;processed;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167571;SR Legacy;2018-04;Candies, white chocolate;Baltasis šokoladas;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167572;SR Legacy;2018-04;Ice creams, vanilla, light;Vanilinis ledai, lengvi;pieno produktai;false;selected;processed;true;8;pieno produktai | vienas produktas: SR Legacy
+167573;SR Legacy;2018-04;Ice creams, vanilla, rich;Vanilinis ledai, riebūs (rich);pieno produktai;false;selected;processed;true;8;pieno produktai | vienas produktas: SR Legacy
+167574;SR Legacy;2018-04;Desserts, flan, caramel custard, prepared-from-recipe;Karamelinis pudingas (flan);pieno produktai;false;selected;processed;true;8;pieno produktai | vienas produktas: SR Legacy
+167575;SR Legacy;2018-04;Ice creams, vanilla;Vanilinis ledai;pieno produktai;true;selected;processed;true;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+167577;SR Legacy;2018-04;Sherbet, orange;Apelsinų šerbetas;saldumynai ir užkandžiai;false;selected;processed;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167587;SR Legacy;2018-04;Candies, milk chocolate;Pieninis šokoladas;saldumynai ir užkandžiai;true;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+167694;SR Legacy;2018-04;Sausage, turkey and pork, fresh, bulk, patty or link, cooked;Kiaulienos ir kalakutienos dešrelė, kepta;mėsos gaminiai;false;selected;pan_fried;true;8;mėsos gaminiai | vienas produktas: SR Legacy
+167697;SR Legacy;2018-04;Milk, buttermilk, fluid, cultured, reduced fat;Pasukos (rūgpienis), nenugriebtos mažai;pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+167702;SR Legacy;2018-04;Oil, flaxseed, cold pressed;Linų sėmenų aliejus;aliejai ir riebalai;false;selected;unknown;false;8;aliejai ir riebalai | vienas produktas: SR Legacy
+167736;SR Legacy;2018-04;Mayonnaise dressing, no cholesterol;Majonezas be cholesterolio;padažai;false;selected;processed;true;8;padažai | vienas produktas: SR Legacy
+167742;SR Legacy;2018-04;Mollusks, scallop, (bay and sea), cooked, steamed;Šukutės (moliuskai), garuose virtos;žuvis ir jūros gėrybės;false;selected;boiled;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+167746;SR Legacy;2018-04;Lemons, raw, without peel;Citrina, be žievės;vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+167755;SR Legacy;2018-04;Raspberries, raw;Avietės;vaisiai ir uogos;true;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+167758;SR Legacy;2018-04;Rhubarb, raw;Rabarbarai;vaisiai ir uogos;false;selected;raw;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+167765;SR Legacy;2018-04;Watermelon, raw;Arbūzas;vaisiai ir uogos;true;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+167767;SR Legacy;2018-04;Pineapple, canned, juice pack, drained;Ananasai, konservuoti savo sultyse (nusunkti);vaisiai ir uogos;false;selected;processed;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+167772;SR Legacy;2018-04;Applesauce, canned, unsweetened, with added ascorbic acid;Obuolių tyrė, be cukraus;vaisiai ir uogos;false;selected;processed;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+167811;SR Legacy;2018-04;Pork, fresh, backfat, raw;Kiaulienos lašiniai, žali;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+167820;SR Legacy;2018-04;Pork, fresh, loin, whole, separable lean and fat, cooked, broiled;Kiaulienos nugarinė, kepta ant grotelių;mėsa;false;selected;grilled;false;8;mėsa | vienas produktas: SR Legacy
+167821;SR Legacy;2018-04;Pork, fresh, loin, whole, separable lean and fat, cooked, roasted;Kiaulienos nugarinė, kepta orkaitėje;mėsa;true;selected;baked;false;8;mėsa | vienas produktas: SR Legacy | bendrai dažnas (common)
+167827;SR Legacy;2018-04;Pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, cooked, broiled;Kiaulienos nugarinės kepsnys su kaulu, kepta ant grotelių;mėsa;false;selected;grilled;false;8;mėsa | vienas produktas: SR Legacy
+167843;SR Legacy;2018-04;Pork, fresh, shoulder, whole, separable lean and fat, raw;Kiaulienos mentė, žalia;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+167844;SR Legacy;2018-04;Pork, fresh, shoulder, whole, separable lean and fat, cooked, roasted;Kiaulienos mentė, kepta orkaitėje;mėsa;false;selected;baked;false;8;mėsa | vienas produktas: SR Legacy
+167853;SR Legacy;2018-04;Pork, fresh, spareribs, separable lean and fat, raw;Kiaulienos šonkauliukai, žali;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+167854;SR Legacy;2018-04;Pork, fresh, spareribs, separable lean and fat, cooked, braised;Kiaulienos šonkauliukai, troškinti;mėsa;false;selected;stewed;false;8;mėsa | vienas produktas: SR Legacy
+167862;SR Legacy;2018-04;Pork, fresh, variety meats and by-products, liver, raw;Kiaulienos kepenys, žalios;mėsa;false;selected;raw;false;7;mėsa | vienas produktas: SR Legacy
+167863;SR Legacy;2018-04;Pork, fresh, variety meats and by-products, liver, cooked, braised;Kiaulienos kepenys, troškintos;mėsa;false;selected;stewed;false;7;mėsa | vienas produktas: SR Legacy
+167885;SR Legacy;2018-04;Pork, cured, ham, extra lean and regular, canned, unheated;Kumpis konservuotas;mėsa;false;selected;cured;true;8;mėsa | vienas produktas: SR Legacy
+167892;SR Legacy;2018-04;Pork, fresh, loin, center rib (chops), boneless, separable lean and fat, cooked, pan-fried;Kiaulienos nugarinės kepsnys be kaulo, keptas keptuvėje;mėsa;true;selected;pan_fried;false;8;mėsa | vienas produktas: SR Legacy | bendrai dažnas (common)
+167902;SR Legacy;2018-04;Pork, fresh, ground, raw;Kiaulienos faršas, žalias;mėsa;true;selected;raw;false;7;mėsa | vienas produktas: SR Legacy | bendrai dažnas (common)
+167903;SR Legacy;2018-04;Pork, fresh, ground, cooked;Kiaulienos faršas, keptas keptuvėje;mėsa;false;selected;pan_fried;true;8;mėsa | vienas produktas: SR Legacy
+167914;SR Legacy;2018-04;Pork, cured, bacon, cooked, baked;Šoninė (bekonas), kepta orkaitėje;mėsa;false;selected;baked;false;8;mėsa | vienas produktas: SR Legacy
+167943;SR Legacy;2018-04;Bread, potato;Bulvinė duona;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+167959;SR Legacy;2018-04;Snacks, popcorn, air-popped;Spragintieji kukurūzai, be riebalų;saldumynai ir užkandžiai;false;selected;processed;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167974;SR Legacy;2018-04;Candies, caramels;Karamelė (kramtoma, pieniška);saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167976;SR Legacy;2018-04;Candies, semisweet chocolate;Pusiau saldus šokoladas;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167987;SR Legacy;2018-04;Candies, fudge, chocolate, prepared-from-recipe;Šokoladinis fadžas (virtinė);saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167989;SR Legacy;2018-04;Candies, gumdrops, starch jelly pieces;Drebučių saldainiai (guminukai);saldumynai ir užkandžiai;true;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+167990;SR Legacy;2018-04;Candies, hard;Ledinukai;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167991;SR Legacy;2018-04;Candies, jellybeans;Drebučių saldainiai (želė pupelės);saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167992;SR Legacy;2018-04;Candies, KIT KAT Wafer Bar;Vafliai šokolade (batonėlis);saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167995;SR Legacy;2018-04;Candies, marshmallows;Zefyrai (kramtomi);saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+167996;SR Legacy;2018-04;Candies, halavah, plain;Chalva;saldumynai ir užkandžiai;false;selected;unknown;false;7;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+168001;SR Legacy;2018-04;Candies, milk chocolate coated peanuts;Žemės riešutai pieniniame šokolade;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+168013;SR Legacy;2018-04;Bread, multi-grain (includes whole-grain);Daugiagrūdė duona (viso grūdo);duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+168117;SR Legacy;2018-04;Cranberry juice, unsweetened;Spanguolių sultys, be cukraus;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+168126;SR Legacy;2018-04;Rolls, pumpernickel;Pumpernikelio bandelė;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+168149;SR Legacy;2018-04;Fish, mackerel, salted;Skumbrė, sūdyta;žuvis ir jūros gėrybės;false;selected;cured;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+168153;SR Legacy;2018-04;Kiwifruit, green, raw;Kivis;vaisiai ir uogos;true;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+168155;SR Legacy;2018-04;Limes, raw;Laimas;vaisiai ir uogos;false;rejected;;;;
+168162;SR Legacy;2018-04;Plums, dried (prunes), uncooked;Džiovintos slyvos (sliekai);vaisiai ir uogos;false;selected;processed;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+168165;SR Legacy;2018-04;Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program);Razinos;vaisiai ir uogos;true;selected;processed;true;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+168191;SR Legacy;2018-04;Dates, medjool;Datulės (medjool);vaisiai ir uogos;true;selected;processed;true;7;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+168222;SR Legacy;2018-04;Pork, fresh, leg (ham), whole, separable lean and fat, raw;Kiaulienos šlaunis (šviežias kumpis), žalias;mėsa;false;selected;raw;false;7;mėsa | vienas produktas: SR Legacy
+168223;SR Legacy;2018-04;Pork, fresh, leg (ham), whole, separable lean and fat, cooked, roasted;Kiaulienos šlaunis (šviežias kumpis), kepta orkaitėje;mėsa;false;selected;baked;false;8;mėsa | vienas produktas: SR Legacy
+168267;SR Legacy;2018-04;Pork, fresh, variety meats and by-products, heart, raw;Kiaulienos širdis, žalia;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+168276;SR Legacy;2018-04;Pork, fresh, variety meats and by-products, tongue, cooked, braised;Kiaulienos liežuvis, troškintas;mėsa;false;selected;stewed;false;7;mėsa | vienas produktas: SR Legacy
+168277;SR Legacy;2018-04;Pork, cured, bacon, unprepared;Šoninė (bekonas), žalia;mėsa;false;selected;cured;false;8;mėsa | vienas produktas: SR Legacy
+168292;SR Legacy;2018-04;Pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, cooked, pan-fried;Kiaulienos nugarinės kepsnys su kaulu, keptas keptuvėje;mėsa;false;selected;pan_fried;false;8;mėsa | vienas produktas: SR Legacy
+168296;SR Legacy;2018-04;Pork, cured, ham, boneless, extra lean and regular, roasted;Kumpis (virtas, rūkytas), be kaulo;mėsa;true;selected;cured;true;8;mėsa | vienas produktas: SR Legacy | bendrai dažnas (common)
+168322;SR Legacy;2018-04;Pork, cured, bacon, pre-sliced, cooked, pan-fried;Šoninė (bekonas), keptas keptuvėje;mėsa;true;selected;pan_fried;false;8;mėsa | vienas produktas: SR Legacy | bendrai dažnas (common)
+168389;SR Legacy;2018-04;Asparagus, raw;Šparagai, žali;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+168390;SR Legacy;2018-04;Asparagus, cooked, boiled, drained;Šparagai, virti;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+168421;SR Legacy;2018-04;Kale, raw;Garbanotasis kopūstas (kelis), žalias;daržovės;false;rejected;;;;
+168422;SR Legacy;2018-04;Mushrooms, Chanterelle, raw;Voveraitės, žalios;daržovės;false;selected;raw;false;7;daržovės | vienas produktas: SR Legacy
+168424;SR Legacy;2018-04;Kohlrabi, raw;Kopūstgalvis (kalrabi);daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+168429;SR Legacy;2018-04;Lettuce, butterhead (includes boston and bibb types), raw;Sviestinės salotos;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+168442;SR Legacy;2018-04;Potatoes, french fried, all types, salt added in processing, frozen, unprepared;Bulvytės fri, šaldytos, nepagamintos;bulvės;false;selected;processed;false;8;bulvės | vienas produktas: SR Legacy
+168443;SR Legacy;2018-04;Potato wedges, frozen (Includes foods for USDA's Food Distribution Program);Bulvių skiltelės, šaldytos;bulvės;false;selected;processed;false;8;bulvės | vienas produktas: SR Legacy
+168448;SR Legacy;2018-04;Pumpkin, raw;Moliūgas, žalias;daržovės;false;selected;raw;false;8;daržovės | vienas produktas: SR Legacy
+168449;SR Legacy;2018-04;Pumpkin, cooked, boiled, drained, without salt;Moliūgas, virtas;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+168454;SR Legacy;2018-04;Rutabagas, raw;Griežčiai (kopūstinės ropės);daržovės;false;selected;raw;false;8;daržovės | vienas produktas: SR Legacy
+168455;SR Legacy;2018-04;Rutabagas, cooked, boiled, drained, without salt;Griežčiai (kopūstinės ropės), virti;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+168457;SR Legacy;2018-04;Seaweed, kelp, raw;Jūros dumbliai;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+168463;SR Legacy;2018-04;Spinach, cooked, boiled, drained, without salt;Špinatai, virti;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+168483;SR Legacy;2018-04;Sweet potato, cooked, baked in skin, flesh, without salt;Saldžioji bulvė, kepta orkaitėje;daržovės;false;selected;baked;false;8;daržovės | vienas produktas: SR Legacy
+168555;SR Legacy;2018-04;Potatoes, mashed, home-prepared, whole milk and butter added;Bulvių košė su pienu ir sviestu;bulvės;true;selected;boiled;true;8;bulvės | vienas produktas: SR Legacy | bendrai dažnas (common)
+168556;SR Legacy;2018-04;Catsup;Kečupas;padažai;true;selected;processed;true;8;padažai | vienas produktas: SR Legacy | bendrai dažnas (common)
+168558;SR Legacy;2018-04;Pickles, cucumber, dill or kosher dill;Agurkai konservuoti su krapais;daržovės;true;selected;cured;true;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+168561;SR Legacy;2018-04;Pickle relish, sweet;Marinuotų agurkų užtepėlė (saldi);padažai;false;selected;processed;true;8;padažai | vienas produktas: SR Legacy
+168567;SR Legacy;2018-04;Tomatoes, sun-dried;Džiovinti pomidorai;daržovės;false;selected;processed;false;8;daržovės | vienas produktas: SR Legacy
+168576;SR Legacy;2018-04;Peppers, jalapeno, raw;Chalapeno paprika;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+168580;SR Legacy;2018-04;Mushrooms, oyster, raw;Gluosninės (austrinės) kūdrinės;daržovės;false;selected;raw;false;8;daržovės | vienas produktas: SR Legacy
+168586;SR Legacy;2018-04;Nuts, coconut meat, dried (desiccated), sweetened, shredded;Kokoso drožlės, saldintos;riešutai ir sėklos;false;selected;unknown;true;8;riešutai ir sėklos | vienas produktas: SR Legacy
+168594;SR Legacy;2018-04;Seeds, sunflower seed kernels, toasted, with salt added;Saulėgrąžų sėklos, skrudintos, sūdytos;riešutai ir sėklos;false;selected;unknown;true;7;riešutai ir sėklos | vienas produktas: SR Legacy
+168596;SR Legacy;2018-04;Nuts, almonds, dry roasted, with salt added;Migdolai, skrudinti, sūdyti;riešutai ir sėklos;false;selected;unknown;true;8;riešutai ir sėklos | vienas produktas: SR Legacy
+168599;SR Legacy;2018-04;Nuts, mixed nuts, dry roasted, with peanuts, with salt added;Riešutų mišinys, skrudintas, sūdytas;riešutai ir sėklos;false;selected;unknown;true;8;riešutai ir sėklos | vienas produktas: SR Legacy
+168601;SR Legacy;2018-04;Seeds, pumpkin and squash seeds, whole, roasted, with salt added;Moliūgų sėklos su lukštais, skrudintos, sūdytos;riešutai ir sėklos;false;selected;unknown;true;7;riešutai ir sėklos | vienas produktas: SR Legacy
+168627;SR Legacy;2018-04;Beef, variety meats and by-products, liver, cooked, pan-fried;Jautienos kepenys, keptos keptuvėje;mėsa;false;selected;pan_fried;false;8;mėsa | vienas produktas: SR Legacy
+168667;SR Legacy;2018-04;Beef, chuck, arm pot roast, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, braised;Jautienos mentė, troškinta;mėsa;true;selected;stewed;false;8;mėsa | vienas produktas: SR Legacy | bendrai dažnas (common)
+168696;SR Legacy;2018-04;Beef, round, bottom round, roast, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, roasted;Jautienos kumpio kepsnys, kepta orkaitėje;mėsa;false;selected;baked;false;8;mėsa | vienas produktas: SR Legacy
+168733;SR Legacy;2018-04;Beef, flank, steak, separable lean and fat, trimmed to 0" fat, all grades, cooked, broiled;Jautienos pilvo dalis (flank), kepta ant grotelių;mėsa;false;selected;grilled;false;8;mėsa | vienas produktas: SR Legacy
+168746;SR Legacy;2018-04;Alcoholic beverage, beer, regular, all;Alus (įprastas);gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+168749;SR Legacy;2018-04;Alcoholic beverage, beer, light;Alus, lengvas (mažai kalorijų);gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+168751;SR Legacy;2018-04;Beverages, almond milk, sweetened, vanilla flavor, ready-to-drink;Migdolų gėrimas, saldintas, vanilės skonio;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+168754;SR Legacy;2018-04;Candies, milk chocolate, with almonds;Pieninis šokoladas su migdolais;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+168775;SR Legacy;2018-04;Gelatin desserts, dry mix;Drebučių desertas (želatina), sausas mišinys;saldumynai ir užkandžiai;false;selected;dry;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+168778;SR Legacy;2018-04;Puddings, chocolate, ready-to-eat;Šokoladinis pudingas, paruoštas;saldumynai ir užkandžiai;false;selected;processed;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+168782;SR Legacy;2018-04;Puddings, rice, ready-to-eat;Ryžių pudingas, paruoštas;saldumynai ir užkandžiai;false;selected;processed;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+168809;SR Legacy;2018-04;Ice creams, chocolate;Šokoladiniai ledai;pieno produktai;false;selected;processed;true;8;pieno produktai | vienas produktas: SR Legacy
+168810;SR Legacy;2018-04;Ice creams, strawberry;Braškiniai ledai;pieno produktai;false;selected;processed;true;7;pieno produktai | vienas produktas: SR Legacy
+168819;SR Legacy;2018-04;Marmalade, orange;Apelsinų marmeladas;saldumynai ir užkandžiai;false;selected;unknown;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+168820;SR Legacy;2018-04;Molasses;Melasa;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+168833;SR Legacy;2018-04;Sugars, brown;Cukrus, rudasis;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+168871;SR Legacy;2018-04;Millet, cooked;Soros (sorų kruopos), virtos;grūdai ir kruopos;false;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+168872;SR Legacy;2018-04;Oat bran, raw;Avižų sėlenos, sausos;grūdai ir kruopos;false;rejected;;;;
+168873;SR Legacy;2018-04;Oat bran, cooked;Avižų sėlenų košė, virta;grūdai ir kruopos;false;rejected;;;;
+168874;SR Legacy;2018-04;Quinoa, uncooked;Balandų kruopos (kvinoja), sausos;grūdai ir kruopos;false;selected;dry;true;7;grūdai ir kruopos | vienas produktas: SR Legacy
+168881;SR Legacy;2018-04;Rice, white, short-grain, enriched, uncooked;Apvalūs baltieji ryžiai, sausi;grūdai ir kruopos;false;selected;dry;true;7;grūdai ir kruopos | vienas produktas: SR Legacy
+168882;SR Legacy;2018-04;Rice, white, short-grain, enriched, cooked;Apvalūs baltieji ryžiai, virti;grūdai ir kruopos;false;rejected;;;;
+168883;SR Legacy;2018-04;Rice, white, glutinous, unenriched, uncooked;Klampieji ryžiai, sausi;grūdai ir kruopos;false;selected;dry;true;7;grūdai ir kruopos | vienas produktas: SR Legacy
+168884;SR Legacy;2018-04;Rye grain;Rugiai (grūdai);grūdai ir kruopos;false;selected;dry;true;8;grūdai ir kruopos | vienas produktas: SR Legacy
+168885;SR Legacy;2018-04;Rye flour, dark;Ruginiai miltai (tamsūs);grūdai ir kruopos;true;selected;dry;true;8;grūdai ir kruopos | vienas produktas: SR Legacy | bendrai dažnas (common)
+168887;SR Legacy;2018-04;Rye flour, light;Ruginiai miltai (šviesūs);grūdai ir kruopos;false;selected;dry;true;8;grūdai ir kruopos | vienas produktas: SR Legacy
+168893;SR Legacy;2018-04;Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program);Kvietiniai viso grūdo miltai;grūdai ir kruopos;false;selected;dry;true;8;grūdai ir kruopos | vienas produktas: SR Legacy
+168894;SR Legacy;2018-04;Wheat flour, white, all-purpose, enriched, bleached;Kvietiniai miltai (balti, universalūs);grūdai ir kruopos;true;selected;dry;true;8;grūdai ir kruopos | vienas produktas: SR Legacy | bendrai dažnas (common)
+168897;SR Legacy;2018-04;Wild rice, cooked;Laukiniai ryžiai, virti;grūdai ir kruopos;false;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+168899;SR Legacy;2018-04;Pasta, gluten-free, corn, dry;Bemiltiniai makaronai (kukurūzų), sausi;grūdai ir kruopos;false;selected;dry;false;7;grūdai ir kruopos | vienas produktas: SR Legacy
+168905;SR Legacy;2018-04;Noodles, chinese, chow mein;Kinietiški traškūs lapšiai (chow mein);grūdai ir kruopos;false;selected;processed;true;8;grūdai ir kruopos | vienas produktas: SR Legacy
+168907;SR Legacy;2018-04;Noodles, japanese, soba, cooked;Grikių lapšiai (soba), virti;grūdai ir kruopos;false;rejected;;;;
+168911;SR Legacy;2018-04;Spaghetti, spinach, dry;Špinatiniai spagečiai, sausi;grūdai ir kruopos;false;selected;dry;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+168915;SR Legacy;2018-04;Pasta, whole grain, 51% whole wheat, remaining unenriched semolina, dry;Viso grūdo makaronai, sausi;grūdai ir kruopos;false;selected;dry;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+168916;SR Legacy;2018-04;Pasta, whole grain, 51% whole wheat, remaining unenriched semolina, cooked;Viso grūdo makaronai, virti;grūdai ir kruopos;true;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy | bendrai dažnas (common)
+168917;SR Legacy;2018-04;Quinoa, cooked;Kvinoja, virta;grūdai ir kruopos;true;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy | bendrai dažnas (common)
+168933;SR Legacy;2018-04;Semolina, unenriched;Manų kruopos (kvietinės), sausos;grūdai ir kruopos;true;selected;dry;true;7;grūdai ir kruopos | vienas produktas: SR Legacy | bendrai dažnas (common)
+168998;SR Legacy;2018-04;Rose Hips, wild (Northern Plains Indians);Erškėtuogės;vaisiai ir uogos;false;rejected;;;;
+169039;SR Legacy;2018-04;Cereals ready-to-eat, frosted oat cereal with marshmallows;Avižiniai dribsniai su zefyru (pusryčių dribsniai);grūdai ir kruopos;false;selected;processed;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+169040;SR Legacy;2018-04;Cereals ready-to-eat, WEETABIX whole grain cereal;Pusryčių dribsniai Weetabix (viso grūdo);grūdai ir kruopos;false;selected;processed;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+169044;SR Legacy;2018-04;Beverages, Orange juice drink;Apelsinų sulčių gėrimas, saldintas;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+169055;SR Legacy;2018-04;Salad dressing, caesar dressing, regular;Cezario salotų padažas;padažai;false;selected;processed;true;8;padažai | vienas produktas: SR Legacy
+169064;SR Legacy;2018-04;Pretzels, soft;Minkšti riestainiai (pretzel);duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+169075;SR Legacy;2018-04;Cereals ready-to-eat, ALPEN;Pusryčių dribsniai su riešutais ir vaisiais (muesli tipo);grūdai ir kruopos;true;selected;processed;false;8;grūdai ir kruopos | vienas produktas: SR Legacy | bendrai dažnas (common)
+169078;SR Legacy;2018-04;Cheese, cottage, with vegetables;Varškė su daržovėmis;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+169079;SR Legacy;2018-04;Cheese, cream, low fat;Tepamas varškės sūris, mažo riebumo;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+169092;SR Legacy;2018-04;Melons, cantaloupe, raw;Melionas (kantalupa);vaisiai ir uogos;false;rejected;;;;
+169094;SR Legacy;2018-04;Olives, ripe, canned (small-extra large);Alyvuogės juodosios, konservuotos;vaisiai ir uogos;true;selected;processed;false;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+169096;SR Legacy;2018-04;Olives, pickled, canned or bottled, green;Alyvuogės žaliosios, konservuotos;vaisiai ir uogos;false;selected;processed;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+169098;SR Legacy;2018-04;Orange juice, raw (Includes foods for USDA's Food Distribution Program);Apelsinų sultys, spaustos;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+169105;SR Legacy;2018-04;Tangerines, (mandarin oranges), raw;Mandarinas;vaisiai ir uogos;true;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+169124;SR Legacy;2018-04;Pineapple, raw, all varieties;Ananasas;vaisiai ir uogos;true;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+169134;SR Legacy;2018-04;Pomegranates, raw;Granatas;vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+169141;SR Legacy;2018-04;Beans, snap, green, cooked, boiled, drained, without salt;Žaliosios pupelės (šparaginės), virtos;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+169146;SR Legacy;2018-04;Beets, cooked, boiled, drained;Burokėlis, virtas;daržovės;true;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+169178;SR Legacy;2018-04;Pork, fresh, spareribs, separable lean and fat, cooked, roasted;Kiaulienos šonkauliukai, kepti orkaitėje;mėsa;true;selected;baked;false;8;mėsa | vienas produktas: SR Legacy | bendrai dažnas (common)
+169205;SR Legacy;2018-04;Artichokes, (globe or french), raw;Artišokas;daržovės;false;selected;raw;false;8;daržovės | vienas produktas: SR Legacy
+169214;SR Legacy;2018-04;Corn, sweet, yellow, canned, whole kernel, drained solids;Cukriniai kukurūzai, konservuoti (nusunkti);daržovės;true;selected;processed;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+169225;SR Legacy;2018-04;Cucumber, peeled, raw;Agurkas, nuluptas;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+169228;SR Legacy;2018-04;Eggplant, raw;Baklažanas, žalias;daržovės;false;rejected;;;;
+169229;SR Legacy;2018-04;Eggplant, cooked, boiled, drained, without salt;Baklažanas, virtas;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+169230;SR Legacy;2018-04;Garlic, raw;Česnakas;daržovės;true;selected;asis;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+169231;SR Legacy;2018-04;Ginger root, raw;Imbieras, šviežias;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+169242;SR Legacy;2018-04;Mushrooms, shiitake, raw;Šitakės grybai, žali;daržovės;false;selected;raw;false;7;daržovės | vienas produktas: SR Legacy
+169246;SR Legacy;2018-04;Leeks, (bulb and lower leaf-portion), raw;Porai;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+169247;SR Legacy;2018-04;Lettuce, cos or romaine, raw;Romėnų salotos (romaine);daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+169248;SR Legacy;2018-04;Lettuce, iceberg (includes crisphead types), raw;Ledinės salotos (ledkalnis);daržovės;true;selected;asis;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+169252;SR Legacy;2018-04;Mushrooms, white, cooked, boiled, drained, without salt;Pievagrybiai, virti;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+169253;SR Legacy;2018-04;Mushrooms, white, stir-fried;Pievagrybiai, apkepti;daržovės;true;selected;pan_fried;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+169254;SR Legacy;2018-04;Mushrooms, canned, drained solids;Grybai (pievagrybiai), konservuoti;daržovės;false;selected;processed;false;8;daržovės | vienas produktas: SR Legacy
+169255;SR Legacy;2018-04;Mushrooms, portabella, raw;Portobelo grybai, žali;daržovės;false;selected;raw;false;8;daržovės | vienas produktas: SR Legacy
+169260;SR Legacy;2018-04;Okra, raw;Okra;daržovės;false;selected;raw;false;8;daržovės | vienas produktas: SR Legacy
+169269;SR Legacy;2018-04;Potato salad, home-prepared;Bulvių salotos su majonezu (namų);bulvės;true;selected;processed;true;7;bulvės | vienas produktas: SR Legacy | bendrai dažnas (common)
+169276;SR Legacy;2018-04;Radishes, raw;Ridikėliai;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+169279;SR Legacy;2018-04;Sauerkraut, canned, solids and liquids;Raugintų kopūstų salotos (rauginti kopūstai);daržovės;true;selected;cured;true;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+169283;SR Legacy;2018-04;Soybeans, green, cooked, boiled, drained, without salt;Žaliosios sojos pupelės (edamame), virtos;ankštiniai;false;selected;boiled;false;7;ankštiniai | vienas produktas: SR Legacy
+169292;SR Legacy;2018-04;Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt;Cukinija, virta;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+169295;SR Legacy;2018-04;Squash, winter, butternut, raw;Sviestinis moliūgas, žalias;daržovės;false;selected;raw;false;8;daržovės | vienas produktas: SR Legacy
+169296;SR Legacy;2018-04;Squash, winter, butternut, cooked, baked, without salt;Sviestinis moliūgas, kepta orkaitėje;daržovės;false;selected;baked;false;8;daržovės | vienas produktas: SR Legacy
+169298;SR Legacy;2018-04;Squash, winter, spaghetti, raw;Spagečių moliūgas, žalias;daržovės;false;selected;raw;true;8;daržovės | vienas produktas: SR Legacy
+169378;SR Legacy;2018-04;Pickles, cucumber, sweet (includes bread and butter pickles);Agurkai konservuoti saldžiarūgščiai;daržovės;false;selected;cured;true;8;daržovės | vienas produktas: SR Legacy
+169383;SR Legacy;2018-04;Peppers, sweet, yellow, raw;Paprika, geltona;daržovės;false;selected;asis;false;7;daržovės | vienas produktas: SR Legacy
+169387;SR Legacy;2018-04;Arugula, raw;Rukola;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+169448;SR Legacy;2018-04;Beef, variety meats and by-products, heart, cooked, simmered;Jautienos širdis, virta;mėsa;false;selected;boiled;false;8;mėsa | vienas produktas: SR Legacy
+169451;SR Legacy;2018-04;Beef, variety meats and by-products, liver, raw;Jautienos kepenys, žalios;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+169488;SR Legacy;2018-04;Beef, brisket, flat half, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, braised;Jautienos krūtinė (brisket), troškinta;mėsa;false;selected;stewed;false;8;mėsa | vienas produktas: SR Legacy
+169593;SR Legacy;2018-04;Cocoa, dry powder, unsweetened;Kakava, sausa (nesaldinta);saldumynai ir užkandžiai;false;selected;dry;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+169595;SR Legacy;2018-04;Desserts, egg custard, baked, prepared-from-recipe;Kiaušinių kremas (kepta tyrė, pudingas);pieno produktai;false;selected;baked;false;8;pieno produktai | vienas produktas: SR Legacy
+169608;SR Legacy;2018-04;Puddings, vanilla, ready-to-eat;Vaniliniais pudingas, paruoštas;saldumynai ir užkandžiai;false;selected;processed;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+169641;SR Legacy;2018-04;Jams and preserves;Uogienė (džemas);saldumynai ir užkandžiai;true;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+169642;SR Legacy;2018-04;Jellies;Želė (uogų), saldi;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+169656;SR Legacy;2018-04;Sugars, powdered;Cukraus pudra;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+169661;SR Legacy;2018-04;Syrups, maple;Klevų sirupas;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+169677;SR Legacy;2018-04;Snacks, potato chips, plain, salted;Bulvių traškučiai, sūdyti;saldumynai ir užkandžiai;true;selected;processed;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+169697;SR Legacy;2018-04;Cornmeal, whole-grain, yellow;Kukurūzų miltai (viso grūdo);grūdai ir kruopos;false;selected;dry;true;8;grūdai ir kruopos | vienas produktas: SR Legacy
+169699;SR Legacy;2018-04;Couscous, dry;Kuskusas, sausas;grūdai ir kruopos;false;selected;dry;false;7;grūdai ir kruopos | vienas produktas: SR Legacy
+169700;SR Legacy;2018-04;Couscous, cooked;Kuskusas, virtas;grūdai ir kruopos;false;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+169702;SR Legacy;2018-04;Millet, raw;Soros (sorų kruopos), sausos;grūdai ir kruopos;false;selected;dry;false;7;grūdai ir kruopos | vienas produktas: SR Legacy
+169703;SR Legacy;2018-04;Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program);Rudieji ryžiai (ilgagrūdžiai), sausi;grūdai ir kruopos;true;selected;dry;false;8;grūdai ir kruopos | vienas produktas: SR Legacy | bendrai dažnas (common)
+169704;SR Legacy;2018-04;Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program);Rudieji ryžiai (ilgagrūdžiai), virti;grūdai ir kruopos;true;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy | bendrai dažnas (common)
+169705;SR Legacy;2018-04;Oats (Includes foods for USDA's Food Distribution Program);Avižų kruopos (grūdai), sausos;grūdai ir kruopos;false;selected;dry;true;7;grūdai ir kruopos | vienas produktas: SR Legacy
+169707;SR Legacy;2018-04;Rice, white, long-grain, parboiled, enriched, dry;Garuose apdoroti ryžiai (parboiled), sausi;grūdai ir kruopos;false;selected;dry;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+169708;SR Legacy;2018-04;Rice, white, long-grain, parboiled, enriched, cooked;Garuose apdoroti ryžiai (parboiled), virti;grūdai ir kruopos;false;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+169711;SR Legacy;2018-04;Rice, white, glutinous, unenriched, cooked;Klampieji ryžiai, virti;grūdai ir kruopos;false;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+169717;SR Legacy;2018-04;Tapioca, pearl, dry;Tapijokos perlai, sausi;grūdai ir kruopos;false;selected;dry;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+169726;SR Legacy;2018-04;Wild rice, raw;Laukiniai ryžiai, sausi;grūdai ir kruopos;false;selected;dry;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+169728;SR Legacy;2018-04;Pasta, fresh-refrigerated, plain, cooked;Šviežiai šaldyti makaronai, virti;grūdai ir kruopos;false;rejected;;;;
+169731;SR Legacy;2018-04;Noodles, egg, dry, enriched;Kiaušininiai makaronai, sausi;grūdai ir kruopos;false;selected;dry;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+169732;SR Legacy;2018-04;Noodles, egg, enriched, cooked;Kiaušininiai makaronai, virti;grūdai ir kruopos;true;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy | bendrai dažnas (common)
+169768;SR Legacy;2018-04;Potatoes, mashed, ready-to-eat;Bulvių košė, paruošta (parduotuvinė);bulvės;false;selected;processed;false;8;bulvės | vienas produktas: SR Legacy
+169910;SR Legacy;2018-04;Mangos, raw;Mangas;vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+169911;SR Legacy;2018-04;Melons, honeydew, raw;Melionas (medunešis);vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+169914;SR Legacy;2018-04;Nectarines, raw;Nektarinai;vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+169926;SR Legacy;2018-04;Papayas, raw;Papaja;vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+169928;SR Legacy;2018-04;Peaches, yellow, raw;Persikai;vaisiai ir uogos;true;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+169930;SR Legacy;2018-04;Peaches, canned, juice pack, solids and liquids;Persikai, konservuoti savo sultyse;vaisiai ir uogos;false;selected;processed;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+169941;SR Legacy;2018-04;Persimmons, japanese, raw;Persimonas (japoninė hurma);vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+169949;SR Legacy;2018-04;Plums, raw;Slyvos;vaisiai ir uogos;true;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+169961;SR Legacy;2018-04;Beans, snap, green, raw;Žaliosios pupelės (šparaginės), žalios;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+169966;SR Legacy;2018-04;Beets, canned, drained solids;Burokėliai, konservuoti (nusunkti);daržovės;false;selected;processed;false;8;daržovės | vienas produktas: SR Legacy
+169967;SR Legacy;2018-04;Broccoli, cooked, boiled, drained, without salt;Brokolis, virtas;daržovės;true;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+169971;SR Legacy;2018-04;Brussels sprouts, cooked, boiled, drained, without salt;Briuselio kopūstai, virti;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+169976;SR Legacy;2018-04;Cabbage, cooked, boiled, drained, without salt;Kopūstas baltagūžis, virtas;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+169977;SR Legacy;2018-04;Cabbage, red, raw;Kopūstas raudongūžis;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+169978;SR Legacy;2018-04;Cabbage, red, cooked, boiled, drained, without salt;Kopūstas raudongūžis, virtas;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+169979;SR Legacy;2018-04;Cabbage, chinese (pe-tsai), raw;Pekino kopūstas;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+169986;SR Legacy;2018-04;Cauliflower, raw;Žiedinis kopūstas, žalias;daržovės;true;selected;asis;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+169988;SR Legacy;2018-04;Celery, raw;Salierai (stiebeliniai);daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+169998;SR Legacy;2018-04;Corn, sweet, yellow, raw;Cukriniai kukurūzai, žali;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+169999;SR Legacy;2018-04;Corn, sweet, yellow, cooked, boiled, drained, without salt;Cukriniai kukurūzai, virti;daržovės;true;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+170001;SR Legacy;2018-04;Onions, cooked, boiled, drained, without salt;Svogūnas, virtas;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+170005;SR Legacy;2018-04;Onions, spring or scallions (includes tops and bulb), raw;Svogūnų laiškai;daržovės;true;selected;asis;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+170036;SR Legacy;2018-04;Potatoes, hash brown, home-prepared;Bulvių plokštainis (hash brown), naminis;bulvės;false;selected;pan_fried;true;8;bulvės | vienas produktas: SR Legacy
+170038;SR Legacy;2018-04;Potatoes, scalloped, home-prepared with butter;Bulvių apkepas su pienu ir sviestu;bulvės;false;selected;baked;true;7;bulvės | vienas produktas: SR Legacy
+170044;SR Legacy;2018-04;Potatoes, hash brown, frozen, plain, prepared, pan fried in canola oil;Bulvių plokštainis (hash brown), šaldytas, keptas;bulvės;false;selected;pan_fried;false;8;bulvės | vienas produktas: SR Legacy
+170048;SR Legacy;2018-04;Potato puffs, frozen, oven-heated;Bulvių kukuliai (puffs), šaldyti, kepti orkaitėje;bulvės;false;selected;baked;false;8;bulvės | vienas produktas: SR Legacy
+170050;SR Legacy;2018-04;Tomatoes, red, ripe, cooked;Pomidorai, troškinti;daržovės;false;selected;stewed;true;8;daržovės | vienas produktas: SR Legacy
+170051;SR Legacy;2018-04;Tomatoes, red, ripe, canned, packed in tomato juice;Pomidorai, konservuoti savose sultyse;daržovės;true;rejected;;;;
+170092;SR Legacy;2018-04;Potato pancakes;Bulviniai blynai (JAV tipo);bulvės;true;selected;pan_fried;true;8;bulvės | vienas produktas: SR Legacy | bendrai dažnas (common)
+170093;SR Legacy;2018-04;Potatoes, baked, flesh and skin, without salt;Bulvės, keptos orkaitėje su žieve;bulvės;true;selected;baked;false;8;bulvės | vienas produktas: SR Legacy | bendrai dažnas (common)
+170104;SR Legacy;2018-04;Peas, green, canned, no salt added, drained solids;Žirneliai, konservuoti (nusunkti);daržovės;false;selected;processed;false;8;daržovės | vienas produktas: SR Legacy
+170106;SR Legacy;2018-04;Peppers, hot chili, red, raw;Aštrioji paprika (čili), raudona;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+170110;SR Legacy;2018-04;Peppers, sweet, red, cooked, boiled, drained, without salt;Paprika, raudona, virta;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+170118;SR Legacy;2018-04;Potatoes, french fried, all types, salt not added in processing, frozen, oven-heated;Bulvytės fri, šaldytos, kepintos orkaitėje;bulvės;true;selected;baked;false;8;bulvės | vienas produktas: SR Legacy | bendrai dažnas (common)
+170148;SR Legacy;2018-04;Seeds, hemp seed, hulled;Kanapių sėklos, lukštentos;riešutai ir sėklos;false;selected;unknown;false;8;riešutai ir sėklos | vienas produktas: SR Legacy
+170150;SR Legacy;2018-04;Seeds, sesame seeds, whole, dried;Sezamų sėklos;riešutai ir sėklos;false;selected;unknown;true;8;riešutai ir sėklos | vienas produktas: SR Legacy
+170190;SR Legacy;2018-04;Nuts, chestnuts, european, roasted;Kaštonai, skrudinti (valgomieji);riešutai ir sėklos;false;selected;unknown;true;8;riešutai ir sėklos | vienas produktas: SR Legacy
+170204;SR Legacy;2018-04;Beef, cured, pastrami;Pastrama (rūkyta jautiena);mėsa;false;selected;cured;false;8;mėsa | vienas produktas: SR Legacy
+170237;SR Legacy;2018-04;Beef, loin, tenderloin steak, boneless, separable lean and fat, trimmed to 0" fat, all grades, cooked, grilled;Jautienos filė (vidinė nugarinė), kepsnys, kepta;mėsa;false;selected;grilled;false;8;mėsa | vienas produktas: SR Legacy
+170247;SR Legacy;2018-04;Snacks, popcorn, oil-popped, white popcorn, salt added;Spragintieji kukurūzai, su aliejumi;saldumynai ir užkandžiai;true;selected;processed;true;7;saldumynai ir užkandžiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+170250;SR Legacy;2018-04;Snacks, rice cakes, brown rice, plain, unsalted;Ryžių paplotėliai;saldumynai ir užkandžiai;false;selected;processed;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+170253;SR Legacy;2018-04;Potato chips, without salt, reduced fat;Bulvių traškučiai, sumažinto riebumo;bulvės;false;selected;processed;true;8;bulvės | vienas produktas: SR Legacy
+170283;SR Legacy;2018-04;Barley, hulled;Miežių kruopos (lukštentos), sausos;grūdai ir kruopos;false;selected;dry;true;8;grūdai ir kruopos | vienas produktas: SR Legacy
+170284;SR Legacy;2018-04;Barley, pearled, raw;Perlinės kruopos, sausos;grūdai ir kruopos;true;selected;dry;true;8;grūdai ir kruopos | vienas produktas: SR Legacy | bendrai dažnas (common)
+170285;SR Legacy;2018-04;Barley, pearled, cooked;Perlinės kruopos, virtos;grūdai ir kruopos;true;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy | bendrai dažnas (common)
+170287;SR Legacy;2018-04;Bulgur, cooked;Bulguras, virtas;grūdai ir kruopos;false;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+170383;SR Legacy;2018-04;Brussels sprouts, raw;Briuselio kopūstai, žali;daržovės;false;selected;raw;false;8;daržovės | vienas produktas: SR Legacy
+170388;SR Legacy;2018-04;Cabbage, savoy, raw;Kopūstas garbanotasis (savojos);daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+170390;SR Legacy;2018-04;Cabbage, chinese (pak-choi), raw;Kinietiškas kopūstas (pak čoi);daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+170394;SR Legacy;2018-04;Carrots, cooked, boiled, drained, without salt;Morka, virta;daržovės;true;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+170397;SR Legacy;2018-04;Cauliflower, cooked, boiled, drained, without salt;Žiedinis kopūstas, virtas;daržovės;false;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy
+170400;SR Legacy;2018-04;Celeriac, raw;Salierų šaknis (šakniniai salierai);daržovės;false;selected;raw;false;8;daržovės | vienas produktas: SR Legacy
+170416;SR Legacy;2018-04;Parsley, fresh;Petražolės, šviežios;daržovės;false;selected;asis;true;8;daržovės | vienas produktas: SR Legacy
+170417;SR Legacy;2018-04;Parsnips, raw;Pastarnokas (pastarnokai);daržovės;false;selected;raw;false;8;daržovės | vienas produktas: SR Legacy
+170419;SR Legacy;2018-04;Peas, green, raw;Žirneliai, žali;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+170420;SR Legacy;2018-04;Peas, green, cooked, boiled, drained, without salt;Žirneliai, virti;daržovės;true;selected;boiled;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+170427;SR Legacy;2018-04;Peppers, sweet, green, raw;Paprika, žalia;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+170438;SR Legacy;2018-04;Potatoes, boiled, cooked in skin, flesh, without salt;Bulvės, virtos su žieve (valgoma minkštimas);bulvės;true;selected;boiled;false;8;bulvės | vienas produktas: SR Legacy | bendrai dažnas (common)
+170442;SR Legacy;2018-04;Potatoes, au gratin, home-prepared from recipe using butter;Bulvės su sūriu ir sviestu, kepamos (au gratin);bulvės;false;selected;baked;true;7;bulvės | vienas produktas: SR Legacy
+170445;SR Legacy;2018-04;Potatoes, mashed, dehydrated, flakes without milk, dry form;Bulvių košės dribsniai, sausi;bulvės;false;selected;dry;false;8;bulvės | vienas produktas: SR Legacy
+170456;SR Legacy;2018-04;Tomatoes, green, raw;Žalieji pomidorai;daržovės;false;selected;asis;false;8;daržovės | vienas produktas: SR Legacy
+170459;SR Legacy;2018-04;Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program);Pomidorų pasta (koncentratas);daržovės;true;selected;processed;false;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+170460;SR Legacy;2018-04;Tomato products, canned, puree, without salt added;Pomidorų tyrė;daržovės;false;selected;processed;false;8;daržovės | vienas produktas: SR Legacy
+170465;SR Legacy;2018-04;Turnips, raw;Ropės, žalios;daržovės;false;selected;raw;false;8;daržovės | vienas produktas: SR Legacy
+170491;SR Legacy;2018-04;Carrot juice, canned;Morkų sultys;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+170545;SR Legacy;2018-04;Tomato juice, canned, without salt added;Pomidorų sultys, be druskos;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+170598;SR Legacy;2018-04;Beef, variety meats and by-products, tongue, cooked, simmered;Jautienos liežuvis, virtas;mėsa;false;selected;boiled;false;8;mėsa | vienas produktas: SR Legacy
+170606;SR Legacy;2018-04;Sausage, beef, cured, cooked, smoked;Rūkyta jautienos dešra, virta;mėsos gaminiai;false;selected;processed;true;7;mėsos gaminiai | vienas produktas: SR Legacy
+170688;SR Legacy;2018-04;Bulgur, dry;Bulguras, sausas;grūdai ir kruopos;false;selected;dry;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+170844;SR Legacy;2018-04;Cheese, monterey;Montereidžio sūris;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170847;SR Legacy;2018-04;Cheese, mozzarella, part skim milk;Mocarela (iš dalies nugriebto pieno);pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170848;SR Legacy;2018-04;Cheese, parmesan, hard;Parmezanas, kietasis;pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+170850;SR Legacy;2018-04;Cheese, provolone;Provolonės sūris;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170851;SR Legacy;2018-04;Cheese, ricotta, whole milk;Rikota (viso pieno);pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170852;SR Legacy;2018-04;Cheese, tilsit;Tilzės sūris;pieno produktai;true;selected;unknown;false;7;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+170853;SR Legacy;2018-04;Cheese, pasteurized process, American, fortified with vitamin D;Lydytas sūris (Amerikietiško tipo), dryžuotas;pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+170855;SR Legacy;2018-04;Cheese, pasteurized process, swiss;Lydytas sūris (šveicariško tipo);pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170857;SR Legacy;2018-04;Cream, fluid, light (coffee cream or table cream);Grietinėlė kavai (apie 20 % riebumo);pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170859;SR Legacy;2018-04;Cream, fluid, heavy whipping;Plakama grietinėlė (apie 36 % riebumo);pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+170860;SR Legacy;2018-04;Cream, whipped, cream topping, pressurized;Plaktos grietinėlės putos iš purškiklio;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170872;SR Legacy;2018-04;Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D;Pienas 1 % riebumo;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170885;SR Legacy;2018-04;Whey, acid, fluid;Išrūgos, rūgščios;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170886;SR Legacy;2018-04;Yogurt, plain, low fat;Jogurtas natūralus, mažo riebumo;pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+170887;SR Legacy;2018-04;Yogurt, plain, skim milk;Jogurtas natūralus, iš nugriebto pieno;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170888;SR Legacy;2018-04;Yogurt, vanilla, low fat.;Jogurtas vanilės skonio, mažo riebumo;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170899;SR Legacy;2018-04;Cheese, cheddar, sharp, sliced;Čederio sūris, aštrus, pjaustytas;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170902;SR Legacy;2018-04;Yogurt, Greek, vanilla, nonfat;Graikiškas jogurtas vanilės skonio, be riebalų;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170903;SR Legacy;2018-04;Yogurt, Greek, plain, lowfat;Graikiškas jogurtas, natūralus, mažo riebumo;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170904;SR Legacy;2018-04;Kefir, lowfat, plain, LIFEWAY;Kefyras, liesas, natūralus;pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+170905;SR Legacy;2018-04;Yogurt, Greek, fruit, whole milk;Graikiškas jogurtas su vaisiais, viso pieno;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+170931;SR Legacy;2018-04;Spices, pepper, black;Juodieji pipirai, malti;padažai;false;selected;unknown;false;8;padažai | vienas produktas: SR Legacy
+171008;SR Legacy;2018-04;Salad dressing, thousand island dressing, reduced fat;Tūkstančio salų padažas, sumažinto riebumo;padažai;false;selected;processed;true;8;padažai | vienas produktas: SR Legacy
+171009;SR Legacy;2018-04;Salad dressing, mayonnaise, regular;Majonezas (apie 70 % riebalų);padažai;true;selected;processed;true;8;padažai | vienas produktas: SR Legacy | bendrai dažnas (common)
+171016;SR Legacy;2018-04;Oil, sesame, salad or cooking;Sezamų aliejus;aliejai ir riebalai;false;selected;unknown;false;8;aliejai ir riebalai | vienas produktas: SR Legacy
+171019;SR Legacy;2018-04;Salad dressing, italian dressing, commercial, regular;Itališkas salotų padažas (aliejaus ir acto);padažai;false;selected;processed;true;8;padažai | vienas produktas: SR Legacy
+171029;SR Legacy;2018-04;Oil, corn, industrial and retail, all purpose salad or cooking;Kukurūzų aliejus;aliejai ir riebalai;false;selected;unknown;false;8;aliejai ir riebalai | vienas produktas: SR Legacy
+171043;SR Legacy;2018-04;Salad dressing, honey mustard, regular;Medaus ir garstyčių padažas;padažai;false;selected;processed;true;8;padažai | vienas produktas: SR Legacy
+171059;SR Legacy;2018-04;Chicken, heart, all classes, cooked, simmered;Vištienos širdelės, virtos;paukštiena;false;selected;boiled;false;7;paukštiena | vienas produktas: SR Legacy
+171060;SR Legacy;2018-04;Chicken, liver, all classes, raw;Vištienos kepenėlės, žalios;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+171061;SR Legacy;2018-04;Chicken, liver, all classes, cooked, simmered;Vištienos kepenėlės, virtos;paukštiena;false;selected;boiled;false;8;paukštiena | vienas produktas: SR Legacy
+171062;SR Legacy;2018-04;Chicken, broilers or fryers, light meat, meat and skin, raw;Vištienos krūtinėlė su oda (šviesioji mėsa), žalia;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+171075;SR Legacy;2018-04;Chicken, broilers or fryers, breast, meat and skin, cooked, roasted;Vištienos krūtinėlė su oda, kepta orkaitėje;paukštiena;false;selected;baked;false;8;paukštiena | vienas produktas: SR Legacy
+171078;SR Legacy;2018-04;Chicken, broilers or fryers, breast, meat only, cooked, fried;Vištienos krūtinėlė be odos, keptuvėje kepta;paukštiena;true;selected;pan_fried;true;8;paukštiena | vienas produktas: SR Legacy | bendrai dažnas (common)
+171136;SR Legacy;2018-04;Turkey, drumstick, from whole bird, meat only, raw;Kalakutienos blauzda, žalia;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+171167;SR Legacy;2018-04;Sauce, teriyaki, ready-to-serve;Teriyaki padažas;padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+171170;SR Legacy;2018-04;Gravy, mushroom, canned;Grybų padažas, paruoštas;padažai;false;selected;processed;false;7;padažai | vienas produktas: SR Legacy
+171191;SR Legacy;2018-04;Sauce, cheese, ready-to-serve;Sūrio padažas, paruoštas;padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+171192;SR Legacy;2018-04;Sauce, pasta, spaghetti/marinara, ready-to-serve;Makaronų padažas pomidorų (marinara), paruoštas;padažai;true;selected;processed;false;8;padažai | vienas produktas: SR Legacy | bendrai dažnas (common)
+171242;SR Legacy;2018-04;Cheese, gruyere;Gruijero sūris;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+171247;SR Legacy;2018-04;Cheese, parmesan, grated;Parmezanas, tarkuotas;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+171248;SR Legacy;2018-04;Cheese, ricotta, part skim milk;Rikota (iš dalies nugriebto pieno);pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+171249;SR Legacy;2018-04;Cheese, romano;Romano sūris;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+171251;SR Legacy;2018-04;Cheese, swiss;Šveicariškas sūris (Ementalio tipo);pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+171255;SR Legacy;2018-04;Cream, fluid, half and half;Grietinėlė, pusė ir pusė (apie 12 % riebumo);pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+171256;SR Legacy;2018-04;Cream, sour, reduced fat, cultured;Grietinė, mažo riebumo (apie 14 %);pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+171265;SR Legacy;2018-04;Milk, whole, 3.25% milkfat, with added vitamin D;Pienas 3,25 % riebumo;pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+171269;SR Legacy;2018-04;Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim);Pienas nugriebtas (be riebalų);pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+171275;SR Legacy;2018-04;Milk, canned, condensed, sweetened;Sutirštintas pienas su cukrumi;pieno produktai;false;selected;unknown;true;8;pieno produktai | vienas produktas: SR Legacy
+171277;SR Legacy;2018-04;Milk, chocolate beverage, hot cocoa, homemade;Karštas šokoladas (kakava su pienu), namų;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+171278;SR Legacy;2018-04;Milk, goat, fluid, with added vitamin D;Ožkos pienas;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+171284;SR Legacy;2018-04;Yogurt, plain, whole milk;Jogurtas natūralus, viso pieno;pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+171292;SR Legacy;2018-04;Cheese, cheddar, reduced fat (Includes foods for USDA's Food Distribution Program);Čederio sūris, mažo riebumo;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+171294;SR Legacy;2018-04;Ice cream bar, stick or nugget, with crunch coating;Ledai ant pagaliuko su glaistu;pieno produktai;false;selected;processed;true;8;pieno produktai | vienas produktas: SR Legacy
+171314;SR Legacy;2018-04;Butter, Clarified butter (ghee);Lydytas sviestas (ghee);pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+171320;SR Legacy;2018-04;Spices, cinnamon, ground;Cinamonas, maltas;padažai;false;selected;unknown;false;8;padažai | vienas produktas: SR Legacy
+171329;SR Legacy;2018-04;Spices, paprika;Paprika (prieskonis), malta;padažai;false;selected;unknown;false;8;padažai | vienas produktas: SR Legacy
+171401;SR Legacy;2018-04;Lard;Kiauliniai taukai;aliejai ir riebalai;true;selected;unknown;false;8;aliejai ir riebalai | vienas produktas: SR Legacy | bendrai dažnas (common)
+171403;SR Legacy;2018-04;Salad dressing, mayonnaise type, regular, with salt;Majonezo tipo padažas, sumažinto riebumo;padažai;false;selected;processed;true;8;padažai | vienas produktas: SR Legacy
+171410;SR Legacy;2018-04;Oil, peanut, salad or cooking;Žemės riešutų aliejus;aliejai ir riebalai;false;selected;unknown;false;8;aliejai ir riebalai | vienas produktas: SR Legacy
+171411;SR Legacy;2018-04;Oil, soybean, salad or cooking;Sojų aliejus;aliejai ir riebalai;false;selected;unknown;false;8;aliejai ir riebalai | vienas produktas: SR Legacy
+171412;SR Legacy;2018-04;Oil, coconut;Kokosų aliejus;aliejai ir riebalai;false;selected;unknown;false;8;aliejai ir riebalai | vienas produktas: SR Legacy
+171456;SR Legacy;2018-04;Chicken, gizzard, all classes, raw;Vištienos skrandukai, žali;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+171457;SR Legacy;2018-04;Chicken, gizzard, all classes, cooked, simmered;Vištienos skrandukai, virti;paukštiena;false;selected;boiled;false;8;paukštiena | vienas produktas: SR Legacy
+171458;SR Legacy;2018-04;Chicken, heart, all classes, raw;Vištienos širdelės, žalios;paukštiena;false;selected;raw;false;7;paukštiena | vienas produktas: SR Legacy
+171461;SR Legacy;2018-04;Chicken, broilers or fryers, light meat, meat and skin, cooked, roasted;Vištiena (šviesioji mėsa) su oda, kepta orkaitėje;paukštiena;false;selected;baked;false;7;paukštiena | vienas produktas: SR Legacy
+171474;SR Legacy;2018-04;Chicken, broilers or fryers, breast, meat and skin, raw;Vištienos krūtinėlė su oda, žalia;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+171475;SR Legacy;2018-04;Chicken, broilers or fryers, breast, meat and skin, cooked, fried, batter;Vištienos krūtinėlė su oda, paniruota tešloje ir gruzdinta;paukštiena;false;selected;breaded_fried;false;8;paukštiena | vienas produktas: SR Legacy
+171476;SR Legacy;2018-04;Chicken, broilers or fryers, breast, meat and skin, cooked, fried, flour;Vištienos krūtinėlė su oda, kepta miltuose;paukštiena;false;selected;pan_fried;false;7;paukštiena | vienas produktas: SR Legacy
+171478;SR Legacy;2018-04;Chicken, broilers or fryers, breast, meat only, cooked, stewed;Vištienos krūtinėlė be odos, virta;paukštiena;true;selected;boiled;true;8;paukštiena | vienas produktas: SR Legacy | bendrai dažnas (common)
+171480;SR Legacy;2018-04;Turkey, whole, meat only, raw;Kalakutiena, žalia;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+171481;SR Legacy;2018-04;Turkey, whole, meat only, cooked, roasted;Kalakutiena, kepta orkaitėje;paukštiena;false;selected;baked;false;8;paukštiena | vienas produktas: SR Legacy
+171487;SR Legacy;2018-04;Turkey, all classes, liver, cooked, simmered;Kalakutienos kepenėlės, virtos;paukštiena;false;selected;boiled;false;8;paukštiena | vienas produktas: SR Legacy
+171498;SR Legacy;2018-04;Turkey, whole, wing, meat only, cooked, roasted;Kalakutienos sparnelis, kepta orkaitėje;paukštiena;false;selected;baked;false;8;paukštiena | vienas produktas: SR Legacy
+171505;SR Legacy;2018-04;Turkey, Ground, raw;Kalakutienos faršas, žalias;paukštiena;true;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy | bendrai dažnas (common)
+171506;SR Legacy;2018-04;Turkey, Ground, cooked;Kalakutienos faršas, keptas keptuvėje;paukštiena;false;selected;pan_fried;true;8;paukštiena | vienas produktas: SR Legacy
+171530;SR Legacy;2018-04;Turkey, drumstick, from whole bird, meat only, roasted;Kalakutienos blauzda, kepta orkaitėje;paukštiena;false;selected;baked;false;8;paukštiena | vienas produktas: SR Legacy
+171531;SR Legacy;2018-04;Turkey, thigh, from whole bird, meat only, raw;Kalakutienos šlaunis, žalia;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+171532;SR Legacy;2018-04;Turkey, thigh, from whole bird, meat only, roasted;Kalakutienos šlaunis, kepta orkaitėje;paukštiena;false;selected;baked;false;8;paukštiena | vienas produktas: SR Legacy
+171564;SR Legacy;2018-04;Gravy, beef, canned, ready-to-serve;Mėsos padažas (jautienos), paruoštas;padažai;true;selected;processed;false;8;padažai | vienas produktas: SR Legacy | bendrai dažnas (common)
+171566;SR Legacy;2018-04;Gravy, chicken, canned or bottled, ready-to-serve;Vištienos padažas, paruoštas;padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+171579;SR Legacy;2018-04;Sauce, pesto, ready-to-serve, refrigerated;Pesto padažas;padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+171595;SR Legacy;2018-04;Sauce, tomato chili sauce, bottled, with salt;Čili padažas (pomidorų, buteliuke);padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+171610;SR Legacy;2018-04;Sauce, worcestershire;Vusterio padažas;padažai;false;selected;processed;true;8;padažai | vienas produktas: SR Legacy
+171620;SR Legacy;2018-04;Bratwurst, pork, cooked;Bavariškos dešrelės (bratwurst), virtos;mėsos gaminiai;false;selected;boiled;true;8;mėsos gaminiai | vienas produktas: SR Legacy
+171624;SR Legacy;2018-04;Frankfurter, chicken;Vištienos dešrelės;mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+171625;SR Legacy;2018-04;Frankfurter, turkey;Kalkutienos dešrelės;mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+171626;SR Legacy;2018-04;Ham, chopped, canned;Kumpio konservai (susmulkintas);mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+171630;SR Legacy;2018-04;Headcheese, pork;Šaltiena (kiaulienos);mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+171631;SR Legacy;2018-04;Sausage, Italian, pork, mild, raw;Itališka kiaulienos dešrelė, žalia;mėsos gaminiai;false;selected;raw;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+171633;SR Legacy;2018-04;Frankfurter, meat and poultry, cooked, boiled;Dešrelės (sardelės), virtos;mėsos gaminiai;true;selected;boiled;false;8;mėsos gaminiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+171634;SR Legacy;2018-04;Frankfurter, meat and poultry, cooked, grilled;Dešrelės (sardelės), keptos ant grotelių;mėsos gaminiai;false;selected;grilled;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+171637;SR Legacy;2018-04;Bologna, meat and poultry;Virta dešra (mėsos ir paukštienos);mėsos gaminiai;true;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+171646;SR Legacy;2018-04;Cereals ready-to-eat, granola, homemade;Namų granola;grūdai ir kruopos;false;selected;processed;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+171654;SR Legacy;2018-04;Cereals, corn grits, white, regular and quick, enriched, dry;Kukurūzų kruopos (manų tipo), sausos;grūdai ir kruopos;false;selected;dry;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+171655;SR Legacy;2018-04;Cereals, corn grits, white, regular and quick, enriched, cooked with water, without salt;Kukurūzų košė (polenta), virta vandenyje;grūdai ir kruopos;false;selected;boiled;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+171689;SR Legacy;2018-04;Apples, raw, without skin;Obuolys, nuluptas;vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+171691;SR Legacy;2018-04;Apples, dried, sulfured, uncooked;Obuoliai, džiovinti;vaisiai ir uogos;false;selected;processed;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+171697;SR Legacy;2018-04;Apricots, raw;Abrikosai;vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+171719;SR Legacy;2018-04;Cherries, sweet, raw;Trešnės;vaisiai ir uogos;true;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+171721;SR Legacy;2018-04;Crabapples, raw;Miško obuoliai (laukiniai obuoliai);vaisiai ir uogos;false;rejected;;;;
+171722;SR Legacy;2018-04;Cranberries, raw;Spanguolės;vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+171727;SR Legacy;2018-04;Elderberries, raw;Šeivamedžio uogos;vaisiai ir uogos;false;selected;asis;false;7;vaisiai ir uogos | vienas produktas: SR Legacy
+171775;SR Legacy;2018-04;Beef, loin, top loin steak, boneless, lip-on, separable lean and fat, trimmed to 1/8" fat, all grades, raw;Jautienos nugarinė (išorinė), kepsnys, kepta;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+171790;SR Legacy;2018-04;Beef, ground, 95% lean meat / 5% fat, raw;Jautienos faršas (apie 5 % riebumo), žalias;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+171792;SR Legacy;2018-04;Beef, ground, 95% lean meat / 5% fat, patty, cooked, pan-broiled;Jautienos faršo kotletas (apie 5 % riebumo), keptas keptuvėje;mėsa;false;selected;pan_fried;false;8;mėsa | vienas produktas: SR Legacy
+171796;SR Legacy;2018-04;Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program);Jautienos faršas (apie 15 % riebumo), žalias;mėsa;true;selected;raw;false;8;mėsa | vienas produktas: SR Legacy | bendrai dažnas (common)
+171798;SR Legacy;2018-04;Beef, ground, 80% lean meat / 20% fat, patty, cooked, pan-broiled;Jautienos faršo kotletas (apie 20 % riebumo), keptas keptuvėje;mėsa;false;selected;pan_fried;false;8;mėsa | vienas produktas: SR Legacy
+171826;SR Legacy;2018-04;Sauce, tartar, ready-to-serve;Tartarų padažas;padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+171828;SR Legacy;2018-04;Sauce, barbecue, BULL'S-EYE, original;Barbekiu padažas;padažai;true;selected;processed;true;8;padažai | vienas produktas: SR Legacy | bendrai dažnas (common)
+171833;SR Legacy;2018-04;Sauce, horseradish;Krienų padažas;padažai;false;selected;processed;true;8;padažai | vienas produktas: SR Legacy
+171845;SR Legacy;2018-04;Bread, naan, plain, commercially prepared, refrigerated;Naan duona;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+171867;SR Legacy;2018-04;Cookies, Marie biscuit;Sausainiai „Marie“ (arbatiniai);saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+171869;SR Legacy;2018-04;Beverages, carbonated, tonic water;Tonikas;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+171891;SR Legacy;2018-04;Beverages, coffee, brewed, espresso, restaurant-prepared;Espreso kava;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+171903;SR Legacy;2018-04;Cranberry juice cocktail, bottled;Spanguolių sulčių gėrimas, saldintas;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+171914;SR Legacy;2018-04;Beverages, fruit punch drink, without added nutrients, canned;Vaisių punšas (gėrimas), saldintas;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+171917;SR Legacy;2018-04;Beverages, tea, green, brewed, regular;Žalioji arbata, užplikyta;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+171942;SR Legacy;2018-04;Beverages, rice milk, unsweetened;Ryžių gėrimas, nesaldintas;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+171950;SR Legacy;2018-04;Fish, burbot, raw;Vėgėlė, žalia;žuvis ir jūros gėrybės;false;selected;raw;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171952;SR Legacy;2018-04;Fish, carp, raw;Karpis, žalias;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171953;SR Legacy;2018-04;Fish, cisco, raw;Sykas (cisco), žalias;žuvis ir jūros gėrybės;false;selected;raw;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171954;SR Legacy;2018-04;Fish, cisco, smoked;Sykas (cisco), rūkytas;žuvis ir jūros gėrybės;false;selected;cured;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171961;SR Legacy;2018-04;Fish, gefiltefish, commercial, sweet recipe;Žuvies kukuliai (gefilte), saldūs;žuvis ir jūros gėrybės;false;selected;processed;true;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171964;SR Legacy;2018-04;Fish, haddock, raw;Ledžiukas (juodadėmė menkė), žalias;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171966;SR Legacy;2018-04;Crustaceans, crab, blue, canned;Krabų mėsa, konservuota;žuvis ir jūros gėrybės;false;selected;processed;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171970;SR Legacy;2018-04;Crustaceans, shrimp, mixed species, cooked, breaded and fried;Krevetės, paniruotos ir gruzdintos;žuvis ir jūros gėrybės;false;selected;breaded_fried;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171971;SR Legacy;2018-04;Crustaceans, shrimp, mixed species, cooked, moist heat (may contain additives to retain moisture);Krevetės, virtos (su priedais);žuvis ir jūros gėrybės;true;selected;boiled;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy | bendrai dažnas (common)
+171972;SR Legacy;2018-04;Crustaceans, shrimp, mixed species, canned;Krevetės, konservuotos;žuvis ir jūros gėrybės;false;selected;processed;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171975;SR Legacy;2018-04;Mollusks, clam, mixed species, cooked, moist heat;Moliuskai (smiltinės), virti;žuvis ir jūros gėrybės;false;selected;boiled;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171981;SR Legacy;2018-04;Mollusks, oyster, eastern, canned;Austrės, konservuotos;žuvis ir jūros gėrybės;false;selected;processed;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171982;SR Legacy;2018-04;Mollusks, squid, mixed species, cooked, fried;Kalmarai, gruzdinti;žuvis ir jūros gėrybės;false;selected;deep_fried;true;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171985;SR Legacy;2018-04;Fish, salmon, chinook, smoked, (lox), regular;Sūdyta lašiša (lox);žuvis ir jūros gėrybės;true;selected;cured;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy | bendrai dažnas (common)
+171988;SR Legacy;2018-04;Fish, tuna, white, canned in water, without salt, drained solids;Baltasis tunas vandenyje, konservuotas (nusunktas);žuvis ir jūros gėrybės;false;selected;processed;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171997;SR Legacy;2018-04;Fish, pike, walleye, cooked, dry heat;Starkis (sterkas), kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171998;SR Legacy;2018-04;Fish, salmon, Atlantic, wild, cooked, dry heat;Laukinė Atlanto lašiša, kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+171999;SR Legacy;2018-04;Fish, salmon, chinook, cooked, dry heat;Karališkoji lašiša (chinook), kepta orkaitėje;žuvis ir jūros gėrybės;false;rejected;;;;
+172001;SR Legacy;2018-04;Fish, salmon, pink, cooked, dry heat;Gorbuša (rožinė lašiša), kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+172012;SR Legacy;2018-04;Bologna, beef;Virta jautienos dešra;mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+172164;SR Legacy;2018-04;Beef, rib eye steak, boneless, lip off, separable lean and fat, trimmed to 0" fat, all grades, cooked, grilled;Jautienos antrekotas, keptas ant grotelių;mėsa;true;selected;grilled;false;8;mėsa | vienas produktas: SR Legacy | bendrai dažnas (common)
+172175;SR Legacy;2018-04;Cheese, blue;Mėlynasis pelėsinis sūris;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+172177;SR Legacy;2018-04;Cheese, brie;Brie sūris;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+172178;SR Legacy;2018-04;Cheese, camembert;Kamamberas;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+172179;SR Legacy;2018-04;Cheese, cottage, creamed, large or small curd;Varškė (kreminis varškės sūris), kreminė, riebi;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+172180;SR Legacy;2018-04;Cheese, cottage, creamed, with fruit;Varškė su vaisiais;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+172181;SR Legacy;2018-04;Cheese, cottage, nonfat, uncreamed, dry, large or small curd;Varškė liesa, nesūdyta, sausa (biri);pieno produktai;true;selected;unknown;true;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172182;SR Legacy;2018-04;Cheese, cottage, lowfat, 2% milkfat;Varškė (kreminis varškės sūris), 2 % riebumo;pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172184;SR Legacy;2018-04;Egg, yolk, raw, fresh;Kiaušinio trynys, žalias;kiaušiniai;false;selected;raw;false;8;kiaušiniai | vienas produktas: SR Legacy
+172185;SR Legacy;2018-04;Egg, whole, cooked, omelet;Omletas;kiaušiniai;false;selected;pan_fried;true;8;kiaušiniai | vienas produktas: SR Legacy
+172186;SR Legacy;2018-04;Egg, whole, cooked, poached;Kiaušinis, išvirtas be lukšto (apvirtas);kiaušiniai;false;selected;boiled;false;8;kiaušiniai | vienas produktas: SR Legacy
+172187;SR Legacy;2018-04;Egg, whole, cooked, scrambled;Kiaušinienė (plakta, keptuvėje);kiaušiniai;true;selected;pan_fried;true;8;kiaušiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172189;SR Legacy;2018-04;Egg, duck, whole, fresh, raw;Ančių kiaušinis, žalias;kiaušiniai;false;selected;raw;false;8;kiaušiniai | vienas produktas: SR Legacy
+172197;SR Legacy;2018-04;Cheese, goat, hard type;Ožkos sūris, kietasis;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+172233;SR Legacy;2018-04;Dill weed, fresh;Krapai, švieži;daržovės;false;selected;asis;true;7;daržovės | vienas produktas: SR Legacy
+172237;SR Legacy;2018-04;Vinegar, distilled;Actas (distiliuotas);padažai;false;selected;unknown;false;8;padažai | vienas produktas: SR Legacy
+172238;SR Legacy;2018-04;Capers, canned;Kaparėliai, konservuoti;padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+172240;SR Legacy;2018-04;Vinegar, red wine;Raudonojo vyno actas;padažai;false;selected;unknown;false;8;padažai | vienas produktas: SR Legacy
+172241;SR Legacy;2018-04;Vinegar, balsamic;Balzamiko actas;padažai;false;rejected;;;;
+172336;SR Legacy;2018-04;Oil, canola;Rapsų aliejus;aliejai ir riebalai;true;selected;unknown;false;8;aliejai ir riebalai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172346;SR Legacy;2018-04;Margarine, regular, 80% fat, composite, stick, with salt;Margarinas (apie 80 % riebalų);aliejai ir riebalai;true;selected;unknown;false;8;aliejai ir riebalai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172373;SR Legacy;2018-04;Chicken, broilers or fryers, drumstick, meat and skin, raw;Vištienos blauzdelė su oda, žalia;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+172378;SR Legacy;2018-04;Chicken, broilers or fryers, leg, meat and skin, raw;Vištienos kojelė (šlaunis su blauzda), su oda, žalia;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+172385;SR Legacy;2018-04;Chicken, broilers or fryers, thigh, meat and skin, raw;Vištienos šlaunelė su oda, žalia;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+172389;SR Legacy;2018-04;Chicken, broilers or fryers, thigh, meat only, cooked, stewed;Vištienos šlaunelė be odos, virta;paukštiena;false;selected;boiled;true;8;paukštiena | vienas produktas: SR Legacy
+172390;SR Legacy;2018-04;Chicken, broilers or fryers, wing, meat and skin, raw;Vištienos sparneliai su oda, žali;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+172391;SR Legacy;2018-04;Chicken, broilers or fryers, wing, meat only, cooked, fried;Vištienos sparneliai be odos, keptuvėje kepti;paukštiena;false;selected;pan_fried;true;7;paukštiena | vienas produktas: SR Legacy
+172392;SR Legacy;2018-04;Chicken, broilers or fryers, wing, meat only, cooked, roasted;Vištienos sparneliai be odos, kepti orkaitėje;paukštiena;false;selected;baked;false;8;paukštiena | vienas produktas: SR Legacy
+172420;SR Legacy;2018-04;Lentils, raw;Lęšiai, sausi;ankštiniai;true;selected;dry;false;8;ankštiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172429;SR Legacy;2018-04;Peas, split, mature seeds, cooked, boiled, without salt;Skaldyti žirniai, virti;ankštiniai;true;selected;boiled;false;8;ankštiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172442;SR Legacy;2018-04;Miso;Miso pasta;ankštiniai;false;selected;processed;true;8;ankštiniai | vienas produktas: SR Legacy
+172443;SR Legacy;2018-04;Natto;Natto (fermentuotos sojos);ankštiniai;false;selected;processed;true;8;ankštiniai | vienas produktas: SR Legacy
+172446;SR Legacy;2018-04;Soymilk, original and vanilla, unfortified;Sojų pienas;ankštiniai;false;selected;unknown;true;8;ankštiniai | vienas produktas: SR Legacy
+172448;SR Legacy;2018-04;Tofu, firm, prepared with calcium sulfate and magnesium chloride (nigari);Tofu (tvirtas);ankštiniai;true;selected;processed;true;8;ankštiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172451;SR Legacy;2018-04;Tofu, fried;Tofu, kepintas;ankštiniai;false;selected;pan_fried;true;8;ankštiniai | vienas produktas: SR Legacy
+172455;SR Legacy;2018-04;Falafel, home-prepared;Falafelis, naminis;ankštiniai;false;rejected;;;;
+172521;SR Legacy;2018-04;Game meat, rabbit, domesticated, composite of cuts, raw;Triušiena, žalia;mėsa;false;selected;raw;false;7;mėsa | vienas produktas: SR Legacy
+172522;SR Legacy;2018-04;Game meat, rabbit, domesticated, composite of cuts, cooked, roasted;Triušiena, kepta orkaitėje;mėsa;false;selected;baked;false;7;mėsa | vienas produktas: SR Legacy
+172544;SR Legacy;2018-04;Lamb, ground, cooked, broiled;Ėrienos faršas, keptas ant grotelių;mėsa;false;selected;grilled;false;8;mėsa | vienas produktas: SR Legacy
+172602;SR Legacy;2018-04;Game meat, deer, ground, raw;Elnienos faršas, žalias;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+172672;SR Legacy;2018-04;Bread, cracked-wheat;Kvietinė duona su skaldytais grūdais;duona ir kepiniai;false;selected;unknown;false;7;duona ir kepiniai | vienas produktas: SR Legacy
+172673;SR Legacy;2018-04;Bread, egg;Kiaušininė duona (challah tipo);duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172675;SR Legacy;2018-04;Bread, french or vienna (includes sourdough);Prancūziška duona (batonas);duona ir kepiniai;true;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172678;SR Legacy;2018-04;Bread, oatmeal;Avižinė duona;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172680;SR Legacy;2018-04;Bread, raisin, enriched;Duona su razinomis;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172684;SR Legacy;2018-04;Bread, rye;Ruginė duona (JAV tipo, šviesi);duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172685;SR Legacy;2018-04;Bread, rye, toasted;Ruginė duona (JAV tipo), paskrudinta;duona ir kepiniai;false;selected;baked;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172686;SR Legacy;2018-04;Bread, wheat;Kvietinė duona (JAV tipo), šviesi;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172687;SR Legacy;2018-04;Bread, wheat, toasted;Kvietinė duona, paskrudinta;duona ir kepiniai;true;selected;baked;false;8;duona ir kepiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172700;SR Legacy;2018-04;Cake, coffeecake, cinnamon with crumb topping, commercially prepared, enriched;Pyragas su cinamonu ir trupiniais;saldumynai ir užkandžiai;false;selected;baked;true;7;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172706;SR Legacy;2018-04;Cake, sponge, commercially prepared;Biskvitinis pyragas;saldumynai ir užkandžiai;false;selected;baked;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172709;SR Legacy;2018-04;Cake, white, prepared from recipe without frosting;Baltas pyragas be glaisto (iš recepto);saldumynai ir užkandžiai;false;selected;baked;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172711;SR Legacy;2018-04;Cake, cheesecake, commercially prepared;Sūrio pyragas (cheesecake);saldumynai ir užkandžiai;false;selected;baked;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172713;SR Legacy;2018-04;Cookies, brownies, commercially prepared;Šokoladiniai pyragaičiai (brauniai);saldumynai ir užkandžiai;false;selected;baked;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172716;SR Legacy;2018-04;Cookies, chocolate chip, commercially prepared, regular, higher fat, enriched;Sausainiai su šokolado gabaliukais;saldumynai ir užkandžiai;true;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172718;SR Legacy;2018-04;Cookies, chocolate sandwich, with creme filling, regular;Sausainiai su šokolado kremu (sumuštiniai);saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172725;SR Legacy;2018-04;Cookies, oatmeal, commercially prepared, regular;Avižiniai sausainiai (parduotuviniai);saldumynai ir užkandžiai;true;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172727;SR Legacy;2018-04;Cookies, peanut butter, commercially prepared, regular;Žemės riešutų sviesto sausainiai;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172739;SR Legacy;2018-04;Crackers, crispbread, rye;Ruginės duonelės (traškūs sausainiai);duona ir kepiniai;true;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172740;SR Legacy;2018-04;Crackers, matzo, plain;Macai (mace), paprasti;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172744;SR Legacy;2018-04;Crackers, rye, wafers, plain;Ruginiai trapūs plokštainiai, be priedų;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172746;SR Legacy;2018-04;Crackers, saltines (includes oyster, soda, soup);Sūrūs krekeriai (saltines);duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172749;SR Legacy;2018-04;Crackers, whole-wheat;Viso grūdo krekeriai;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172753;SR Legacy;2018-04;Danish pastry, cinnamon, enriched;Danų tešlos pyragaitis su cinamonu;duona ir kepiniai;false;selected;unknown;true;8;duona ir kepiniai | vienas produktas: SR Legacy
+172754;SR Legacy;2018-04;Danish pastry, cheese;Danų tešlos pyragaitis su sūriu;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172756;SR Legacy;2018-04;Doughnuts, french crullers, glazed;Spurgos (prancūziškos, glaistytos);saldumynai ir užkandžiai;false;selected;deep_fried;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172758;SR Legacy;2018-04;Doughnuts, yeast-leavened, glazed, enriched (includes honey buns);Spurgos (mielinės, glaistytos);saldumynai ir užkandžiai;true;selected;deep_fried;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172761;SR Legacy;2018-04;Muffins, English, wheat;Angliškas bandelė (English muffin), kvietinė;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172765;SR Legacy;2018-04;Muffins, blueberry, commercially prepared (Includes mini-muffins);Mėlynių keksiukai (parduotuviniai);saldumynai ir užkandžiai;true;selected;baked;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172778;SR Legacy;2018-04;Pie, blueberry, commercially prepared;Mėlynių pyragas, parduotuvinis;saldumynai ir užkandžiai;false;selected;baked;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172780;SR Legacy;2018-04;Pie, cherry, commercially prepared;Vyšnių pyragas, parduotuvinis;saldumynai ir užkandžiai;false;selected;baked;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172787;SR Legacy;2018-04;Pie, pumpkin, commercially prepared;Moliūgų pyragas, parduotuvinis;saldumynai ir užkandžiai;false;selected;baked;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172793;SR Legacy;2018-04;Rolls, dinner, plain, commercially prepared (includes brown-and-serve);Vakarinė bandelė, balta;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172796;SR Legacy;2018-04;Rolls, hamburger or hotdog, plain;Bandelė mėsainiui arba dešrainiui, balta;duona ir kepiniai;true;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172800;SR Legacy;2018-04;Taco shells, baked;Taco kevalai, kepti;duona ir kepiniai;false;selected;baked;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+172821;SR Legacy;2018-04;Cookies, ladyfingers, without lemon juice and rind;Biskvitiniai pirštai (ladyfingers);saldumynai ir užkandžiai;false;selected;unknown;false;7;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+172850;SR Legacy;2018-04;Turkey, ground, 93% lean, 7% fat, raw;Kalakutienos faršas (7 % riebumo), žalias;paukštiena;false;selected;raw;false;8;paukštiena | vienas produktas: SR Legacy
+172880;SR Legacy;2018-04;Sauce, pizza, canned, ready-to-serve;Picos padažas, paruoštas;padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+172886;SR Legacy;2018-04;Sauce, hoisin, ready-to-serve;Hoisin padažas;padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+172928;SR Legacy;2018-04;Pate, chicken liver, canned;Vištienos kepenėlių paštetas, konservuotas;mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+172930;SR Legacy;2018-04;Pate, liver, not specified, canned;Kepenų paštetas, konservuotas;mėsos gaminiai;true;selected;processed;false;7;mėsos gaminiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172936;SR Legacy;2018-04;Salami, cooked, beef and pork;Salmiai (virtas, jautienos ir kiaulienos);mėsos gaminiai;false;selected;processed;true;8;mėsos gaminiai | vienas produktas: SR Legacy
+172938;SR Legacy;2018-04;Salami, dry or hard, pork;Salmai (džiovintas, kiaulienos);mėsos gaminiai;true;selected;cured;true;7;mėsos gaminiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172939;SR Legacy;2018-04;Sausage, smoked link sausage, pork and beef (nonfat dry milk added);Rūkyta dešrelė (kiaulienos ir jautienos);mėsos gaminiai;false;selected;processed;true;7;mėsos gaminiai | vienas produktas: SR Legacy
+172941;SR Legacy;2018-04;Turkey breast, sliced, prepackaged;Kalakutienos krūtinėlė, pjaustyta (gaminys);mėsos gaminiai;true;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+172942;SR Legacy;2018-04;Sausage, Vienna, canned, chicken, beef, pork;Vienos dešrelės, konservuotos;mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+172951;SR Legacy;2018-04;Luncheon meat, pork with ham, minced, canned, includes Spam (Hormel);Mėsos konservai (kiaulienos ir kumpio, Spam tipo);mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+172954;SR Legacy;2018-04;Sausage, Polish, pork and beef, smoked;Lenkiška rūkyta dešra (kiaulienos ir jautienos);mėsos gaminiai;false;selected;processed;true;8;mėsos gaminiai | vienas produktas: SR Legacy
+172959;SR Legacy;2018-04;Pastrami, beef, 98% fat-free;Pastrama jautienos, liesa (gaminys);mėsos gaminiai;false;selected;cured;true;8;mėsos gaminiai | vienas produktas: SR Legacy
+172963;SR Legacy;2018-04;Chicken breast, oven-roasted, fat-free, sliced;Vištienos krūtinėlė, kepta orkaitėje, pjaustyta, be riebalų (gaminys);mėsos gaminiai;false;selected;processed;true;8;mėsos gaminiai | vienas produktas: SR Legacy
+172964;SR Legacy;2018-04;Frankfurter, pork;Kiaulienos dešrelės, nešildytos;mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+172973;SR Legacy;2018-04;Cereals ready-to-eat, chocolate-flavored frosted puffed corn;Šokoladiniai pūstieji kukurūzai (pusryčių dribsniai);grūdai ir kruopos;false;selected;processed;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+173021;SR Legacy;2018-04;Figs, raw;Figos;vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+173030;SR Legacy;2018-04;Gooseberries, raw;Agrastai;vaisiai ir uogos;false;selected;asis;false;7;vaisiai ir uogos | vienas produktas: SR Legacy
+173042;SR Legacy;2018-04;Grape juice, canned or bottled, unsweetened, without added ascorbic acid;Vynuogių sultys, be cukraus;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+173176;SR Legacy;2018-04;Alcoholic beverage, wine, dessert, sweet;Desertinis vynas, saldus;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+173190;SR Legacy;2018-04;Alcoholic beverage, wine, table, red;Raudonasis vynas (stalo);gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+173205;SR Legacy;2018-04;Beverages, carbonated, lemon-lime soda, no caffeine;Citrinų-laimų gazuotas gėrimas;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+173210;SR Legacy;2018-04;Beverages, Energy drink, RED BULL;Energinis gėrimas;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+173227;SR Legacy;2018-04;Beverages, tea, black, brewed, prepared with tap water;Juodoji arbata, užplikyta;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+173410;SR Legacy;2018-04;Butter, salted;Sviestas, sūdytas;pieno produktai;true;selected;unknown;true;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+173411;SR Legacy;2018-04;Butter, whipped, with salt;Sviestas, plaktas, sūdytas;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+173416;SR Legacy;2018-04;Cheese, colby;Kolbio sūris;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+173418;SR Legacy;2018-04;Cheese, cream;Tepamas varškės sūris (kreminis sūris);pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+173419;SR Legacy;2018-04;Cheese, edam;Edamo sūris;pieno produktai;false;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy
+173420;SR Legacy;2018-04;Cheese, feta;Fetos sūris;pieno produktai;true;selected;unknown;false;8;pieno produktai | vienas produktas: SR Legacy | bendrai dažnas (common)
+173423;SR Legacy;2018-04;Egg, whole, cooked, fried;Kiaušinis, kepta kiaušinienė (iš viso kiaušinio);kiaušiniai;true;selected;pan_fried;true;8;kiaušiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+173468;SR Legacy;2018-04;Salt, table;Druska, valgomoji;padažai;false;selected;unknown;false;8;padažai | vienas produktas: SR Legacy
+173472;SR Legacy;2018-04;Horseradish, prepared;Krienai (paruošti);daržovės;true;selected;processed;true;8;daržovės | vienas produktas: SR Legacy | bendrai dažnas (common)
+173562;SR Legacy;2018-04;Salad dressing, blue or roquefort cheese dressing, commercial, regular;Mėlynojo sūrio padažas;padažai;false;selected;processed;true;8;padažai | vienas produktas: SR Legacy
+173572;SR Legacy;2018-04;Fat, goose;Žąsų taukai;aliejai ir riebalai;false;selected;unknown;false;7;aliejai ir riebalai | vienas produktas: SR Legacy
+173583;SR Legacy;2018-04;Margarine-like, vegetable oil spread, 60% fat, stick/tub/bottle, with salt;Tepamas riebalų mišinys (apie 60 %);aliejai ir riebalai;false;selected;unknown;false;8;aliejai ir riebalai | vienas produktas: SR Legacy
+173592;SR Legacy;2018-04;Salad dressing, ranch dressing, regular;Ranch padažas;padažai;true;selected;processed;true;8;padažai | vienas produktas: SR Legacy | bendrai dažnas (common)
+173611;SR Legacy;2018-04;Chicken, broilers or fryers, drumstick, meat and skin, cooked, fried, flour;Vištienos blauzdelė su oda, kepta miltuose;paukštiena;false;selected;pan_fried;false;7;paukštiena | vienas produktas: SR Legacy
+173612;SR Legacy;2018-04;Chicken, broilers or fryers, drumstick, meat and skin, cooked, roasted;Vištienos blauzdelė su oda, kepta orkaitėje;paukštiena;true;selected;baked;false;8;paukštiena | vienas produktas: SR Legacy | bendrai dažnas (common)
+173617;SR Legacy;2018-04;Chicken, broilers or fryers, leg, meat and skin, cooked, roasted;Vištienos kojelė (šlaunis su blauzda), su oda, kepta orkaitėje;paukštiena;false;selected;baked;false;8;paukštiena | vienas produktas: SR Legacy
+173624;SR Legacy;2018-04;Chicken, broilers or fryers, thigh, meat and skin, cooked, fried, flour;Vištienos šlaunelė su oda, kepta miltuose;paukštiena;false;selected;pan_fried;false;7;paukštiena | vienas produktas: SR Legacy
+173625;SR Legacy;2018-04;Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted;Vištienos šlaunelė su oda, kepta orkaitėje;paukštiena;true;selected;baked;false;8;paukštiena | vienas produktas: SR Legacy | bendrai dažnas (common)
+173668;SR Legacy;2018-04;Fish, herring, Atlantic, kippered;Silkė (Atlanto), rūkyta;žuvis ir jūros gėrybės;false;selected;cured;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173678;SR Legacy;2018-04;Fish, perch, mixed species, raw;Ešerys, žalias;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173679;SR Legacy;2018-04;Fish, perch, mixed species, cooked, dry heat;Ešerys, kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173680;SR Legacy;2018-04;Fish, pike, northern, raw;Lydeka, žalia;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173686;SR Legacy;2018-04;Fish, salmon, Atlantic, wild, raw;Laukinė Atlanto lašiša, žalia;žuvis ir jūros gėrybės;false;selected;raw;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173687;SR Legacy;2018-04;Fish, salmon, chinook, smoked;Rūkyta lašiša (chinook);žuvis ir jūros gėrybės;true;selected;cured;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy | bendrai dažnas (common)
+173688;SR Legacy;2018-04;Fish, salmon, chinook, raw;Karališkoji lašiša (chinook), žalia;žuvis ir jūros gėrybės;false;rejected;;;;
+173690;SR Legacy;2018-04;Fish, salmon, pink, canned, total can contents;Gorbuša (rožinė lašiša), konservuota;žuvis ir jūros gėrybės;false;selected;processed;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173691;SR Legacy;2018-04;Fish, salmon, sockeye, raw;Raudonoji lašiša (sockeye), žalia;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173692;SR Legacy;2018-04;Fish, salmon, sockeye, cooked, dry heat;Raudonoji lašiša (sockeye), kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173701;SR Legacy;2018-04;Fish, sturgeon, mixed species, raw;Eršketas, žalias;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173702;SR Legacy;2018-04;Fish, surimi;Surimi (krabų lazdelių masė);žuvis ir jūros gėrybės;true;selected;processed;true;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy | bendrai dažnas (common)
+173703;SR Legacy;2018-04;Fish, swordfish, raw;Durklažuvė (miečiažuvė), žalia;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173704;SR Legacy;2018-04;Fish, swordfish, cooked, dry heat;Durklažuvė (miečiažuvė), kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173706;SR Legacy;2018-04;Fish, tuna, fresh, bluefin, raw;Mėlynauostis tunas, žalias;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173707;SR Legacy;2018-04;Fish, tuna, fresh, bluefin, cooked, dry heat;Mėlynauostis tunas, kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173708;SR Legacy;2018-04;Fish, tuna, light, canned in oil, drained solids;Tunas aliejuje, konservuotas (nusunktas);žuvis ir jūros gėrybės;true;selected;processed;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy | bendrai dažnas (common)
+173711;SR Legacy;2018-04;Fish, whitefish, mixed species, raw;Sykas (baltoji žuvis), žalias;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173712;SR Legacy;2018-04;Fish, whitefish, mixed species, smoked;Sykas (baltoji žuvis), rūkytas;žuvis ir jūros gėrybės;false;selected;cured;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173717;SR Legacy;2018-04;Fish, trout, rainbow, farmed, raw;Upėtakis (vaivorykštinis, auginamas), žalias;žuvis ir jūros gėrybės;true;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy | bendrai dažnas (common)
+173718;SR Legacy;2018-04;Fish, trout, rainbow, farmed, cooked, dry heat;Upėtakis (vaivorykštinis, auginamas), kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173725;SR Legacy;2018-04;Fish, pollock, Alaska, raw;Aliaskos polokas, žalias;žuvis ir jūros gėrybės;false;selected;raw;false;6;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+173733;SR Legacy;2018-04;Beans, baked, canned, with pork and tomato sauce;Keptos pupelės pomidorų padaže su kiauliena, konservuotos;ankštiniai;false;selected;processed;true;8;ankštiniai | vienas produktas: SR Legacy
+173735;SR Legacy;2018-04;Beans, black, mature seeds, cooked, boiled, without salt;Juodosios pupelės, virtos;ankštiniai;false;selected;boiled;false;8;ankštiniai | vienas produktas: SR Legacy
+173746;SR Legacy;2018-04;Beans, navy, mature seeds, cooked, boiled, without salt;Baltosios pupelės (navy), virtos;ankštiniai;true;selected;boiled;false;8;ankštiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+173800;SR Legacy;2018-04;Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids;Avinžirniai, konservuoti (nusunkti);ankštiniai;true;selected;processed;false;8;ankštiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+173819;SR Legacy;2018-04;Veal, leg (top round), separable lean and fat, cooked, pan-fried, breaded;Veršienos šnicelis, paniruotas, keptas keptuvėje;mėsa;true;selected;breaded_fried;false;8;mėsa | vienas produktas: SR Legacy | bendrai dažnas (common)
+173820;SR Legacy;2018-04;Veal, leg (top round), separable lean and fat, cooked, pan-fried, not breaded;Veršienos kumpis, keptas keptuvėje;mėsa;false;selected;breaded_fried;false;8;mėsa | vienas produktas: SR Legacy
+173821;SR Legacy;2018-04;Veal, leg (top round), separable lean and fat, cooked, roasted;Veršienos kumpis, kepta orkaitėje;mėsa;false;selected;baked;false;8;mėsa | vienas produktas: SR Legacy
+173823;SR Legacy;2018-04;Veal, loin, separable lean and fat, raw;Veršienos nugarinė, žalia;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+173824;SR Legacy;2018-04;Veal, loin, separable lean and fat, cooked, braised;Veršienos nugarinė, troškinta;mėsa;false;selected;stewed;false;8;mėsa | vienas produktas: SR Legacy
+173825;SR Legacy;2018-04;Veal, loin, separable lean and fat, cooked, roasted;Veršienos nugarinė, kepta orkaitėje;mėsa;false;selected;baked;false;8;mėsa | vienas produktas: SR Legacy
+173855;SR Legacy;2018-04;Game meat, deer, raw;Elniena, žalia;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+173856;SR Legacy;2018-04;Bologna, pork;Virta kiaulienos dešra;mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+173859;SR Legacy;2018-04;Sausage, pork, chorizo, link or ground, raw;Čorizo dešra, žalia;mėsos gaminiai;false;selected;raw;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+173862;SR Legacy;2018-04;Frankfurter, beef, unheated;Jautienos dešrelės, nešildytos;mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+173864;SR Legacy;2018-04;Ham, sliced, regular (approximately 11% fat);Kumpis, pjaustytas (apie 11 % riebumo);mėsos gaminiai;true;selected;cured;true;8;mėsos gaminiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+173865;SR Legacy;2018-04;Ham, minced;Susmulkinta kumpio dešra;mėsos gaminiai;false;selected;processed;true;8;mėsos gaminiai | vienas produktas: SR Legacy
+173870;SR Legacy;2018-04;Liver sausage, liverwurst, pork;Kepenų dešra (kiaulienos);mėsos gaminiai;false;selected;processed;false;7;mėsos gaminiai | vienas produktas: SR Legacy
+173874;SR Legacy;2018-04;Chicken breast, deli, rotisserie seasoned, sliced, prepackaged;Vištienos krūtinėlė, pjaustyta (gaminys);mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+173875;SR Legacy;2018-04;Frankfurter, meat and poultry, unheated;Dešrelės (sardelės), šaltos (nešildytos);mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+173877;SR Legacy;2018-04;Kielbasa, fully cooked, grilled;Rūkyta dešra (kielbasa), kepta ant grotelių;mėsos gaminiai;false;selected;grilled;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+173878;SR Legacy;2018-04;Kielbasa, fully cooked, pan-fried;Rūkyta dešra (kielbasa), keptuvėje kepta;mėsos gaminiai;false;selected;pan_fried;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+173879;SR Legacy;2018-04;Kielbasa, fully cooked, unheated;Rūkyta dešra (kielbasa), nešildyta;mėsos gaminiai;true;selected;processed;true;8;mėsos gaminiai | vienas produktas: SR Legacy | bendrai dažnas (common)
+173900;SR Legacy;2018-04;Cereals, CREAM OF RICE, dry;Ryžių kruopos (kvietinių tipo), sausos;grūdai ir kruopos;false;selected;dry;false;8;grūdai ir kruopos | vienas produktas: SR Legacy
+173912;SR Legacy;2018-04;Cereals ready-to-eat, rice, puffed, fortified;Pūstieji ryžiai, praturtinti;grūdai ir kruopos;false;selected;processed;false;7;grūdai ir kruopos | vienas produktas: SR Legacy
+173913;SR Legacy;2018-04;Cereals ready-to-eat, wheat, puffed, fortified;Pūstieji kviečiai, praturtinti;grūdai ir kruopos;false;selected;processed;false;7;grūdai ir kruopos | vienas produktas: SR Legacy
+173933;SR Legacy;2018-04;Apple juice, canned or bottled, unsweetened, without added ascorbic acid;Obuolių sultys, be cukraus;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+173941;SR Legacy;2018-04;Apricots, dried, sulfured, uncooked;Abrikosai, džiovinti;vaisiai ir uogos;true;selected;processed;false;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+173946;SR Legacy;2018-04;Blackberries, raw;Gervuogės;vaisiai ir uogos;false;rejected;;;;
+173954;SR Legacy;2018-04;Cherries, sour, red, raw;Vyšnios;vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+173963;SR Legacy;2018-04;Currants, european black, raw;Juodieji serbentai;vaisiai ir uogos;false;rejected;;;;
+173964;SR Legacy;2018-04;Currants, red and white, raw;Raudonieji serbentai;vaisiai ir uogos;false;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+174031;SR Legacy;2018-04;Beef, ground, 90% lean meat / 10% fat, patty, cooked, broiled;Jautienos faršo kotletas (apie 10 % riebumo), keptas ant grotelių;mėsa;false;selected;grilled;false;8;mėsa | vienas produktas: SR Legacy
+174033;SR Legacy;2018-04;Beef, ground, 85% lean meat / 15% fat, patty, cooked, pan-broiled;Jautienos faršo kotletas (apie 15 % riebumo), keptas keptuvėje;mėsa;true;selected;pan_fried;false;8;mėsa | vienas produktas: SR Legacy | bendrai dažnas (common)
+174034;SR Legacy;2018-04;Beef, ground, 85% lean meat / 15% fat, crumbles, cooked, pan-browned;Jautienos faršas (apie 15 % riebumo), apkeptas keptuvėje;mėsa;false;selected;pan_fried;false;8;mėsa | vienas produktas: SR Legacy
+174036;SR Legacy;2018-04;Beef, ground, 80% lean meat / 20% fat, raw;Jautienos faršas (apie 20 % riebumo), žalias;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+174066;SR Legacy;2018-04;Sauce, sweet and sour, ready-to-serve;Saldžiarūgštis padažas;padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+174090;SR Legacy;2018-04;Rolls, hamburger or hot dog, whole wheat;Bandelė mėsainiui arba dešrainiui, viso grūdo;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+174130;SR Legacy;2018-04;Beverages, coffee, instant, regular, prepared with water;Tirpi kava, paruošta su vandeniu;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+174182;SR Legacy;2018-04;Fish, anchovy, european, raw;Ančiuviai, žali;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174183;SR Legacy;2018-04;Fish, anchovy, european, canned in oil, drained solids;Ančiuviai aliejuje, konservuoti;žuvis ir jūros gėrybės;false;selected;processed;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174185;SR Legacy;2018-04;Fish, carp, cooked, dry heat;Karpis, kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174188;SR Legacy;2018-04;Fish, caviar, black and red, granular;Ikrai (juodieji ir raudonieji), granuliuoti;žuvis ir jūros gėrybės;false;selected;processed;true;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174189;SR Legacy;2018-04;Fish, cod, Atlantic, canned, solids and liquid;Menkė, konservuota;žuvis ir jūros gėrybės;false;selected;processed;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174190;SR Legacy;2018-04;Fish, cod, Atlantic, dried and salted;Menkė, džiovinta ir sūdyta;žuvis ir jūros gėrybės;false;selected;cured;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174193;SR Legacy;2018-04;Fish, eel, mixed species, raw;Ungurys, žalias;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174194;SR Legacy;2018-04;Fish, eel, mixed species, cooked, dry heat;Ungurys, kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174195;SR Legacy;2018-04;Fish, fish sticks, frozen, prepared;Žuvies pirštukai (žuvies lazdelės), pašildyti;žuvis ir jūros gėrybės;true;selected;breaded_fried;true;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy | bendrai dažnas (common)
+174196;SR Legacy;2018-04;Fish, flatfish (flounder and sole species), raw;Plekšnė, žalia;žuvis ir jūros gėrybės;true;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy | bendrai dažnas (common)
+174197;SR Legacy;2018-04;Fish, flatfish (flounder and sole species), cooked, dry heat;Plekšnė, kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174198;SR Legacy;2018-04;Fish, haddock, cooked, dry heat;Ledžiukas (juodadėmė menkė), kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174199;SR Legacy;2018-04;Fish, haddock, smoked;Ledžiukas (juodadėmė menkė), rūkytas;žuvis ir jūros gėrybės;false;selected;cured;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174200;SR Legacy;2018-04;Fish, halibut, Atlantic and Pacific, raw;Otas (paltusas), žalias;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174201;SR Legacy;2018-04;Fish, halibut, Atlantic and Pacific, cooked, dry heat;Otas (paltusas), kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174203;SR Legacy;2018-04;Crustaceans, crab, alaska king, imitation, made from surimi;Krabų lazdelės (imitacija);žuvis ir jūros gėrybės;false;selected;processed;true;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174204;SR Legacy;2018-04;Crustaceans, crab, blue, raw;Mėlynieji krabai, žali;žuvis ir jūros gėrybės;false;selected;raw;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174205;SR Legacy;2018-04;Crustaceans, crab, blue, cooked, moist heat;Mėlynieji krabai, virti;žuvis ir jūros gėrybės;false;selected;boiled;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174209;SR Legacy;2018-04;Crustaceans, lobster, northern, cooked, moist heat;Omaras, virtas;žuvis ir jūros gėrybės;false;selected;boiled;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174210;SR Legacy;2018-04;Crustaceans, shrimp, mixed species, raw (may contain additives to retain moisture);Krevetės, žalios (su priedais);žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174216;SR Legacy;2018-04;Mollusks, mussel, blue, raw;Midijos, žalios;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174217;SR Legacy;2018-04;Mollusks, mussel, blue, cooked, moist heat;Midijos, virtos;žuvis ir jūros gėrybės;false;selected;boiled;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174219;SR Legacy;2018-04;Mollusks, oyster, Pacific, raw;Austrės, žalios;žuvis ir jūros gėrybės;false;selected;raw;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174220;SR Legacy;2018-04;Mollusks, scallop, mixed species, raw;Šukutės (moliuskai), žalios;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174223;SR Legacy;2018-04;Mollusks, squid, mixed species, raw;Kalmarai, žali;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174237;SR Legacy;2018-04;Fish, pollock, Atlantic, cooked, dry heat;Atlanto polokas, kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174239;SR Legacy;2018-04;Fish, roe, mixed species, cooked, dry heat;Žuvų ikrai, kepti;žuvis ir jūros gėrybės;false;selected;baked;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+174272;SR Legacy;2018-04;Tempeh;Tempe;ankštiniai;false;rejected;;;;
+174277;SR Legacy;2018-04;Soy sauce made from soy and wheat (shoyu);Sojų padažas;padažai;true;selected;processed;true;8;padažai | vienas produktas: SR Legacy | bendrai dažnas (common)
+174285;SR Legacy;2018-04;Beans, kidney, red, mature seeds, canned, drained solids;Raudonosios pupelės, konservuotos (nusunkos);ankštiniai;true;selected;processed;false;8;ankštiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+174289;SR Legacy;2018-04;Hummus, commercial;Humusas, parduotuvinis;ankštiniai;true;selected;processed;true;8;ankštiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+174344;SR Legacy;2018-04;Game meat, moose, raw;Briedžio mėsa, žalia;mėsa;false;selected;raw;false;7;mėsa | vienas produktas: SR Legacy
+174345;SR Legacy;2018-04;Game meat, moose, cooked, roasted;Briedžio mėsa, kepta orkaitėje;mėsa;false;selected;baked;false;8;mėsa | vienas produktas: SR Legacy
+174346;SR Legacy;2018-04;Game meat, rabbit, domesticated, composite of cuts, cooked, stewed;Triušiena, troškinta;mėsa;false;selected;stewed;false;8;mėsa | vienas produktas: SR Legacy
+174370;SR Legacy;2018-04;Lamb, ground, raw;Ėrienos faršas, žalias;mėsa;false;selected;raw;false;8;mėsa | vienas produktas: SR Legacy
+174524;SR Legacy;2018-04;Sauce, salsa, ready-to-serve;Salsa padažas;padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+174527;SR Legacy;2018-04;Sauce, ready-to-serve, pepper or hot;Aštrusis padažas (čili);padažai;false;selected;processed;false;8;padažai | vienas produktas: SR Legacy
+174571;SR Legacy;2018-04;Luncheon meat, pork, canned;Kiaulienos mėsos konservai;mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+174573;SR Legacy;2018-04;Mortadella, beef, pork;Mortadela (jautienos ir kiaulienos);mėsos gaminiai;false;selected;processed;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+174575;SR Legacy;2018-04;Pepperoni, beef and pork, sliced;Pepperoni dešra (jautienos ir kiaulienos);mėsos gaminiai;false;selected;cured;true;8;mėsos gaminiai | vienas produktas: SR Legacy
+174586;SR Legacy;2018-04;Sausage, Italian, pork, mild, cooked, pan-fried;Itališka kiaulienos dešrelė, keptuvėje kepta;mėsos gaminiai;false;selected;pan_fried;false;8;mėsos gaminiai | vienas produktas: SR Legacy
+174665;SR Legacy;2018-04;Figs, dried, uncooked;Figos, džiovintos;vaisiai ir uogos;false;selected;processed;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+174668;SR Legacy;2018-04;Fruit cocktail, (peach and pineapple and pear and grape and cherry), canned, juice pack, solids and liquids;Vaisių kokteilis, konservuotas savo sultyse;vaisiai ir uogos;false;selected;processed;false;8;vaisiai ir uogos | vienas produktas: SR Legacy
+174673;SR Legacy;2018-04;Grapefruit, raw, pink and red, all areas;Greipfrutas (rožinis);vaisiai ir uogos;true;selected;asis;false;8;vaisiai ir uogos | vienas produktas: SR Legacy | bendrai dažnas (common)
+174815;SR Legacy;2018-04;Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 80 proof;Stiprieji gėrimai (degtinė, romas, viskis, apie 40 %);gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+174837;SR Legacy;2018-04;Alcoholic beverage, wine, table, white;Baltasis vynas (stalo);gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+174846;SR Legacy;2018-04;Beverages, carbonated, ginger ale;Imbierinis gazuotas gėrimas;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+174852;SR Legacy;2018-04;Beverages, carbonated, cola, regular;Kolos tipo gazuotas gėrimas;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+174899;SR Legacy;2018-04;Bagels, plain, enriched, with calcium propionate (includes onion, poppy, sesame);Apvalusis riestainis (bagelis), paprastas;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+174915;SR Legacy;2018-04;Bread, pita, white, enriched;Pitos duona, balta;duona ir kepiniai;true;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+174916;SR Legacy;2018-04;Bread, pita, whole-wheat;Pitos duona, viso grūdo;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy
+174934;SR Legacy;2018-04;Cake, chocolate, commercially prepared with chocolate frosting, in-store bakery;Šokoladinis pyragas su šokoladiniu glaistu;saldumynai ir užkandžiai;false;selected;baked;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+174940;SR Legacy;2018-04;Cake, pound, commercially prepared, other than all butter, enriched;Pyragas „kvadratinis“ (pound);saldumynai ir užkandžiai;false;selected;baked;true;7;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+174950;SR Legacy;2018-04;Cookies, butter, commercially prepared, enriched;Sviestiniai sausainiai;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+174956;SR Legacy;2018-04;Cookies, gingersnaps;Imbieriniai sausainiai;saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+174967;SR Legacy;2018-04;Cookies, shortbread, commercially prepared, plain;Trapieji sausainiai (shortbread);saldumynai ir užkandžiai;false;selected;unknown;false;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+174987;SR Legacy;2018-04;Croissants, butter;Sviestinis kruasanas;duona ir kepiniai;true;selected;unknown;false;8;duona ir kepiniai | vienas produktas: SR Legacy | bendrai dažnas (common)
+175002;SR Legacy;2018-04;Muffins, corn, commercially prepared;Kukurūzų keksiukai;saldumynai ir užkandžiai;false;selected;baked;true;8;saldumynai ir užkandžiai | vienas produktas: SR Legacy
+175117;SR Legacy;2018-04;Fish, herring, Atlantic, cooked, dry heat;Silkė (Atlanto), kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+175118;SR Legacy;2018-04;Fish, herring, Atlantic, pickled;Silkė (Atlanto), marinuota;žuvis ir jūros gėrybės;true;selected;cured;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy | bendrai dažnas (common)
+175119;SR Legacy;2018-04;Fish, mackerel, Atlantic, raw;Skumbrė (Atlanto), žalia;žuvis ir jūros gėrybės;true;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy | bendrai dažnas (common)
+175120;SR Legacy;2018-04;Fish, mackerel, Atlantic, cooked, dry heat;Skumbrė (Atlanto), kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+175129;SR Legacy;2018-04;Fish, pollock, Atlantic, raw;Atlanto polokas, žalias;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+175132;SR Legacy;2018-04;Fish, roe, mixed species, raw;Žuvų ikrai, žali;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+175139;SR Legacy;2018-04;Fish, sardine, Atlantic, canned in oil, drained solids with bone;Sardinės aliejuje, konservuotos;žuvis ir jūros gėrybės;true;selected;processed;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy | bendrai dažnas (common)
+175140;SR Legacy;2018-04;Fish, sardine, Pacific, canned in tomato sauce, drained solids with bone;Sardinės pomidorų padaže, konservuotos;žuvis ir jūros gėrybės;false;selected;processed;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+175146;SR Legacy;2018-04;Fish, smelt, rainbow, raw;Stinta, žalia;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+175147;SR Legacy;2018-04;Fish, smelt, rainbow, cooked, dry heat;Stinta, kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+175149;SR Legacy;2018-04;Fish, sturgeon, mixed species, smoked;Eršketas, rūkytas;žuvis ir jūros gėrybės;false;selected;cured;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+175154;SR Legacy;2018-04;Fish, trout, rainbow, wild, raw;Upėtakis (vaivorykštinis, laukinis), žalias;žuvis ir jūros gėrybės;false;selected;raw;false;7;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+175176;SR Legacy;2018-04;Fish, tilapia, raw;Tilapija, žalia;žuvis ir jūros gėrybės;false;selected;raw;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+175177;SR Legacy;2018-04;Fish, tilapia, cooked, dry heat;Tilapija, kepta orkaitėje;žuvis ir jūros gėrybės;false;selected;baked;false;8;žuvis ir jūros gėrybės | vienas produktas: SR Legacy
+175191;SR Legacy;2018-04;Beans, great northern, mature seeds, cooked, boiled, without salt;Didžiosios baltosios pupelės, virtos;ankštiniai;false;selected;boiled;false;7;ankštiniai | vienas produktas: SR Legacy
+175200;SR Legacy;2018-04;Beans, pinto, mature seeds, cooked, boiled, without salt;Dėmėtosios pupelės (pinto), virtos;ankštiniai;false;selected;boiled;false;8;ankštiniai | vienas produktas: SR Legacy
+175203;SR Legacy;2018-04;Beans, white, mature seeds, cooked, boiled, without salt;Baltosios pupelės, virtos;ankštiniai;false;selected;boiled;false;8;ankštiniai | vienas produktas: SR Legacy
+175297;SR Legacy;2018-04;Game meat, boar, wild, raw;Šerniena, žalia;mėsa;false;selected;raw;false;6;mėsa | vienas produktas: SR Legacy
+175298;SR Legacy;2018-04;Game meat, boar, wild, cooked, roasted;Šerniena, kepta orkaitėje;mėsa;false;selected;baked;false;8;mėsa | vienas produktas: SR Legacy
+326698;Foundation;2026-10-29;Mustard, prepared, yellow;Garstyčios (geltonos);padažai;true;selected;processed;true;8;padažai | vienas produktas: Foundation (pirmenybė) | bendrai dažnas (common)
+2257045;Foundation;2026-10-29;Almond milk, unsweetened, plain, refrigerated;Migdolų gėrimas, nesaldintas;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+2257046;Foundation;2026-10-29;Oat milk, unsweetened, plain, refrigerated;Avižų gėrimas, nesaldintas;gėrimai;false;deferred;;;;gėrimas: atidėta (reikia ml vieneto)
+2262072;Foundation;2026-10-29;Peanut butter, creamy;Žemės riešutų sviestas, kreminis;riešutai ir sėklos;false;selected;unknown;false;7;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė)
+2262073;Foundation;2026-10-29;Sesame butter, creamy;Sezamų pasta (tachinis);riešutai ir sėklos;false;selected;unknown;false;7;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė)
+2262074;Foundation;2026-10-29;Almond butter, creamy;Migdolų sviestas, kreminis;riešutai ir sėklos;false;selected;unknown;false;7;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė)
+2262075;Foundation;2026-10-29;Flaxseed, ground;Linų sėmenys, malti;riešutai ir sėklos;false;selected;unknown;true;7;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė)
+2346392;Foundation;2026-10-29;Nuts, pine nuts, raw;Pušies riešutai (kedro riešutėliai), žali;riešutai ir sėklos;false;selected;unknown;true;6;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė)
+2346395;Foundation;2026-10-29;Nuts, pecans, halves, raw;Pekano riešutai, žali;riešutai ir sėklos;false;selected;unknown;true;7;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė)
+2346397;Foundation;2026-10-29;Oats, whole grain, steel cut;Avižų kruopos, smulkintos (steel cut);grūdai ir kruopos;false;selected;dry;true;6;grūdai ir kruopos | vienas produktas: Foundation (pirmenybė)
+2346401;Foundation;2026-10-29;Potatoes, russet, without skin, raw;Bulvės (rudosios), nulupta, žalios;bulvės;false;rejected;;;;
+2346402;Foundation;2026-10-29;Potatoes, red, without skin, raw;Bulvės (raudonosios), nulupta, žalios;bulvės;false;rejected;;;;
+2512374;Foundation;2026-10-29;Flour, buckwheat;Grikių miltai;grūdai ir kruopos;false;selected;dry;true;6;grūdai ir kruopos | vienas produktas: Foundation (pirmenybė)
+2515373;Foundation;2026-10-29;Nuts, brazilnuts, raw;Brazilijos riešutai, žali;riešutai ir sėklos;false;selected;unknown;true;6;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė)
+2515374;Foundation;2026-10-29;Nuts, cashew nuts, raw;Anakardžių riešutai, žali;riešutai ir sėklos;false;selected;unknown;true;6;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė)
+2515375;Foundation;2026-10-29;Nuts, hazelnuts or filberts, raw;Lazdyno riešutai, žali;riešutai ir sėklos;true;selected;unknown;true;6;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė) | bendrai dažnas (common)
+2515376;Foundation;2026-10-29;Peanuts, raw;Žemės riešutai, žali;riešutai ir sėklos;true;selected;unknown;true;6;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė) | bendrai dažnas (common)
+2515378;Foundation;2026-10-29;Nuts, macadamia nuts, raw;Makadamijos riešutai, žali;riešutai ir sėklos;false;selected;unknown;true;6;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė)
+2515379;Foundation;2026-10-29;Nuts, pistachio nuts, raw;Pistacijos, žalios;riešutai ir sėklos;false;selected;unknown;true;6;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė)
+2515380;Foundation;2026-10-29;Seeds, pumpkin seeds (pepitas), raw;Moliūgų sėklos, žalios;riešutai ir sėklos;false;selected;unknown;true;6;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė)
+2515381;Foundation;2026-10-29;Seeds, sunflower seed, kernel, raw;Saulėgrąžų sėklos, žalios (be lukštų);riešutai ir sėklos;true;selected;unknown;true;6;riešutai ir sėklos | vienas produktas: Foundation (pirmenybė) | bendrai dažnas (common)
+2705797;FNDDS;2021-2023;Cheese sandwich, cheddar cheese, on white bread;Sumuštinis su sūriu, baltoje duonoje;greitas maistas;true;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2705804;FNDDS;2021-2023;Grilled cheese sandwich, cheddar cheese, on white bread;Sumuštinis su sūriu, keptas (skrudintas), baltoje duonoje;greitas maistas;true;selected;pan_fried;true;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2705956;FNDDS;2021-2023;Chicken breast, baked, broiled, or roasted, skin not eaten, from raw;Vištienos krūtinėlė be odos, kepta orkaitėje (iš žalios);paukštiena;false;selected;baked;true;8;paukštiena | mišrus patiekalas: FNDDS
+2705978;FNDDS;2021-2023;Chicken breast, fried, coated, skin / coating eaten, from fast food / restaurant;Vištienos krūtinėlė paniruota ir gruzdinta (greito maisto), su danga;greitas maistas;true;selected;breaded_fried;false;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2705984;FNDDS;2021-2023;Chicken leg, drumstick and thigh, baked or broiled, skin eaten;Vištienos kojelė, kepta orkaitėje, su oda;paukštiena;false;selected;baked;true;8;paukštiena | mišrus patiekalas: FNDDS
+2705996;FNDDS;2021-2023;Chicken leg, drumstick and thigh, fried, coated, skin / coating eaten;Vištienos kojelė paniruota ir gruzdinta, su danga;greitas maistas;false;selected;breaded_fried;false;8;greitas maistas | mišrus patiekalas: FNDDS
+2706088;FNDDS;2021-2023;Chicken patty, breaded;Paniruotas vištienos kotletas;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706093;FNDDS;2021-2023;Chicken nuggets, from fast food;Vištienos mišrainėliai (nageliai), greito maisto;greitas maistas;true;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2706096;FNDDS;2021-2023;Chicken nuggets, from frozen;Vištienos nageliai, šaldyti, paruošti;greitas maistas;false;selected;processed;false;8;greitas maistas | mišrus patiekalas: FNDDS
+2706099;FNDDS;2021-2023;Chicken tenders or strips, breaded, from fast food;Paniruotos vištienos juostelės (greito maisto);greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706376;FNDDS;2021-2023;Chili with meat, canned;Čili su mėsa ir pupelėmis, konservuotas;patiekalai;false;selected;processed;false;8;patiekalai | mišrus patiekalas: FNDDS
+2706395;FNDDS;2021-2023;Meatballs, Puerto Rican style;Mėsos kukuliai pomidorų padaže (Puerto Riko stiliaus);patiekalai;false;selected;stewed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2706474;FNDDS;2021-2023;Beef and potatoes, no sauce;Jautiena su bulvėmis, be padažo;patiekalai;false;selected;stewed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2706486;FNDDS;2021-2023;Beef stroganoff with noodles;Jautiena stroganov su makaronais;patiekalai;true;selected;stewed;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2706500;FNDDS;2021-2023;Meat loaf made with beef, with tomato-based sauce;Mėsos kepsnys iš jautienos su pomidorų padažu;patiekalai;false;selected;baked;true;8;patiekalai | mišrus patiekalas: FNDDS
+2706551;FNDDS;2021-2023;Gefilte fish;Žuvies kukuliai (gefilte), paruošti;patiekalai;false;selected;processed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2706581;FNDDS;2021-2023;Meat loaf made with beef and pork;Mėsos kepsnys (mėsos pyragas) iš jautienos ir kiaulienos;patiekalai;true;selected;baked;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2706592;FNDDS;2021-2023;Stew, beef;Jautienos troškinys su daržovėmis;patiekalai;true;selected;stewed;false;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2706677;FNDDS;2021-2023;Stew, chicken, with pasta;Vištienos troškinys su makaronais;patiekalai;false;selected;stewed;false;8;patiekalai | mišrus patiekalas: FNDDS
+2706724;FNDDS;2021-2023;Chow mein or chop suey, various types of meat, with noodles;Kinietiški makaronai su mėsa ir daržovėmis (chow mein);patiekalai;false;selected;pan_fried;true;8;patiekalai | mišrus patiekalas: FNDDS
+2706738;FNDDS;2021-2023;Beef and broccoli;Jautiena su brokoliais;patiekalai;false;selected;stewed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2706755;FNDDS;2021-2023;Cabbage with ham hocks;Troškinti kopūstai su kumpiu (rūkyta kiauliena);patiekalai;true;selected;stewed;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2706828;FNDDS;2021-2023;Tuna salad, made with mayonnaise;Tuno salotos su majonezu;patiekalai;false;selected;processed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2706858;FNDDS;2021-2023;Tuna casserole with vegetables and mushroom sauce, no noodles;Tuno apkepas su daržovėmis ir grybų padažu;patiekalai;false;selected;baked;true;8;patiekalai | mišrus patiekalas: FNDDS
+2706897;FNDDS;2021-2023;Cheeseburger, from fast food, 1 medium patty;Mėsainis su sūriu (greito maisto, 1 kotletas);greitas maistas;true;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2706917;FNDDS;2021-2023;Double cheeseburger, from fast food, 2 medium patties;Dvigubas mėsainis su sūriu (greito maisto);greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706929;FNDDS;2021-2023;Hamburger, from fast food, 1 medium patty;Mėsainis su jautiena (greito maisto, 1 kotletas);greitas maistas;true;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2706933;FNDDS;2021-2023;Hamburger, on wheat bun, 1 medium patty;Mėsainis su jautiena, viso grūdo bandelėje;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706958;FNDDS;2021-2023;Steak sandwich or sub on white;Sumuštinis su jautienos kepsniu;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706961;FNDDS;2021-2023;Cheese steak sandwich or sub on wheat;Sumuštinis su jautiena ir sūriu (Philly);greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706962;FNDDS;2021-2023;Gyro sandwich;Kebabas (gyros) lavaše su mėsa ir daržovėmis;greitas maistas;true;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2706965;FNDDS;2021-2023;Ham sandwich on white, with cheese;Sumuštinis su kumpiu ir sūriu, baltoje duonoje;greitas maistas;true;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2706966;FNDDS;2021-2023;Ham sandwich on wheat;Sumuštinis su kumpiu, viso grūdo duonoje;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706970;FNDDS;2021-2023;Ham sandwich wrap;Vyniotinis (lavašas) su kumpiu;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706980;FNDDS;2021-2023;Bacon, lettuce, tomato sandwich on wheat;Sumuštinis su šonine, salotomis ir pomidoru (BLT);greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706983;FNDDS;2021-2023;Turkey sandwich on wheat;Sumuštinis su kalakutiena, viso grūdo duonoje;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706987;FNDDS;2021-2023;Turkey sandwich wrap;Vyniotinis (lavašas) su kalakutiena;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706992;FNDDS;2021-2023;Chicken salad sandwich wrap;Vyniotinis (lavašas) su vištienos salotomis;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2706995;FNDDS;2021-2023;Club sandwich on wheat;Klubinis sumuštinis, viso grūdo duonoje;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2707003;FNDDS;2021-2023;Chicken fillet sandwich, fried, from fast food;Vištienos mėsainis su paniruota krūtinėle (greito maisto);greitas maistas;true;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2707005;FNDDS;2021-2023;Chicken fillet sandwich, grilled, from fast food;Vištienos mėsainis su kepta ant grotelių krūtinėle (greito maisto);greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2707029;FNDDS;2021-2023;Fish sandwich, fried, on wheat bun;Žuvies mėsainis su gruzdinta žuvimi;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2707036;FNDDS;2021-2023;Tuna salad sandwich on wheat;Sumuštinis su tunu ir majonezu, viso grūdo duonoje;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2707044;FNDDS;2021-2023;Corn dog;Dešrelė tešloje, gruzdinta (kukurūzų dešrainis);greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2707045;FNDDS;2021-2023;Pig in a blanket;Dešrelė užkeptoje tešloje;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2707061;FNDDS;2021-2023;Hot dog sandwich, beef, on wheat bun;Dešrainis (jautienos dešrelė bandelėje);greitas maistas;true;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2707127;FNDDS;2021-2023;Soup, beef, canned;Jautienos sriuba (konservuota);sriubos;false;selected;processed;false;8;sriubos | mišrus patiekalas: FNDDS
+2707131;FNDDS;2021-2023;Soup, pork or ham;Kiaulienos sriuba;sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2707137;FNDDS;2021-2023;Soup, cream of chicken;Vištienos grietininė sriuba (kreminė);sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2707143;FNDDS;2021-2023;Soup, fish or shrimp;Žuvienė (žuvies sriuba);sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2707181;FNDDS;2021-2023;Egg, deviled;Įdaryti kiaušiniai (deviled);kiaušiniai;false;selected;processed;true;8;kiaušiniai | mišrus patiekalas: FNDDS
+2707182;FNDDS;2021-2023;Egg salad, made with mayonnaise;Kiaušinių salotos su majonezu;kiaušiniai;false;selected;processed;true;8;kiaušiniai | mišrus patiekalas: FNDDS
+2707201;FNDDS;2021-2023;Egg omelet or scrambled egg, made with butter;Kiaušinienė su sviestu;kiaušiniai;false;selected;pan_fried;true;8;kiaušiniai | mišrus patiekalas: FNDDS
+2707209;FNDDS;2021-2023;Egg omelet or scrambled egg, with cheese, made with butter;Kiaušinienė su sūriu ir sviestu;kiaušiniai;false;selected;pan_fried;true;8;kiaušiniai | mišrus patiekalas: FNDDS
+2707281;FNDDS;2021-2023;Egg salad sandwich on wheat;Sumuštinis su kiaušinių salotomis;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2707282;FNDDS;2021-2023;Soup, egg drop;Kiaušinių sriuba (kinų);sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2707321;FNDDS;2021-2023;Egg sandwich on croissant, with bacon;Kruasanas su kiaušiniu ir šonine;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2707339;FNDDS;2021-2023;Sausage biscuit sandwich;Bandelė su dešrele (pusryčių sumuštinis);greitas maistas;false;selected;processed;false;8;greitas maistas | mišrus patiekalas: FNDDS
+2707345;FNDDS;2021-2023;Egg burrito, with bacon;Burritas su kiaušiniu ir šonine;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2707391;FNDDS;2021-2023;Baked beans, vegetarian;Keptos pupelės pomidorų padaže, vegetariškos;patiekalai;false;selected;processed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2707398;FNDDS;2021-2023;Refried beans with meat;Pupelių košė su mėsa (refried beans);patiekalai;false;selected;processed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2707453;FNDDS;2021-2023;Soup, bean;Pupelių sriuba;sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2707455;FNDDS;2021-2023;Soup, miso or tofu;Miso sriuba;sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2707459;FNDDS;2021-2023;Soup, split pea;Žirnių sriuba;sriubos;true;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2707463;FNDDS;2021-2023;Soup, lentil, with meat;Lęšių sriuba su mėsa;sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2707482;FNDDS;2021-2023;Veggie burger, on bun, with cheese;Vegetariškas mėsainis su sūriu;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2707555;FNDDS;2021-2023;Peanut butter and jelly sandwich, with regular peanut butter, regular jelly, on white bread;Sumuštinis su žemės riešutų sviestu ir uogiene;greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2708304;FNDDS;2021-2023;Pancakes, plain;Blynai (pyragaičiai), paprasti, namų;patiekalai;true;selected;pan_fried;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2708325;FNDDS;2021-2023;Waffle, plain;Vaflis, paprastas;patiekalai;false;selected;baked;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708335;FNDDS;2021-2023;French toast, plain;Skrebučiai kiaušinyje (prancūziškas skrebutis);patiekalai;false;selected;pan_fried;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708382;FNDDS;2021-2023;Oatmeal, regular or quick, made with water, fat added;Avižų košė virta vandenyje, su sviestu;patiekalai;true;selected;boiled;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2708384;FNDDS;2021-2023;Oatmeal, regular or quick, made with milk, fat added;Avižų košė virta piene, su sviestu;patiekalai;true;selected;boiled;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2708516;FNDDS;2021-2023;Taco, corn tortilla, beef, with beans, cheese;Tako su jautiena, pupelėmis ir sūriu (kukurūzų tortilija);greitas maistas;false;selected;processed;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2708615;FNDDS;2021-2023;Pizza, cheese, from restaurant or fast food, thin crust;Pica su sūriu (plonas padas);greitas maistas;false;selected;baked;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2708616;FNDDS;2021-2023;Pizza, cheese, from restaurant or fast food, medium crust;Pica su sūriu (vidutinio storio padas);greitas maistas;true;selected;baked;true;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2708617;FNDDS;2021-2023;Pizza, cheese, from restaurant or fast food, thick crust;Pica su sūriu (storas padas);greitas maistas;false;selected;baked;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2708630;FNDDS;2021-2023;Pizza with cheese and extra vegetables, medium crust;Pica su sūriu ir daržovėmis (vidutinio storio padas);greitas maistas;false;selected;baked;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2708640;FNDDS;2021-2023;Pizza with pepperoni, from restaurant or fast food,  medium crust;Pica su pepperoni (vidutinio storio padas);greitas maistas;true;selected;baked;true;8;greitas maistas | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2708664;FNDDS;2021-2023;Pizza with meat and vegetables, from restaurant or fast food, medium crust;Pica su mėsa ir daržovėmis (vidutinio storio padas);greitas maistas;false;selected;baked;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2708686;FNDDS;2021-2023;Pizza rolls;Picos suktinukai (šaldyti);greitas maistas;false;selected;baked;true;8;greitas maistas | mišrus patiekalas: FNDDS
+2708702;FNDDS;2021-2023;Egg roll, with beef and/or pork;Kiniškas suktinukas su mėsa, gruzdintas;patiekalai;false;selected;deep_fried;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708719;FNDDS;2021-2023;Crepe, with meat;Blynai su mėsos įdaru;patiekalai;true;selected;pan_fried;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2708720;FNDDS;2021-2023;Pierogi;Pierogai (virtiniai su įdaru);patiekalai;false;selected;boiled;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708750;FNDDS;2021-2023;Lasagna with meat;Lazanija su mėsa;patiekalai;true;selected;baked;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2708763;FNDDS;2021-2023;Ravioli, meat-filled, no sauce;Koldūnai (ravioliai) su mėsa, virti, be padažo;patiekalai;false;selected;boiled;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708767;FNDDS;2021-2023;Ravioli, cheese-filled, no sauce;Ravioliai su sūriu, virti, be padažo;patiekalai;false;selected;boiled;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708813;FNDDS;2021-2023;Macaroni or noodles with cheese, made from packaged mix;Makaronai su sūriu (iš pakuotės mišinio);patiekalai;false;selected;processed;false;8;patiekalai | mišrus patiekalas: FNDDS
+2708831;FNDDS;2021-2023;Pasta with tomato-based sauce, home recipe;Makaronai su pomidorų padažu (namų);patiekalai;true;selected;processed;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2708839;FNDDS;2021-2023;Pasta with tomato-based sauce and meat, ready-to-heat;Makaronai su pomidorų padažu ir mėsa (paruošti pašildyti);patiekalai;true;selected;processed;false;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2708867;FNDDS;2021-2023;Pasta with cream sauce and poultry, restaurant;Makaronai su grietinėlės padažu ir vištiena (restoranas);patiekalai;false;selected;processed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708933;FNDDS;2021-2023;Macaroni or pasta salad, made with light mayonnaise;Makaronų salotos su majonezu;patiekalai;false;selected;processed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708949;FNDDS;2021-2023;Noodle pudding;Makaronų apkepas su varške ir kiaušiniais (kugel);patiekalai;false;selected;baked;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708951;FNDDS;2021-2023;Rice, fried, meatless;Kepti ryžiai be mėsos;patiekalai;false;selected;pan_fried;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708954;FNDDS;2021-2023;Rice, fried, with pork;Kepti ryžiai su kiauliena;patiekalai;true;selected;pan_fried;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2708956;FNDDS;2021-2023;Rice, fried, with shrimp;Kepti ryžiai su krevetėmis;patiekalai;false;selected;pan_fried;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708961;FNDDS;2021-2023;Sushi roll, California;Suši ritinys „Kalifornija“;patiekalai;true;selected;processed;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2708963;FNDDS;2021-2023;Sushi roll, salmon;Suši ritinys su lašiša;patiekalai;false;selected;processed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2708965;FNDDS;2021-2023;Sushi roll tuna;Suši ritinys su tunu;patiekalai;false;selected;processed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2709072;FNDDS;2021-2023;Stuffed pepper, with meat;Įdaryta paprika su mėsa;patiekalai;false;selected;baked;true;8;patiekalai | mišrus patiekalas: FNDDS
+2709147;FNDDS;2021-2023;Soup, barley;Perlinių kruopų sriuba;sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2709148;FNDDS;2021-2023;Soup, chicken noodle, canned;Vištienos sriuba su makaronais (konservuota, paruošta);sriubos;true;selected;processed;false;8;sriubos | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2709152;FNDDS;2021-2023;Soup, ramen noodles, water added;Greitai paruošiami makaronų sriuba (ramen);sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2709388;FNDDS;2021-2023;Potato, boiled, from fresh, peel not eaten, no added fat;Bulvės, virtos nuluptos;bulvės;false;selected;boiled;false;8;bulvės | mišrus patiekalas: FNDDS
+2709391;FNDDS;2021-2023;Potato, boiled, from fresh, peel not eaten, made with butter;Bulvės, virtos nuluptos, su sviestu;bulvės;true;selected;boiled;false;8;bulvės | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2709406;FNDDS;2021-2023;Potato, roasted, from fresh, peel eaten, made with oil;Bulvės, kepamos orkaitėje su aliejumi (su žieve);bulvės;true;selected;baked;false;8;bulvės | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2709458;FNDDS;2021-2023;Potato, french fries, from fresh, fried;Bulvytės fri, iš šviežių bulvių, gruzdintos;bulvės;true;selected;deep_fried;false;8;bulvės | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2709461;FNDDS;2021-2023;Potato, french fries, fast food;Bulvytės fri, greito maisto;bulvės;true;selected;deep_fried;false;8;bulvės | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2709463;FNDDS;2021-2023;Potato, french fries, from frozen, fried;Bulvytės fri, šaldytos, gruzdintos;bulvės;false;selected;deep_fried;false;8;bulvės | mišrus patiekalas: FNDDS
+2709465;FNDDS;2021-2023;Potato, french fries, with cheese, fast food / restaurant;Bulvytės fri su sūriu (greito maisto);bulvės;false;selected;deep_fried;false;8;bulvės | mišrus patiekalas: FNDDS
+2709474;FNDDS;2021-2023;Potato, home fries, from fresh;Bulvės keptuvėje (kepintos kubeliais), iš šviežių;bulvės;true;selected;pan_fried;true;8;bulvės | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2709483;FNDDS;2021-2023;Potato, hash brown, from fresh;Bulvių plokštainis, iš šviežių bulvių;bulvės;false;selected;pan_fried;true;8;bulvės | mišrus patiekalas: FNDDS
+2709541;FNDDS;2021-2023;Potato salad, German style;Vokiškos bulvių salotos (su actu ir šonine);patiekalai;false;selected;processed;true;8;patiekalai | mišrus patiekalas: FNDDS
+2709556;FNDDS;2021-2023;Soup, potato;Bulvių sriuba;sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2709591;FNDDS;2021-2023;Caesar salad, with romaine, no dressing;Cezario salotos (be padažo);patiekalai;false;selected;asis;true;8;patiekalai | mišrus patiekalas: FNDDS
+2709718;FNDDS;2021-2023;Soup, pumpkin;Moliūgų sriuba;sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2709758;FNDDS;2021-2023;Soup, cream of tomato;Pomidorų kreminė sriuba;sriubos;false;selected;processed;true;8;sriubos | mišrus patiekalas: FNDDS
+2709759;FNDDS;2021-2023;Soup, tomato, canned;Pomidorų sriuba (konservuota, paruošta);sriubos;false;selected;processed;false;8;sriubos | mišrus patiekalas: FNDDS
+2709815;FNDDS;2021-2023;Coleslaw;Kopūstų salotos su majonezu (coleslaw);patiekalai;true;selected;asis;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2709819;FNDDS;2021-2023;Cucumber salad, made with sour cream dressing;Agurkų salotos su grietine;patiekalai;true;selected;asis;true;8;patiekalai | mišrus patiekalas: FNDDS | bendrai dažnas (common)
+2709821;FNDDS;2021-2023;Cucumber salad made with cucumber and vinegar;Agurkų salotos su actu;patiekalai;false;selected;asis;true;8;patiekalai | mišrus patiekalas: FNDDS
+2710819;Foundation;2026-10-29;Chia seeds, dry, raw;Čia sėklos;riešutai ir sėklos;true;rejected;;;;
+2758993;Foundation;2026-10-29;Bread, white, commercial;Balta duona (kvietinė), parduotuvinė;duona ir kepiniai;true;selected;unknown;false;8;duona ir kepiniai | vienas produktas: Foundation (pirmenybė) | bendrai dažnas (common)
+2758994;Foundation;2026-10-29;Bread, 100% whole wheat, commercial;Viso grūdo kvietinė duona, parduotuvinė;duona ir kepiniai;true;selected;unknown;false;8;duona ir kepiniai | vienas produktas: Foundation (pirmenybė) | bendrai dažnas (common)
+2758995;Foundation;2026-10-29;Bread, mulitgrain, commercial;Daugiagrūdė duona, parduotuvinė;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: Foundation (pirmenybė)
+2758996;Foundation;2026-10-29;Tortilla, wheat flour, shelf stable;Kvietinė tortilija (lavašas);duona ir kepiniai;true;selected;unknown;false;8;duona ir kepiniai | vienas produktas: Foundation (pirmenybė) | bendrai dažnas (common)
+2758997;Foundation;2026-10-29;Tortilla, corn, shelf stable;Kukurūzų tortilija;duona ir kepiniai;false;selected;unknown;false;8;duona ir kepiniai | vienas produktas: Foundation (pirmenybė)
