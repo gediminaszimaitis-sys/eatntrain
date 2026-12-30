@@ -143,6 +143,8 @@ export type Curated = {
   food_group: string;
   common: boolean;
   name_doubt: boolean;
+  /** a person (the owner) decided the Lithuanian name */
+  name_reviewed: boolean;
   /** reviewed prep override ('' = none) */
   prep: string;
   note: string;
@@ -157,7 +159,7 @@ export const COMMON_MAX = 300;
 export function curatedFromCsv(rows: CsvRow[]): Curated[] {
   return rows.map((r) => ({
     fdc_id: r.fdc_id!, lt_name: r.lt_name!, aliases: r.aliases!, food_group: r.food_group!, common: r.common === '1',
-    name_doubt: r.name_doubt === '1', prep: r.prep!, note: r.note!,
+    name_doubt: r.name_doubt === '1', name_reviewed: r.name_reviewed === '1', prep: r.prep!, note: r.note!,
   }));
 }
 export function reviewsFromCsv(rows: CsvRow[]): Review[] {
@@ -182,6 +184,7 @@ export type Stage1Row = {
   prep_note: string;
   common: boolean;
   name_doubt: boolean;
+  name_reviewed: boolean;
   conversion: UsdaConversion;
   known: number;
   /** accepted exceptions (issues that stage1-review.csv accepts, with the reason) */
@@ -286,7 +289,7 @@ export function buildStage1(input: Stage1Input): Stage1Output {
     out.selected.push({
       fdc_id: f.fdcId, source: entry.dataset, source_version: entry.version, usda_description: f.description, lt_name: cur.lt_name.trim(),
       aliases: cur.aliases, food_group: cur.food_group, data_type: DATA_TYPE[entry.dataset], prep, prep_doubt: prepDoubt, prep_rule: rule.rule,
-      prep_note: [prepNote, cur.note].filter(Boolean).join(' | '), common: cur.common, name_doubt: cur.name_doubt, conversion: conv, known: known(conv),
+      prep_note: [prepNote, cur.note].filter(Boolean).join(' | '), common: cur.common, name_doubt: cur.name_doubt, name_reviewed: cur.name_reviewed, conversion: conv, known: known(conv),
       exception: accepted.map((i) => `${i.kind}: ${myReviews.find((r) => r.kind === i.kind || r.kind === '*')?.reason ?? ''}`).join(' | '),
       reason: reasonOf(cur.food_group, entry, cur.common, ''),
     });
@@ -317,6 +320,6 @@ export function foodsRow(r: Stage1Row): (string | number | boolean | null)[] {
     v.kcal, v.protein, v.fat, v.carbs, v.fiber, v.sugar, v.satFat, v.salt, r.known,
     c.carbsByDifference, c.sodiumMg, FIELD_NAME[c.fields.kcal ?? 0] ?? '', FIELD_NAME[c.fields.fat ?? 0] ?? '', FIELD_NAME[c.fields.fiber ?? 0] ?? '', FIELD_NAME[c.fields.sugar ?? 0] ?? '',
     '', '', r.exception, '', '', '', '', '', '',
-    r.prep, r.prep_doubt, r.prep_note, r.data_type, r.food_group, r.common, r.name_doubt, false,
+    r.prep, r.prep_doubt, r.prep_note, r.data_type, r.food_group, r.common, r.name_doubt, r.name_reviewed,
   ];
 }

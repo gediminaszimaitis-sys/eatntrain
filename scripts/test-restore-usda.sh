@@ -16,15 +16,18 @@ url="${1:?DB_URL missing}"
 : "${BACKUP_PASSPHRASE:?BACKUP_PASSPHRASE missing}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 batch=5d1a0000-0000-4000-8000-000000000001
-total=$(( $(wc -l < "$root/data/usda/foods.csv") - 1 ))
+# every food that migrations put there: the 76 old ones (batch ...0001) and the stage 1 files (batches ...0101 .. ...0199, task 1.9 PR 3)
+mig="(import_batch = '$batch' or import_batch::text ~ '^5d1a0000-0000-4000-8000-0000000001[0-9][0-9]$')"
+notmig="(not $mig)"
+total=$(( $(wc -l < "$root/data/usda/foods.csv") - 1 + $(wc -l < "$root/data/usda/stage1-foods.csv") - 1 + $(wc -l < "$root/data/usda/composed.csv") - 1 ))
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 q() { psql "$url" -X -At -c "$1"; }
-ref_hash() { q "select count(*) || '|' || coalesce(md5(string_agg((to_jsonb(f) - 'id' - 'imported_at')::text, E'\n' order by source_id)), 'empty') from public.reference_foods f where import_batch = '$batch'"; }
+ref_hash() { q "select count(*) || '|' || coalesce(md5(string_agg((to_jsonb(f) - 'id' - 'imported_at')::text, E'\n' order by source_id)), 'empty') from public.reference_foods f where $mig"; }
 # shared USDA portions (without ids and times: after a restore they may be new rows) and everything else about portions
-usda_portion_hash() { q "select count(*) || '|' || coalesce(md5(string_agg(f.source_id || '/' || p.label || '/' || p.grams, E'\n' order by f.source_id, p.label)), 'empty') from public.portions p join public.reference_foods f on f.id = p.reference_food_id where p.user_id is null and f.import_batch = '$batch'"; }
-rest_portion_hash() { q "select count(*) || '|' || coalesce(md5(string_agg(to_jsonb(p)::text, E'\n' order by p.id)), 'empty') from public.portions p where not (p.user_id is null and p.reference_food_id in (select id from public.reference_foods where import_batch = '$batch'))"; }
+usda_portion_hash() { q "select count(*) || '|' || coalesce(md5(string_agg(f.source_id || '/' || p.label || '/' || p.grams, E'\n' order by f.source_id, p.label)), 'empty') from public.portions p join public.reference_foods f on f.id = p.reference_food_id where p.user_id is null and ${mig//import_batch/f.import_batch}"; }
+rest_portion_hash() { q "select count(*) || '|' || coalesce(md5(string_agg(to_jsonb(p)::text, E'\n' order by p.id)), 'empty') from public.portions p where not (p.user_id is null and p.reference_food_id in (select id from public.reference_foods where $mig))"; }
 other_hash() { "$root/scripts/db-fingerprint.sh" "$url" | grep -v -e '^public.reference_foods|' -e '^public.portions|'; echo "rest-portions|$(rest_portion_hash)"; }
 # removes USDA foods (and, first, their shared portions: portions point at foods) the way an older database would not have them
 drop_usda() { q "delete from public.portions where user_id is null and reference_food_id in ($1)" >/dev/null; q "delete from public.reference_foods where id in ($1)" >/dev/null; }
@@ -35,12 +38,12 @@ same() { # $1 = saved fingerprint, $2 = current fingerprint, $3 = message
 }
 fresh_and_restore() {
   eval "$RESET_DB" >/dev/null
-  [ "$(q "select count(*) from public.reference_foods where import_batch = '$batch'")" = "$total" ] || fail "the fresh database has not got all $total USDA foods from the migrations"
+  [ "$(q "select count(*) from public.reference_foods where $mig")" = "$total" ] || fail "the fresh database has not got all $total USDA foods from the migrations"
   [ "$(q 'select count(*) from public.log_entries')" = 0 ] || fail "the fresh database is not empty"
   CONFIRM_RESTORE=yes "$root/scripts/restore-backup.sh" "$1" "$url" >/dev/null
 }
 
-[ "$(q "select count(*) from public.reference_foods where import_batch = '$batch'")" = "$total" ] || fail "start with all $total USDA foods"
+[ "$(q "select count(*) from public.reference_foods where $mig")" = "$total" ] || fail "start with all $total USDA foods"
 # an entry that points at a USDA food that scenario 1 drops (as the API tests do in CI): dropping must not break the comparison
 q "insert into public.log_entries (user_id, client_id, local_date, meal, name, reference_food_id, confidence, method, grams, kcal_per100)
    select 'aaaaaaaa-0000-4000-8000-000000000001', 'b1a1a1a1-0000-4000-8000-000000000098', '2026-03-10', 'pusryciai', f.name, f.id, 'verified', 'manual', 50, f.kcal_per100
@@ -49,10 +52,10 @@ ref_before="$(ref_hash)"
 "$root/scripts/make-backup.sh" "$url" "$work/full" >/dev/null
 portions_before="$(usda_portion_hash)"
 [ "${portions_before%%|*}" -ge 10 ] || fail "start with the shared USDA portions (found ${portions_before%%|*})"
-foreign_before="$(q "select count(*) from public.reference_foods where import_batch <> '$batch'")"
+foreign_before="$(q "select count(*) from public.reference_foods where $notmig")"
 
 # 1. a backup made before the USDA migration: the USDA rows are not in it
-drop_usda "select id from public.reference_foods where import_batch = '$batch'"
+drop_usda "select id from public.reference_foods where $mig"
 # (taken AFTER the drop: entries that pointed at a dropped food lose that link, exactly as in a database that never had it)
 other_before="$(other_hash)"
 "$root/scripts/make-backup.sh" "$url" "$work/old" >/dev/null
@@ -60,16 +63,16 @@ fresh_and_restore "$work"/old/*.tar.gpg
 [ "$(ref_hash)" = "$ref_before" ] || fail "scenario 1: the USDA foods are not all back with the same values"
 [ "$(usda_portion_hash)" = "$portions_before" ] || fail "scenario 1: the shared USDA portions are not all back with the same grams"
 same "$other_before" "$(other_hash)" "scenario 1: the diary or other tables changed"
-[ "$(q "select count(*) from public.reference_foods where import_batch <> '$batch'")" = "$foreign_before" ] || fail "scenario 1: the other reference foods changed"
+[ "$(q "select count(*) from public.reference_foods where $notmig")" = "$foreign_before" ] || fail "scenario 1: the other reference foods changed"
 
 # 2. a backup that has half of the USDA rows and a diary entry that points at one of them (mozzarella, FDC 170845)
 q "insert into public.log_entries (user_id, client_id, local_date, meal, name, reference_food_id, confidence, method, grams, kcal_per100)
    select 'aaaaaaaa-0000-4000-8000-000000000001', 'b1a1a1a1-0000-4000-8000-000000000099', '2026-03-11', 'pusryciai', f.name, f.id, 'verified', 'manual', 30, f.kcal_per100
    from public.reference_foods f where f.source_id = '170845'" >/dev/null
-drop_usda "select id from (select id, source_id, row_number() over (order by source_id) as rn from public.reference_foods where import_batch = '$batch') x
+drop_usda "select id from (select id, source_id, row_number() over (order by source_id) as rn from public.reference_foods where $mig) x
      where rn % 2 = 0 and source_id <> '170845'"
-kept="$(q "select string_agg(id::text, ',' order by id) from public.reference_foods where import_batch = '$batch'")"
-kept_n="$(q "select count(*) from public.reference_foods where import_batch = '$batch'")"
+kept="$(q "select string_agg(id::text, ',' order by id) from public.reference_foods where $mig")"
+kept_n="$(q "select count(*) from public.reference_foods where $mig")"
 [ "$kept_n" -gt 20 ] && [ "$kept_n" -lt "$total" ] || fail "scenario 2: the partial backup is not partial ($kept_n of $total)"
 linked_before="$(q "select reference_food_id from public.log_entries where client_id = 'b1a1a1a1-0000-4000-8000-000000000099'")"
 other_before2="$(other_hash)"

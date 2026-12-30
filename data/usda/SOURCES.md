@@ -45,3 +45,4 @@ Open Food Facts į šį importą NEįeina: jie lieka atskiroje lentelėje su sav
 - `stage1-selection.csv`, `stage1-foods.csv`, `stage1-rejected.csv`, `deferred.csv`, `stage1-summary.md` – sugeneruoja `scripts/usda/select-stage1.mjs`.
 - `stage1-review.csv`, `stage1-name-doubts.csv` – ranka tikrintos išimtys ir abejotinų pavadinimų priežastys; `stage1-name-review.csv` – abejotini pavadinimai savininkui.
 - `composed.csv`, `composed-items.csv`, `composed-assumptions.md` – sugeneruoja `scripts/usda/compose-lt.mjs` iš `src/domain/lt-dishes.ts`.
+- `supabase/migrations/20270109*_reference_data_stage1_*.sql` – 1.9 PR 3 duomenų migracijos, sugeneruoja `scripts/usda/make-stage1-migrations.mjs` iš `stage1-foods.csv` ir `composed.csv` (nekeiskite ranka). `stage1-name-doubts.csv` stulpelis `owner_name` – savininko priimti pavadinimai (55).

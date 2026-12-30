@@ -82,9 +82,12 @@ const doubts = parseCsv(read('stage1-name-doubts.csv'));
 const reviewRows = doubts.map((x) => {
   const s = byId.get(x.fdc_id);
   if (!s) throw new Error(`stage1-name-doubts.csv: fdc_id ${x.fdc_id} is not a selected food`);
-  return [s.fdc_id, s.usda_description, s.lt_name, x.why, x.alternatives];
+  // owner_name = the name the owner decided (stage1-name-doubts.csv); it must be exactly the selected name
+  if (x.owner_name && x.owner_name !== s.lt_name) throw new Error(`stage1-name-doubts.csv: ${x.fdc_id} owner name differs from the curated name`);
+  if (x.owner_name && !s.name_reviewed) throw new Error(`stage1-name-doubts.csv: ${x.fdc_id} has an owner name but name_reviewed is false`);
+  return [s.fdc_id, s.usda_description, s.lt_name, x.why, x.alternatives, x.owner_name ? 'savininko sprendimas' : 'laukia'];
 });
-writeFileSync(d('stage1-name-review.csv'), toCsv(['fdc_id', 'usda_description', 'lt_name', 'why_doubtful', 'alternatives'], reviewRows));
+writeFileSync(d('stage1-name-review.csv'), toCsv(['fdc_id', 'usda_description', 'lt_name', 'why_doubtful', 'alternatives', 'owner_status'], reviewRows));
 
 // ---- stage1-summary.md
 const count = (rows, f) => {
@@ -107,7 +110,8 @@ Nekeiskite ranka: failas perrašomas paleidus scenarijų. Šaltiniai ir licencij
 | Sudaryti lietuviški patiekalai (\`composed.csv\`) | ${composedCount} |
 | Į dažnų sąrašą siūloma (\`common\`, riba ${COMMON_MAX}) | ${selected.filter((s) => s.common).length} |
 | Su abejotinu paruošimo būdu (\`prep_doubt\`) | ${selected.filter((s) => s.prep_doubt).length} |
-| Su abejotinu lietuvišku pavadinimu (\`name_doubt\`) | ${selected.filter((s) => s.name_doubt).length} (savininkui siunčiama ${reviewRows.length}) |
+| Su abejotinu lietuvišku pavadinimu (\`name_doubt\`), dar nepatikrintu | ${selected.filter((s) => s.name_doubt).length} |
+| Savininko patikrinti pavadinimai (\`name_reviewed\`) | ${selected.filter((s) => s.name_reviewed).length} (iš ${reviewRows.length} išsiųstų) |
 | Su nežinomomis vertėmis (null), ne visos 8 žinomos | ${partial.length} |
 | Priimtos išimtys (\`stage1-review.csv\`) | ${selected.filter((s) => s.exception).length} |
 
