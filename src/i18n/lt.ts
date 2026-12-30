@@ -1600,6 +1600,28 @@ export const lt = {
     total: 'Iš viso',
     loading: 'Kraunama…',
   },
+  dayHeader: {
+    // UI.2 PR 1: two preview variants of the compact top of Diena on /dizainas (the real Diena is not changed yet)
+    section: 'Dienos viršus – variantai (UI.2)',
+    sectionHint: 'Du variantai tai pačiai dienos daliai, su tais pačiais išgalvotais duomenimis. Paspaudus plytelę nieko tikro neatsitinka.',
+    today: 'Šiandien',
+    variantA: 'A – 4 plytelės',
+    variantAHint: 'Visi keturi skaičiai ir tikslai vienoje eilutėje; kompaktiškiausia, bet smulkiau.',
+    variantB: 'B – kcal ir 3 žiedai',
+    variantBHint: 'Kcal didelis, B/R/A mažais žiedais; vaizdingiau, bet šiek tiek aukščiau.',
+    states: ['Normalu', 'Arti tikslo', 'Viršyta +12 %', 'Nežinoma dalis'],
+    detailsNote: 'Čia atsidarys detalės su dideliu žiedu',
+    unknownValue: '–',
+    known: (n: number) => `žinoma ${n} %`,
+    percentOf: (n: number) => `${n}\u00A0%`,
+    over: (percent: string) => `+${percent}`,
+    // what a screen reader says for a whole tile
+    srOf: (name: string, eaten: string, target: string, unit: string, percent: number) => `${name} ${eaten} iš ${target} ${unit}, ${percent}\u00A0%`,
+    srOver: (name: string, eaten: string, target: string, unit: string, percent: string) => `${name} ${eaten} iš ${target} ${unit}, viršyta ${percent}`,
+    srNoGoal: (name: string, eaten: string, unit: string) => `${name} ${eaten} ${unit}, be tikslo`,
+    srUnknown: (name: string) => `${name} nežinoma`,
+    srKnown: (n: number) => `Žinoma ${n} % dienos duomenų`,
+  },
   design: {
     link: 'Dizaino peržiūra',
     title: 'Dizaino peržiūra',

@@ -141,7 +141,12 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
 - Tokenai `src/theme/` (šviesi ir tamsi pagal telefono nustatymą), šriftai (Space Grotesk, Inter, JetBrains Mono), ikonos (viena biblioteka, vienas `Icon` komponentas), bendri komponentai, peržiūros ekranas `/dizainas`, `docs/BRANDBOOK.md`; esami ekranai perjungiami į naujus tokenus ir komponentus be išdėstymo keitimo.
 - **Baigta, kai:** kontrasto testas žalias abiem temoms, jokių spalvų kode už `src/theme`, peržiūros ekranas matomas 360 px abiem temomis, esami e2e žali.
 
-### [ ] UI.2 Nauja Diena
+### [~] UI.2 Nauja Diena – skaidoma į PR 1–4 (savininko sprendimas 2026-12-30)
+- **Skaidymas:**
+  - **PR 1 (padaryta, laukia savininko pasirinkimo):** tik du Dienos viršaus variantai peržiūrai puslapyje `/dizainas` (A – 4 plytelės, B – kcal plytelė ir 3 maži žiedai), tie patys išgalvoti pavyzdžiai (normalu, arti tikslo, viršyta +12 %, nežinoma dalis), šviesi ir tamsi tema, ekrano nuotraukos `docs/review/ui2/`. Tikra Diena nekeičiama. Savininkas renkasi A arba B (arba pataisymą); be jo pasirinkimo toliau nieko nedaroma.
+  - **PR 2:** tikra Diena su pasirinktu viršumi (kompaktiškas viršus, įrašų sąrašas matomas be slinkimo 360 px, paspaudus plytelę – detalės su dideliu žiedu) ir dienų perjungimas braukiant (ne nuo ekrano krašto, ne toliau nei šiandien; rodyklės ‹ › ir datos mygtukas lieka).
+  - **PR 3:** navigacija ir Dienos turinys: 4 skirtukai (Diena, Produktai, Pokytis, Profilis) su centriniu „+“ (skirtukas „Įrašyti“ išnyksta; „+“ kol kas atidaro esamą įrašymą, lapai – UI.3; palaikymas „+“ → kamera – UI.3c), valgiai grupėmis su sumomis, vandens ir svorio plytelės. Jei PR 3 išaugtų virš ~60 failų – skaidyti į 3a (navigacija ir „+“) ir 3b (valgių grupės, vandens ir svorio plytelės).
+  - **PR 4:** Dienos kortelių rodymas / slėpimas / tvarka („Tvarkyti korteles“) ir UI.1 pastebėjimai (neaktyvaus mygtuko kontrastas, vienas „NAUJAS RECEPTAS“, „ℹ“/„↻“ → `Icon`).
 - **Pradėti nuo šių savininko pastebėjimų (iš UI.1 peržiūros):**
   - Neaktyvus pagrindinis mygtukas šviesioje temoje (pvz. „SIŲSTI ATPAŽINIMUI“ tuščiu lauku, „PATIKSLINTI“): užrašas per blyškus. Neaktyvus mygtukas: užrašas ≥4,5:1 su savo fonu, bet aiškiai skiriasi nuo aktyvaus (pvz. neutralus fonas be laimo, ne permatomas laimas); testas abiem temomis.
   - Receptų tuščioje būsenoje du vienodi „NAUJAS RECEPTAS“ mygtukai: palikti vieną.
