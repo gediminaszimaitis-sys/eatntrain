@@ -16,9 +16,48 @@ export type FoodsClient = {
 };
 
 export const OWN_FOODS_MAX = 500;
+export const REFERENCE_FOODS_MAX = 2000;
+
+type RefResult = PromiseLike<{ data: Row[] | null; error: { code?: string; message?: string } | null }>;
+/** The little part of the Supabase client used to read reference foods (the person's sign-in, never the service key). */
+export type ReferenceClient = {
+  from: (table: 'reference_foods') => {
+    select: (cols: string) => {
+      order: (col: string) => { limit: (n: number) => RefResult };
+      eq: (col: string, value: boolean) => { order: (col: string) => { limit: (n: number) => RefResult } };
+    };
+  };
+};
+export type CatalogMode = 'common' | 'legacy';
+
+/** PostgREST / Postgres say a column is missing with 42703 ("column ... does not exist"). Only this case may fall back. */
+export const isMissingColumn = (e: { code?: string; message?: string } | null): boolean =>
+  !!e && (e.code === '42703' || /column .*does not exist/i.test(e.message ?? ''));
+
+/**
+ * The reference foods for the AI. Normally only the foods flagged `common` (state from `prep`). While the database does not
+ * have those columns yet (migration not applied), or no food is flagged, the OLD behaviour: all foods, state from food-states.ts.
+ * Any other error is thrown.
+ */
+export async function loadReferenceRows(client: ReferenceClient): Promise<{ rows: Row[]; mode: CatalogMode }> {
+  const common = await client.from('reference_foods').select('id, name, name_en, source_id, prep').eq('common', true).order('name').limit(REFERENCE_FOODS_MAX);
+  let mode: CatalogMode = 'common';
+  let rows: Row[] = common.data ?? [];
+  if (common.error) {
+    if (!isMissingColumn(common.error)) throw new Error('foods');
+    mode = 'legacy';
+  } else if (rows.length === 0) mode = 'legacy';
+  if (mode === 'legacy') {
+    const all = await client.from('reference_foods').select('id, name, name_en, source_id').order('name').limit(REFERENCE_FOODS_MAX);
+    if (all.error) throw new Error('foods');
+    rows = all.data ?? [];
+  }
+  console.log(JSON.stringify({ fn: 'photo-log', outcome: 'catalog_loaded', catalog_mode: mode, foods: rows.length }));
+  return { rows, mode };
+}
 
 export async function loadFoodsWith(client: FoodsClient, referenceRows: Row[], userId: string, includeOwn: boolean, acceptsMl = false): Promise<CatalogFood[]> {
-  const reference: CatalogFood[] = referenceRows.map((r) => ({ id: r.id as string, name: r.name as string, nameEn: (r.name_en as string | null) ?? null, sourceId: (r.source_id as string | null) ?? null }));
+  const reference: CatalogFood[] = referenceRows.map((r) => ({ id: r.id as string, name: r.name as string, nameEn: (r.name_en as string | null) ?? null, sourceId: (r.source_id as string | null) ?? null, prep: (r.prep as string | null | undefined) ?? null }));
   if (!includeOwn) return reference;
   // Row level security shows only the person's rows; the filters say it again. Deleted foods never reach the AI.
   // If this fails the photo is still recognised from the reference foods.
