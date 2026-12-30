@@ -2,7 +2,7 @@
 // The AI is told the same rule in the prompt (same food AND same preparation); this file does not trust it to obey.
 // Words are compared without diacritics and in lower case ("traškučiai" -> "traskuciai"), whole words only
 // (a word is a run of letters), so "fryers" in a food name is not "fry" and "traškus" (crunchy) is not "traškučiai".
-import { foodState, type CatalogFood } from './catalog.ts';
+import { FRIED_PREPS, foodState, type CatalogFood } from './catalog.ts';
 
 /**
  * FRYING / DEEP-FRYING / BREADED / CRISPS words. An item named with one of them is NOT matched to a list food that is
@@ -40,11 +40,13 @@ const hasPlainFried = (ws: string[]): boolean => ws.some((w) => (PLAIN_FRIED_WOR
  * or when the name says "kepta" and the list food is raw. Such a match is dropped: the item counts as "not found" (estimate only, "Neaišku").
  * Foods of state "asis" or "unknown" (oil, bread, fruit ...) are never blocked.
  */
-export function blockedByCookingMethod(itemName: string, food: Pick<CatalogFood, 'name' | 'nameEn' | 'sourceId' | 'state'>): boolean {
+export function blockedByCookingMethod(itemName: string, food: Pick<CatalogFood, 'name' | 'nameEn' | 'sourceId' | 'state' | 'prep'>): boolean {
   const state = foodState(food);
   if (state !== 'raw' && state !== 'cooked') return false;
   const item = words(itemName);
   const own = words(`${food.name} ${food.nameEn ?? ''}`);
-  if (hasFrying(item) && !hasFrying(own)) return true;
-  return state === 'raw' && hasPlainFried(item) && !hasPlainFried(own) && !hasFrying(own);
+  // a food with a prep value says by itself whether it is fried; only a food without one is judged by the words of its name
+  const ownFrying = food.prep ? FRIED_PREPS.includes(food.prep) : hasFrying(own);
+  if (hasFrying(item) && !ownFrying) return true;
+  return state === 'raw' && hasPlainFried(item) && !hasPlainFried(own) && !ownFrying;
 }

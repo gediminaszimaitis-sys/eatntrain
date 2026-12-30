@@ -15,11 +15,24 @@ export type CatalogFood = {
   state?: FoodState;
   /** What its values are per: 100 g (default) or 100 ml. A drink in ml is offered only to an app that said it can handle ml. */
   basis?: 'g' | 'ml';
+  /** reference_foods.prep (how the food was prepared). Absent (null / undefined) when the column is not there or empty: then food-states.ts decides. */
+  prep?: string | null;
 };
 
-/** The state of a food: from the written list (by USDA number), never guessed from the words of its name. */
-export function foodState(food: Pick<CatalogFood, 'sourceId' | 'state'>): FoodState {
-  return food.state ?? ((food.sourceId && FOOD_STATES[food.sourceId]) || 'unknown');
+/** prep column -> state shown to the AI. Everything not listed (unknown, processed, cured) is "unknown" (nenurodyta). */
+export const PREP_STATE: Record<string, FoodState> = {
+  raw: 'raw', dry: 'raw',
+  boiled: 'cooked', stewed: 'cooked', baked: 'cooked', grilled: 'cooked', pan_fried: 'cooked', deep_fried: 'cooked', breaded_fried: 'cooked',
+  asis: 'asis',
+};
+/** prep values that mean the food itself is fried in fat / breaded (what the frying guard looks for). */
+export const FRIED_PREPS: readonly string[] = ['deep_fried', 'breaded_fried'];
+
+/** The state of a food: from the prep column when the food has one; else (own state, or no prep) from the written list by USDA number. Never guessed from the words of a name. */
+export function foodState(food: Pick<CatalogFood, 'sourceId' | 'state'> & { prep?: string | null }): FoodState {
+  if (food.state) return food.state;
+  if (food.prep) return PREP_STATE[food.prep] ?? 'unknown';
+  return ((food.sourceId && FOOD_STATES[food.sourceId]) || 'unknown');
 }
 
 export const stateLabel = (s: FoodState): string =>

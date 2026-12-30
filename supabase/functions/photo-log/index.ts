@@ -6,7 +6,7 @@ import { makeReadLabel, makeRecognize, makeRecognizeText } from './anthropic.ts'
 import { readConfig } from './config.ts';
 import { readKeys } from './keys.ts';
 import { handle, type Deps } from './handler.ts';
-import { loadFoodsWith, type FoodsClient } from './load-foods.ts';
+import { loadFoodsWith, loadReferenceRows, type FoodsClient, type ReferenceClient } from './load-foods.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve(handler: (req: Request) => Promise<Response> | Response): void };
 
@@ -51,9 +51,8 @@ const deps: Deps = {
   loadFoods: async (token, userId, includeOwn, acceptsMl) => {
     // with the person's own sign-in: row level security decides what may be read
     const c = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
-    const { data, error } = await c.from('reference_foods').select('id, name, name_en, source_id').order('name').limit(2000);
-    if (error) throw new Error('foods');
-    return loadFoodsWith(c as unknown as FoodsClient, data ?? [], userId, includeOwn, acceptsMl);
+    const { rows } = await loadReferenceRows(c as unknown as ReferenceClient);
+    return loadFoodsWith(c as unknown as FoodsClient, rows, userId, includeOwn, acceptsMl);
   },
   readLabel: config.hasKey ? makeReadLabel(config, env('ANTHROPIC_API_KEY')!) : undefined,
   recognizeText: config.hasKey ? makeRecognizeText(config, env('ANTHROPIC_API_KEY')!) : undefined,
