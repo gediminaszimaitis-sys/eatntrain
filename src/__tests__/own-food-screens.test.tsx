@@ -206,7 +206,7 @@ describe('the product form', () => {
 
   it('shows which numbers were converted and which are an upper limit', async () => {
     await form({ converted: ['kcal'], upper: ['fat'], notes: ['Paimtas stulpelis: „100 g“.'] });
-    expect(screen.getByText('↻ ' + lt.own.converted)).toBeTruthy();
+    expect(screen.getByText(lt.own.converted)).toBeTruthy();
     expect(screen.getByText('≤ ' + lt.own.upperLimit)).toBeTruthy();
     expect(screen.getByText('Paimtas stulpelis: „100 g“.')).toBeTruthy();
   });

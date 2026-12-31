@@ -39,6 +39,9 @@ import { DishRow } from './dish-row';
 import { EntryEditor } from './entry-editor';
 import { useLoad, useRefreshOnFocus } from './use-load';
 import { DayTiles } from './day-tiles';
+import { DayCardsSheet } from './day-cards-sheet';
+import { useDayCards } from './day-cards-store';
+import { isCardHidden } from '@/domain/day-cards';
 import { MealSums } from './meal-sums';
 
 type Props = {
@@ -86,6 +89,9 @@ export function DayView({ api, today, targets, measurements }: Props) {
   const { state: prev, reload: reloadPrev } = useLoad(loadPrev, prevDate, { keepOnReload: true });
   const prevEntries = prev.kind === 'ready' ? prev.data.entries : [];
   const [details, setDetails] = useState(false);
+  // which optional cards are shown and in what order: kept on this device ("Tvarkyti korteles")
+  const dayCards = useDayCards();
+  const [managing, setManaging] = useState(false);
   const [copy, setCopy] = useState<{ kind: 'meal' | 'day'; dir: 'from' | 'to'; meal?: MealId } | null>(null);
   const reloadAll = useCallback(() => {
     reload();
@@ -248,7 +254,31 @@ export function DayView({ api, today, targets, measurements }: Props) {
   // the day's water goal: unknown while the target loads (no line yet), null when there is none (or it could not be read)
   const waterTarget = target.kind === 'loading' ? undefined : target.kind === 'ready' ? (target.data?.waterMl ?? null) : null;
 
-  const tiles = measurements ? <DayTiles measurements={measurements} date={date} today={today} targetMl={waterTarget} /> : null;
+  /**
+   * The optional cards under the meals, in the person's order (default: water and weight, more nutrients, day copy). Water and weight that follow
+   * each other share one row of tiles; one alone is a full-width tile. Hidden cards are not drawn. `copyDay` / `more` are null where the Day has none.
+   */
+  const optionalCards = (nodes: { copyDay: ReactNode; more: ReactNode }) => {
+    const out: ReactNode[] = [];
+    let run: ('water' | 'weight')[] = [];
+    const flush = () => {
+      if (run.length > 0 && measurements) out.push(<DayTiles key={`tiles-${run.join('-')}`} measurements={measurements} date={date} today={today} targetMl={waterTarget} parts={run} />);
+      run = [];
+    };
+    for (const id of dayCards.cards.order) {
+      if (isCardHidden(dayCards.cards, id)) continue;
+      if (id === 'water' || id === 'weight') {
+        run.push(id);
+        continue;
+      }
+      const node = nodes[id];
+      if (node === null) continue;
+      flush();
+      out.push(<View key={id}>{node}</View>);
+    }
+    flush();
+    return out;
+  };
 
   const renderEntry = (e: DiaryEntry) => (
     <View key={e.id} style={[styles.entry, { borderTopColor: tok.color.line }]}>
@@ -376,33 +406,39 @@ export function DayView({ api, today, targets, measurements }: Props) {
           {copy?.kind === 'day' && copy.dir === 'from' ? copyPanel(prevEntries, 'day', 'from', null) : null}
           {/* the meals the day before had: each has its own "Kaip gruod. 15" */}
           {MEAL_IDS.filter((m) => prevEntries.some((e) => e.meal === m)).map(renderMeal)}
-          {tiles}
+          {optionalCards({ copyDay: null, more: null })}
         </>
       ) : (
         <>
           {MEAL_IDS.map(renderMeal)}
-          {copy?.kind === 'day' ? (
-            copyPanel(copy.dir === 'from' ? prevEntries : entries, 'day', copy.dir, null)
-          ) : (
-            <View style={styles.copyRow}>
-              <Button label={lt.copy.copyDay} accessibilityLabel={lt.copy.copyDay} variant="secondary" icon="kopijuoti" onPress={() => setCopy({ kind: 'day', dir: 'to' })} fullWidth />
-              {prevEntries.length > 0 ? (
-                <Button label={lt.copy.wholeDayAsDay(dateTiny(prevDate))} accessibilityLabel={lt.copy.wholeDayAsDay(dateTiny(prevDate))} variant="secondary" icon="kopijuoti" onPress={() => setCopy({ kind: 'day', dir: 'from' })} fullWidth />
-              ) : null}
-            </View>
-          )}
-          {tiles}
-          <Collapsible title={lt.day.more}>
-            <Text variant="small" tone="textMuted">
-              {lt.day.moreHint}
-            </Text>
-            <SumRow label={lt.day.fiber} sum={totals.fiber} unit="g" />
-            <SumRow label={lt.day.sugar} sum={totals.sugar} unit="g" />
-            <SumRow label={lt.day.satFat} sum={totals.satFat} unit="g" />
-            <SumRow label={lt.day.salt} sum={totals.salt} unit="g" decimals={2} />
-          </Collapsible>
+          {optionalCards({
+            copyDay:
+              copy?.kind === 'day' ? (
+                copyPanel(copy.dir === 'from' ? prevEntries : entries, 'day', copy.dir, null)
+              ) : (
+                <View style={styles.copyRow}>
+                  <Button label={lt.copy.copyDay} accessibilityLabel={lt.copy.copyDay} variant="secondary" icon="kopijuoti" onPress={() => setCopy({ kind: 'day', dir: 'to' })} fullWidth />
+                  {prevEntries.length > 0 ? (
+                    <Button label={lt.copy.wholeDayAsDay(dateTiny(prevDate))} accessibilityLabel={lt.copy.wholeDayAsDay(dateTiny(prevDate))} variant="secondary" icon="kopijuoti" onPress={() => setCopy({ kind: 'day', dir: 'from' })} fullWidth />
+                  ) : null}
+                </View>
+              ),
+            more: (
+              <Collapsible title={lt.day.more}>
+                <Text variant="small" tone="textMuted">
+                  {lt.day.moreHint}
+                </Text>
+                <SumRow label={lt.day.fiber} sum={totals.fiber} unit="g" />
+                <SumRow label={lt.day.sugar} sum={totals.sugar} unit="g" />
+                <SumRow label={lt.day.satFat} sum={totals.satFat} unit="g" />
+                <SumRow label={lt.day.salt} sum={totals.salt} unit="g" decimals={2} />
+              </Collapsible>
+            ),
+          })}
         </>
       )}
+      <Button label={lt.dayCards.manage} icon="tvarkyti" variant="secondary" onPress={() => setManaging(true)} fullWidth />
+      <DayCardsSheet visible={managing} onClose={() => setManaging(false)} cards={dayCards.cards} onMove={dayCards.move} onToggle={dayCards.toggle} onReset={dayCards.reset} />
       <DayDetails visible={details} onClose={() => setDetails(false)} target={activeTarget} totals={totals} entries={entries} />
     </Screen>,
   );

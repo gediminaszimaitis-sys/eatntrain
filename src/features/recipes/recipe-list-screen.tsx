@@ -31,7 +31,8 @@ export function RecipeListScreen({ api }: { api: RecipesApi }) {
   return (
     <Screen title={r.title} top={back} bottomSafeArea>
       <Text tone="textMuted">{r.listHint}</Text>
-      <Button label={r.add} icon="irasyti" onPress={() => router.push('/receptas')} fullWidth />
+      {/* ONE "Naujas receptas": at the top while there is a list (or it loads); in an empty list the empty state's own button is the only one */}
+      {loaded.state.kind === 'ready' && loaded.state.data.length === 0 ? null : <Button label={r.add} icon="irasyti" onPress={() => router.push('/receptas')} fullWidth />}
       {loaded.state.kind === 'loading' ? <ScreenState kind="loading" /> : null}
       {loaded.state.kind === 'error' ? (
         <FoodsFailure reason={loaded.state.reason === 'conflict' ? 'failed' : loaded.state.reason} onRetry={loaded.reload} titles={{ offline: lt.foods.search.offlineTitle, auth: lt.foods.search.authTitle, failed: r.loadFailed }} />

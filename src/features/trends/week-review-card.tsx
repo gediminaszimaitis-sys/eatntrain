@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Card } from '@/components/card';
+import { NoteLine } from '@/components/note-line';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import type { WeekReviewApi } from '@/data/advisor';
@@ -89,8 +90,8 @@ function Body({ input }: { input: WeekInput }) {
       <Line label={t.trendLabel} text={rendered.trend} />
       <Line label={t.problemLabel} text={rendered.problem} />
       <Line label={t.actionLabel} text={rendered.action} />
-      {numbers.missing.target ? <Text variant="small">{'ℹ ' + t.missingTarget}</Text> : null}
-      {numbers.missing.goal ? <Text variant="small">{'ℹ ' + t.missingGoal}</Text> : null}
+      {numbers.missing.target ? <NoteLine icon="informacija" text={t.missingTarget} /> : null}
+      {numbers.missing.goal ? <NoteLine icon="informacija" text={t.missingGoal} /> : null}
 
       <Pressable
         accessibilityRole="button"
