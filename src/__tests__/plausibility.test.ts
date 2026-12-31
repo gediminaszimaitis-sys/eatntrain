@@ -19,8 +19,8 @@ describe('plausibilityWarnings (one rule for every source)', () => {
   });
   it('sugars more than carbohydrate', () => {
     expect(kinds({ carbs: 3, sugar: 10 })).toEqual(['sugar-over-carbs']);
-    expect(kinds({ carbs: 3, sugar: 3.1 })).toEqual([]);
-    expect(kinds({ carbs: 3, sugar: 3.2 })).toEqual(['sugar-over-carbs']);
+    expect(kinds({ carbs: 3, sugar: 3.5 })).toEqual([]); // 0,5 g slack: USDA carbohydrate is by difference, minus fibre
+    expect(kinds({ carbs: 3, sugar: 3.6 })).toEqual(['sugar-over-carbs']);
   });
   it('protein + fat + carbohydrate more than 100 g (0,5 g slack; fibre counts when known)', () => {
     const r = plausibilityWarnings(v({ kcal: 900, protein: 50, fat: 40, carbs: 40 }));
