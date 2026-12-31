@@ -53,7 +53,7 @@ describe('Foods screen with real data', () => {
     expect(a.search).toHaveBeenCalledTimes(1);
     expect(a.search).toHaveBeenCalledWith('vistiena');
     expect(screen.getByText(CHICKEN.name)).toBeTruthy();
-    expect(screen.getByText('100 g: 165 kcal · baltymai 31 g')).toBeTruthy();
+    expect(screen.getByText('100 g: 165 kcal · B 31 · R 3,6 · A 0')).toBeTruthy();
     expect(screen.getByText(lt.foods.search.resultCount(1))).toBeTruthy();
   });
 
@@ -127,12 +127,12 @@ describe('Foods screen with real data', () => {
     expect(router.push).toHaveBeenCalledWith(`/produktas/${CHICKEN.id}`);
   });
 
-  it('writes "nežinoma" in the list for an unknown value, not 0', async () => {
+  it('writes "–" in the list for an unknown value, not 0', async () => {
     const f = food('Be baltymų', { protein_g_per100: null });
     await render(withApi(api({ search: jest.fn().mockResolvedValue([f]) }), <FoodsScreen />));
     await type('be');
     await pause();
-    expect(screen.getByText(`100 g: 165 kcal · baltymai ${lt.common.unknown}`)).toBeTruthy();
+    expect(screen.getByText('100 g: 165 kcal · B – · R 3,6 · A 0')).toBeTruthy();
   });
 });
 

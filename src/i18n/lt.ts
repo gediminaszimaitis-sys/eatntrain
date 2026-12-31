@@ -18,6 +18,16 @@ export const lt = {
     close: 'Uždaryti',
   },
   units: { kcal: 'kcal', g: 'g', ml: 'ml', kg: 'kg', cm: 'cm' },
+  /** The line "kcal + B / R / A" under a product (lists, product page, log form). */
+  macroLine: {
+    per100g: '100 g',
+    per100ml: '100 ml',
+    kcalUnknown: 'kcal –',
+    /** Spoken form: unit label, then every value in words; unknown is said, never 0. */
+    spoken: (prefix: string | null, kcal: string, protein: string, fat: string, carbs: string) =>
+      `${prefix ? `${prefix}: ` : ''}${kcal}, baltymai ${protein}, riebalai ${fat}, angliavandeniai ${carbs}`,
+    spokenKcalUnknown: 'kcal nežinoma',
+  },
   env: {
     ribbon: 'BANDYMŲ APLINKA',
     sampleData: 'Pavyzdiniai duomenys, ne tavo įrašai',
@@ -142,8 +152,6 @@ export const lt = {
       authAction: 'Prisijungti iš naujo',
       failedTitle: 'Nepavyko ieškoti',
       failedHint: 'Tai ne jūsų kaltė. Bandykite dar kartą.',
-      rowValues: (kcal: string, protein: string) => `100 g: ${kcal} · baltymai ${protein}`,
-      rowValuesMl: (kcal: string, protein: string) => `100 ml: ${kcal} · baltymai ${protein}`,
     },
   },
   product: {

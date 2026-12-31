@@ -63,7 +63,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const b = await openFoods(page);
       await box(page).fill('kiausinis');
       await expect(page.getByText('Kiaušinis', { exact: true })).toBeVisible();
-      await expect(page.getByText('100 g: 155 kcal · baltymai 12,6 g')).toBeVisible();
+      await expect(page.getByText('100 g: 155 kcal · B 12,6 · R 10,6 · A 1,1')).toBeVisible();
       await expect(page.getByText(s.resultCount(1))).toBeVisible();
       expect(b.searches).toEqual(['kiausinis']);
       await expectFits(page);

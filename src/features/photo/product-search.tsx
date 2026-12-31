@@ -10,7 +10,7 @@ import type { FoodsApi } from '@/data/foods';
 import type { ReferenceFood } from '@/domain/reference-food';
 import { lt } from '@/i18n/lt';
 import { FoodsFailure } from '@/features/foods/foods-failure';
-import { rowValues } from '@/features/foods/reference-food-row';
+import { FoodMacroLine } from '@/features/foods/food-macro-line';
 import { useFoodSearch } from '@/features/foods/use-food-search';
 import { RADII, SPACE } from '@/theme/shapes';
 import { MIN_TOUCH } from '@/theme/layout';
@@ -35,9 +35,7 @@ export function ProductSearch({ foods, title, onPick, onClose }: { foods: FoodsA
             <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={f.name} onPress={() => onPick(f)} style={[styles.row, { borderBottomColor: tok.color.line }]}>
               <Text variant="bodyStrong" lines={2}>{f.name}</Text>
               {f.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
-              <Text variant="small" tone="textMuted">
-                {rowValues(f)}
-              </Text>
+              <FoodMacroLine food={f} />
             </Pressable>
           ))
         : null}

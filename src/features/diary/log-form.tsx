@@ -33,6 +33,7 @@ import { StatusTag } from '@/features/eat/status-tag';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { store } from '@/mock/store';
 
+import { AmountMacroLine } from './amount-macro-line';
 import { ConflictCard } from './conflict-card';
 import { amountText, dayWord, entryAmountText, formatMl1, newId, useOpenDay, useToday } from './describe';
 import { useLoad } from './use-load';
@@ -245,6 +246,7 @@ export function LogForm({ api, food }: { api: DiaryApi; food: ReferenceFood }) {
         error={needAmount ? lt.live.formNeedAmount : choice.kind === 'grams' && choice.text.trim() !== '' && gramsValue === null ? lt.live.gramsInvalid : undefined}
       />
       )}
+      <AmountMacroLine food={food} amount={amount} />
 
       <MealPicker value={meal} onChange={setMeal} />
 

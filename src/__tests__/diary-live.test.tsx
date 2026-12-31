@@ -81,6 +81,17 @@ describe('logging a product (product screen)', () => {
     expect((d.api.logMeal.mock.calls[0][0].items[0] as ProductLogItem).amount).toEqual({ kind: 'grams', grams: 120 });
   });
 
+  it('under the amount: kcal + B / R / A of the chosen portion, then of the typed grams (same function as the entry)', async () => {
+    const d = fakeDiary();
+    await open(d);
+    expect(screen.getByTestId('amount-macro-line').props.children.join('')).toMatch(/^50\sg: 72\skcal · B\s6,3 · R\s4,8 · A\s0,4$/);
+    await fireEvent.changeText(screen.getByLabelText(lt.live.formGramsLabel), '120');
+    expect(screen.getByTestId('amount-macro-line').props.children.join('')).toMatch(/^120\sg: 172\skcal · B\s15,1 · R\s11,4 · A\s0,8$/);
+    // not a valid amount yet: the 100 g line of the product, never 0
+    await fireEvent.changeText(screen.getByLabelText(lt.live.formGramsLabel), '');
+    expect(screen.getByTestId('amount-macro-line').props.children.join('')).toMatch(/^100\sg: 143\skcal/);
+  });
+
   it('a count of portions changes the grams shown', async () => {
     const d = fakeDiary();
     await open(d);

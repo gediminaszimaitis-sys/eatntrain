@@ -22,6 +22,7 @@ import type { OffFood } from '@/domain/off-food';
 import { formatNumber } from '@/i18n/format';
 import { markOf } from '@/domain/off-food';
 import { OffCard } from './off-card';
+import { FoodMacroLine } from './food-macro-line';
 import { lt } from '@/i18n/lt';
 
 import { useRefreshOnFocus } from '@/features/diary/use-load';
@@ -169,6 +170,8 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
   const anyUnknown = Object.values(v).some((x) => x === null);
   return (
     <Screen title={food.name} top={back} bottomSafeArea>
+      {/* with the same Open Food Facts marks ("<", "~") as the table below; the table stays the full answer */}
+      <FoodMacroLine food={food} testID="product-macro-line" />
       <Card>
         <Text variant="h2">{foodBasis(food) === 'ml' ? p.live.per100TitleMl : p.live.per100Title}</Text>
         <Row label={p.kcal} value={v.kcal} unit={lt.units.kcal} decimals={0} {...mk('kcal')} />

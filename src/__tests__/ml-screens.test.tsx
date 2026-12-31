@@ -59,6 +59,15 @@ describe('product screen of a drink', () => {
     expect(screen.queryByText(lt.live.formPortions)).toBeNull();
   });
 
+  it('under the ml field: kcal + B / R / A for the chosen ml, with "ml" and never "g"', async () => {
+    await open(fakeDiary());
+    const line = () => screen.getByTestId('amount-macro-line').props.children.join('');
+    expect(line()).toMatch(/^100\sml: 42\skcal · B\s0 · R\s0 · A\s10,6$/);
+    await fireEvent.changeText(screen.getByLabelText(lt.live.formMlLabel), '250');
+    expect(line()).toMatch(/^250\sml: 105\skcal · B\s0 · R\s0 · A\s26,5$/);
+    expect(line()).not.toMatch(/\sg:/);
+  });
+
   it('quick buttons: the whole package comes from the product, 250 and 200 are always there', async () => {
     const d = fakeDiary();
     await open(d);
