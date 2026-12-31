@@ -25,7 +25,7 @@ import { MealPicker } from '@/features/eat/meal-picker';
 import { failText } from '@/features/diary/entry-editor';
 import { FoodsFailure } from '@/features/foods/foods-failure';
 import { useFoodSearch } from '@/features/foods/use-food-search';
-import { rowValues } from '@/features/foods/reference-food-row';
+import { FoodMacroLine } from '@/features/foods/food-macro-line';
 import { DishCard } from '@/features/photo/dish-card';
 import { DishRecipe } from '@/features/photo/dish-recipe';
 import { diaryItems, LineCard, lineTag, refinePrefix, SumRow } from '@/features/photo/photo-review';
@@ -325,7 +325,7 @@ function Suggestions({ foods, line, onPick }: { foods: FoodsApi; line: TextLine;
         >
           <Text style={styles.flex}>{f.name}</Text>
           {f.source === 'own' ? <Tag label={lt.own.tag} icon="profilis" /> : null}
-          <Text variant="small" tone="textMuted">{rowValues(f)}</Text>
+          <FoodMacroLine food={f} />
         </Pressable>
       ))}
     </View>

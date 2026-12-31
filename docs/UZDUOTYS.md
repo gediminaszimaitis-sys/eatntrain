@@ -60,11 +60,13 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - Padaryta: #34 ir #35 (migracijos, pritaikytos), #36 (funkcijos `barcode-lookup` ir `photo-log`, paskelbtos), #37 (migracija `move_food_barcode`, pritaikyta), #38 (programos duomenų sluoksnis), #39 (ekranai).
 - **Būsena:** tikro telefono bandymą daro savininkas (etiketė 100 ml → įrašyta 330 ml → Diena → pataisyta 250 ml → ištrinta; gėrimo brūkšninis kodas; nuotrauka su gėrimu).
 
-### [ ] 1.3c OFF produktų pavadinimai ir B/R/A – PIRMIAUSIA TIK PLANAS, kodas tik po UI.2 PR 4
+### [~] 1.3c OFF produktų pavadinimai ir B/R/A – 3 PR
 - Eilėje: po UI.2 PR 4, prieš UI.3. Maža užduotis (savininko sprendimas 2026-12-31). Pirmiausia trumpas planas ir savininko patvirtinimas; kodo nerašyti, kol UI.2 PR 4 nesujungtas.
 - **(1) Pavadinimai.** Kai Open Food Facts įraše nėra `product_name_lt`, serveris vieną kartą išverčia pavadinimą su AI ir išsaugo `off_foods` lentelėje ATSKIRAME lauke (migracija – atskiras PR, pirmiausia ji, tik paskui ekranas). Ekrane rodoma „išversta automatiškai“; originalus OFF pavadinimas lieka ir išliekamas (nekeičiamas). Vertimas nedaromas pakartotinai tam pačiam įrašui.
 - **(2) Vertės.** OFF paieškos rezultate rodyti kcal ir B/R/A: 100 g (arba 100 ml) ir pasirinktam kiekiui; nežinoma vertė – „–“ (niekada 0).
 - OFF duomenys lieka atskirai nuo savų (ODbL, žr. 1.10); AI nekuria maistinių verčių, tik išverčia pavadinimą.
+- **Savininko sprendimai (2026-12-31):** modelis Haiku 5.5 (kainas patikrinti dokumentacijoje prieš rašant kodą); riba 20 vertimų per dieną vienam naudotojui, atskira nuo nuotraukų ribos, bet kaina įskaičiuojama į bendrą mėnesio sumą (10 USD riba); kalbos neaptikinėjame – verčiame visada, kai nėra `product_name_lt`; jei pavadinimas jau lietuviškas, modelis grąžina jį nepakeistą (taisyklė nurodymuose + testas); klaida ar riba – rodomas originalas; verčiama tik atidarius įrašą, ne masiškai.
+- **Eilė (3 PR):** **PR 1 – B/R/A eilutė sąrašuose, produkto puslapyje ir įrašymo formoje pasirinktam kiekiui (be migracijos) – atidarytas #92**; PR 2 – migracija (`off_foods.name_lt_auto`, `name_lt_auto_at`, `ai_usage.kind` reikšmė `'translate'`), taikoma tik po kopijos, savininko/koordinatoriaus; PR 3 – serverio funkcija ir ekranas („išversta automatiškai“) – tik kai PR 2 pritaikytas tikroje bazėje.
 - **Baigta, kai:** OFF produktas be lietuviško pavadinimo rodomas išverstu pavadinimu su žyma, o rezultate matosi kcal ir B/R/A su „–“ nežinomoms vertėms; testai ir e2e žali.
 
 ### [~] 1.4 Tikslai, vanduo, svoris, eksportas ir kopija (A1, G3, G7)
