@@ -24,7 +24,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, lo
   const off = !!disabled || !!loading;
   const primary = variant === 'primary';
   // A button that cannot be pressed is NOT the active one with less opacity: a neutral grey fill (no lime), a dashed frame and muted
-  // letters (textMuted on line: 4.97:1 light, 5.3:1 dark, listed in src/theme/pairs.ts); the "text" variant keeps no fill, only muted letters.
+  // letters (textMuted on line: 5.07:1 light, 5.3:1 dark, listed in src/theme/pairs.ts); the "text" variant keeps no fill, only muted letters.
   const fg = off ? t.color.textMuted : primary ? t.color.onAccent : t.color.text;
   const activeBox =
     variant === 'primary'
