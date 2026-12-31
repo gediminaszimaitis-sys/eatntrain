@@ -169,8 +169,17 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('no target yet: the review still comes and says what is missing', async ({ page }) => {
       await startTrends(page, { targets: [], profiles: [{ ...PROFILE }], measurements: flatWeights(addDays(TODAY, -1)) }, diary(weekDays, 2200, 100));
-      await expect(page.getByText('ℹ ' + t.missingTarget)).toBeVisible();
+      await expect(page.getByText(t.missingTarget)).toBeVisible();
       await expect(page.getByText(t.problemLabel, { exact: true })).toBeVisible();
+      // the note has an icon (an svg), not a text sign, and no "ℹ" character
+      await expect(page.getByText(t.missingTarget).locator('xpath=..').locator('svg')).toHaveCount(1);
+      await expect(page.getByText('ℹ')).toHaveCount(0);
+      if (process.env.UI_SHOT_DIR) {
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.waitForTimeout(400);
+        await page.getByText(t.missingTarget).scrollIntoViewIfNeeded();
+        await page.screenshot({ path: `${process.env.UI_SHOT_DIR}/Kortos-savaites-apzvalga-${scheme === 'light' ? 'sviesi' : 'tamsi'}.png` });
+      }
     });
 
     test('no internet: its own message and retry button; the retry shows the review; the weight form stays', async ({ page }) => {

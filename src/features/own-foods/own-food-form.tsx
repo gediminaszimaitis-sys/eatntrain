@@ -5,6 +5,7 @@ import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Checkbox } from '@/components/checkbox';
+import { NoteLine } from '@/components/note-line';
 import { ChipRow } from '@/components/chip-row';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
@@ -287,9 +288,7 @@ export function OwnFoodForm({ title, start, notes = [], upper = [], converted = 
             error={fieldError(f)}
           />
           {converted.includes(f) ? (
-            <Text variant="small" tone="textMuted">
-              {'↻ ' + lt.own.converted}
-            </Text>
+            <NoteLine icon="atnaujinti" text={lt.own.converted} />
           ) : null}
           {upper.includes(f) ? (
             <Text variant="small" tone="unclear">

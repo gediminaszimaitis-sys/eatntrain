@@ -11,7 +11,7 @@ import { canLogWeightOn, gramsToKg, parseKg, WEIGHT_DAYS_BACK } from '@/domain/m
 import { formatKg } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { newId } from '@/features/diary/describe';
-import { dateLabel, dateShort } from '@/features/eat/day-label';
+import { dateLabel, dateLabelShort, dateShort } from '@/features/eat/day-label';
 import { store } from '@/mock/store';
 import { SPACE } from '@/theme/shapes';
 
@@ -81,8 +81,9 @@ export function WeightForm({ api, today, onSaved }: { api: MeasurementsApi; toda
       <TextField label={lt.trends.weightLabel} value={text} onChangeText={(v) => { setText(v); setError(undefined); }} placeholder={lt.trends.weightPlaceholder} inputMode="decimal" error={error} />
       <View accessibilityRole="toolbar" accessibilityLabel={lt.weight.dayLabel} style={styles.dayBar}>
         <IconButton icon="atgal" label={lt.weight.prevDay} disabled={date <= addDays(today, -WEIGHT_DAYS_BACK)} onPress={() => setDate(addDays(date, -1))} />
-        <Text variant="bodyStrong" style={styles.dayText} accessibilityLiveRegion="polite">
-          {dateLabel(date)}
+        {/* the short one-line form (as in the Day's header); the full date is the accessible name */}
+        <Text variant="bodyStrong" numberOfLines={1} style={styles.dayText} accessibilityLiveRegion="polite" accessibilityLabel={dateLabel(date)}>
+          {dateLabelShort(date)}
         </Text>
         <IconButton icon="pirmyn" label={lt.weight.nextDay} disabled={date >= today} onPress={() => setDate(addDays(date, 1))} />
       </View>

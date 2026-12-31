@@ -24,6 +24,8 @@ export function contrastPairs(t: Tokens): ContrastPair[] {
   text('primary / surface', c.primary, c.surface);
   text('primary / accentSoft', c.primary, c.accentSoft);
   text('onInk / ink', c.onInk, c.ink);
+  // a disabled button: grey fill, muted letters (not the active button with less opacity)
+  text('disabled button: textMuted / line', c.textMuted, c.line);
   text('over text / bg', c.over, c.bg);
   text('over text / surface', c.over, c.surface);
   for (const k of ['protein', 'fat', 'carbs'] as const) {

@@ -76,6 +76,14 @@ describe('Receptai (the list)', () => {
     expect(screen.getByLabelText(lt.states.loading)).toBeTruthy();
     await act(async () => resolve([]));
     expect(screen.getByText(r.emptyTitle)).toBeTruthy();
+    // exactly one "Naujas receptas" in the empty state (not a second identical button above it)
+    expect(screen.getAllByRole('button', { name: r.add })).toHaveLength(1);
+  });
+  it('a list keeps its one "Naujas receptas" at the top', async () => {
+    await render(<RecipeListScreen api={recipesApi()} />);
+    await settle();
+    expect(screen.queryByText(r.emptyTitle)).toBeNull();
+    expect(screen.getAllByRole('button', { name: r.add })).toHaveLength(1);
   });
   it('an error says so and retries', async () => {
     const api = recipesApi({ list: jest.fn().mockRejectedValueOnce(new RecipesError('offline')).mockResolvedValue([]) });

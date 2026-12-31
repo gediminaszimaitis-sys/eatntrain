@@ -1592,6 +1592,19 @@ export const lt = {
     failed: 'Nepavyko parodyti',
     retry: 'Bandyti dar kartą',
   },
+  dayCards: {
+    // Diena: "Tvarkyti korteles" (UI.2 PR 4)
+    manage: 'Tvarkyti korteles',
+    title: 'Dienos kortelės',
+    hint: 'Pasirinkite, kurias korteles rodyti ir kokia tvarka. Viršus, įrašymo mygtukai, valgiai ir įspėjimai rodomi visada. Pasirinkimas saugomas tik šiame įrenginyje.',
+    names: { water: 'Vanduo', weight: 'Svoris', more: 'Daugiau maistinių medžiagų', copyDay: 'Dienos kopijavimas' },
+    shown: 'Rodoma',
+    hiddenState: 'Paslėpta',
+    toggleHint: 'Rodyti arba slėpti kortelę',
+    up: (name: string) => `Perkelti aukštyn: ${name}`,
+    down: (name: string) => `Perkelti žemyn: ${name}`,
+    reset: 'Atkurti numatytąją tvarką',
+  },
   dayHeader: {
     // UI.2: the compact top of Diena (kcal tile + three small rings); /dizainas shows it with made-up examples
     section: 'Dienos viršus (UI.2)',

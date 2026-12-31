@@ -2,7 +2,7 @@
 
 Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena užduotis – viena šaka.
 
-> **Eilė po 0xCal palyginimo (savininko sprendimas 2026-12-30):** (1) užduočių sąrašo atnaujinimas (šis docs PR) → (2) UI.2 → (3) UI.3 (3a–3d) → (4) UI.4 kartu su 1.8 (viena vieta tam pačiam darbui) → (5) nauja 1.10 Bendra produktų bazė (pirmiausia planas) → (6) 1.9 PR 4–6. Viena užduotis vienu metu; kitą pradėti tik savininkui leidus. UI.1 lieka `[~]`, kol savininkas patvirtins telefone.
+> **Eilė po 0xCal palyginimo (savininko sprendimas 2026-12-30):** (1) užduočių sąrašo atnaujinimas (šis docs PR) → (2) UI.2 → 1.3c OFF produktų pavadinimai ir B/R/A (maža užduotis; po UI.2 PR 4, prieš UI.3; pirmiausia tik planas) → (3) UI.3 (3a–3d) → (4) UI.4 kartu su 1.8 (viena vieta tam pačiam darbui) → (5) nauja 1.10 Bendra produktų bazė (pirmiausia planas) → (6) 1.9 PR 4–6. Viena užduotis vienu metu; kitą pradėti tik savininkui leidus. UI.1 lieka `[~]`, kol savininkas patvirtins telefone.
 
 ## 0 etapas. Pagrindas
 
@@ -59,6 +59,13 @@ Būsenos: `[ ]` nepradėta, `[~]` daroma, `[x]` savininko patvirtinta. Viena už
 - Kiekvienas produktas turi vieną vienetą (100 g arba 100 ml), įrašas – tą patį; tankio nėra, 1 ml ≠ 1 g. Gėrimai rodomi ir įrašomi ml, maistas g.
 - Padaryta: #34 ir #35 (migracijos, pritaikytos), #36 (funkcijos `barcode-lookup` ir `photo-log`, paskelbtos), #37 (migracija `move_food_barcode`, pritaikyta), #38 (programos duomenų sluoksnis), #39 (ekranai).
 - **Būsena:** tikro telefono bandymą daro savininkas (etiketė 100 ml → įrašyta 330 ml → Diena → pataisyta 250 ml → ištrinta; gėrimo brūkšninis kodas; nuotrauka su gėrimu).
+
+### [ ] 1.3c OFF produktų pavadinimai ir B/R/A – PIRMIAUSIA TIK PLANAS, kodas tik po UI.2 PR 4
+- Eilėje: po UI.2 PR 4, prieš UI.3. Maža užduotis (savininko sprendimas 2026-12-31). Pirmiausia trumpas planas ir savininko patvirtinimas; kodo nerašyti, kol UI.2 PR 4 nesujungtas.
+- **(1) Pavadinimai.** Kai Open Food Facts įraše nėra `product_name_lt`, serveris vieną kartą išverčia pavadinimą su AI ir išsaugo `off_foods` lentelėje ATSKIRAME lauke (migracija – atskiras PR, pirmiausia ji, tik paskui ekranas). Ekrane rodoma „išversta automatiškai“; originalus OFF pavadinimas lieka ir išliekamas (nekeičiamas). Vertimas nedaromas pakartotinai tam pačiam įrašui.
+- **(2) Vertės.** OFF paieškos rezultate rodyti kcal ir B/R/A: 100 g (arba 100 ml) ir pasirinktam kiekiui; nežinoma vertė – „–“ (niekada 0).
+- OFF duomenys lieka atskirai nuo savų (ODbL, žr. 1.10); AI nekuria maistinių verčių, tik išverčia pavadinimą.
+- **Baigta, kai:** OFF produktas be lietuviško pavadinimo rodomas išverstu pavadinimu su žyma, o rezultate matosi kcal ir B/R/A su „–“ nežinomoms vertėms; testai ir e2e žali.
 
 ### [~] 1.4 Tikslai, vanduo, svoris, eksportas ir kopija (A1, G3, G7)
 - **Baigta, kai:** vienas JSON failas (`eatntrain-json-copy-1`) atsisiunčiamas Profilyje, jo eilučių skaičiai atitinka bazę, o atkūrimas iš jo išbandytas (savininko sprendimas 2026-12-24: JSON vietoj CSV).
@@ -148,7 +155,7 @@ Etiketės nuotrauka (R4) – vėliau. Planas patvirtintas 2026-12-18 su savinink
   - **PR 3 (skaidoma, savininko sprendimas 2026-12-30):** navigacija ir Dienos turinys: 4 skirtukai (Diena, Produktai, Pokytis, Profilis) su centriniu „+“ (skirtukas „Įrašyti“ išnyksta; „+“ kol kas atidaro esamą įrašymą, lapai – UI.3; palaikymas „+“ → kamera – UI.3c), valgiai grupėmis su sumomis, vandens ir svorio plytelės. Jei PR 3 išaugtų virš ~60 failų – skaidyti į 3a (navigacija ir „+“) ir 3b (valgių grupės, vandens ir svorio plytelės).
   - **[padaryta PR 3a, #89] 3a – navigacija:** 4 skirtukai (Diena, Produktai, Pokytis, Profilis) ir centrinis „+“ (veiksmas, ne skirtukas: apskritas, niekada neaktyvus, atidaro esamą įrašymą nuo šiandienos ir valgio pagal laiką); įrašymo ekrane viršuje „Uždaryti“, grąžina į ankstesnį skirtuką (Dieną, jei tokio nėra); telefono „atgal“ taip pat grąžina. Be migracijų. **3b (valgių grupės su sumomis, vandens ir svorio plytelės) – dar nepradėta, tik savininkui leidus.**
   - **[padaryta PR 3b, #90] 3b – Dienos turinys:** valgių sumos (kcal, B/R/A, „žinoma N iš M“, nežinoma „–“), vandens ir svorio plytelės po valgiais (vanduo atidaro esamą vandens kortelę kaip detalų vaizdą, svoris – svorio formą lape), „+“ pavadinimas „Naujas įrašas“, viena Dienos versija (bandymų aplinka rodo tą patį ekraną su pavyzdiniais duomenimis), pavyzdinių duomenų užrašas vienas. Be migracijų.
-  - **PR 4:** Dienos kortelių rodymas / slėpimas / tvarka („Tvarkyti korteles“; **vandens/svorio plytelių ir kopijavimo mygtukų vieta po valgiais nustatyta PR 3b – savininkas gali pakeisti tvarką čia**) ir UI.1 pastebėjimai (neaktyvaus mygtuko kontrastas, vienas „NAUJAS RECEPTAS“, „ℹ“/„↻“ → `Icon`).
+  - **[padaryta PR 4, #PRNR] PR 4 – kortelės ir UI.1 pastebėjimai:** „Tvarkyti korteles“ (lapas apačioje: kiekvienai kortelei „Rodoma/Paslėpta“ ir ▲ ▼, „Atkurti numatytąją tvarką“; saugoma tik šiame įrenginyje). Tvarkomos: vanduo, svoris, „Daugiau maistinių medžiagų“, „Dienos kopijavimas“; numatyta tvarka – valgiai → vanduo ir svoris → daugiau maistinių medžiagų → kopijavimas. Visada rodoma: viršus, „Fotografuoti / Aprašyti tekstu“, valgiai (su „Kopijuoti į…“ mygtukais – jie pereis į UI.4 meniu) ir visi įspėjimai (klaidos, „tikslas nenustatytas“, „Nepatikrinta“). UI.1 pastebėjimai: neaktyvus mygtukas pilkas su punktyriniu rėmeliu ir užrašu ≥4,5:1 (ne permatomas laimas), viena „Naujas receptas“ tuščioje būsenoje, „ℹ“/„↻“ pakeisti `Icon`, svorio lape data vienoje eilutėje. Be migracijų. **UI.2 lieka `[~]`, kol savininkas patvirtins telefone.**
 - **Pradėti nuo šių savininko pastebėjimų (iš UI.1 peržiūros):**
   - Neaktyvus pagrindinis mygtukas šviesioje temoje (pvz. „SIŲSTI ATPAŽINIMUI“ tuščiu lauku, „PATIKSLINTI“): užrašas per blyškus. Neaktyvus mygtukas: užrašas ≥4,5:1 su savo fonu, bet aiškiai skiriasi nuo aktyvaus (pvz. neutralus fonas be laimo, ne permatomas laimas); testas abiem temomis.
   - Receptų tuščioje būsenoje du vienodi „NAUJAS RECEPTAS“ mygtukai: palikti vieną.

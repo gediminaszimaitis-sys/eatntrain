@@ -94,17 +94,17 @@ describe('Pokytis: Savaitės apžvalga (A5)', () => {
     const { view } = setup(weekInput({ targets: [] }));
     await render(view);
     await settle();
-    expect(screen.getByText('ℹ ' + t.missingTarget)).toBeTruthy();
+    expect(screen.getByText(t.missingTarget)).toBeTruthy();
     expect(screen.getByText(t.problemLabel)).toBeTruthy();
-    expect(screen.queryByText('ℹ ' + t.missingGoal)).toBeNull();
+    expect(screen.queryByText(t.missingGoal)).toBeNull();
   });
 
   it('no goal in the profile: the review is still there and says so', async () => {
     const { view } = setup(weekInput({ profile: { goal: null, ratePct: null } }));
     await render(view);
     await settle();
-    expect(screen.getByText('ℹ ' + t.missingGoal)).toBeTruthy();
-    expect(screen.queryByText('ℹ ' + t.missingTarget)).toBeNull();
+    expect(screen.getByText(t.missingGoal)).toBeTruthy();
+    expect(screen.queryByText(t.missingTarget)).toBeNull();
   });
 
   it('"Kaip skaičiuota" opens and closes the numbers: counted days and why not, averages, unknown share, water, weight, the week before', async () => {

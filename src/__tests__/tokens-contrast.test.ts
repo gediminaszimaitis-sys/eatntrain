@@ -59,3 +59,16 @@ describe('the owner colours', () => {
     expect(textColours).not.toContain(l.color.accent);
   });
 });
+
+describe.each(['light', 'dark'] as const)('%s theme: a disabled button', (name) => {
+  const c = tokens[name].color;
+  it('has letters of at least 4.5 : 1 on its own grey fill, and the fill is not the lime of the active button', () => {
+    expect(contrastRatio(c.textMuted, c.line)).toBeGreaterThanOrEqual(4.5);
+    expect(c.line.toLowerCase()).not.toBe(c.accent.toLowerCase());
+    expect(c.line.toLowerCase()).not.toBe(c.surface.toLowerCase());
+  });
+  it('is far from the active primary button: different fill and different letter colour', () => {
+    expect(c.line).not.toBe(c.accent);
+    expect(c.textMuted).not.toBe(c.onAccent);
+  });
+});

@@ -21,7 +21,15 @@ import { useTokens } from '@/theme/theme-override';
 import { useLoad, useRefreshOnFocus, type Load } from './use-load';
 import { WaterCard } from './water-card';
 
-type Props = { measurements: MeasurementsApi; date: string; today: string; /** the day's water goal; null: none; undefined: still loading */ targetMl: number | null | undefined };
+type Props = {
+  measurements: MeasurementsApi;
+  date: string;
+  today: string;
+  /** the day's water goal; null: none; undefined: still loading */
+  targetMl: number | null | undefined;
+  /** Which tiles this row shows, in this order ("Tvarkyti korteles" can hide or move either): both by default. */
+  parts?: readonly ('water' | 'weight')[];
+};
 
 /** The tile's name line: icon + word (the word, not the colour, says what the tile is). */
 function TileTitle({ icon, label }: { icon: 'vanduo' | 'svoris'; label: string }) {
@@ -119,7 +127,7 @@ function WeightTile({ api, today }: { api: MeasurementsApi; today: string }) {
   );
 }
 
-export function DayTiles({ measurements, date, today, targetMl }: Props) {
+export function DayTiles({ measurements, date, today, targetMl, parts = ['water', 'weight'] }: Props) {
   const loadWater = useCallback(() => measurements.list('water', date, date), [measurements, date]);
   const { state: water, reload: reloadWater } = useLoad(loadWater, date, { keepOnReload: true });
   useRefreshOnFocus(reloadWater);
@@ -129,10 +137,15 @@ export function DayTiles({ measurements, date, today, targetMl }: Props) {
   return (
     <>
       <View style={styles.row} testID="day-tiles">
-        <WaterTile state={water} reload={reloadWater} targetMl={targetMl} open={waterOpen} onToggle={() => setOpenFor(waterOpen ? null : date)} />
-        <WeightTile api={measurements} today={today} />
+        {parts.map((part) =>
+          part === 'water' ? (
+            <WaterTile key="water" state={water} reload={reloadWater} targetMl={targetMl} open={waterOpen} onToggle={() => setOpenFor(waterOpen ? null : date)} />
+          ) : (
+            <WeightTile key="weight" api={measurements} today={today} />
+          ),
+        )}
       </View>
-      {waterOpen && water.kind === 'ready' ? <WaterCard api={measurements} date={date} today={today} targetMl={targetMl} records={water.data} reload={reloadWater} /> : null}
+      {parts.includes('water') && waterOpen && water.kind === 'ready' ? <WaterCard api={measurements} date={date} today={today} targetMl={targetMl} records={water.data} reload={reloadWater} /> : null}
     </>
   );
 }

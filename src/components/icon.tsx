@@ -51,6 +51,10 @@ import ChevronUp from 'lucide-react-native/icons/chevron-up';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import SquareCheck from 'lucide-react-native/icons/square-check';
 import Square from 'lucide-react-native/icons/square';
+import Info from 'lucide-react-native/icons/info';
+import Eye from 'lucide-react-native/icons/eye';
+import EyeOff from 'lucide-react-native/icons/eye-off';
+import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 
 type IconProps = { size?: number; color?: string; strokeWidth?: number; strokeLinecap?: 'butt' | 'round' | 'square'; strokeLinejoin?: 'miter' | 'round' | 'bevel' };
 
@@ -100,6 +104,10 @@ const ICONS = {
   zemyn: ChevronDown,
   pazymeta: SquareCheck,
   nepazymeta: Square,
+  informacija: Info,
+  rodoma: Eye,
+  paslepta: EyeOff,
+  tvarkyti: SlidersHorizontal,
 } as const satisfies Record<string, ComponentType<IconProps>>;
 
 export type IconName = keyof typeof ICONS;

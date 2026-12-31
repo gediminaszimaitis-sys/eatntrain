@@ -23,8 +23,10 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, lo
   const t = useTokens();
   const off = !!disabled || !!loading;
   const primary = variant === 'primary';
-  const fg = primary ? t.color.onAccent : t.color.text;
-  const box =
+  // A button that cannot be pressed is NOT the active one with less opacity: a neutral grey fill (no lime), a dashed frame and muted
+  // letters (textMuted on line: 4.97:1 light, 5.3:1 dark, listed in src/theme/pairs.ts); the "text" variant keeps no fill, only muted letters.
+  const fg = off ? t.color.textMuted : primary ? t.color.onAccent : t.color.text;
+  const activeBox =
     variant === 'primary'
       ? { backgroundColor: t.color.accent, borderColor: t.color.accent, borderWidth: 0 }
       : variant === 'secondary'
@@ -32,6 +34,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, lo
         : variant === 'soft'
           ? { backgroundColor: t.color.accentSoft, borderColor: t.color.accentSoft, borderWidth: 0 }
           : { backgroundColor: 'transparent', borderColor: 'transparent', borderWidth: 0 };
+  const box = !off ? activeBox : variant === 'text' ? activeBox : { backgroundColor: t.color.line, borderColor: t.color.lineStrong, borderWidth: 1.5, borderStyle: 'dashed' as const };
   return (
     <Pressable
       accessibilityRole="button"
@@ -40,11 +43,11 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, lo
       aria-busy={loading ? true : undefined}
       disabled={off}
       onPress={onPress}
-      style={[styles.base, { minHeight: primary ? HEIGHTS.primary : HEIGHTS.button }, fullWidth && styles.full, box, off && styles.off]}
+      style={[styles.base, { minHeight: primary ? HEIGHTS.primary : HEIGHTS.button }, fullWidth && styles.full, box]}
     >
       <View style={styles.row}>
         {icon ? <Icon name={icon} size={20} color={fg} /> : null}
-        <Text variant="label" tone={primary ? 'onAccent' : 'text'} style={[styles.label, primary ? styles.caps : variant === 'text' ? styles.underlined : null]}>
+        <Text variant="label" tone={off ? 'textMuted' : primary ? 'onAccent' : 'text'} style={[styles.label, primary ? styles.caps : variant === 'text' ? styles.underlined : null]}>
           {loading ? `${label}…` : label}
         </Text>
       </View>
@@ -76,10 +79,11 @@ export function IconButton({ icon, label, onPress, disabled, variant = 'outlined
         styles.box,
         variant === 'outlined' && { borderWidth: 1.5, borderColor: t.color.lineStrong, backgroundColor: t.color.surface },
         variant === 'filled' && { backgroundColor: t.color.accent },
-        disabled && styles.off,
+        // not pressable: the same grey, dashed look as a disabled Button (never the lime fill)
+        disabled && variant !== 'plain' && { backgroundColor: t.color.line, borderWidth: 1.5, borderColor: t.color.lineStrong, borderStyle: 'dashed' },
       ]}
     >
-      <Icon name={icon} size={22} color={variant === 'filled' ? t.color.onAccent : t.color.text} />
+      <Icon name={icon} size={22} color={disabled ? t.color.textMuted : variant === 'filled' ? t.color.onAccent : t.color.text} />
     </Pressable>
   );
 }
@@ -92,6 +96,5 @@ const styles = StyleSheet.create({
   label: { flexShrink: 1, textAlign: 'center' },
   caps: { textTransform: 'uppercase' },
   underlined: { textDecorationLine: 'underline' },
-  off: { opacity: 0.45 },
   box: { width: HEIGHTS.touch, height: HEIGHTS.touch, borderRadius: RADII.button, alignItems: 'center', justifyContent: 'center' },
 });
