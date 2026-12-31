@@ -187,6 +187,8 @@ export const lt = {
       failedTitle: 'Nepavyko įkelti produkto',
     },
     unknownNote: 'Šios vertės šaltinyje nėra. Sumoje jos neskaičiuojamos.',
+    // shown for a product of any source whose numbers cannot all be true (domain/plausibility.ts); it only informs
+    warnHint: 'Tai tik įspėjimas: skaičių nekeičiame ir produkto įrašyti netrukdome. Jei galite, patikrinkite su pakuote.',
   },
   copy: {
     // R7: copying a meal or a whole day (Diena)
@@ -752,6 +754,8 @@ export const lt = {
           : `Nurodyta ${kcal} kcal, o pagal baltymus, riebalus ir angliavandenius turėtų būti nuo ${low} iki ${high} kcal.`,
       sugar: 'Cukrūs didesni už angliavandenius.',
       sat: 'Sotieji riebalai didesni už riebalus.',
+      // a product (any source) whose protein + fat + carbohydrate (with fibre) are more than 100 g / 100 ml
+      macros: (sum: string, unit: string) => `Baltymai, riebalai ir angliavandeniai kartu sudaro ${sum} ${unit}, o 100 ${unit} produkto jų negali būti daugiau.`,
       hint: 'Tai tik įspėjimas: jei etiketėje tikrai taip parašyta, galite išsaugoti.',
     },
     // checks of the numbers read from a label (src/domain/label-check.ts)
@@ -1406,7 +1410,6 @@ export const lt = {
     sourceLink: 'Atidaryti Open Food Facts puslapį',
     fromKj: 'apskaičiuota iš kJ',
     fromSodium: 'apskaičiuota iš natrio',
-    warnTitle: 'Patikrinkite skaičius',
     wrongButton: 'Vertės neteisingos – nufotografuoti etiketę',
     wrongHint: 'Sukursime jūsų produktą su tuo pačiu kodu. Open Food Facts skaičiai į jį nekopijuojami, o jūsų produktas bus pirmesnis už šį.',
     barcodeLine: (code: string) => `Brūkšninis kodas ${code}`,

@@ -6,10 +6,8 @@ import { Card } from '@/components/card';
 import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
 import { Notice } from '@/components/notice';
-import { offWarnings } from '@/domain/off-warnings';
 import { showBarcode } from '@/domain/barcode';
 import type { OffFood } from '@/domain/off-food';
-import { formatNumber } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
 import { SPACE } from '@/theme/shapes';
 
@@ -22,15 +20,13 @@ const reasonText = (r: string | null): string => {
 };
 
 /**
- * Where an Open Food Facts product comes from: the source and its date, the link, the licence, a warning when the numbers do not
- * fit together, and the way to make the person's own product from the label (which has priority over this one and takes no number from it).
+ * Where an Open Food Facts product comes from: the source and its date, the link, the licence, and the way to make the person's own product from the label (which has priority over this one and takes no number from it).
  */
 export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, string> }) {
   const router = useRouter();
   const meta = food.off;
   // no kcal: the label photo is the main button here, and the text says the day's total will be incomplete without it
   const noKcal = food.per100.kcal === null;
-  const warns = offWarnings({ ...food.per100 }, food.off.alcoholG);
   const goLabel = () =>
     router.push({
       pathname: '/mano-produktas',
@@ -44,20 +40,6 @@ export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, 
           <Notice variant="h2" role="alert">{lt.off.noKcalTitle}</Notice>
           <Text>{lt.off.noKcalHint}</Text>
           <Button label={lt.off.wrongButton} icon="nuotrauka" onPress={() => goLabel()} fullWidth />
-        </Card>
-      ) : null}
-      {warns.length > 0 ? (
-        <Card>
-          <Notice variant="h2" role="alert">{lt.off.warnTitle}</Notice>
-          {warns.map((w) => (
-            <Text key={w.kind}>
-              {w.kind === 'kcal-mismatch'
-                ? lt.own.warn.kcal(formatNumber(w.kcal, 0), formatNumber(w.expectedLow, 0), formatNumber(w.expectedHigh, 0))
-                : w.kind === 'sugar-over-carbs'
-                  ? lt.own.warn.sugar
-                  : lt.own.warn.sat}
-            </Text>
-          ))}
         </Card>
       ) : null}
       <Card>

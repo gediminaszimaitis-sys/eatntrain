@@ -178,7 +178,7 @@ describe('product page: Open Food Facts', () => {
   });
   it('numbers that do not fit together get the warning (kcal against macros)', async () => {
     await openProduct(food({ kcal_per100: 900 }));
-    expect(screen.getByText(lt.off.warnTitle)).toBeTruthy();
+    expect(screen.getByText(lt.own.warn.title)).toBeTruthy();
   });
   it('"Vertės neteisingos": only the name, the maker and the code go to the label flow, with day and meal', async () => {
     await openProduct(food(), { valgis: 'pietus', diena: '2026-12-15' });

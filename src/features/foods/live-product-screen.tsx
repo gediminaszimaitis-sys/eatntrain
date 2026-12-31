@@ -22,6 +22,7 @@ import type { OffFood } from '@/domain/off-food';
 import { formatNumber } from '@/i18n/format';
 import { markOf } from '@/domain/off-food';
 import { OffCard } from './off-card';
+import { PlausibilityCard } from './plausibility-card';
 import { FoodMacroLine } from './food-macro-line';
 import { lt } from '@/i18n/lt';
 
@@ -189,6 +190,8 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
           </Text>
         ) : null}
       </Card>
+      {/* the same warning for every source (USDA, own, Open Food Facts): impossible numbers are shown, never changed */}
+      <PlausibilityCard food={food} />
       {food.source === 'own' && food.own ? (
         <Card>
           <Tag label={lt.own.tag} icon="profilis" />
