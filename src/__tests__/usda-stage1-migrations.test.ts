@@ -30,7 +30,7 @@ describe('stage 1 data migrations (task 1.9 PR 3)', () => {
     const earlier = all.filter((f) => f < '20270109');
     expect(earlier.at(-1)).toBe('20270108090100_reference_data_prep.sql');
     for (const f of dataFiles) expect(f).toMatch(/_reference_data_/);
-    expect(all.at(-1)).toBe(capFile);
+    expect(all).toContain(capFile); // later migrations (e.g. 1.3c) come after it
     expect(all.indexOf(capFile)).toBeGreaterThan(all.indexOf(dataFiles.at(-1)!));
   });
 
