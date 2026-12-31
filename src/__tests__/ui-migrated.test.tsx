@@ -7,7 +7,6 @@ import { Tag, STATUS_KEYS } from '@/components/tag';
 import { Text } from '@/components/text';
 import { Toast } from '@/components/toast';
 import { lt } from '@/i18n/lt';
-import { DaySummary } from '@/features/eat/day-summary';
 import { FoodRow } from '@/features/eat/food-row';
 
 // ~60 characters: the longest name a list has to hold
@@ -92,30 +91,6 @@ describe('Toast: same behaviour as the old Snackbar', () => {
   it('a warning has no undo button unless there is an undo', async () => {
     await render(<Toast message={{ text: 'Nepavyko', warning: true }} onDismiss={() => undefined} />);
     expect(screen.queryByRole('button')).toBeNull();
-  });
-});
-
-describe('Diena: the kcal ring and the macro bars replace the old bars', () => {
-  const goal = (over = false) => ({ title: lt.day.calories, statement: 'Liko 100 kcal', detail: 'x', value: over ? 2135 : 1900, max: 2000, over });
-  const protein = { title: lt.day.protein, statement: 'Liko 40 g', detail: 'x', value: 80, max: 120 };
-  const minis = [
-    { key: 'fat' as const, title: lt.day.fat, amount: { value: 45, goal: 60 } },
-    { key: 'carbs' as const, title: lt.day.carbs, amount: { value: 190, goal: 210 } },
-  ];
-  it('shows one ring (a progress bar with the numbers in words) and a B, R, A bar for each macro', async () => {
-    await render(
-      <Card>
-        <DaySummary kcal={goal()} protein={protein} minis={minis} />
-      </Card>,
-    );
-    expect(screen.getByLabelText(/1.?900 iš 2.?000 kcal/)).toBeTruthy();
-    for (const l of ['B', 'R', 'A']) expect(screen.getByText(l)).toBeTruthy();
-    expect(screen.getByLabelText(`${lt.day.protein} 80 / 120 g`)).toBeTruthy();
-  });
-  it('an exceeded goal: the ring says it in words, and the line under the number always has the over icon (at 140 px it is the short "+7 %")', async () => {
-    await render(<DaySummary kcal={goal(true)} protein={protein} minis={minis} />);
-    expect(screen.getByLabelText(/viršyta 135 kcal, 7 procentai/)).toBeTruthy();
-    expect(screen.getByTestId('ring-line-text').props.children).toMatch(/^\+7/);
   });
 });
 

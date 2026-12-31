@@ -6,7 +6,7 @@ import { Button } from '@/components/button';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { Notice } from '@/components/notice';
-import { DiaryError, type DiaryApi } from '@/data/diary';
+import { DiaryError, type DayApi } from '@/data/diary';
 import { GRAMS_MAX, ML_MAX, parseAmountInput, type DiaryEntry } from '@/domain/diary';
 import type { MealId } from '@/domain/meals';
 import { formatNumber } from '@/i18n/format';
@@ -15,7 +15,7 @@ import { MealPicker } from '@/features/eat/meal-picker';
 import { SPACE } from '@/theme/shapes';
 
 type Props = {
-  api: DiaryApi;
+  api: DayApi;
   entry: DiaryEntry;
   onClose: () => void;
   onChanged: (entry: DiaryEntry) => void;

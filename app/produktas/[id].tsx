@@ -45,16 +45,11 @@ function ValueRow({ label, value, unit, decimals }: { label: string; value: Null
   );
 }
 
-/**
- * A real product (USDA, opened from the Produktai screen) in the live app. The fictional sketch with logging stays
- * for the sketch build and for the screens that still show fictional data (their rows open a made-up id or a diary entry).
- */
+/** A real product (USDA, opened from the Produktai screen) in the live app; the fictional sketch with logging in the sketch build. */
 export default function ProductScreen() {
   const api = useFoodsApi();
   const diary = useDiaryApi();
-  const { id, irasas } = useLocalSearchParams<{ id: string; irasas?: string }>();
-  const fictional = !!irasas || !!getFood(String(id));
-  return api && !fictional ? <LiveProductScreen api={api} diary={diary} /> : <SketchProductScreen />;
+  return api ? <LiveProductScreen api={api} diary={diary} /> : <SketchProductScreen />;
 }
 
 function SketchProductScreen() {
@@ -62,19 +57,13 @@ function SketchProductScreen() {
   const custom = useCustomFonts();
   const router = useRouter();
   const sketch = useSketch();
-  const { id, valgis, diena, irasas } = useLocalSearchParams<{ id: string; valgis?: string; diena?: string; irasas?: string }>();
+  const { id, valgis, diena } = useLocalSearchParams<{ id: string; valgis?: string; diena?: string }>();
   const today = useStore((s) => s.today);
   const day = resolveDay(diena, today);
-  // Editing an existing diary entry: its grams and meal are the starting values. Keep the first snapshot,
-  // so the screen does not flash "not found" while it closes after a delete.
-  const [initial] = useState(() => (irasas ? store.findEntry(day, String(irasas)) : undefined));
-  const editing = !!irasas;
-  const food = getFood(editing ? (initial?.foodId ?? '') : String(id));
+  const food = getFood(String(id));
 
-  const [gramsText, setGramsText] = useState(initial ? formatNumber(initial.grams, 1) : food ? formatNumber(food.usualGrams) : '');
-  const [meal, setMeal] = useState<MealId>(
-    initial?.meal ?? (isMealId(valgis) ? valgis : defaultMealForHour(localHour(new Date()))),
-  );
+  const [gramsText, setGramsText] = useState(food ? formatNumber(food.usualGrams) : '');
+  const [meal, setMeal] = useState<MealId>(isMealId(valgis) ? valgis : defaultMealForHour(localHour(new Date())));
 
   // "Back" goes to the previous screen; when the page was opened directly, to the product list.
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/produktai'));
@@ -83,13 +72,7 @@ function SketchProductScreen() {
   if (!food) {
     return (
       <Screen title={lt.product.title} top={back} bottomSafeArea>
-        <ScreenState
-          kind="empty"
-          title={editing ? lt.product.entryNotFoundTitle : lt.product.notFoundTitle}
-          hint={editing ? lt.product.entryNotFoundHint : lt.product.notFoundHint}
-          actionLabel={editing ? lt.day.title : lt.foods.title}
-          onAction={goBack}
-        />
+        <ScreenState kind="empty" title={lt.product.notFoundTitle} hint={lt.product.notFoundHint} actionLabel={lt.foods.title} onAction={goBack} />
       </Screen>
     );
   }
@@ -113,36 +96,14 @@ function SketchProductScreen() {
   const anyUnknown = grams !== null && [food.per100.protein, food.per100.fat, food.per100.carbs].some((v) => v === null);
 
   const save = () => {
-    if (editing && initial) {
-      store.updateEntry(day, initial.id, { grams: grams!, meal });
-      goBack();
-      return;
-    }
     const entry = store.addEntry(day, { meal, foodId: food.id, grams: grams!, status: food.status });
     store.showNotice({
       text: `${lt.common.saved}: ${food.name}, ${formatGrams(grams!, 1)} → ${lt.meals[meal]}`,
       onUndo: () => store.removeMany(day, [entry.id]),
     });
   };
-  const remove = () => {
-    if (!initial) return;
-    const undo = store.removeEntry(day, initial.id);
-    store.showNotice({ text: `${lt.product.removed}: ${food.name}`, onUndo: undo ?? undefined });
-    goBack();
-  };
 
-  const footer = editing ? (
-    <View style={styles.footerRow}>
-      <View style={styles.flex}>
-        <Button label={lt.product.remove} icon="istrinti" variant="secondary" fullWidth onPress={remove} />
-      </View>
-      <View style={styles.flex}>
-        <Button label={lt.product.save} icon="varnele" disabled={!valid} fullWidth onPress={save} />
-      </View>
-    </View>
-  ) : (
-    <Button label={lt.product.logToDay} icon="varnele" disabled={!valid} fullWidth onPress={save} />
-  );
+  const footer = <Button label={lt.product.logToDay} icon="varnele" disabled={!valid} fullWidth onPress={save} />;
 
   return (
     <SketchGate title={food.name} state={sketch.state} onRetry={sketch.clear} top={back} bottomSafeArea>
@@ -150,19 +111,12 @@ function SketchProductScreen() {
         title={food.name}
         top={back}
         footer={footer}
-        sampleData
         bottomSafeArea
       >
-        <DayBanner
-          label={editing ? lt.product.editing : lt.log.forDay}
-          day={day}
-          today={today}
-          onToday={editing ? undefined : () => router.setParams({ diena: undefined })}
-        />
+        <DayBanner label={lt.log.forDay} day={day} today={today} onToday={() => router.setParams({ diena: undefined })} />
         <View style={styles.tags}>
-          {editing ? <Tag label={lt.product.editing} icon="taisyti" /> : null}
           <Tag label={lt.foods.sources[food.source]} icon="biblioteka" />
-          <StatusTag status={initial?.status ?? food.status} />
+          <StatusTag status={food.status} />
           {food.kind === 'recipe' ? <Tag label={lt.foods.recipe} icon="receptas" /> : null}
         </View>
 
@@ -241,7 +195,6 @@ function SketchProductScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  footerRow: { flexDirection: 'row', gap: SPACE.sm },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   input: {

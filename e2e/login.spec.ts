@@ -72,20 +72,21 @@ test.describe('published build: login', () => {
     await expect(page).toHaveURL(/\/produktai$/);
   });
 
-  test('every screen with fictional data says so', async ({ page }) => {
+  test('no screen of the real app shows the sample-data note: all of them show real data', async ({ page }) => {
     await fakeSupabase(page);
     await page.goto('/');
     await signIn(page);
-    // Diena, Produktai, Pokytis and Profilis show real data now, so they have no sample-data banner.
     for (const tab of [lt.tabs.day, lt.tabs.foods, lt.tabs.trends, lt.tabs.profile]) {
       await page.getByRole('tab', { name: tab }).click();
       await expect(page.getByRole('tab', { name: tab, selected: true })).toBeVisible();
       await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: tab }).toBe(0);
     }
     await openLog(page); // the centre "+" (it replaced the Įrašyti tab)
-    await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: lt.tabs.log }).toBe(0);
-    await page.goto('/produktas/obuolys');
-    await expect.poll(() => shownOnTop(page, 'sample-data-banner')).toBe(1);
+    await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: lt.tabs.newEntry }).toBe(0);
+    await page.goto('/produktas/obuolys'); // a made-up id is asked from the database like any other: never the sketch product
+    await expect(page.getByTestId('screen-root')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Įrašyti į dieną/ })).toHaveCount(0); // not the sketch product's button
+    await expect(page.getByTestId('sample-data-banner')).toHaveCount(0);
   });
 
   test('ignores the sketch switches (?busena=, ?scenarijus=)', async ({ page }) => {
@@ -110,13 +111,16 @@ test.describe('sketch build (previews)', () => {
     await expect(page.getByTestId('env-ribbon')).toHaveText(lt.env.ribbon);
     await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
     await expect(page.getByLabel(lt.auth.email)).toHaveCount(0);
-    for (const tab of [lt.tabs.foods, lt.tabs.trends, lt.tabs.profile]) {
+    // the ONE sample-data note belongs to the sketch frame: it is shown once on every screen (tabs kept behind another screen add no second one)
+    for (const tab of [lt.tabs.day, lt.tabs.foods, lt.tabs.trends, lt.tabs.profile]) {
       await page.getByRole('tab', { name: tab }).click();
       await expect.poll(() => shownOnTop(page, 'env-ribbon')).toBe(1);
       await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: tab }).toBe(1);
+      await expect(page.getByText(lt.env.sampleData)).toHaveCount(1);
     }
     await openLog(page);
-    await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: lt.tabs.log }).toBe(1);
+    await expect.poll(() => shownOnTop(page, 'sample-data-banner'), { message: lt.tabs.newEntry }).toBe(1);
+    await expect(page.getByText(lt.env.sampleData)).toHaveCount(1);
     expect(requests).toEqual([]);
   });
 

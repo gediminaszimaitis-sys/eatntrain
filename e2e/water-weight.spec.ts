@@ -29,7 +29,12 @@ async function start(page: Page, path: string, ready: () => Promise<void>, accou
   await ready();
   return state;
 }
-const startDay = (page: Page, account: Partial<AccountBehaviour> = {}) => start(page, '/', () => expect(page.getByText(lt.water.none).or(page.getByText(/ iš /)).or(page.getByText(lt.water.noTarget)).first()).toBeVisible(), account);
+const startDay = (page: Page, account: Partial<AccountBehaviour> = {}) => start(page, '/', () => expect(page.getByTestId('tile-water')).toBeVisible(), account);
+/** The water tile opens the detailed view (the card with the portions and the records) in place. */
+const openWater = async (page: Page) => {
+  await page.getByTestId('tile-water').click();
+  await expect(addWater(page)).toBeVisible();
+};
 const startTrends = (page: Page, account: Partial<AccountBehaviour> = {}) =>
   start(page, '/pokytis', () => expect(page.getByRole('heading', { name: lt.trends.title, level: 1 })).toBeVisible().then(() => expect(page.getByText(lt.weight.kcalNotReadyTitle)).toBeVisible()), account);
 
@@ -59,6 +64,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('no water yet says so in words; one tap logs 250 ml for the day and the total grows; "Atšaukti" takes it back', async ({ page }) => {
       const account = await startDay(page);
+      await openWater(page);
       await expect(page.getByText(lt.water.none)).toBeVisible();
       await expect(page.getByText(lt.water.targetLine(ML(2000)))).toBeVisible();
       await shot(page, 'vanduo-tuscia', scheme);
@@ -76,17 +82,20 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('the portion can be changed, the choice is remembered on this device, and one tap adds that portion', async ({ page }) => {
       const account = await startDay(page);
+      await openWater(page);
       await page.getByRole('radio', { name: /330 ml/ }).click();
       await addWater(page, 330).click();
       await expect(page.getByText(lt.water.targetOf(ML(330), ML(2000)))).toBeVisible();
       expect(account.measurements).toEqual([expect.objectContaining({ amount: 330 })]);
       await page.reload();
       await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
+      await page.getByTestId('tile-water').click();
       await expect(addWater(page, 330)).toBeVisible(); // 330 is still chosen after a reload
     });
 
     test('the records of the day: the total is their sum; one can be removed and brought back; the bar says the same in words', async ({ page }) => {
       const account = await startDay(page);
+      await openWater(page);
       await addWater(page).click();
       await expect(page.getByText(lt.water.targetOf(ML(250), ML(2000)))).toBeVisible();
       await page.getByRole('radio', { name: /500 ml/ }).click();
@@ -106,7 +115,8 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('no internet: a clear message, nothing is recorded; then "Bandyti dar kartą" makes exactly one record', async ({ page }) => {
       const account = await startDay(page);
-      // the day's list must be loaded BEFORE the internet goes (the wait in startDay is satisfied by any " iš " on the screen)
+      // the day's list must be loaded BEFORE the internet goes
+      await openWater(page);
       await expect(page.getByText(lt.water.none)).toBeVisible();
       account.failMeasurements = 'offline';
       await addWater(page).click();
@@ -122,24 +132,26 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(account.measurements).toHaveLength(1);
     });
 
-    test('the list AND the write fail: two different buttons, each says what it retries; each does only its own job', async ({ page }) => {
+    test('the list fails: the tile says so and has its own retry; a failed write later has another retry; each does only its own job', async ({ page }) => {
       const account = accountBehaviour({ failMeasurements: 'offline' });
       await fakeSupabase(page, foodsBehaviour(), diaryBehaviour(), undefined, account);
       await page.goto('/');
       await signIn(page);
-      await expect(page.getByText(lt.water.loadOffline)).toBeVisible(); // the day's list could not be shown
-      await addWater(page).click();
-      await expect(page.getByText(lt.water.errOffline)).toBeVisible(); // and the write failed too
-      await expect(page.getByRole('button', { name: lt.water.loadRetry })).toHaveCount(1);
-      await expect(page.getByRole('button', { name: lt.water.retry })).toHaveCount(1);
-      expect(lt.water.loadRetry).not.toBe(lt.water.retry);
-      expect(account.measurements).toHaveLength(0);
-      await shot(page, 'vanduo-klaida-abi', scheme);
+      const tile = page.getByTestId('tile-water');
+      await expect(tile.getByText(lt.dayTiles.offline)).toBeVisible(); // the day's list could not be shown
+      await expect(tile.getByRole('button', { name: lt.dayTiles.retry })).toBeVisible();
+      await expect(addWater(page)).toHaveCount(0); // no detailed view without the day's records
+      await shot(page, 'vanduo-klaida-sarasas', scheme);
       await expectFits(page);
       account.failMeasurements = null;
-      await page.getByRole('button', { name: lt.water.loadRetry }).click(); // only shows the list: nothing is written
-      await expect(page.getByText(lt.water.none)).toBeVisible();
+      await tile.getByRole('button', { name: lt.dayTiles.retry }).click(); // only shows the list: nothing is written
+      await expect(tile.getByText(lt.dayTiles.offline)).toHaveCount(0);
       expect(account.measurements).toHaveLength(0);
+      await openWater(page);
+      account.failMeasurements = 'offline';
+      await addWater(page).click();
+      await expect(page.getByText(lt.water.errOffline)).toBeVisible(); // the write failed
+      account.failMeasurements = null;
       await page.getByRole('button', { name: lt.water.retry }).click(); // only writes: exactly one record
       await expect(page.getByText(lt.water.targetOf(ML(250), ML(2000)))).toBeVisible();
       expect(account.measurements).toHaveLength(1);
@@ -147,8 +159,11 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('another day gets its own water, written for that day', async ({ page }) => {
       const account = await startDay(page, { measurements: [row('water', 500, TODAY)] });
+      await openWater(page);
       await expect(page.getByText(lt.water.targetOf(ML(500), ML(2000)))).toBeVisible();
       await page.getByRole('button', { name: lt.day.prev }).click();
+      await expect(addWater(page)).toHaveCount(0); // another day: the detailed view is closed again
+      await openWater(page);
       await expect(page.getByText(lt.water.none)).toBeVisible(); // yesterday has none: today's 500 ml is not counted
       await addWater(page).click();
       await expect(page.getByText(lt.water.targetOf(ML(250), ML(2000)))).toBeVisible();
@@ -157,6 +172,8 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('a day without a goal shows only the total, no bar and no "0 of 0"', async ({ page }) => {
       await startDay(page, { targets: [], measurements: [row('water', 250, TODAY)] });
+      await expect(page.getByTestId('tile-water').getByText('/', { exact: false })).toHaveCount(0); // the tile: the amount only
+      await openWater(page);
       await expect(page.getByText(lt.water.totalOnly(ML(250)))).toBeVisible();
       await expect(page.getByText(lt.water.noTarget)).toBeVisible();
       await expect(page.getByRole('progressbar', { name: lt.water.title })).toHaveCount(0);

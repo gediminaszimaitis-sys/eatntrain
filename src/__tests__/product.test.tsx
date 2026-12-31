@@ -98,77 +98,10 @@ describe('Product: new entry', () => {
   });
 });
 
-describe('Product: editing an entry', () => {
-  const banana = () => store.entriesOn(TODAY).find((e) => e.foodId === 'bananas')!;
-
-  it('opens with the entry grams and meal, and "Išsaugoti" and "Ištrinti" instead of "Įrašyti į dieną"', async () => {
-    await open({ id: 'bananas', irasas: banana().id });
-    expect(grams().props.value).toBe('120');
-    expect(screen.getByText(lt.product.editing)).toBeTruthy();
-    const picked = screen.getByRole('radio', { name: new RegExp(lt.meals.pusryciai) });
-    expect(picked.props['aria-selected'] ?? picked.props.accessibilityState?.selected).toBe(true);
-    expect(screen.getByRole('button', { name: new RegExp(lt.product.save) })).toBeTruthy();
-    expect(screen.getByRole('button', { name: new RegExp(lt.product.remove) })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Įrašyti į dieną/ })).toBeNull();
-  });
-
-  it('opens an entry from another day and shows that day', async () => {
-    const e = store.entriesOn(YESTERDAY).find((x) => x.foodId === 'lasisa-kepta')!;
-    await open({ id: 'lasisa-kepta', irasas: e.id, diena: YESTERDAY });
-    expect(grams().props.value).toBe('150');
-    expect(screen.getByText('Taisomas įrašas: Vakar · antradienis, gruodžio 15 d.')).toBeTruthy();
-  });
-
-  it('saves new grams and meal, then goes back', async () => {
-    const e = banana();
-    await open({ id: 'bananas', irasas: e.id });
-    await fireEvent.changeText(grams(), '150');
-    await fireEvent.press(screen.getByRole('radio', { name: /Vakarienė/ }));
-    await fireEvent.press(screen.getByRole('button', { name: new RegExp(lt.product.save) }));
-    expect(store.findEntry(TODAY, e.id)).toMatchObject({ grams: 150, meal: 'vakariene' });
-    expect(router.back).toHaveBeenCalled();
-  });
-
-  it('does not save invalid grams', async () => {
-    await open({ id: 'bananas', irasas: banana().id });
-    await fireEvent.changeText(grams(), '0');
-    expect(screen.getByRole('button', { name: new RegExp(lt.product.save) })).toBeDisabled();
-  });
-
-  it('deletes the entry, goes back and offers "Atšaukti" that restores it in the same place', async () => {
-    const e = banana();
-    const order = store.entriesOn(TODAY).map((x) => x.id);
-    await open({ id: 'bananas', irasas: e.id });
-    await fireEvent.press(screen.getByRole('button', { name: new RegExp(lt.product.remove) }));
-    expect(store.findEntry(TODAY, e.id)).toBeUndefined();
-    expect(router.back).toHaveBeenCalled();
-    expect(screen.getByText(/Ištrinta: Bananas/)).toBeTruthy();
-    await fireEvent.press(screen.getByText(lt.common.cancel));
-    expect(store.entriesOn(TODAY).map((x) => x.id)).toEqual(order);
-  });
-
-  it('keeps showing the product while closing after a delete (no "not found" flash)', async () => {
-    await open({ id: 'bananas', irasas: banana().id });
-    await fireEvent.press(screen.getByRole('button', { name: new RegExp(lt.product.remove) }));
-    expect(screen.queryByText(lt.product.entryNotFoundTitle)).toBeNull();
-  });
-
-  it('shows "not found" for an entry that does not exist', async () => {
-    await open({ id: 'bananas', irasas: 'nera' });
-    expect(screen.getByText(lt.product.entryNotFoundTitle)).toBeTruthy();
-  });
-});
-
 describe('Product: "Keisti į šiandien"', () => {
   it('is offered for a new entry on a past day and clears the day from the link', async () => {
     await open({ id: 'obuolys', diena: YESTERDAY });
     await fireEvent.press(screen.getByRole('button', { name: lt.log.switchToToday }));
     expect(router.setParams).toHaveBeenCalledWith({ diena: undefined });
-  });
-
-  it('is not offered while editing an existing entry', async () => {
-    const entry = store.entriesOn(YESTERDAY)[0];
-    await open({ id: entry.foodId, irasas: entry.id, diena: YESTERDAY });
-    expect(screen.queryByRole('button', { name: lt.log.switchToToday })).toBeNull();
   });
 });

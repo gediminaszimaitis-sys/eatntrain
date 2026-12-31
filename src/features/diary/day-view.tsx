@@ -8,7 +8,9 @@ import { Collapsible } from '@/components/collapsible';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
-import type { DiaryApi } from '@/data/diary';
+import type { DayApi } from '@/data/diary';
+import type { MeasurementsApi } from '@/data/measurements';
+import type { TargetsApi } from '@/data/targets';
 import { addDays, isIsoDate, localDate } from '@/domain/dates';
 import { clampViewDay, entriesWord, isFutureDay, lastPlanDay } from '@/domain/copy';
 import { dayItems, type DayDish } from '@/domain/day-dish';
@@ -31,21 +33,33 @@ import { DayDetails } from './day-details';
 import { DayTargetNotice } from './day-goals';
 import { SumRow } from './day-sums';
 import { SwipeSurface } from './swipe-surface';
-import { dayWord, entryAmountText, useToday } from './describe';
-import { useAccountApis } from '@/features/profile/account-context';
+import { dayWord, entryAmountText } from './describe';
 import { useRecipesApi } from '@/features/recipes/recipes-context';
 import { DishRow } from './dish-row';
 import { EntryEditor } from './entry-editor';
 import { useLoad, useRefreshOnFocus } from './use-load';
-import { WaterCard } from './water-card';
+import { DayTiles } from './day-tiles';
+import { MealSums } from './meal-sums';
 
-/** Diena with real data: the entries of one day, sums with how much of the data is known, edit and delete with "Atšaukti". */
-export function LiveDayScreen({ api }: { api: DiaryApi }) {
+type Props = {
+  api: DayApi;
+  /** Today: the real one (read every 30 s) in the app, the sketch memory's in the sketch build. */
+  today: string;
+  /** The day's goal, or null when there is no source for goals. */
+  targets: TargetsApi | null;
+  /** Water and weight records, or null when there is no source (then the two tiles are not shown). */
+  measurements: MeasurementsApi | null;
+};
+
+/**
+ * THE Day screen. The app feeds it real data from the database; the sketch build ("BANDYMŲ APLINKA") feeds the very same screen
+ * with example data (src/mock/sketch-sources.ts). Entries of one day in meals with sums and how much of the data is known,
+ * edit and delete with "Atšaukti", the compact header, the water and weight tiles.
+ */
+export function DayView({ api, today, targets, measurements }: Props) {
   const tok = useTokens();
   const router = useRouter();
   const params = useLocalSearchParams<{ diena?: string; taisyti?: string }>();
-  // Real today: read every 30 s and when the person comes back to the app.
-  const today = useToday();
   const [editing, setEditingState] = useState<string | null>(typeof params.taisyti === 'string' ? params.taisyti : null);
   // The person is looking at "today" without a chosen day: after midnight the new day is shown, unless an entry is being
   // corrected: then the day stays where it was (so the correction goes to the entry in front of them) and "Šiandien" appears.
@@ -63,9 +77,8 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   const load = useCallback(() => api.day(date), [api, date]);
   const { state, reload } = useLoad(load, date);
   // the target that applies on this day (a target set later does not change earlier days)
-  const account = useAccountApis();
   const recipes = useRecipesApi();
-  const loadTarget = useCallback(() => (account ? account.targets.forDay(date) : Promise.resolve(null)), [account, date]);
+  const loadTarget = useCallback(() => (targets ? targets.forDay(date) : Promise.resolve(null)), [targets, date]);
   const { state: target, reload: reloadTarget } = useLoad(loadTarget, date);
   // the day before: where "Kaip gruod. 19" takes its entries from (a failed load only hides those buttons)
   const prevDate = addDays(date, -1);
@@ -235,6 +248,8 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
   // the day's water goal: unknown while the target loads (no line yet), null when there is none (or it could not be read)
   const waterTarget = target.kind === 'loading' ? undefined : target.kind === 'ready' ? (target.data?.waterMl ?? null) : null;
 
+  const tiles = measurements ? <DayTiles measurements={measurements} date={date} today={today} targetMl={waterTarget} /> : null;
+
   const renderEntry = (e: DiaryEntry) => (
     <View key={e.id} style={[styles.entry, { borderTopColor: tok.color.line }]}>
       <Pressable
@@ -270,8 +285,6 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
 
   const renderMeal = (meal: MealId) => {
     const items = entries.filter((e) => e.meal === meal);
-    const known = items.filter((e) => e.kcal !== null);
-    const subtotal = known.reduce((a, e) => a + (e.kcal ?? 0), 0);
     const prevMeal = prevEntries.filter((e) => e.meal === meal);
     const mealCopy = copy?.kind === 'meal' && copy.meal === meal ? copy : null;
     return (
@@ -282,12 +295,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
             <Text variant="h2" role="heading" aria-level={2}>
               {lt.meals[meal]}
             </Text>
-            {items.length > 0 ? (
-              <Text variant="small" tone="textMuted">
-                {known.length === 0 ? lt.live.unknownSum : formatKcal(subtotal)}
-                {known.length < items.length && known.length > 0 ? ` · ${lt.live.knownOf(known.length, items.length)}` : ''}
-              </Text>
-            ) : null}
+            <MealSums items={items} />
           </View>
           {future ? null : <IconButton icon="irasyti" label={`${lt.live.addToMeal}: ${lt.meals[meal]}`} onPress={() => openLog(meal)} variant="filled" />}
         </View>
@@ -345,7 +353,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
 
       {actions}
 
-      {/* the meals come right after the header and the log buttons: the entries are the point of the screen (water and the copy buttons follow) */}
+      {/* the meals come right after the header and the log buttons: the entries are the point of the screen (the copy buttons and the water and weight tiles follow) */}
       {entries.length === 0 ? (
         <>
           <Card>
@@ -368,7 +376,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
           {copy?.kind === 'day' && copy.dir === 'from' ? copyPanel(prevEntries, 'day', 'from', null) : null}
           {/* the meals the day before had: each has its own "Kaip gruod. 15" */}
           {MEAL_IDS.filter((m) => prevEntries.some((e) => e.meal === m)).map(renderMeal)}
-          <WaterCard date={date} today={today} targetMl={waterTarget} />
+          {tiles}
         </>
       ) : (
         <>
@@ -383,7 +391,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
               ) : null}
             </View>
           )}
-          <WaterCard date={date} today={today} targetMl={waterTarget} />
+          {tiles}
           <Collapsible title={lt.day.more}>
             <Text variant="small" tone="textMuted">
               {lt.day.moreHint}

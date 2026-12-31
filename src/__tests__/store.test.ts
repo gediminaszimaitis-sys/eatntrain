@@ -47,11 +47,18 @@ describe('sketch store (shared memory until reload)', () => {
     expect(store.entriesOn(TODAY).filter((e) => e.meal === 'vakariene')).toHaveLength(src.length);
   });
 
-  it('keeps water per day and never below 0', () => {
-    store.addWater(TODAY, 250);
-    expect(store.waterOn(TODAY)).toBe(1000);
-    store.addWater(TODAY, -5000);
-    expect(store.waterOn(TODAY)).toBe(0);
+  it('keeps water and weight records: a new one shows, the same client id again changes nothing, deleting hides and bringing back shows', () => {
+    const from = '2026-12-01';
+    const before = store.measurementsOf('water', from, TODAY).length;
+    const m = store.addMeasurement({ clientId: 'c1', kind: 'water', amount: 250, localDate: TODAY });
+    expect(store.addMeasurement({ clientId: 'c1', kind: 'water', amount: 250, localDate: TODAY })).toBe(m);
+    expect(store.measurementsOf('water', from, TODAY)).toHaveLength(before + 1);
+    expect(store.measurementsOf('weight', TODAY, TODAY)).toHaveLength(0);
+    expect(store.setMeasurementDeleted(m.id, true)).toBe(true);
+    expect(store.measurementsOf('water', from, TODAY)).toHaveLength(before);
+    store.setMeasurementDeleted(m.id, false);
+    expect(store.measurementsOf('water', from, TODAY)).toHaveLength(before + 1);
+    expect(store.setMeasurementDeleted('nera', true)).toBe(false);
   });
 
   it('reset brings back the starting data', () => {

@@ -2,11 +2,11 @@ import { Stack, useSegments } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AppState, StyleSheet, View } from 'react-native';
-import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { APP_MODE } from '@/config/app-mode';
 import { RootGate } from '@/features/auth/root-gate';
-import { EnvironmentRibbon } from '@/features/env/environment-ribbon';
+import { SketchFrame } from '@/features/env/sketch-frame';
 import { store } from '@/mock/store';
 import { StoreToast } from '@/features/eat/store-toast';
 import { SPACE } from '@/theme/shapes';
@@ -31,18 +31,9 @@ function useFreshToday() {
   }, []);
 }
 
-/** The sketch build gets a ribbon on top; the screens below it no longer add the top inset again. */
-function SketchFrame({ children }: { children: ReactNode }) {
-  const insets = useSafeAreaInsets();
-  if (APP_MODE.kind !== 'sketch') return <>{children}</>;
-  return (
-    <>
-      <EnvironmentRibbon topInset={insets.top} />
-      <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
-        <View style={styles.root}>{children}</View>
-      </SafeAreaInsetsContext.Provider>
-    </>
-  );
+/** The sketch build is shown inside its frame (ribbon and the one sample-data note); the real app is not. */
+function SketchOnly({ children }: { children: ReactNode }) {
+  return APP_MODE.kind === 'sketch' ? <SketchFrame>{children}</SketchFrame> : <>{children}</>;
 }
 
 export default function RootLayout() {
@@ -52,7 +43,7 @@ export default function RootLayout() {
       <StatusBar style="auto" />
       <FontGate>
       <View style={styles.root}>
-        <SketchFrame>
+        <SketchOnly>
           <RootGate mode={APP_MODE}>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
@@ -74,7 +65,7 @@ export default function RootLayout() {
             </Stack>
             <Confirmation />
           </RootGate>
-        </SketchFrame>
+        </SketchOnly>
       </View>
       </FontGate>
     </SafeAreaProvider>

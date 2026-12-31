@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SampleDataBanner } from '@/features/env/sample-data-banner';
 import { SPACE } from '@/theme/shapes';
 import { useTokens } from '@/theme/theme-override';
 import { Text } from './text';
@@ -18,13 +17,11 @@ type Props = {
   overlay?: ReactNode;
   /** Keeps the h1 for screen readers but hides it visually (the active tab already names the screen). */
   hideTitle?: boolean;
-  /** The screen still shows fictional data: a permanent "Pavyzdiniai duomenys" note goes under the title. */
-  sampleData?: boolean;
   /** Set on screens without a tab bar so content stays clear of the bottom inset. */
   bottomSafeArea?: boolean;
 };
 
-export function Screen({ title, children, top, footer, overlay, hideTitle = false, sampleData = false, bottomSafeArea = false }: Props) {
+export function Screen({ title, children, top, footer, overlay, hideTitle = false, bottomSafeArea = false }: Props) {
   const t = useTokens();
   const insets = useSafeAreaInsets();
   return (
@@ -51,7 +48,6 @@ export function Screen({ title, children, top, footer, overlay, hideTitle = fals
         <Text variant="h1" role="heading" aria-level={1} style={hideTitle ? styles.hidden : undefined}>
           {title}
         </Text>
-        {sampleData ? <SampleDataBanner /> : null}
         {children}
       </ScrollView>
       {footer ? (

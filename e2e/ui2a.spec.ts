@@ -167,7 +167,7 @@ test.describe('sketch build', () => {
     test(`Diena of the sketch build fits, ${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto('/');
-      await expect(page.getByTestId('day-kcal-ring')).toBeVisible();
+      await expect(page.getByTestId('day-header')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const problems = await noTextOverflow(page, KNOWN_ISSUES.diena ?? []);
       expect(problems, problems.join('\n')).toEqual([]);

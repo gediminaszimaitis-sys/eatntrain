@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Text } from '@/components/text';
-import { DiaryError, type DiaryApi } from '@/data/diary';
+import { DiaryError, type DayApi } from '@/data/diary';
 import type { RecipesApi } from '@/data/recipes';
 import type { KnownSum } from '@/domain/nutrition';
 import { partsFromEntries, type PartProblem, type RecipePart } from '@/domain/dish-recipe';
@@ -25,7 +25,7 @@ const known = (s: KnownSum, text: (n: number) => string, withCoverage = false) =
 
 type Props = {
   item: DayDish;
-  api: DiaryApi;
+  api: DayApi;
   recipes: RecipesApi | null;
   /** The parts, each opening the normal entry editor. */
   children: ReactNode;

@@ -9,14 +9,16 @@ import FoodsScreen from '../../app/(tabs)/produktai';
 import TrendsScreen from '../../app/(tabs)/pokytis';
 import ProfileScreen from '../../app/(tabs)/profilis';
 import ProductScreen from '../../app/produktas/[id]';
+import { Text } from '@/components/text';
 import { AuthProvider } from '@/features/auth/auth-context';
+import { SketchFrame } from '@/features/env/sketch-frame';
 import { lt } from '@/i18n/lt';
 import { fakeAuthClient } from '@/test-utils/fake-auth';
-import { resetTestWorld, setParams, setSketch } from '@/test-utils/helpers';
+import { resetTestWorld, setParams } from '@/test-utils/helpers';
 
 beforeEach(resetTestWorld);
 
-describe('"Pavyzdiniai duomenys" note', () => {
+describe('"Pavyzdiniai duomenys" note: ONE, in the sketch frame', () => {
   const screens: [string, () => React.JSX.Element, Record<string, string>][] = [
     ['Diena', () => <DayScreen />, {}],
     ['Įrašyti', () => <LogScreen />, {}],
@@ -26,39 +28,36 @@ describe('"Pavyzdiniai duomenys" note', () => {
     ['Produktas', () => <ProductScreen />, { id: 'obuolys' }],
   ];
 
-  it.each(screens)('is on %s while it shows fictional data', async (_name, element, params) => {
+  it('the frame of the sketch build shows the ribbon and the note once, and the screens inside it', async () => {
+    await render(
+      <SketchFrame>
+        <Text>ekranas</Text>
+      </SketchFrame>,
+    );
+    expect(screen.getByText(lt.env.ribbon)).toBeTruthy();
+    expect(screen.getAllByText(lt.env.sampleData)).toHaveLength(1);
+    expect(screen.getAllByTestId('sample-data-banner')).toHaveLength(1);
+    expect(screen.getByText('ekranas')).toBeTruthy();
+  });
+
+  it.each(screens)('%s does not repeat the note (a tab kept behind another screen would show it twice)', async (_name, element, params) => {
     setParams(params);
     await render(element());
-    expect(screen.getByTestId('sample-data-banner')).toBeTruthy();
-    expect(screen.getByText(lt.env.sampleData)).toBeTruthy();
-  });
-
-  it('is on a product that is being edited too', async () => {
-    setParams({ id: 'obuolys' });
-    await render(<ProductScreen />);
-    expect(screen.getAllByTestId('sample-data-banner')).toHaveLength(1);
-  });
-
-  it('is not shown instead of a forced loading or error state, where no data is shown', async () => {
-    setSketch({ state: 'loading' });
-    await render(<DayScreen />);
     expect(screen.queryByTestId('sample-data-banner')).toBeNull();
+    expect(screen.queryByText(lt.env.sampleData)).toBeNull();
   });
 
-  it('cannot be forgotten: every screen file that uses fictional data (src/mock) renders the note', () => {
+  it('no screen file asks for its own note any more', () => {
     const files: string[] = [];
     const walk = (dir: string) =>
       readdirSync(dir).forEach((n) => {
         const p = join(dir, n);
         if (statSync(p).isDirectory()) walk(p);
-        else if (/\.tsx$/.test(n) && !n.startsWith('_layout')) files.push(p);
+        else if (/\.tsx$/.test(n)) files.push(p);
       });
     walk(join(__dirname, '../../app'));
-    const usesMock = files.filter((f) => /from '@\/mock\//.test(readFileSync(f, 'utf8')));
-    expect(usesMock.length).toBeGreaterThanOrEqual(6);
-    for (const f of usesMock) {
-      expect(readFileSync(f, 'utf8')).toMatch(/\bsampleData\b|<SampleDataBanner/);
-    }
+    walk(join(__dirname, '../components'));
+    for (const f of files) expect(readFileSync(f, 'utf8')).not.toMatch(/\bsampleData\b|<SampleDataBanner/);
   });
 });
 
