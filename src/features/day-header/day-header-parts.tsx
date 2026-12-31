@@ -65,13 +65,15 @@ export function ThinBar({ view, fill }: { view: MetricView; fill: string }) {
 }
 
 /** The whole tile is one button (at least 44 px each way) with a spoken summary. */
-export function TilePress({ label, onPress, style, testID, children }: { label: string; onPress: () => void; style?: object; testID?: string; children: ReactNode }) {
+export function TilePress({ label, onPress, style, testID, hint = lt.dayHeader.detailsHint, expanded, children }: { label: string; onPress: () => void; style?: object; testID?: string; /** what a tap does, said aloud (default: opens the details) */ hint?: string; /** only for a tile that opens its detailed view in place */ expanded?: boolean; children: ReactNode }) {
   const t = useTokens();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint={lt.dayHeader.detailsHint}
+      accessibilityHint={hint}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      aria-expanded={expanded}
       onPress={onPress}
       testID={testID}
       style={[styles.tile, { backgroundColor: t.color.surface, borderColor: t.color.line }, style]}
@@ -89,6 +91,16 @@ export function KnownLine({ percent }: { percent: number | null }) {
     <View style={styles.knownRow} accessible accessibilityLabel={lt.dayHeader.srKnown(percent)} testID="day-header-known">
       <Icon name="neaisku" size={14} color={t.color.textMuted} />
       <Text variant="micro" tone="textMuted">{lt.dayHeader.known(percent)}</Text>
+    </View>
+  );
+}
+
+/** The frame of a tile that is not a button (a loading or failed tile: its retry button sits inside). */
+export function TileBox({ style, testID, children }: { style?: object; testID?: string; children: ReactNode }) {
+  const t = useTokens();
+  return (
+    <View testID={testID} style={[styles.tile, { backgroundColor: t.color.surface, borderColor: t.color.line }, style]}>
+      {children}
     </View>
   );
 }

@@ -1,220 +1,41 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { useMemo } from 'react';
 
-import { Icon } from '@/components/icon';
-import { Button, IconButton } from '@/components/button';
-import { Card } from '@/components/card';
-import { Collapsible } from '@/components/collapsible';
-import { ProgressBar } from '@/components/progress-bar';
-import { Screen } from '@/components/screen';
-import { ScreenState } from '@/components/screen-state';
-import { Text } from '@/components/text';
-import { addDays, resolveDay } from '@/domain/dates';
-import { MEAL_IDS, type MealId } from '@/domain/meals';
-import { goalStatus, type KnownSum } from '@/domain/nutrition';
-import { formatGrams, formatKcal, formatMl, formatNumber } from '@/i18n/format';
-import { lt } from '@/i18n/lt';
-import { dateLabel } from '@/features/eat/day-label';
-import { DaySummary } from '@/features/eat/day-summary';
-import { kcalStatement, proteinStatement } from '@/features/eat/goal-text';
-import { MealSection } from '@/features/eat/meal-section';
-import { dayTotals, TARGETS, type MockEntry } from '@/mock/day';
-import { store, useStore } from '@/mock/store';
 import { useDiaryApi } from '@/features/diary/diary-context';
-import { LiveDayScreen } from '@/features/diary/live-day-screen';
+import { DayView } from '@/features/diary/day-view';
+import { useToday } from '@/features/diary/describe';
+import { useAccountApis } from '@/features/profile/account-context';
+import { lt } from '@/i18n/lt';
+import { createSketchDiary, createSketchMeasurements, createSketchTargets } from '@/mock/sketch-sources';
+import { useStore } from '@/mock/store';
 import { SketchGate } from '@/sketch/sketch-gate';
 import { useSketch } from '@/sketch/use-sketch';
-import { SPACE } from '@/theme/shapes';
-import { MIN_TOUCH } from '@/theme/layout';
-import { useTokens } from '@/theme/theme-override';
 
-function NutrientRow({ label, sum, unit }: { label: string; sum: KnownSum; unit: string }) {
-  const value =
-    sum.total === 0 ? `${formatNumber(0)} ${unit}` : sum.sum === null ? lt.common.unknown : `${formatNumber(sum.sum, 1)} ${unit}`;
-  return (
-    <View style={styles.row}>
-      <View style={styles.flex}>
-        <Text variant="bodyStrong">{label}</Text>
-        <Text variant="small" tone="textMuted">
-          {`${lt.day.known}: ${sum.known} ${lt.day.of} ${sum.total}`}
-        </Text>
-      </View>
-      <Text variant="bodyStrong">{value}</Text>
-    </View>
-  );
-}
-
-/** Real diary when signed in to the live app; the fictional sketch in the sketch build. */
+/** The real diary when signed in to the app; the SAME screen with example data in the sketch build. */
 export default function DayScreen() {
   const api = useDiaryApi();
-  return api ? <LiveDayScreen api={api} /> : <SketchDayScreen />;
+  return api ? <LiveDay api={api} /> : <SketchDay />;
 }
 
-function SketchDayScreen() {
-  const tok = useTokens();
-  const router = useRouter();
+function LiveDay({ api }: { api: NonNullable<ReturnType<typeof useDiaryApi>> }) {
+  const account = useAccountApis();
+  // Real today: read every 30 s and when the person comes back to the app.
+  const today = useToday();
+  return <DayView api={api} today={today} targets={account?.targets ?? null} measurements={account?.measurements ?? null} />;
+}
+
+function SketchDay() {
   const sketch = useSketch();
-  const params = useLocalSearchParams<{ diena?: string }>();
-
   const today = useStore((s) => s.today);
-  const date = resolveDay(params.diena, today);
-  const isToday = date === today;
-  const previous = addDays(date, -1);
-
-  const stored = useStore((s) => s.entries[date]) ?? [];
-  const previousEntries = useStore((s) => s.entries[previous]) ?? [];
-  const water = useStore((s) => s.water[date]) ?? 0;
-  const entries: MockEntry[] = sketch.state === 'empty' ? [] : stored;
-  const totals = dayTotals(entries);
-
-  // Sketch scenario "over": targets just below what was eaten, so the over/reached wording can be reviewed.
-  const kcalTarget = sketch.scenario === 'over' ? Math.round(totals.kcal) - 120 : TARGETS.kcal;
-  const proteinTarget = sketch.scenario === 'over' ? 60 : TARGETS.protein;
-  const kcal = goalStatus(kcalTarget, totals.kcal);
-  const protein = goalStatus(proteinTarget, totals.protein);
-
-  const goDay = (iso: string) => router.setParams({ diena: iso === today ? undefined : iso });
-  const dayParam = isToday ? {} : { diena: date };
-  const openLog = (meal?: MealId) =>
-    router.push({ pathname: '/irasyti', params: { ...(meal ? { valgis: meal } : {}), ...dayParam } });
-  const openEntry = (e: MockEntry) => router.push({ pathname: `/produktas/${e.foodId}`, params: { irasas: e.id, ...dayParam } });
-
-  const copyLabel = (meal: MealId) =>
-    previousEntries.some((e) => e.meal === meal) ? (isToday ? lt.day.copyYesterday : lt.day.copyPrevious) : null;
-  const copyMeal = (meal: MealId) => {
-    const copies = store.addCopies(date, previousEntries.filter((e) => e.meal === meal));
-    store.showNotice({
-      text: `${lt.day.copied}: ${lt.meals[meal]}`,
-      onUndo: () => store.removeMany(date, copies.map((c) => c.id)),
-    });
-  };
-  const addWater = () => {
-    store.addWater(date, 250);
-    store.showNotice({ text: lt.day.waterAdded, onUndo: () => store.addWater(date, -250) });
-  };
-
-  const waterText = `${formatMl(water)} ${lt.day.of} ${formatMl(TARGETS.waterMl)}`;
-  const unverified = totals.unverifiedKcal;
-
+  // a new source whenever the sketch memory's entries change (logged on Įrašyti, copied, deleted), so the Day reads them again at once
+  const entries = useStore((s) => s.entries);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `entries` is the trigger: the source reads the memory at call time
+  const diary = useMemo(() => createSketchDiary({ empty: sketch.state === 'empty' }), [entries, sketch.state]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- same trigger: the eaten kcal change the over-the-goal scenario's goal
+  const targets = useMemo(() => createSketchTargets(sketch.scenario), [entries, sketch.scenario]);
+  const measurements = useMemo(() => createSketchMeasurements(), []);
   return (
     <SketchGate title={lt.day.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.day.title} sampleData>
-        {/* 1. Date, previous / next day, and a small "Today" only when looking at another day */}
-        <View style={styles.dateBar}>
-          <IconButton icon="atgal" label={lt.day.prev} onPress={() => goDay(previous)} />
-          <View style={styles.dateMid}>
-            <Text variant="bodyStrong" style={styles.dateText} accessibilityLiveRegion="polite">
-              {dateLabel(date)}
-            </Text>
-            {isToday ? null : (
-              <Button label={lt.day.today} variant="secondary" onPress={() => goDay(today)} />
-            )}
-          </View>
-          <IconButton icon="pirmyn" label={lt.day.next} disabled={isToday} onPress={() => goDay(addDays(date, 1))} />
-        </View>
-
-        {/* 2. kcal and protein side by side, fat and carbs below */}
-        <DaySummary
-          kcal={{
-            title: lt.day.calories,
-            statement: kcalStatement(kcal),
-            detail: `${lt.day.eaten} ${formatNumber(totals.kcal)} ${lt.day.of} ${formatNumber(kcalTarget)}`,
-            value: totals.kcal,
-            max: kcalTarget,
-            over: kcal.status === 'over',
-          }}
-          protein={{
-            title: lt.day.protein,
-            statement: proteinStatement(protein),
-            detail: `${lt.day.eaten} ${formatNumber(totals.protein)} ${lt.day.of} ${formatGrams(proteinTarget)}`,
-            value: totals.protein,
-            max: proteinTarget,
-            reached: protein.status !== 'left',
-          }}
-          minis={[
-            {
-              key: 'fat',
-              title: lt.day.fat,
-              amount: { value: Math.round(totals.fat * 10) / 10, goal: TARGETS.fat },
-              note: totals.fatKnown.known < totals.fatKnown.total ? `${lt.day.known}: ${totals.fatKnown.known} ${lt.day.of} ${totals.fatKnown.total}` : undefined,
-            },
-            {
-              key: 'carbs',
-              title: lt.day.carbs,
-              amount: { value: Math.round(totals.carbs * 10) / 10, goal: TARGETS.carbs },
-              note: totals.carbsKnown.known < totals.carbsKnown.total ? `${lt.day.known}: ${totals.carbsKnown.known} ${lt.day.of} ${totals.carbsKnown.total}` : undefined,
-            },
-          ]}
-        />
-
-        {/* 3. Unverified kcal: one line, only when there are entries */}
-        {entries.length > 0 ? (
-          <View style={styles.oneLine}>
-            <Icon name={unverified > 0 ? 'neaisku' : 'patikrinta'} size={22} color={unverified > 0 ? tok.state.unclear.text : tok.color.primary} />
-            <Text variant="bodyStrong" tone={unverified > 0 ? 'unclear' : 'primary'}>
-              {unverified > 0 ? `${lt.day.unverified}: ${formatKcal(unverified)}` : lt.day.allVerified}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* 4. Meals */}
-        {entries.length === 0 ? (
-          <Card>
-            <ScreenState
-              kind="empty"
-              title={lt.day.emptyTitle}
-              hint={lt.day.emptyHint}
-              actionLabel={lt.day.emptyAction}
-              onAction={() => openLog()}
-            />
-          </Card>
-        ) : null}
-        {MEAL_IDS.map((meal) => (
-          <MealSection
-            key={meal}
-            meal={meal}
-            entries={entries.filter((e) => e.meal === meal)}
-            copyLabel={copyLabel(meal)}
-            onAdd={() => openLog(meal)}
-            onCopy={() => copyMeal(meal)}
-            onOpenEntry={openEntry}
-          />
-        ))}
-
-        {/* 5. Water */}
-        <Card>
-          <Text variant="h2" role="heading" aria-level={2}>
-            {lt.day.water}
-          </Text>
-          <View style={styles.row}>
-            <Text variant="bodyStrong" style={styles.flex}>
-              {waterText}
-            </Text>
-            <Button label="+250 ml" accessibilityLabel={lt.day.addWater} variant="secondary" onPress={addWater} />
-          </View>
-          <ProgressBar value={water} max={TARGETS.waterMl} label={lt.day.water} text={waterText} />
-        </Card>
-
-        {/* 6. Collapsed extra nutrients */}
-        <Collapsible title={lt.day.more}>
-          <Text variant="small" tone="textMuted">
-            {lt.day.moreHint}
-          </Text>
-          <NutrientRow label={lt.day.fiber} sum={totals.fiber} unit="g" />
-          <NutrientRow label={lt.day.sugar} sum={totals.sugar} unit="g" />
-          <NutrientRow label={lt.day.satFat} sum={totals.satFat} unit="g" />
-          <NutrientRow label={lt.day.salt} sum={totals.salt} unit="g" />
-        </Collapsible>
-      </Screen>
+      <DayView api={diary} today={today} targets={targets} measurements={measurements} />
     </SketchGate>
   );
 }
-
-const styles = StyleSheet.create({
-  dateBar: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
-  dateMid: { flex: 1, alignItems: 'center', gap: SPACE.xs, minHeight: MIN_TOUCH, justifyContent: 'center' },
-  dateText: { textAlign: 'center' },
-  oneLine: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, minHeight: 28 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
-  flex: { flex: 1 },
-});

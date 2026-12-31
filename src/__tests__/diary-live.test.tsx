@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import DayScreen from '../../app/(tabs)/index';
 import LogScreen from '../../app/(tabs)/irasyti';
 import FoodsScreen from '../../app/(tabs)/produktai';
-import TrendsScreen from '../../app/(tabs)/pokytis';
 import ProductScreen from '../../app/produktas/[id]';
 import { DiaryError, type DiaryApi, type ProductLogItem } from '@/data/diary';
 import type { FoodsApi } from '@/data/foods';
@@ -434,7 +433,7 @@ describe('Diena with real data', () => {
   });
 });
 
-describe('only real data on Produktai, Įrašyti, Diena and (signed in) Profilis; the sample note stays on Pokytis', () => {
+describe('only real data on Produktai, Įrašyti and Diena: no sample-data note (the note belongs to the sketch frame)', () => {
   it.each([
     ['Diena', () => <DayScreen />],
     ['Įrašyti', () => <LogScreen />],
@@ -445,12 +444,5 @@ describe('only real data on Produktai, Įrašyti, Diena and (signed in) Profilis
     await render(ui(d.api, el()));
     await settle();
     expect(screen.queryByTestId('sample-data-banner')).toBeNull();
-  });
-
-  it.each([['Pokytis', () => <TrendsScreen />]])('%s still has it', async (_n, el) => {
-    const d = fakeDiary();
-    setParams({});
-    await render(ui(d.api, el()));
-    expect(screen.getByTestId('sample-data-banner')).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, IconButton } from '@/components/button';
@@ -6,19 +6,15 @@ import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
 import { Collapsible } from '@/components/collapsible';
 import { ProgressBar } from '@/components/progress-bar';
-import { ScreenState } from '@/components/screen-state';
 import { Text } from '@/components/text';
 import { MeasurementsError, type MeasurementsApi } from '@/data/measurements';
-import { canLogWater, newestFirst, timeOfDay, waterTotal, WATER_PORTIONS } from '@/domain/measurements';
+import { canLogWater, newestFirst, timeOfDay, waterTotal, WATER_PORTIONS, type Measurement } from '@/domain/measurements';
 import { formatMl } from '@/i18n/format';
 import { lt } from '@/i18n/lt';
-import { FoodsFailure } from '@/features/foods/foods-failure';
-import { useAccountApis } from '@/features/profile/account-context';
 import { SourceTag } from '@/features/profile/source-tag';
 import { store } from '@/mock/store';
 
 import { newId } from './describe';
-import { useLoad, useRefreshOnFocus } from './use-load';
 import { getWaterPortion, setWaterPortion } from './water-portion';
 import { SPACE } from '@/theme/shapes';
 
@@ -26,22 +22,24 @@ import { SPACE } from '@/theme/shapes';
 type Attempt = { clientId: string; ml: number; date: string };
 type Failure = { attempt: Attempt; kind: 'offline' | 'auth' | 'failed'; reason: 'date_out_of_range' | 'amount_out_of_range' | null };
 
-/** Diena: the day's water. Nothing in the sketch build (it has its own sketch water row). */
-export function WaterCard({ date, today, targetMl }: { date: string; today: string; /** the day's goal; null: none; undefined: still loading */ targetMl: number | null | undefined }) {
-  const apis = useAccountApis();
-  if (!apis) return null;
-  return <WaterCardLive api={apis.measurements} date={date} today={today} targetMl={targetMl} />;
-}
+type Props = {
+  api: MeasurementsApi;
+  date: string;
+  today: string;
+  /** the day's goal; null: none; undefined: still loading */
+  targetMl: number | null | undefined;
+  /** the day's records, loaded by the water tile (so the tile and this detailed view always show the same total) */
+  records: Measurement[];
+  /** reads them again after a change */
+  reload: () => void;
+};
 
-function WaterCardLive({ api, date, today, targetMl }: { api: MeasurementsApi; date: string; today: string; targetMl: number | null | undefined }) {
+/** Diena: the DETAILED view of the day's water (opened from the water tile): the total, one tap for a portion with "Atšaukti", the records. */
+export function WaterCard({ api, date, today, targetMl, records, reload }: Props) {
   const [portion, setPortionState] = useState(getWaterPortion);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [failure, setFailure] = useState<Failure | null>(null);
-
-  const load = useCallback(() => api.list('water', date, date), [api, date]);
-  const { state, reload } = useLoad(load, date, { keepOnReload: true });
-  useRefreshOnFocus(reload);
 
   const canLog = canLogWater(date, today);
 
@@ -114,16 +112,7 @@ function WaterCardLive({ api, date, today, targetMl }: { api: MeasurementsApi; d
         <Text variant="h2" role="heading" aria-level={2}>
           {lt.water.title}
         </Text>
-        {state.kind === 'loading' ? <ScreenState kind="loading" /> : null}
-        {state.kind === 'error' ? (
-          <FoodsFailure
-            reason={state.reason === 'conflict' ? 'failed' : state.reason}
-            onRetry={reload}
-            titles={{ offline: lt.water.loadOffline, auth: lt.water.loadAuth, failed: lt.water.loadFailed }}
-            retryLabel={lt.water.loadRetry}
-          />
-        ) : null}
-        {state.kind === 'ready' ? <WaterTotal total={waterTotal(state.data)} targetMl={targetMl} /> : null}
+        <WaterTotal total={waterTotal(records)} targetMl={targetMl} />
 
         {canLog ? (
           <>
@@ -153,9 +142,9 @@ function WaterCardLive({ api, date, today, targetMl }: { api: MeasurementsApi; d
         ) : null}
       </Card>
 
-      {state.kind === 'ready' && state.data.length > 0 ? (
-        <Collapsible title={lt.water.records(state.data.length)}>
-          {newestFirst(state.data).map((r) => {
+      {records.length > 0 ? (
+        <Collapsible title={lt.water.records(records.length)}>
+          {newestFirst(records).map((r) => {
             const time = timeOfDay(r.measuredAt);
             return (
               <View key={r.id} style={styles.record}>

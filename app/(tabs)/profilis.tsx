@@ -51,7 +51,7 @@ export default function ProfileScreen() {
 
   return (
     <SketchGate title={lt.profile.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.profile.title} sampleData={!auth} overlay={<Toast message={snack} onDismiss={dismiss} />}>
+      <Screen title={lt.profile.title} overlay={<Toast message={snack} onDismiss={dismiss} />}>
         {auth ? (
           <Card>
             <Text variant="h2" role="heading" aria-level={2}>{lt.auth.account}</Text>

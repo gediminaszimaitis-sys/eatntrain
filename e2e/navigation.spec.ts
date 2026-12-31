@@ -22,7 +22,7 @@ test.describe('which day and meal "Įrašyti" starts with', () => {
     await page.getByRole('button', { name: lt.day.prev }).click();
     await expect(page).toHaveURL(new RegExp(`diena=${YESTERDAY}`));
 
-    await page.getByRole('button', { name: `${lt.day.addTo}: ${lt.meals.uzkandziai}` }).click();
+    await page.getByRole('button', { name: `${lt.live.addToMeal}: ${lt.meals.uzkandziai}` }).click();
     await expect(page).toHaveURL(new RegExp(`valgis=uzkandziai.*diena=${YESTERDAY}|diena=${YESTERDAY}.*valgis=uzkandziai`));
     await expect(mealLine(page, lt.meals.uzkandziai)).toBeVisible();
     await expect(banner(page)).toBeVisible();
@@ -40,9 +40,9 @@ test.describe('which day and meal "Įrašyti" starts with', () => {
     await page.getByRole('button', { name: new RegExp(`^${lt.log.addAria}: Obuolys`) }).click();
     await expect(page.getByText(/Įrašyta: Obuolys, 180\sg → Pusryčiai/)).toBeVisible();
     await tab(page, lt.tabs.day).click();
-    await expect(page.getByLabel(`${lt.day.entryOpen}: Obuolys`)).toHaveCount(2); // today's seed + the new one
+    await expect(page.getByLabel(`${lt.live.editEntry}: Obuolys`)).toHaveCount(2); // today's seed + the new one
     await page.getByRole('button', { name: lt.day.prev }).click();
-    await expect(page.getByLabel(`${lt.day.entryOpen}: Obuolys`)).toHaveCount(0); // yesterday untouched
+    await expect(page.getByLabel(`${lt.live.editEntry}: Obuolys`)).toHaveCount(0); // yesterday untouched
   });
 
   test('pressing the tab again also forgets a day and meal chosen by hand', async ({ page }) => {
@@ -92,13 +92,6 @@ test.describe('which day and meal "Įrašyti" starts with', () => {
     await page.getByRole('button', { name: /Įrašyti į dieną/ }).click();
     await expect(page.getByText(/Įrašyta: Obuolys/)).toBeVisible();
   });
-
-  test('the banner button is missing when an existing entry is edited', async ({ page }) => {
-    await page.goto(`/?diena=${YESTERDAY}`);
-    await page.getByLabel(`${lt.day.entryOpen}: Lašiša, kepta`).click();
-    await expect(banner(page)).toBeVisible();
-    await expect(page.getByRole('button', { name: lt.log.switchToToday })).toHaveCount(0);
-  });
 });
 
 test.describe('midnight', () => {
@@ -112,7 +105,6 @@ test.describe('midnight', () => {
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page.getByText(/gruodžio\s17\sd\./)).toBeVisible();
     await expect(page.getByRole('button', { name: lt.day.today, exact: true })).toHaveCount(0); // it is "today", not a past day
-    await expect(page.getByRole('button', { name: lt.day.next })).toBeDisabled();
 
     // the 16th is now a past day with the entries it had
     await page.getByRole('button', { name: lt.day.prev }).click();

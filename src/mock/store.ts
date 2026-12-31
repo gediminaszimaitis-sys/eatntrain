@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 
 import { addDays, localDate } from '@/domain/dates';
 import type { MealId } from '@/domain/meals';
+import type { Measurement, MeasurementKind } from '@/domain/measurements';
 import { newEntryId, todayEntries, yesterdayEntries, TARGETS, type MockEntry } from './day';
 import type { EntryStatus } from '@/domain/types';
 
@@ -11,17 +12,31 @@ export type Notice = { text: string; onUndo?: () => void; actionLabel?: string; 
 type State = {
   today: string;
   entries: Record<string, MockEntry[]>;
-  water: Record<string, number>;
+  /** Water and weight records of the sketch (the same shape the real measurements have). `deleted` ids are hidden, so "Atšaukti" can bring them back. */
+  measurements: Measurement[];
+  deletedMeasurements: string[];
   notice: Notice | null;
   /** Bumped each time the Įrašyti tab is pressed, so a manual meal choice is forgotten. */
   logVisit: number;
+};
+
+let measurementCounter = 0;
+const record = (kind: MeasurementKind, amount: number, localDate: string, time: string): Measurement => {
+  const id = `m${++measurementCounter}`;
+  return { id, kind, amount, localDate, measuredAt: `${localDate}${time}`, clientId: id, source: 'manual' };
 };
 
 function seed(today: string): State {
   return {
     today,
     entries: { [today]: todayEntries(), [addDays(today, -1)]: yesterdayEntries() },
-    water: { [today]: 750, [addDays(today, -1)]: 1500 },
+    measurements: [
+      record('water', 750, today, 'T07:40:00Z'),
+      record('water', 1500, addDays(today, -1), 'T17:20:00Z'),
+      record('weight', 84900, addDays(today, -10), 'T06:30:00Z'),
+      record('weight', 84300, addDays(today, -3), 'T06:30:00Z'),
+    ],
+    deletedMeasurements: [],
     notice: null,
     logVisit: 0,
   };
@@ -93,9 +108,23 @@ export const store = {
     });
   },
 
-  waterOn: (date: string): number => state.water[date] ?? 0,
-  addWater(date: string, ml: number) {
-    set({ ...state, water: { ...state.water, [date]: Math.max(0, store.waterOn(date) + ml) } });
+  /** The records of one kind on the days `from`..`to` that are not deleted. */
+  measurementsOf: (kind: MeasurementKind, from: string, to: string): Measurement[] =>
+    state.measurements.filter((m) => m.kind === kind && m.localDate >= from && m.localDate <= to && !state.deletedMeasurements.includes(m.id)),
+  /** Adds a record; the same client id again returns the record that is already there. */
+  addMeasurement(input: { clientId: string; kind: MeasurementKind; amount: number; localDate: string }): Measurement {
+    const old = state.measurements.find((m) => m.clientId === input.clientId);
+    if (old) return old;
+    const m = { ...record(input.kind, input.amount, input.localDate, ''), measuredAt: new Date().toISOString(), clientId: input.clientId };
+    set({ ...state, measurements: [...state.measurements, m] });
+    return m;
+  },
+  /** Hides (true) or brings back (false) a record; false when there is no such record. */
+  setMeasurementDeleted(id: string, deleted: boolean): boolean {
+    if (!state.measurements.some((m) => m.id === id)) return false;
+    const rest = state.deletedMeasurements.filter((d) => d !== id);
+    set({ ...state, deletedMeasurements: deleted ? [...rest, id] : rest });
+    return true;
   },
 
   showNotice(notice: Notice) {

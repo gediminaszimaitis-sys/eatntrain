@@ -245,7 +245,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const rows = normalDay();
       rows[0].name = 'Labai ilgas produkto pavadinimas su daug žodžių, kad eilutė lūžtų į dvi eilutes';
       await start(page, rows);
-      const first = page.getByLabel(`${lt.day.entryOpen}: ${String(rows[0].name)}`);
+      const first = page.getByLabel(`${lt.live.editEntry}: ${String(rows[0].name)}`);
       await expect(first).toBeVisible();
       const tab = await tabBarTop(page);
       const meal = (await page.getByRole('heading', { name: lt.meals.pusryciai, level: 2 }).boundingBox())!;

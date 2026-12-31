@@ -178,6 +178,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('Diena: imported water has "Apple Sveikata", a typed one has no tag', async ({ page }) => {
       await start(page, '/', { measurements: [rec(1, 'water', 330, 'apple_health_shortcut'), rec(2, 'water', 250, 'manual')] });
+      await page.getByTestId('tile-water').click(); // the detailed view opens in place
       await page.getByText(lt.water.records(2)).click();
       await expect(page.getByText(lt.healthImport.tagApple)).toHaveCount(1);
       await shot(page, 'diena-vanduo-apple', scheme);

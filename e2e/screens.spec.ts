@@ -147,7 +147,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('Day "+" opens Įrašyti with that meal selected', async ({ page }) => {
       await page.goto('/');
-      await page.getByRole('button', { name: `${lt.day.addTo}: ${lt.meals.pietus}` }).click();
+      await page.getByRole('button', { name: `${lt.live.addToMeal}: ${lt.meals.pietus}` }).click();
       await expect(page.getByRole('heading', { name: lt.log.title, level: 1 })).toBeVisible();
       await expect(page.getByRole('button', { name: `${lt.log.mealRow}: ${lt.meals.pietus}` })).toBeVisible();
     });
@@ -166,7 +166,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.goto('/?busena=krauna');
       await expect(page.getByText(lt.states.loading).first()).toBeVisible();
       await page.goto('/?scenarijus=virsyta');
-      await expect(page.getByText(/^Viršyta 120\skcal$/)).toBeVisible();
+      await expect(page.getByTestId('over-kcal')).toBeVisible(); // the exceeded kcal: an icon and "+N %" under the number
+      await page.getByTestId('tile-kcal').click();
+      await expect(page.getByText(/^Viršyta 120\skcal$/)).toBeVisible(); // in the details
       await expect(page.getByText(lt.day.goalReached)).toBeVisible();
     });
   });

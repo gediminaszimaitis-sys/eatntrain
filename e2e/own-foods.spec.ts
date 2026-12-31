@@ -309,7 +309,7 @@ for (const scheme of ['light', 'dark'] as const) {
         kcal: '80', protein_g: '0.4', fat_g: '4', carbs_g: '8', fiber_g: null, sugar_g: null, sat_fat_g: null, salt_g: null, deleted_at: null,
       });
       await page.reload();
-      await page.getByLabel(`${lt.day.entryOpen}: Domašnis padažas`).click();
+      await page.getByLabel(`${lt.live.editEntry}: Domašnis padažas`).click();
       await page.getByRole('button', { name: lt.own.entryFromGuess }).click();
       await expect(page.getByText(lt.own.entryGuessNote)).toBeVisible();
       await expect(field(page, lt.own.name)).toHaveValue('Domašnis padažas');

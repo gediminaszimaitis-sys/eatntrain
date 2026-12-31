@@ -112,6 +112,12 @@ export type DiaryApi = {
   portions(referenceFoodId: string): Promise<Portion[]>;
 };
 
+/**
+ * What the Day screen needs from the diary: one day's entries, correcting and deleting them, and copying. The real DiaryApi has all of it;
+ * the sketch build's example data (src/mock/sketch-sources.ts) gives only this part, so the Day is the same screen in both.
+ */
+export type DayApi = Pick<DiaryApi, 'day' | 'updateEntry' | 'setDeleted' | 'deleteBatch' | 'deleteDish' | 'restoreDish' | 'copyPreview' | 'copyEntries'>;
+
 type Reply<T> = { data: T | null; error: { message?: string; code?: string; details?: string } | null; status?: number };
 type Thenable<T> = PromiseLike<Reply<T>>;
 

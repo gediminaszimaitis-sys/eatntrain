@@ -47,7 +47,7 @@ function SketchFoodsScreen() {
 
   return (
     <SketchGate title={lt.foods.title} state={sketch.state} onRetry={sketch.clear}>
-      <Screen title={lt.foods.title} sampleData overlay={<Toast message={snack} onDismiss={() => setSnack(null)} />}>
+      <Screen title={lt.foods.title} overlay={<Toast message={snack} onDismiss={() => setSnack(null)} />}>
         <TextField
           label={lt.common.search}
           hideLabel

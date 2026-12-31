@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
+import { dateTiny } from '../src/features/eat/day-label';
 import { openLog, vilniusDay } from './helpers';
 
 const yesterday = vilniusDay(1);
@@ -11,32 +12,32 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} theme: layout`, () => {
     test.use({ colorScheme: scheme });
 
-    test('Diena: ONE card with the kcal ring (140 px) and the B / R / A bars; the meals follow, the first entry is reachable', async ({ page }) => {
+    test('Diena: the compact header (kcal tile + three rings), the meals with sums, then the water and weight tiles; the first entry is reachable', async ({ page }) => {
       await page.goto('/');
-      const ring = (await page.getByTestId('day-kcal-ring').boundingBox())!;
-      expect(ring.width).toBeGreaterThan(130);
-      const ringBox = (await page.getByRole('progressbar', { name: /iš .* kcal/ }).boundingBox())!;
-      expect(Math.round(ringBox.width)).toBe(140);
-      // the three macro bars (protein, fat, carbs) are below the ring, one under another
-      const rows: number[] = [];
-      for (const w of [lt.day.protein, lt.day.fat, lt.day.carbs]) rows.push((await page.getByRole('progressbar', { name: new RegExp(`^${w} `) }).boundingBox())!.y);
-      expect(rows[0]).toBeGreaterThan(ringBox.y + ringBox.height - 1);
-      expect(rows[1]).toBeGreaterThan(rows[0]);
-      expect(rows[2]).toBeGreaterThan(rows[1]);
-      const unverified = page.getByText(/^Nepatikrinta: .*kcal$/);
-      await unverified.scrollIntoViewIfNeeded();
-      await expect(unverified).toBeVisible();
-      expect((await unverified.boundingBox())!.height).toBeLessThan(30); // one line
+      const header = (await page.getByTestId('day-header').boundingBox())!;
+      expect(header.height).toBeLessThan(200); // compact, not a big ring
+      await expect(page.getByTestId('day-kcal-ring')).toHaveCount(0); // the old big-ring top of the sketch is gone
+      const kcal = (await page.getByTestId('tile-kcal').boundingBox())!;
+      const rings: number[] = [];
+      for (const m of ['protein', 'fat', 'carbs']) rings.push((await page.getByTestId(`tile-${m}`).boundingBox())!.x);
+      expect(rings[0]).toBeGreaterThan(kcal.x + kcal.width - 1);
+      expect(rings[1]).toBeGreaterThan(rings[0]);
+      expect(rings[2]).toBeGreaterThan(rings[1]);
       const meal = page.getByRole('heading', { name: lt.meals.pusryciai, level: 2 });
       await meal.scrollIntoViewIfNeeded();
       await expect(meal).toBeVisible();
-      await expect(page.getByLabel(`${lt.day.entryOpen}: Avižų dribsniai`)).toBeVisible();
+      await expect(page.getByLabel(`${lt.live.editEntry}: Avižų dribsniai`)).toBeVisible();
+      const tiles = page.getByTestId('day-tiles');
+      await tiles.scrollIntoViewIfNeeded();
+      await expect(page.getByTestId('tile-water')).toBeVisible();
+      await expect(page.getByTestId('tile-weight')).toBeVisible();
+      expect((await tiles.boundingBox())!.y).toBeGreaterThan((await meal.boundingBox())!.y); // the tiles come after the meals
     });
 
-    test('Diena: no "all verified" on an empty day', async ({ page }) => {
+    test('Diena: an empty day says so and has no sums', async ({ page }) => {
       await page.goto('/?busena=tuscia');
-      await expect(page.getByText(lt.day.emptyTitle)).toBeVisible();
-      await expect(page.getByText(lt.day.allVerified)).toHaveCount(0);
+      await expect(page.getByText(lt.live.emptyDayTitle)).toBeVisible();
+      await expect(page.getByTestId('meal-sums')).toHaveCount(0);
     });
 
     test('Įrašyti: search on top, one-line meal, one-line modes, at least 4 products without scrolling', async ({ page }) => {
@@ -45,7 +46,7 @@ for (const scheme of ['light', 'dark'] as const) {
       // below the "Uždaryti" row (44 px), nothing else above it
       const closeBox = (await page.getByRole('button', { name: lt.common.close }).boundingBox())!;
       expect(closeBox.y).toBeLessThan(search.y);
-      expect(search.y).toBeLessThan(120);
+      expect(search.y).toBeLessThan(150); // the one sample-data note now sits above the screen, under the ribbon
 
       const meal = (await page.getByRole('button', { name: new RegExp(`^${lt.log.mealRow}: `) }).boundingBox())!;
       expect(meal.y).toBeGreaterThan(search.y);
@@ -85,39 +86,35 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('logging in Įrašyti shows the entry on Diena at once, and "Atšaukti" removes it', async ({ page }) => {
       await page.goto('/');
-      await expect(page.getByLabel(`${lt.day.entryOpen}: Kiaušinis virtas`)).toHaveCount(0);
+      await expect(page.getByLabel(`${lt.live.editEntry}: Kiaušinis virtas`)).toHaveCount(0);
 
       await openLog(page);
       await page.getByRole('button', { name: new RegExp(`^${lt.log.addAria}: Kiaušinis virtas`) }).click();
       await expect(page.getByText(/Įrašyta: Kiaušinis virtas/)).toBeVisible();
 
       await page.getByRole('tab', { name: lt.tabs.day }).click();
-      await expect(page.getByLabel(`${lt.day.entryOpen}: Kiaušinis virtas`)).toBeVisible();
+      await expect(page.getByLabel(`${lt.live.editEntry}: Kiaušinis virtas`)).toBeVisible();
       await page.getByRole('button', { name: lt.common.cancel }).click();
-      await expect(page.getByLabel(`${lt.day.entryOpen}: Kiaušinis virtas`)).toHaveCount(0);
+      await expect(page.getByLabel(`${lt.live.editEntry}: Kiaušinis virtas`)).toHaveCount(0);
     });
 
-    test('an entry opens in edit mode; saving changes it, deleting offers "Atšaukti"', async ({ page }) => {
+    test('an entry opens its editor in place; saving changes it, deleting offers "Atšaukti"', async ({ page }) => {
       await page.goto('/');
-      await page.getByLabel(`${lt.day.entryOpen}: Bananas`).click();
-      await expect(page.getByRole('heading', { name: 'Bananas', level: 1 })).toBeVisible();
-      await expect(page.getByText(lt.product.editing).first()).toBeVisible();
-      await expect(page.getByLabel(lt.product.grams)).toHaveValue('120');
-      await expect(page.getByRole('tab')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /Įrašyti į dieną/ })).toHaveCount(0);
+      await page.getByLabel(`${lt.live.editEntry}: Bananas`).click();
+      await expect(page.getByLabel(lt.live.gramsLabel)).toHaveValue('120');
+      await expect(page).toHaveURL(/\/$/); // no other screen: the editor opens under the entry
 
-      await page.getByLabel(lt.product.grams).fill('150');
-      await page.getByRole('button', { name: new RegExp(lt.product.save) }).click();
-      await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
+      await page.getByLabel(lt.live.gramsLabel).fill('150');
+      await page.getByRole('button', { name: lt.live.save }).click();
+      await expect(page.getByText(lt.live.saved)).toBeVisible();
       await expect(page.getByText(/^150\sg · 134\skcal$/)).toBeVisible();
 
-      await page.getByLabel(`${lt.day.entryOpen}: Bananas`).click();
-      await page.getByRole('button', { name: new RegExp(lt.product.remove) }).click();
-      await expect(page.getByRole('heading', { name: lt.day.title, level: 1 })).toBeVisible();
-      await expect(page.getByLabel(`${lt.day.entryOpen}: Bananas`)).toHaveCount(0);
+      await page.getByLabel(`${lt.live.editEntry}: Bananas`).click();
+      await page.getByRole('button', { name: lt.live.remove }).click();
+      await expect(page.getByLabel(`${lt.live.editEntry}: Bananas`)).toHaveCount(0);
       await expect(page.getByText(/Ištrinta: Bananas/)).toBeVisible();
       await page.getByRole('button', { name: lt.common.cancel }).click();
-      await expect(page.getByLabel(`${lt.day.entryOpen}: Bananas`)).toBeVisible();
+      await expect(page.getByLabel(`${lt.live.editEntry}: Bananas`)).toBeVisible();
     });
 
     test('previous day: the day is in the address, "Šiandien" appears only there', async ({ page }) => {
@@ -136,7 +133,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test('a past day opens from its address and can be filled like today', async ({ page }) => {
       await page.goto(`/?diena=${yesterday}`);
       await expect(page.getByRole('button', { name: lt.day.today })).toBeVisible();
-      await page.getByRole('button', { name: `${lt.day.addTo}: ${lt.meals.uzkandziai}` }).click();
+      await page.getByRole('button', { name: `${lt.live.addToMeal}: ${lt.meals.uzkandziai}` }).click();
 
       await expect(page.getByTestId('day-banner')).toBeVisible();
       await expect(page.getByText(/^Įrašoma į: Vakar · /)).toBeVisible();
@@ -145,10 +142,10 @@ for (const scheme of ['light', 'dark'] as const) {
 
       await page.goBack();
       await expect(page).toHaveURL(new RegExp(`diena=${yesterday}`));
-      await expect(page.getByLabel(`${lt.day.entryOpen}: Obuolys`)).toBeVisible();
+      await expect(page.getByLabel(`${lt.live.editEntry}: Obuolys`)).toBeVisible();
       // …and today did not get it from the past day's log (today has its own Obuolys from the seed)
-      await page.getByRole('button', { name: lt.day.today }).click();
-      await expect(page.getByLabel(`${lt.day.entryOpen}: Obuolys`)).toHaveCount(1);
+      await page.getByTestId('day-today').click();
+      await expect(page.getByLabel(`${lt.live.editEntry}: Obuolys`)).toHaveCount(1);
     });
 
     test('product and entry screens show the day when it is not today, and nothing for today', async ({ page }) => {
@@ -161,13 +158,15 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText(/Įrašyta: Obuolys/)).toBeVisible();
     });
 
-    test('copy takes the day before the one shown', async ({ page }) => {
+    test('copy takes the day before the one shown, shows what will be added, and "Atšaukti" removes the copy', async ({ page }) => {
       await page.goto('/');
-      await page.getByRole('button', { name: lt.day.copyYesterday }).click();
+      await page.getByRole('button', { name: lt.copy.asDayAria(dateTiny(yesterday), lt.meals.vakariene.toLowerCase()) }).click();
+      await expect(page.getByLabel(`${lt.live.editEntry}: Lašiša, kepta`)).toHaveCount(0); // nothing is written before "Pridėti"
+      await page.getByRole('button', { name: new RegExp(`^${lt.copy.confirm(3, 'įrašai')}`) }).click();
       await expect(page.getByText(/Nukopijuota/)).toBeVisible();
-      await expect(page.getByLabel(`${lt.day.entryOpen}: Lašiša, kepta`)).toBeVisible();
+      await expect(page.getByLabel(`${lt.live.editEntry}: Lašiša, kepta`)).toBeVisible();
       await page.getByRole('button', { name: lt.common.cancel }).click();
-      await expect(page.getByLabel(`${lt.day.entryOpen}: Lašiša, kepta`)).toHaveCount(0);
+      await expect(page.getByLabel(`${lt.live.editEntry}: Lašiša, kepta`)).toHaveCount(0);
     });
   });
 }

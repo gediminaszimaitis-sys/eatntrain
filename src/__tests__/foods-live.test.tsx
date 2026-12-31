@@ -201,17 +201,11 @@ describe('Product screen with real data', () => {
 });
 
 describe('Product route in the live app', () => {
-  it('a made-up id (from the screens that still show fictional data) opens the sketch product with its banner', async () => {
+  it('never shows the sketch: a made-up id is asked from the database like any other and is simply not found', async () => {
     setParams({ id: 'obuolys' });
-    const a = api();
+    const a = api({ get: jest.fn().mockResolvedValue(null) });
     await render(withApi(a, <ProductScreen />));
-    expect(a.get).not.toHaveBeenCalled();
-    expect(screen.getByText(lt.env.sampleData)).toBeTruthy();
-  });
-  it('a diary entry opens the sketch product too', async () => {
-    setParams({ id: CHICKEN.id, irasas: 'x' });
-    const a = api();
-    await render(withApi(a, <ProductScreen />));
-    expect(a.get).not.toHaveBeenCalled();
+    expect(a.get).toHaveBeenCalledWith('obuolys');
+    expect(screen.queryByRole('button', { name: new RegExp(lt.product.logToDay) })).toBeNull();
   });
 });

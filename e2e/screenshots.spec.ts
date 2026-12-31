@@ -39,22 +39,22 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('irasas-taisymas', async ({ page }) => {
       await page.goto('/');
-      await page.getByLabel(`${lt.day.entryOpen}: Bananas`).click();
-      await expect(page.getByRole('button', { name: new RegExp(lt.product.save) })).toBeVisible();
+      await page.getByLabel(`${lt.live.editEntry}: Bananas`).click();
+      await expect(page.getByRole('button', { name: lt.live.save })).toBeVisible();
       await shot(page, 'irasas-taisymas', scheme);
     });
 
     test('irasas-taisymas-vakar', async ({ page }) => {
       await page.goto(`/?diena=${vilniusDay(1)}`);
-      await page.getByLabel(`${lt.day.entryOpen}: Lašiša, kepta`).click();
-      await expect(page.getByTestId('day-banner')).toBeVisible();
+      await page.getByLabel(`${lt.live.editEntry}: Lašiša, kepta`).click();
+      await expect(page.getByRole('button', { name: lt.live.save })).toBeVisible();
       await shot(page, 'irasas-taisymas-vakar', scheme);
     });
 
     test('diena-istrinta-atsaukti', async ({ page }) => {
       await page.goto('/');
-      await page.getByLabel(`${lt.day.entryOpen}: Bananas`).click();
-      await page.getByRole('button', { name: new RegExp(lt.product.remove) }).click();
+      await page.getByLabel(`${lt.live.editEntry}: Bananas`).click();
+      await page.getByRole('button', { name: lt.live.remove }).click();
       await expect(page.getByRole('button', { name: lt.common.cancel })).toBeVisible();
       await shot(page, 'diena-istrinta-atsaukti', scheme, false);
     });

@@ -33,7 +33,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(dayHeading(page)).toBeVisible();
       const names = [lt.tabs.day, lt.tabs.foods, lt.tabs.trends, lt.tabs.profile];
       await expect(page.getByRole('tab')).toHaveCount(4);
-      await expect(page.getByRole('tab', { name: lt.tabs.log, exact: true })).toHaveCount(0); // no "Įrašyti" tab any more
+      await expect(page.getByRole('tab', { name: lt.log.title, exact: true })).toHaveCount(0); // no "Įrašyti" tab any more
       const boxes = [];
       for (const n of names) {
         const t = tab(page, n);
@@ -45,7 +45,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const p = plus(page);
       await expect(p).toBeVisible();
       await expect(p).toHaveAttribute('role', 'button');
-      await expect(page.getByRole('button', { name: lt.tabs.log, exact: true }).and(p)).toHaveCount(1);
+      await expect(page.getByRole('button', { name: lt.tabs.newEntry, exact: true }).and(p)).toHaveCount(1);
       const pb = (await p.boundingBox())!;
       expect(pb.width).toBeGreaterThanOrEqual(56);
       expect(pb.height).toBeGreaterThanOrEqual(56);
@@ -135,7 +135,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test('close from a meal "+" (with meal and day in the link) returns to Diena', async ({ page }) => {
       await page.goto('/');
       await page.getByRole('button', { name: lt.day.prev }).click();
-      await page.getByRole('button', { name: `${lt.day.addTo}: ${lt.meals.uzkandziai}` }).click();
+      await page.getByRole('button', { name: `${lt.live.addToMeal}: ${lt.meals.uzkandziai}` }).click();
       await expect(logHeading(page)).toBeVisible();
       await expect(mealLine(page, lt.meals.uzkandziai)).toBeVisible();
       await close(page).click();

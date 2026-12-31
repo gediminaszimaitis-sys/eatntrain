@@ -1,23 +1,27 @@
+import { useCallback } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { MeasurementsError } from '@/data/measurements';
+import { MeasurementsError, type MeasurementsApi } from '@/data/measurements';
 import { getWaterPortion, setWaterPortion } from '@/features/diary/water-portion';
 import { WaterCard } from '@/features/diary/water-card';
-import { AccountProvider } from '@/features/profile/account-context';
+import { useLoad } from '@/features/diary/use-load';
 import { lt } from '@/i18n/lt';
 import { fakeMeasurements, measurement } from '@/test-utils/fake-measurements';
 import { Confirmation, resetTestWorld } from '@/test-utils/helpers';
 
 const TODAY = '2026-12-24';
 const settle = () => act(async () => { await jest.advanceTimersByTimeAsync(0); });
-const accountWith = (measurements: ReturnType<typeof fakeMeasurements>['api']) => ({
-  targets: { forDay: jest.fn(), save: jest.fn(), saveCalculated: jest.fn() }, usage: { month: jest.fn() }, export: { build: jest.fn() }, goals: { load: jest.fn(), saveProfile: jest.fn(), saveWeight: jest.fn() }, measurements, healthKeys: { address: '', active: jest.fn(), create: jest.fn(), revoke: jest.fn() },
-});
+/** The detailed view the way the Day's water tile feeds it: the records are loaded once and shared. */
+function Detail({ api, date, targetMl }: { api: MeasurementsApi; date: string; targetMl: number | null | undefined }) {
+  const load = useCallback(() => api.list('water', date, date), [api, date]);
+  const { state, reload } = useLoad(load, date, { keepOnReload: true });
+  return state.kind === 'ready' ? <WaterCard api={api} date={date} today={TODAY} targetMl={targetMl} records={state.data} reload={reload} /> : null;
+}
 const ui = (m: ReturnType<typeof fakeMeasurements>, props: { date?: string; targetMl?: number | null | undefined } = {}) => (
-  <AccountProvider apis={accountWith(m.api)}>
-    <WaterCard date={props.date ?? TODAY} today={TODAY} targetMl={'targetMl' in props ? props.targetMl : 2000} />
+  <>
+    <Detail api={m.api} date={props.date ?? TODAY} targetMl={'targetMl' in props ? props.targetMl : 2000} />
     <Confirmation />
-  </AccountProvider>
+  </>
 );
 const ok = (t: string) => t;
 const warn = (t: string) => t;
@@ -29,11 +33,6 @@ describe('Diena: vanduo', () => {
     jest.useFakeTimers({ now: new Date('2026-12-24T10:00:00Z') });
   });
   afterEach(() => jest.useRealTimers());
-
-  it('is not shown in the sketch build (no account)', async () => {
-    const { toJSON } = await render(<AccountProvider apis={null}><WaterCard date={TODAY} today={TODAY} targetMl={2000} /></AccountProvider>);
-    expect(toJSON()).toBeNull();
-  });
 
   it('a day without records says so in words (never a measured 0) and shows the goal', async () => {
     const m = fakeMeasurements();
@@ -191,44 +190,6 @@ describe('Diena: vanduo', () => {
     await render(ui(later, { date: '2026-12-26' }));
     await settle();
     expect(screen.getByText(lt.water.futureDay)).toBeTruthy();
-  });
-
-  it('the list AND the write fail: two buttons with different names, each does only its own job', async () => {
-    const m = fakeMeasurements();
-    m.api.list.mockRejectedValueOnce(new MeasurementsError('offline'));
-    m.api.log.mockRejectedValueOnce(new MeasurementsError('offline'));
-    await render(ui(m));
-    await settle();
-    await fireEvent.press(addButton());
-    await settle();
-    expect(screen.getAllByRole('button', { name: lt.water.loadRetry })).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: lt.water.retry })).toHaveLength(1);
-    expect(lt.water.loadRetry).not.toBe(lt.water.retry);
-    await fireEvent.press(screen.getByRole('button', { name: lt.water.loadRetry })); // only shows the list again
-    await settle();
-    expect(m.api.log).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByRole('button', { name: lt.water.retry })); // only writes
-    await settle();
-    expect(m.api.log).toHaveBeenCalledTimes(2);
-    expect(m.api.log.mock.calls[1][0].clientId).toBe(m.api.log.mock.calls[0][0].clientId);
-  });
-
-  it('shows loading while it reads', async () => {
-    const m = fakeMeasurements();
-    m.api.list.mockImplementationOnce(() => new Promise(() => undefined));
-    await render(ui(m));
-    expect(screen.getByLabelText(lt.states.loading)).toBeTruthy();
-  });
-
-  it('shows an error with a way to try again', async () => {
-    const m = fakeMeasurements();
-    m.api.list.mockRejectedValueOnce(new MeasurementsError('offline'));
-    await render(ui(m));
-    await settle();
-    expect(screen.getByText(lt.water.loadOffline)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: lt.water.loadRetry }));
-    await settle();
-    expect(screen.getByText(lt.water.none)).toBeTruthy();
   });
 });
 

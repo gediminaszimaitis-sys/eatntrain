@@ -133,9 +133,9 @@ describe('Įrašyti: logging puts the entry in the Day screen at once', () => {
 
     setParams({});
     const day = await render(<><DayScreen /><Confirmation /></>);
-    expect(screen.getByLabelText(`${lt.day.entryOpen}: Kiaušinis virtas`)).toBeTruthy();
+    expect(screen.getByLabelText(`${lt.live.editEntry}: Kiaušinis virtas`)).toBeTruthy();
     await fireEvent.press(screen.getByText(lt.common.cancel));
-    expect(screen.queryByLabelText(`${lt.day.entryOpen}: Kiaušinis virtas`)).toBeNull();
+    expect(screen.queryByLabelText(`${lt.live.editEntry}: Kiaušinis virtas`)).toBeNull();
     await day.unmount();
   });
 

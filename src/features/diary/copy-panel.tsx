@@ -7,7 +7,7 @@ import { ChipRow } from '@/components/chip-row';
 import { Tag } from '@/components/tag';
 import { Text } from '@/components/text';
 import { Notice } from '@/components/notice';
-import { DiaryError, type DiaryApi } from '@/data/diary';
+import { DiaryError, type DayApi } from '@/data/diary';
 import { addDays } from '@/domain/dates';
 import { canCopyTogether, COPY_MAX, entriesWord, firstCopyDay, isFutureDay, lastPlanDay, summarizeCopy } from '@/domain/copy';
 import type { DiaryEntry } from '@/domain/diary';
@@ -24,7 +24,7 @@ export type CopyTarget = { date: string; meal: MealId | null };
 export type Copied = { batchId: string; count: number; target: CopyTarget };
 
 type Props = {
-  api: DiaryApi;
+  api: DayApi;
   today: string;
   /** The entries to copy, in the order of the day. */
   sources: DiaryEntry[];
