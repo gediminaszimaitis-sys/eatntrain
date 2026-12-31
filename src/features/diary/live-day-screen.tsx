@@ -402,7 +402,7 @@ export function LiveDayScreen({ api }: { api: DiaryApi }) {
 
 const styles = StyleSheet.create({
   dateWrap: { alignItems: 'center', gap: SPACE.xs },
-  dateBar: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, alignSelf: 'stretch' },
+  dateBar: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, alignSelf: 'stretch' },
   todayHit: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   todayPill: { minHeight: 28, paddingHorizontal: SPACE.md, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dateMid: { flex: 1, alignItems: 'center', minHeight: MIN_TOUCH, justifyContent: 'center' },

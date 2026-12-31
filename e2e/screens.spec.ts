@@ -8,7 +8,7 @@ import { expectTabLabelsNotClipped, minFontSize, noTextOverflow } from './helper
 
 const tabs = [
   { path: '/', tab: lt.tabs.day, title: lt.day.title },
-  { path: '/irasyti', tab: lt.tabs.log, title: lt.log.title },
+  { path: '/irasyti', tab: null, title: lt.log.title }, // the centre "+" is an action, not a tab
   { path: '/produktai', tab: lt.tabs.foods, title: lt.foods.title },
   { path: '/pokytis', tab: lt.tabs.trends, title: lt.trends.title },
   { path: '/profilis', tab: lt.tabs.profile, title: lt.profile.title },
@@ -56,20 +56,21 @@ for (const scheme of ['light', 'dark'] as const) {
         // no text spills out of its box or the window (known problems: none found at 360 px in the empty state)
         expect(await noTextOverflow(page)).toEqual([]);
 
-        // All five tabs are visible, not cut off, and the current one is marked.
-        for (const t of tabs) {
-          const tab = page.getByRole('tab', { name: t.tab });
+        // All four tabs are visible, not cut off, and the current one is marked.
+        for (const t of tabs.filter((x) => x.tab !== null)) {
+          const tab = page.getByRole('tab', { name: t.tab! });
           await expect(tab).toBeVisible();
           const truncated = await tab
-            .getByText(t.tab, { exact: true })
+            .getByText(t.tab!, { exact: true })
             .evaluate((el) => el.scrollWidth > el.clientWidth);
           expect(truncated, `tab label "${t.tab}" is truncated`).toBe(false);
           // The label must sit fully inside its tab (not clipped at the bottom edge).
           const tabBox = (await tab.boundingBox())!;
-          const labelBox = (await tab.getByText(t.tab, { exact: true }).boundingBox())!;
+          const labelBox = (await tab.getByText(t.tab!, { exact: true }).boundingBox())!;
           expect(labelBox.y + labelBox.height, `tab label "${t.tab}" is clipped`).toBeLessThanOrEqual(tabBox.y + tabBox.height + 0.5);
         }
-        await expect(page.getByRole('tab', { name: s.tab })).toHaveAttribute('aria-selected', 'true');
+        if (s.tab) await expect(page.getByRole('tab', { name: s.tab })).toHaveAttribute('aria-selected', 'true');
+        else for (const t of tabs.filter((x) => x.tab !== null)) await expect(page.getByRole('tab', { name: t.tab!, exact: true })).not.toHaveAttribute('aria-selected', 'true'); // on the log screen no tab is highlighted
         const text = await page.locator('body').innerText();
         expect(text, 'decimal dot instead of comma').not.toMatch(/\d\.\d/);
       });
@@ -90,20 +91,20 @@ for (const scheme of ['light', 'dark'] as const) {
         });
       await expect.poll(async () => (await look(lt.tabs.day)).filled).toBe(true);
       const active = await look(lt.tabs.day);
-      const other = await look(lt.tabs.log);
+      const other = await look(lt.tabs.foods);
       expect(other.filled, JSON.stringify(other)).toBe(false);
       expect(active.family).toContain('SemiBold'); // the heavier Inter; the others use Medium
       expect(other.family).not.toContain('SemiBold');
-      await page.getByRole('tab', { name: lt.tabs.log }).click();
-      await expect(page.getByRole('heading', { name: lt.log.title, level: 1 })).toBeVisible();
+      await page.getByRole('tab', { name: lt.tabs.foods }).click();
+      await expect(page.getByRole('heading', { name: lt.foods.title, level: 1 })).toBeVisible();
       await expect.poll(async () => (await look(lt.tabs.day)).filled).toBe(false);
-      expect((await look(lt.tabs.log)).filled).toBe(true);
+      expect((await look(lt.tabs.foods)).filled).toBe(true);
     });
 
     test('bottom navigation opens every screen', async ({ page }) => {
       await page.goto('/');
-      for (const s of tabs) {
-        await page.getByRole('tab', { name: s.tab }).click();
+      for (const s of tabs.filter((x) => x.tab !== null)) {
+        await page.getByRole('tab', { name: s.tab! }).click();
         await expect(page.getByRole('heading', { name: s.title, level: 1 })).toBeVisible();
       }
     });

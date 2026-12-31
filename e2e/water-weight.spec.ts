@@ -4,7 +4,7 @@ import { lt } from '../src/i18n/lt';
 import { accountBehaviour, type AccountBehaviour, type MeasurementRow } from './fake-account-server';
 import { diaryBehaviour } from './fake-diary-server';
 import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
-import { minFontSize, shot, vilniusDay } from './helpers';
+import { minFontSize, shot, vilniusDay, buttonNamed } from './helpers';
 
 // G3: water in one tap on Diena, weight and its trend on Pokytis, with a made-up server behind the published build.
 test.use({ baseURL: 'http://localhost:8082' });
@@ -181,14 +181,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: lt.trends.logWeight }).click();
       for (const bad of ['5', 'abc', '401']) {
         await page.getByLabel(lt.trends.weightLabel).fill(bad);
-        await page.getByRole('button', { name: lt.common.save, exact: true }).click();
+        await buttonNamed(page, lt.common.save, true).click();
         await expect(page.getByText(`${lt.trends.weightInvalid}`)).toBeVisible();
       }
       expect(account.measurements).toHaveLength(0);
       await shot(page, 'svoris-forma', scheme);
       await expectFits(page);
       await page.getByLabel(lt.trends.weightLabel).fill('84,3');
-      await page.getByRole('button', { name: lt.common.save, exact: true }).click();
+      await buttonNamed(page, lt.common.save, true).click();
       await expect(page.getByText(lt.weight.notEnough).first()).toBeVisible();
       await expect(page.getByText(`${lt.weight.saved(KG('84,3'), '')}`.replace(/ \(\)$/, ''), { exact: false })).toBeVisible();
       expect(account.measurements).toEqual([expect.objectContaining({ kind: 'weight', amount: 84300, local_date: TODAY })]);
@@ -232,7 +232,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: lt.weight.prevDay }).click();
       await page.getByRole('button', { name: lt.weight.prevDay }).click();
       await page.getByLabel(lt.trends.weightLabel).fill('80');
-      await page.getByRole('button', { name: lt.common.save, exact: true }).click();
+      await buttonNamed(page, lt.common.save, true).click();
       await expect(page.getByText(lt.weight.notEnough).first()).toBeVisible();
       expect(account.measurements).toEqual([expect.objectContaining({ amount: 80000, local_date: vilniusDay(2) })]);
     });
@@ -243,7 +243,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: lt.trends.logWeight }).click();
       await page.getByLabel(lt.trends.weightLabel).fill('84,3');
       account.failMeasurements = 'offline';
-      await page.getByRole('button', { name: lt.common.save, exact: true }).click();
+      await buttonNamed(page, lt.common.save, true).click();
       await expect(page.getByText(lt.weight.errOffline)).toBeVisible();
       await expect(page.getByLabel(lt.trends.weightLabel)).toHaveValue('84,3');
       expect(account.measurements).toHaveLength(0);

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { lt } from '../src/i18n/lt';
+import { openLog } from './helpers';
 import { diaryBehaviour, type DiaryBehaviour } from './fake-diary-server';
 import { FAKE_FOOD_ID } from './fake-foods';
 import { fakeSupabase, foodsBehaviour, signIn } from './fake-supabase';
@@ -226,7 +227,7 @@ test.describe('3. a screen left open over midnight', () => {
   test('tab Įrašyti left open over midnight: the day banner appears when "+" would go to the day before', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-12-17T21:30:00Z'));
     await start(page, '/', (d) => d.rows.push(row({ local_date: '2026-12-17' }) as never));
-    await page.getByRole('tab', { name: lt.tabs.log }).click();
+    await openLog(page);
     await expect(page.getByLabel(lt.common.search)).toBeVisible(); // the tab is open (opened before midnight)
     await expect(page.getByTestId('day-banner').filter({ visible: true })).toHaveCount(0);
     await page.clock.setFixedTime(new Date('2026-12-17T22:30:00Z'));

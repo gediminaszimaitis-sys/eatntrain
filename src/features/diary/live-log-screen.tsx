@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { Button, IconButton } from '@/components/button';
 import { Tag } from '@/components/tag';
 import { Card } from '@/components/card';
+import { LogCloseButton } from '@/components/log-close-button';
 import { Screen } from '@/components/screen';
 import { ScreenState } from '@/components/screen-state';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -195,7 +196,7 @@ export function LiveLogScreen({ foods, diary }: { foods: FoodsApi; diary: DiaryA
     !canRepeat(f) ? lt.live.rowAmountUnknown : f.productBasis === 'ml' ? formatMl1(f.lastMl as number) : amountText(f.lastGrams, f.lastPortionLabel, f.lastPortionCount);
 
   return (
-    <Screen title={lt.log.title} hideTitle>
+    <Screen title={lt.log.title} hideTitle top={<LogCloseButton />}>
       <TextField
         label={lt.common.search}
         hideLabel
