@@ -18,6 +18,8 @@ export type OffRead =
   | {
       kind: 'product';
       name: string | null;
+      /** True when the name came from product_name_lt (already Lithuanian: it is never translated). */
+      nameFromLt: boolean;
       brand: string | null;
       servingG: number | null;
       /** A drink read from its per 100 ml set: the pack and the serving in ml, when the text says them. */
@@ -54,12 +56,12 @@ export function cleanText(value: unknown, max: number): string | null {
 }
 
 /** Lithuanian name if there is one, then the product's own, then English, then the generic name. */
-function pickName(p: Record<string, unknown>): string | null {
+function pickName(p: Record<string, unknown>): { name: string | null; fromLt: boolean } {
   for (const key of ['product_name_lt', 'product_name', 'product_name_en', 'generic_name']) {
     const t = cleanText(p[key], 200);
-    if (t) return t;
+    if (t) return { name: t, fromLt: key === 'product_name_lt' };
   }
-  return null;
+  return { name: null, fromLt: false };
 }
 
 function pickBrand(p: Record<string, unknown>): string | null {
@@ -140,7 +142,7 @@ export function readOffReply(json: unknown, requestedCode: string): OffRead {
   // with an unexpected type means the format is not what we know: not understood.
   const absent = (v: unknown): boolean => v === undefined || v === null || (isObj(v) && Object.keys(v).length === 0);
   const nutrition = p.nutrition;
-  const noValues = (): OffRead => ({ kind: 'product', name: pickName(p), brand: pickBrand(p), servingG: null, packageMl: null, servingMl: null, raw: { basis: 'unknown' }, liquid: null, noNutrition: true, ignored: { estimated: 0, per: 0, unit: 0, source: 0, modifier: 0 }, replyStatus, warnings });
+  const noValues = (): OffRead => ({ kind: 'product', name: pickName(p).name, nameFromLt: pickName(p).fromLt, brand: pickBrand(p), servingG: null, packageMl: null, servingMl: null, raw: { basis: 'unknown' }, liquid: null, noNutrition: true, ignored: { estimated: 0, per: 0, unit: 0, source: 0, modifier: 0 }, replyStatus, warnings });
   if (absent(nutrition)) return noValues();
   if (!isObj(nutrition)) return { kind: 'bad_reply', why: 'nutrition structure' };
   if (absent(nutrition.aggregated_set)) return noValues();
@@ -249,5 +251,5 @@ export function readOffReply(json: unknown, requestedCode: string): OffRead {
     servingG = Math.round(p.serving_quantity * 10) / 10;
   }
 
-  return { kind: 'product', name: pickName(p), brand: pickBrand(p), servingG, packageMl, servingMl, raw, liquid, ignored, replyStatus, warnings };
+  return { kind: 'product', name: pickName(p).name, nameFromLt: pickName(p).fromLt, brand: pickBrand(p), servingG, packageMl, servingMl, raw, liquid, ignored, replyStatus, warnings };
 }

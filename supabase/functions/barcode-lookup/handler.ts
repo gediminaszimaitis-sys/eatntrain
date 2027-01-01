@@ -9,6 +9,7 @@ import type { Config } from './config.ts';
 import type { OffFetch } from './off-client.ts';
 import { readOffReply } from './off-reply.ts';
 import { offValues, type OffMarks, type OffPer100 } from './off-values.ts';
+import { translateName, type TranslateDeps } from './translate-flow.ts';
 
 /** A row of off_foods as the function reads and writes it. */
 export type OffFoodRow = {
@@ -36,6 +37,9 @@ export type OffFoodRow = {
   source_url: string;
   source_version: string;
   imported_at: string;
+  /** The Lithuanian name made by the AI (or the name itself when it was Lithuanian already). Equal to `name` = "not translated". */
+  name_lt_auto: string | null;
+  name_lt_auto_at: string | null;
 };
 export type OffFoodWrite = Omit<OffFoodRow, 'id' | 'imported_at'> & { import_batch: string; imported_at: string };
 
@@ -50,6 +54,8 @@ export type Deps = {
   fetchOff: (code: string) => Promise<OffFetch>;
   now: () => number;
   newBatch: () => string;
+  /** Name translation. Missing = no translation (no key). */
+  translate?: TranslateDeps;
   /** Only kinds and counts. Never a code, a name or a person. */
   log: (event: Record<string, string | number | boolean | null>) => void;
 };
@@ -72,6 +78,8 @@ export function publicFood(row: OffFoodRow) {
     id: row.id,
     barcode: row.barcode,
     name: row.name,
+    /** Lithuanian name made automatically, or null. When it is equal to `name` nothing was translated. */
+    name_lt_auto: row.name_lt_auto ?? null,
     brand: row.brand,
     serving_g: num(row.serving_g),
     basis: row.basis,
@@ -110,6 +118,7 @@ export function toWrite(code: string, name: string, brand: string | null, servin
     kcal_per100: null, protein_g_per100: null, fat_g_per100: null, carbs_g_per100: null, fiber_g_per100: null, sugar_g_per100: null,
     sat_fat_g_per100: null, salt_g_per100: null,
     value_marks: stored, license: LICENSE, source_url: `https://world.openfoodfacts.org/product/${code}`, source_version: SOURCE_VERSION,
+    name_lt_auto: null, name_lt_auto_at: null,
     import_batch: deps.newBatch(), imported_at: new Date(deps.now()).toISOString(),
   } as OffFoodWrite;
   for (const f of Object.keys(FIELD_OF) as (keyof OffPer100)[]) (row as unknown as Record<string, unknown>)[FIELD_OF[f]] = values[f];
@@ -126,8 +135,10 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const cors: Record<string, string> = allowed
     ? { 'access-control-allow-origin': origin!, vary: 'Origin', 'access-control-allow-headers': 'authorization, content-type, x-client-info, apikey', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-max-age': '600' }
     : { vary: 'Origin' };
+  /** Counters of the name translation of this request (only kinds and numbers). */
+  const trLog: Record<string, string | number> = {};
   const reply = (status: number, body: Json, outcome: string, extra: Record<string, string | number | boolean | null> = {}) => {
-    deps.log({ outcome, status, ms: deps.now() - started, ...extra });
+    deps.log({ outcome, status, ms: deps.now() - started, ...trLog, ...extra });
     return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors } });
   };
 
@@ -181,22 +192,33 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   } catch {
     return reply(500, { status: 'failed' }, 'read_failed');
   }
+  /** The row with its Lithuanian name when there is one or one can be made now (one attempt a day). Never fails: the original name is served then. */
+  const withName = async (row: OffFoodRow): Promise<OffFoodRow> => {
+    if (row.name_lt_auto) {
+      trLog.translate ??= 'skipped_already';
+      return row;
+    }
+    const r = await translateName(deps.translate, cfg, deps.now, user!.id, row);
+    Object.assign(trLog, r.log);
+    return r.nameLt ? { ...row, name_lt_auto: r.nameLt, name_lt_auto_at: new Date(deps.now()).toISOString() } : row;
+  };
   const age = stored ? deps.now() - new Date(stored.imported_at).getTime() : null;
   /** A stored product as the answer: a drink in ml only for an app that said it knows ml; otherwise names only (the same as a drink always was). */
   const oldAppDrink = (row: OffFoodRow, extra: Record<string, string | number | boolean | null>) =>
     reply(200, { status: 'needs_label', why: 'liquid', name: row.name, brand: row.brand }, 'needs_label', { why: 'liquid', old_app: true, ...extra });
   if (stored && age !== null && age >= 0 && age < cfg.cacheDays * DAY_MS) {
     if (stored.basis === 'ml' && !acceptsMl) return oldAppDrink(stored, { from: 'cache' });
-    return reply(200, { status: 'found', from: 'cache', stale: false, refresh: null, food: publicFood(stored) }, 'found', { from: 'cache', stale: false });
+    const shown = await withName(stored);
+    return reply(200, { status: 'found', from: 'cache', stale: false, refresh: null, food: publicFood(shown) }, 'found', { from: 'cache', stale: false });
   }
   // From here on Open Food Facts is asked. If that cannot be done (or does not help) a copy that is too old is better than nothing:
   // it is shown as it is, with its date (`stale`) and the reason the refresh did not happen.
-  const staleOr = (status: number, body: Json, outcome: string, refresh: string, extra: Record<string, string | number | boolean | null> = {}) =>
-    stored
-      ? (stored.basis === 'ml' && !acceptsMl
-        ? oldAppDrink(stored, { from: 'cache', stale: true, refresh, ...extra })
-        : reply(200, { status: 'found', from: 'cache', stale: true, refresh, food: publicFood(stored) }, 'found', { from: 'cache', stale: true, refresh, ...extra }))
-      : reply(status, body, outcome, extra);
+  const staleOr = async (status: number, body: Json, outcome: string, refresh: string, extra: Record<string, string | number | boolean | null> = {}): Promise<Response> => {
+    if (!stored) return reply(status, body, outcome, extra);
+    if (stored.basis === 'ml' && !acceptsMl) return oldAppDrink(stored, { from: 'cache', stale: true, refresh, ...extra });
+    const shown = await withName(stored);
+    return reply(200, { status: 'found', from: 'cache', stale: true, refresh, food: publicFood(shown) }, 'found', { from: 'cache', stale: true, refresh, ...extra });
+  };
 
   // 6. only with a contact for the User-Agent (OFF_CONTACT); without it Open Food Facts is not called at all
   if (!cfg.contact) return staleOr(503, { status: 'not_configured' }, 'not_configured', 'not_configured');
@@ -241,17 +263,30 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     return staleOr(200, { status: 'needs_label', why: 'no_name', ...label }, 'needs_label', 'needs_label', { why: 'no_name' });
   }
 
+  const write = toWrite(code, name, brand, read.servingG, values.values, values.marks, deps, {
+    basis: values.basis, packageMl: read.packageMl, servingMl: read.servingMl, alcoholG: values.alcoholG,
+  });
+  // The automatic name: a name that came from product_name_lt is Lithuanian already (it is stored equal to the name, which means
+  // "not translated", so no later scan asks the AI about it). An earlier translation is kept while the original name is the same;
+  // a changed original name drops it (it is made again below).
+  if (read.nameFromLt) {
+    write.name_lt_auto = name;
+    write.name_lt_auto_at = write.imported_at;
+    trLog.translate = 'skipped_lt_name';
+  } else if (stored && stored.name === name && stored.name_lt_auto) {
+    write.name_lt_auto = stored.name_lt_auto;
+    write.name_lt_auto_at = stored.name_lt_auto_at;
+  }
   let saved: OffFoodRow;
   try {
-    saved = await deps.saveStored(toWrite(code, name, brand, read.servingG, values.values, values.marks, deps, {
-      basis: values.basis, packageMl: read.packageMl, servingMl: read.servingMl, alcoholG: values.alcoholG,
-    }));
+    saved = await deps.saveStored(write);
   } catch {
     return staleOr(500, { status: 'failed' }, 'save_failed', 'failed');
   }
   // stored for later (and for apps that know ml), but an app that does not know ml is told what it always was told about a drink
   if (saved.basis === 'ml' && !acceptsMl) return oldAppDrink(saved, { from: 'off' });
-  return reply(200, { status: 'found', from: 'off', stale: false, refresh: null, food: publicFood(saved) }, 'found', {
+  const shown = await withName(saved);
+  return reply(200, { status: 'found', from: 'off', stale: false, refresh: null, food: publicFood(shown) }, 'found', {
     from: 'off', stale: false, unit: saved.basis, kcal_from_kj: values.derived.kcalFromKj, salt_from_sodium: values.derived.saltFromSodium, ...ignoredLog,
   });
 }
