@@ -113,7 +113,14 @@ describe('composed dishes are never "Patikrinta" (the cap migration)', () => {
   });
 
   it('no later migration defines the two functions again, and the grants are the same as before', () => {
-    for (const f of all.filter((x) => x > capFile)) expect(read(f)).not.toMatch(/function public\.(log_meal|recipe_per100)\b/);
+    const nameFile = '20270111090000_log_meal_translated_name.sql'; // 1.3c: the only later log_meal; one changed line (the name of an Open Food Facts product)
+    for (const f of all.filter((x) => x > capFile && x !== nameFile)) expect(read(f)).not.toMatch(/function public\.(log_meal|recipe_per100)\b/);
+    expect(read(nameFile)).not.toMatch(/function public\.recipe_per100\b/);
+    expect(fn(read(nameFile), 'log_meal')).toBe(
+      fn(cap, 'log_meal').replace('      v_name := v_off.name;\n', "      v_name := coalesce(nullif(btrim(v_off.name_lt_auto), ''), v_off.name);\n"));
+    expect(read(nameFile)).toContain('revoke execute on function public.log_meal(uuid, date, text, text, jsonb, text) from public, anon;');
+    expect(read(nameFile)).toContain('grant execute on function public.log_meal(uuid, date, text, text, jsonb, text) to authenticated;');
+    expect(read(nameFile)).not.toMatch(/security definer/i);
     expect(cap).toContain('revoke execute on function public.log_meal(uuid, date, text, text, jsonb, text) from public, anon;');
     expect(cap).toContain('grant execute on function public.log_meal(uuid, date, text, text, jsonb, text) to authenticated;');
     expect(cap).toContain('revoke execute on function public.recipe_per100(uuid) from public, anon;');
