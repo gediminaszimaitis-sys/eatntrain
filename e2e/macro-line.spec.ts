@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { diaryBehaviour, type DiaryBehaviour } from './fake-diary-server';
-import { FAKE_FOOD_ID } from './fake-foods';
+import { FAKE_FOOD_ID, FAKE_WIDE_OWN_VALUES } from './fake-foods';
 import { fakeSupabase, foodsBehaviour, lookupBehaviour, photoBehaviour, signIn } from './fake-supabase';
 import { lt } from '../src/i18n/lt';
 import { noTextOverflow, textContrastProblems } from './helpers';
@@ -21,7 +21,7 @@ const own = (id: number, name: string, over: Record<string, unknown> = {}) => ({
   extra_nutrients: {}, deleted_at: null, ...over,
 });
 const DRINK = own(1, 'Ryžių gėrimas', { basis: 'ml', package_ml: 330, kcal_per100: '42.0', protein_g_per100: '0.000', fat_g_per100: null, carbs_g_per100: '10.600' });
-const HUGE = own(2, 'Ryžių riebalų mišinys', { kcal_per100: '1234.0', protein_g_per100: '100.500', fat_g_per100: '88.000', carbs_g_per100: '250.000' });
+const HUGE = own(2, 'Ryžių ir riešutų mišinys', FAKE_WIDE_OWN_VALUES);
 
 const OFF_ID = 'cccccccc-0000-4000-8000-000000000001';
 const CODE = '5901234123457';
@@ -71,7 +71,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByText(lt.foods.search.resultCount(4))).toBeVisible();
       await expect(page.getByText(line('100 g: 365 kcal · B 7 · R 0,7 · A 80'))).toBeVisible();
       await expect(page.getByText(line('100 ml: 42 kcal · B 0 · R – · A 10,6'))).toBeVisible();
-      await expect(page.getByText(line('100 g: 1 234 kcal · B 100,5 · R 88 · A 250'))).toBeVisible();
+      await expect(page.getByText(line('100 g: 754 kcal · B 12,5 · R 71,5 · A 15'))).toBeVisible();
       await expectClean(page);
       await snap(page, 'saraso-eilutes', scheme);
       // a USDA row whose carbohydrates are unknown

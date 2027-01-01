@@ -4,7 +4,7 @@ import { addDays } from '../src/domain/dates';
 import { lt } from '../src/i18n/lt';
 import { accountBehaviour, type MeasurementRow } from './fake-account-server';
 import { diaryBehaviour, type DiaryBehaviour } from './fake-diary-server';
-import { FAKE_FOODS, FAKE_FOOD_ID } from './fake-foods';
+import { FAKE_BIG_ENERGY_VALUES, FAKE_FOODS, FAKE_FOOD_ID } from './fake-foods';
 import { fakeSupabase, foodsBehaviour, lookupBehaviour, photoBehaviour, signIn, type PhotoBehaviour } from './fake-supabase';
 import { KNOWN_ISSUES, noTextOverflow, textContrastProblems, vilniusDay } from './helpers';
 
@@ -20,7 +20,7 @@ const U = 'aaaaaaaa-0000-4000-8000-000000000001';
 
 // a reference product with a long name and a big energy value: 1 234 g of it are 12 340 kcal
 const LONG_REF = FAKE_FOOD_ID(70);
-FAKE_FOODS.push({ ...FAKE_FOODS[0], id: LONG_REF, name: LONG, kcal_per100: '1000.0', protein_g_per100: '40.000', fat_g_per100: '60.000', carbs_g_per100: '70.000', note: 'Tikslesnės vertės – jūsų produkto etiketėje. Ši pastaba yra labai ilga, kad patikrintume, ar ji telpa ekrane.', doubtful: true });
+FAKE_FOODS.push({ ...FAKE_FOODS[0], id: LONG_REF, name: LONG, ...FAKE_BIG_ENERGY_VALUES, note: 'Tikslesnės vertės – jūsų produkto etiketėje. Ši pastaba yra labai ilga, kad patikrintume, ar ji telpa ekrane.', doubtful: true });
 
 const ownFood = (n: number, name: string, over: Record<string, unknown> = {}) => ({
   id: `a0000000-0000-4000-8000-${String(n).padStart(12, '0')}`, user_id: 'u', name, brand: 'Labai ilgo gamintojo pavadinimas', barcode: '5901234123457', verification: 'unverified', value_origin: 'manual', form: null, label_checked_at: null,
