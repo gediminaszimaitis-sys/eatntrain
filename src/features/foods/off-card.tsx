@@ -8,6 +8,7 @@ import { Text } from '@/components/text';
 import { Notice } from '@/components/notice';
 import { showBarcode } from '@/domain/barcode';
 import type { OffFood } from '@/domain/off-food';
+import { displayName } from '@/domain/translated-name';
 import { lt } from '@/i18n/lt';
 import { SPACE } from '@/theme/shapes';
 
@@ -25,13 +26,14 @@ const reasonText = (r: string | null): string => {
 export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, string> }) {
   const router = useRouter();
   const meta = food.off;
+  const shown = displayName(food.name, food.nameLtAuto);
   // no kcal: the label photo is the main button here, and the text says the day's total will be incomplete without it
   const noKcal = food.per100.kcal === null;
   const goLabel = () =>
     router.push({
       pathname: '/mano-produktas',
       // only the name, the maker and the code go on: never a number from Open Food Facts
-      params: { kodas: meta.barcode, nuo: 'etikete', vardas: food.name, ...(meta.brand ? { gamintojas: meta.brand } : {}), ...carry },
+      params: { kodas: meta.barcode, nuo: 'etikete', vardas: shown.title, ...(meta.brand ? { gamintojas: meta.brand } : {}), ...carry },
     });
   return (
     <>
@@ -46,6 +48,7 @@ export function OffCard({ food, carry }: { food: OffFood; carry: Record<string, 
         <Tag label={lt.off.tag} icon="pasaulis" />
         <Text variant="h2">{lt.off.cardTitle}</Text>
         {meta.brand ? <Text tone="textMuted">{meta.brand}</Text> : null}
+        {shown.original !== null ? <Text testID="off-translated-note">{lt.off.translatedNote(shown.original)}</Text> : null}
         <Text accessibilityLabel={lt.scan.codeLine(meta.barcode)}>{lt.off.barcodeLine(showBarcode(meta.barcode))}</Text>
         <Text>{lt.off.estimated}</Text>
         <Text tone="textMuted">{lt.off.takenOn(day(meta.importedAt))}</Text>

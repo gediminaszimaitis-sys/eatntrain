@@ -5,7 +5,7 @@ export type TargetRow = { id: string; user_id: string; valid_from: string; kcal:
 export type ProfileRow = Record<string, unknown>;
 export type MeasurementRow = { id: string; kind: string; amount: number; local_date: string; measured_at: string; client_id: string; deleted_at: string | null; source?: string };
 export type HealthKeyRow = { id: string; key_id: string; key_hash: string; label: string | null; created_at: string; last_used_at: string | null; revoked_at: string | null };
-export type UsageRow = { status: string; cost_usd: number | string | null; month_start: string };
+export type UsageRow = { status: string; cost_usd: number | string | null; month_start: string; kind?: string };
 
 export type AccountBehaviour = {
   targets: TargetRow[];
@@ -46,7 +46,7 @@ export const accountBehaviour = (over: Partial<AccountBehaviour> = {}): AccountB
 export async function handleAccount(route: Route, req: Request, url: URL, state: AccountBehaviour, json: (r: Route, s: number, b: unknown) => Promise<void>): Promise<boolean> {
   if (url.pathname === '/rest/v1/ai_usage') {
     const month = (url.searchParams.get('month_start') ?? '').replace('eq.', '');
-    await json(route, 200, state.usage.filter((u) => u.month_start === month).map(({ status, cost_usd }) => ({ status, cost_usd })));
+    await json(route, 200, state.usage.filter((u) => u.month_start === month).map(({ status, cost_usd, kind }) => (kind ? { status, cost_usd, kind } : { status, cost_usd })));
     return true;
   }
   if (url.pathname === '/rest/v1/profiles') {

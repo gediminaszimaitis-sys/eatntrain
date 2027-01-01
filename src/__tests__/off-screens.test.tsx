@@ -161,6 +161,22 @@ describe('product page: Open Food Facts', () => {
     expect(screen.getByText(lt.status.estimated)).toBeTruthy();
     expect(screen.queryByText(lt.status.verified)).toBeNull();
   });
+  it('a translated name: the page title is the translation, with the mark, the original and a note in the source card; the label flow gets the shown name', async () => {
+    await openProduct(food({ name: 'Whole milk 3.5% fat UHT', name_lt_auto: 'Pasterizuotas pienas' }), { valgis: 'pietus' });
+    expect(screen.getByRole('heading', { name: 'Pasterizuotas pienas, išversta automatiškai, originalas Whole milk 3.5% fat UHT' })).toBeTruthy();
+    expect(screen.getByText(lt.off.translatedTag)).toBeTruthy();
+    expect(screen.getByText(lt.off.originalLine('Whole milk 3.5% fat UHT'))).toBeTruthy();
+    expect(screen.getByTestId('off-translated-note')).toBeTruthy();
+    await press(lt.off.wrongButton);
+    expect((router.push as jest.Mock).mock.calls[0][0].params.vardas).toBe('Pasterizuotas pienas');
+  });
+  it.each([['equal to the name', 'makaronai barilla'], ['empty', null], ['blank', '  '], ['missing', undefined]])('name_lt_auto %s: no mark, no original, the name as it is', async (_n, v) => {
+    await openProduct(food({ name_lt_auto: v as string | null }));
+    expect(screen.getByRole('heading', { name: 'Makaronai Barilla' })).toBeTruthy();
+    expect(screen.queryByText(lt.off.translatedTag)).toBeNull();
+    expect(screen.queryByText(/Originalas/)).toBeNull();
+    expect(screen.queryByTestId('off-translated-note')).toBeNull();
+  });
   it('marks stay next to the numbers, and derived ones say where they come from', async () => {
     await openProduct(food({ kcal_per100: 239.8, salt_g_per100: 0.25, fat_g_per100: 0.1, value_marks: { fat: '<', kcal: 'from_kj', kcal_qualifier: '~', salt: 'from_sodium' } }));
     expect(screen.getByText('< 0,1 g')).toBeTruthy();

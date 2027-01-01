@@ -132,8 +132,25 @@ describe('the AI cost counter', () => {
     expect(summarizeUsage([
       { status: 'done', cost_usd: '0.012' }, { status: 'done', cost_usd: 0.02 }, { status: 'failed', cost_usd: 0.005 },
       { status: 'failed', cost_usd: 0 }, { status: 'failed', cost_usd: null }, { status: 'reserved', cost_usd: null }, { status: 'done', cost_usd: null },
-    ])).toEqual({ photos: 3, failed: 3, costUsd: 0.037, failedCostUsd: 0.005, costUnknown: 1 });
+    ])).toEqual({ photos: 3, translations: 0, failed: 3, costUsd: 0.037, failedCostUsd: 0.005, costUnknown: 1 });
     expect(summarizeUsage([])).toMatchObject({ photos: 0, failed: 0, costUsd: 0 });
+  });
+  it('translations are counted apart: not photos, their cost is in the shared total, a row without kind is a photo', () => {
+    const u = summarizeUsage([
+      { status: 'done', cost_usd: 0.01, kind: 'photo' }, { status: 'done', cost_usd: 0.02 }, { status: 'done', cost_usd: null, kind: null }, { status: 'done', cost_usd: 0.03, kind: 'text' },
+      { status: 'done', cost_usd: '0.004', kind: 'translate' }, { status: 'done', cost_usd: 0.006, kind: 'translate' }, { status: 'failed', cost_usd: 0.001, kind: 'translate' }, { status: 'reserved', cost_usd: null, kind: 'translate' },
+    ]);
+    expect(u.photos).toBe(4); // photo, no kind, null kind, text
+    expect(u.translations).toBe(2);
+    expect(u.failed).toBe(1);
+    expect(u.costUsd).toBeCloseTo(0.01 + 0.02 + 0.03 + 0.004 + 0.006 + 0.001, 10); // translations are in the shared money total
+    expect(u.costUnknown).toBe(1);
+  });
+  it('the data code asks for kind too', async () => {
+    const select = jest.fn(() => ({ eq: () => ({ retry: () => Promise.resolve({ data: [{ status: 'done', cost_usd: '0.01', kind: 'translate' }], error: null }) }) }));
+    const client = { from: jest.fn(() => ({ select })) };
+    expect(await createUsageApi(client as never).month('2026-12-01')).toMatchObject({ photos: 0, translations: 1, costUsd: 0.01 });
+    expect(select).toHaveBeenCalledWith('status, cost_usd, kind');
   });
   it('the data code asks only for this month and turns errors into kinds', async () => {
     const run = jest.fn().mockResolvedValue({ data: [{ status: 'done', cost_usd: '0.01' }], error: null });
@@ -236,6 +253,28 @@ describe('Profilis cards', () => {
     expect(screen.getByText('Kaina: $0,087')).toBeTruthy();
     expect(screen.getByText(/Nepavykę kvietimai: 1, kainavo \$0,007/)).toBeTruthy();
     expect(month).toHaveBeenCalledWith('2026-12-01');
+  });
+  it('the cost card: translations have their own line (the photo count does not include them), none = no line', async () => {
+    const month = jest.fn().mockResolvedValue({ photos: 4, translations: 7, failed: 0, costUsd: 0.09, failedCostUsd: 0, costUnknown: 0 });
+    await render(<AccountProvider apis={apis({}, month)}><UsageCard /></AccountProvider>);
+    await settle();
+    expect(screen.getByText('Nuotraukų: 4')).toBeTruthy();
+    expect(screen.getByText('Vertimai: 7')).toBeTruthy();
+    expect(screen.getByText(lt.aiUsage.translationsHint)).toBeTruthy();
+    expect(screen.getByText('Kaina: $0,090')).toBeTruthy();
+  });
+  it('the cost card: no translations, no translations line (the cost stays)', async () => {
+    await render(<AccountProvider apis={apis({}, jest.fn().mockResolvedValue({ photos: 2, translations: 0, failed: 0, costUsd: 0.05, failedCostUsd: 0, costUnknown: 0 }))}><UsageCard /></AccountProvider>);
+    await settle();
+    expect(screen.queryByText(/Vertimai:/)).toBeNull();
+    expect(screen.getByText('Kaina: $0,050')).toBeTruthy();
+  });
+  it('the cost card: only translations this month is not "no photos yet"', async () => {
+    const month = jest.fn().mockResolvedValue({ photos: 0, translations: 3, failed: 0, costUsd: 0.01, failedCostUsd: 0, costUnknown: 0 });
+    await render(<AccountProvider apis={apis({}, month)}><UsageCard /></AccountProvider>);
+    await settle();
+    expect(screen.queryByText(lt.aiUsage.none)).toBeNull();
+    expect(screen.getByText('Vertimai: 3')).toBeTruthy();
   });
   it('the cost card shows a loading state while it waits', async () => {
     await render(<AccountProvider apis={apis({}, jest.fn(() => new Promise(() => {})))}><UsageCard /></AccountProvider>);

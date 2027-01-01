@@ -24,6 +24,8 @@ import { markOf } from '@/domain/off-food';
 import { OffCard } from './off-card';
 import { PlausibilityCard } from './plausibility-card';
 import { FoodMacroLine } from './food-macro-line';
+import { TranslatedMark } from './translated-mark';
+import { displayName } from '@/domain/translated-name';
 import { lt } from '@/i18n/lt';
 
 import { useRefreshOnFocus } from '@/features/diary/use-load';
@@ -162,6 +164,8 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
     );
   }
   const v = food.per100;
+  // an Open Food Facts product may have an automatic Lithuanian name: shown as the title with a mark and the original
+  const shown = food.source === 'off' ? displayName(food.name, food.nameLtAuto) : { title: food.name, original: null };
   // Open Food Facts marks ("<", "~", worked out from kJ / sodium) are shown next to the number, never dropped
   const mk = (field: Parameters<typeof markOf>[1]): { prefix: string; hint?: string } => {
     if (!food.off) return { prefix: '' };
@@ -170,7 +174,8 @@ export function LiveProductScreen({ api, diary }: { api: FoodsApi; diary?: Diary
   };
   const anyUnknown = Object.values(v).some((x) => x === null);
   return (
-    <Screen title={food.name} top={back} bottomSafeArea>
+    <Screen title={shown.title} {...(shown.original !== null ? { titleLabel: lt.off.translatedLabel(shown.title, shown.original) } : {})} top={back} bottomSafeArea>
+      {shown.original !== null ? <TranslatedMark original={shown.original} /> : null}
       {/* with the same Open Food Facts marks ("<", "~") as the table below; the table stays the full answer */}
       <FoodMacroLine food={food} testID="product-macro-line" />
       <Card>

@@ -30,6 +30,8 @@ export type ReferenceFood = {
   own?: import('./own-food.ts').OwnMeta;
   /** Open Food Facts (source 'off'): where the copy comes from and how it is marked. */
   off?: import('./off-food.ts').OffMeta;
+  /** Open Food Facts: the automatic Lithuanian name (null / missing = none). */
+  nameLtAuto?: string | null;
   sourceVersion: string;
   note: string | null;
   doubtful: boolean;

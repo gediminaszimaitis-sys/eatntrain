@@ -643,6 +643,8 @@ export const lt = {
     title: 'Nuotraukų atpažinimas',
     month: (monthName: string) => `Šis mėnuo (${monthName})`,
     photos: (n: number) => `Nuotraukų: ${n}`,
+    translations: (n: number) => `Vertimai: ${n}`,
+    translationsHint: 'Produktų pavadinimai išversti automatiškai. Nuotraukų skaičius jų neapima, o kaina įskaičiuota į bendrą sumą.',
     cost: (usd: string) => `Kaina: ${usd}`,
     failedLine: (n: number, usd: string) => `Nepavykę kvietimai: ${n}${usd ? `, kainavo ${usd}` : ''} (įskaičiuota)`,
     costUnknown: (n: number) => `Kai kurių nuotraukų (${n}) kaina neįrašyta, todėl suma ne mažesnė už rodomą.`,
@@ -1413,6 +1415,11 @@ export const lt = {
     wrongButton: 'Vertės neteisingos – nufotografuoti etiketę',
     wrongHint: 'Sukursime jūsų produktą su tuo pačiu kodu. Open Food Facts skaičiai į jį nekopijuojami, o jūsų produktas bus pirmesnis už šį.',
     barcodeLine: (code: string) => `Brūkšninis kodas ${code}`,
+    // the name was translated by the app (the AI): shown with an icon and words, and the original next to it
+    translatedTag: 'Išversta automatiškai',
+    translatedNote: (original: string) => `Pavadinimą išvertė programa. Open Food Facts pavadinimas: „${original}“.`,
+    originalLine: (name: string) => `Originalas: „${name}“`,
+    translatedLabel: (title: string, original: string) => `${title}, išversta automatiškai, originalas ${original}`,
   },
   advisor: {
     // Patarėjas (A2 savaitinis tikslų perskaičiavimas, A5 savaitės apžvalga): the sentences that the formulas fill with numbers.

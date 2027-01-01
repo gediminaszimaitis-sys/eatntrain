@@ -27,7 +27,7 @@ export function createUsageApi(client: UsageClient): UsageApi {
     async month(month) {
       let r: Reply;
       try {
-        r = await client.from('ai_usage').select('status, cost_usd').eq('month_start', month).retry(false);
+        r = await client.from('ai_usage').select('status, cost_usd, kind').eq('month_start', month).retry(false);
       } catch (e) {
         throw new UsageError((typeof navigator !== 'undefined' && navigator.onLine === false) || e instanceof TypeError ? 'offline' : 'failed');
       }

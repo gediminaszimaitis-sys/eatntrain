@@ -4,6 +4,7 @@
 // Nothing is removed for good: "delete" sets deleted_at.
 // (Plain TypeScript without enums or constructor shortcuts, so the database test can run this file as it is.)
 import { classifyFailure } from './diary.ts';
+import { displayName } from '../domain/translated-name.ts';
 import {
   itemsJson,
   RECIPE_COLUMNS,
@@ -127,11 +128,12 @@ export function createRecipesApi(client: RecipesClient): RecipesApi {
   /** Names of the products of a list of ingredient rows. A product that cannot be read keeps an empty name (the screen says so). */
   async function ingredientsOf(items: RecipeItemRow[]): Promise<Ingredient[]> {
     const ids = (pick: (i: RecipeItemRow) => string | null) => items.map(pick).filter((x): x is string => x !== null);
+    // Open Food Facts products may have an automatic Lithuanian name (shown as the name; a missing column or value = the name as it is)
     const names = async (table: string, list: string[]) => {
       if (list.length === 0) return new Map<string, string>();
-      const r = await run(() => client.from(table).select('id,name').in('id', list).retry(false));
+      const r = await run(() => client.from(table).select(table === 'off_foods' ? 'id,name,name_lt_auto' : 'id,name').in('id', list).retry(false));
       if (r.error) return fail(r);
-      return new Map(rows<{ id: string; name: string }>(r).map((p) => [p.id, p.name]));
+      return new Map(rows<{ id: string; name: string; name_lt_auto?: unknown }>(r).map((p) => [p.id, table === 'off_foods' ? displayName(p.name, p.name_lt_auto).title : p.name]));
     };
     const [own, usda, off] = await Promise.all([
       names('foods', ids((i) => i.food_id)),
