@@ -8,6 +8,8 @@ import { Text } from './text';
 
 type Props = {
   title: string;
+  /** Read out instead of the title (e.g. a translated name together with its original). */
+  titleLabel?: string;
   children: ReactNode;
   /** Shown above the title (e.g. a back button). */
   top?: ReactNode;
@@ -21,7 +23,7 @@ type Props = {
   bottomSafeArea?: boolean;
 };
 
-export function Screen({ title, children, top, footer, overlay, hideTitle = false, bottomSafeArea = false }: Props) {
+export function Screen({ title, titleLabel, children, top, footer, overlay, hideTitle = false, bottomSafeArea = false }: Props) {
   const t = useTokens();
   const insets = useSafeAreaInsets();
   return (
@@ -45,7 +47,7 @@ export function Screen({ title, children, top, footer, overlay, hideTitle = fals
         keyboardShouldPersistTaps="handled"
       >
         {top}
-        <Text variant="h1" role="heading" aria-level={1} style={hideTitle ? styles.hidden : undefined}>
+        <Text variant="h1" role="heading" aria-level={1} {...(titleLabel ? { accessibilityLabel: titleLabel } : {})} style={hideTitle ? styles.hidden : undefined}>
           {title}
         </Text>
         {children}

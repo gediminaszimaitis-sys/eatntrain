@@ -18,7 +18,7 @@ import { MIN_TEXT, MONO_MIN_SIZE, TYPE, typeStyle } from '@/theme/typography';
 describe('icons', () => {
   it('has exactly the agreed names (+ klaida for the error tag, virsyta for the ring, and the ones the screens needed in UI.1 PR 2a)', () => {
     expect([...ICON_NAMES].sort()).toEqual(
-      ['diena', 'irasyti', 'nuotrauka', 'kodas', 'paieska', 'produktai', 'receptas', 'pokytis', 'profilis', 'vanduo', 'svoris', 'treniruote', 'kalorijos', 'patikrinta', 'ivertinta', 'neaisku', 'laikas', 'kopijuoti', 'uzdaryti', 'atgal', 'pirmyn', 'istrinti', 'taisyti', 'klaida', 'virsyta', 'atsisiusti', 'atsijungti', 'nuoroda', 'nuotraukos', 'atnaujinti', 'knyga', 'naujasZmogus', 'zibintuvelis', 'isore', 'varnele', 'minusas', 'biblioteka', 'pasaulis', 'pasiulymas', 'pavyzdys', 'ispejimas', 'aukstyn', 'zemyn', 'pazymeta', 'nepazymeta', 'informacija', 'rodoma', 'paslepta', 'tvarkyti'].sort(),
+      ['diena', 'irasyti', 'nuotrauka', 'kodas', 'paieska', 'produktai', 'receptas', 'pokytis', 'profilis', 'vanduo', 'svoris', 'treniruote', 'kalorijos', 'patikrinta', 'ivertinta', 'neaisku', 'laikas', 'kopijuoti', 'uzdaryti', 'atgal', 'pirmyn', 'istrinti', 'taisyti', 'klaida', 'virsyta', 'atsisiusti', 'atsijungti', 'nuoroda', 'nuotraukos', 'atnaujinti', 'knyga', 'naujasZmogus', 'zibintuvelis', 'isore', 'varnele', 'minusas', 'biblioteka', 'pasaulis', 'vertimas', 'pasiulymas', 'pavyzdys', 'ispejimas', 'aukstyn', 'zemyn', 'pazymeta', 'nepazymeta', 'informacija', 'rodoma', 'paslepta', 'tvarkyti'].sort(),
     );
   });
   it.each(ICON_NAMES)('%s renders', async (name) => {

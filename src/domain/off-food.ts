@@ -1,6 +1,7 @@
 // Products from Open Food Facts (OFF) as the app sees them. They are NOT the person's own and NOT the USDA table: kept apart,
 // with their source, licence and date. Plain TypeScript, no React, no Supabase.
 import { toNumberOrNull, type ReferenceFood } from './reference-food.ts';
+import { cleanTranslation } from './translated-name.ts';
 
 /** Marks kept next to a stored value: how OFF qualified it, or that it was worked out from kJ / sodium. */
 export type OffValueMark = '<' | '<=' | '~' | '>=' | '>' | 'from_kj' | 'from_sodium';
@@ -26,13 +27,15 @@ export type OffMeta = {
   alcoholG: number | null;
 };
 
-export type OffFood = ReferenceFood & { source: 'off'; off: OffMeta };
+export type OffFood = ReferenceFood & { source: 'off'; off: OffMeta; /** The automatic Lithuanian name (null = none). Use `displayName(name, nameLtAuto)` to show it. */ nameLtAuto: string | null };
 
 /** One row of public.off_foods, as the API sends it. */
 export type OffFoodRow = {
   id: string;
   barcode: string;
   name: string;
+  /** The automatic Lithuanian name; the column may be missing in old data. */
+  name_lt_auto?: string | null;
   brand: string | null;
   serving_g: number | string | null;
   basis?: string | null;
@@ -55,7 +58,7 @@ export type OffFoodRow = {
 };
 
 export const OFF_FOOD_COLUMNS =
-  'id,barcode,name,brand,serving_g,basis,package_ml,serving_ml,extra_nutrients,kcal_per100,protein_g_per100,fat_g_per100,carbs_g_per100,fiber_g_per100,sugar_g_per100,sat_fat_g_per100,salt_g_per100,value_marks,license,source_url,source_version,imported_at';
+  'id,barcode,name,name_lt_auto,brand,serving_g,basis,package_ml,serving_ml,extra_nutrients,kcal_per100,protein_g_per100,fat_g_per100,carbs_g_per100,fiber_g_per100,sugar_g_per100,sat_fat_g_per100,salt_g_per100,value_marks,license,source_url,source_version,imported_at';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -88,6 +91,7 @@ export function toOffFood(r: OffFoodRow, state: { stale?: boolean; refresh?: str
   return {
     id: r.id,
     name: r.name,
+    nameLtAuto: cleanTranslation(r.name_lt_auto),
     source: 'off',
     basis: r.basis === 'ml' ? 'ml' : 'g',
     sourceVersion: r.source_version,
@@ -175,7 +179,7 @@ function foodFromAnswer(v: unknown, stale: boolean, refresh: string | null): Off
   const p = v.per100;
   return toOffFood(
     {
-      id, barcode, name, brand: text(v.brand, 200), serving_g: v.serving_g as number | null, basis: typeof v.basis === 'string' ? v.basis : null, package_ml: v.package_ml as number | null, serving_ml: v.serving_ml as number | null,
+      id, barcode, name, name_lt_auto: cleanTranslation(v.name_lt_auto), brand: text(v.brand, 200), serving_g: v.serving_g as number | null, basis: typeof v.basis === 'string' ? v.basis : null, package_ml: v.package_ml as number | null, serving_ml: v.serving_ml as number | null,
       extra_nutrients: typeof v.alcohol_g === 'number' ? { alcohol_g: v.alcohol_g } : null,
       kcal_per100: p.kcal as number | null, protein_g_per100: p.protein as number | null, fat_g_per100: p.fat as number | null, carbs_g_per100: p.carbs as number | null,
       fiber_g_per100: p.fiber as number | null, sugar_g_per100: p.sugar as number | null, sat_fat_g_per100: p.satFat as number | null, salt_g_per100: p.salt as number | null,

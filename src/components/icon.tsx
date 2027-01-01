@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { useTokens } from '@/theme/theme-override';
 import { STROKE } from '@/theme/shapes';
 
+import Languages from 'lucide-react-native/icons/languages';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import Plus from 'lucide-react-native/icons/plus';
 import Camera from 'lucide-react-native/icons/camera';
@@ -97,6 +98,7 @@ const ICONS = {
   minusas: Minus,
   biblioteka: Library,
   pasaulis: Globe,
+  vertimas: Languages,
   pasiulymas: Sparkles,
   pavyzdys: FlaskConical,
   ispejimas: TriangleAlert,
