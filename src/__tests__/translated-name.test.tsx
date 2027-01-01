@@ -26,7 +26,7 @@ describe('displayName', () => {
     expect(displayName(' Žuvis ', 'žuvis')).toEqual({ title: ' Žuvis ', original: null });
   });
   it('a real translation: the translation is the title, the name is the original; spaces trimmed', () => {
-    expect(displayName('Whole milk', '  Pasterizuotas pienas ')).toEqual({ title: 'Pasterizuotas pienas', original: 'Whole milk' });
+    expect(displayName('Whole milk', '  Nenugriebtas UHT pienas, 3,5 % riebumo ')).toEqual({ title: 'Nenugriebtas UHT pienas, 3,5 % riebumo', original: 'Whole milk' });
   });
   it('cleanTranslation keeps only a non-blank string', () => {
     expect(cleanTranslation(' a ')).toBe('a');
@@ -60,11 +60,11 @@ describe('the field is read tolerantly', () => {
 describe('list row', () => {
   beforeEach(() => resetTestWorld());
   it('translated: the translation, the tag (icon + words), the original, and one label with both', async () => {
-    await render(<ReferenceFoodRow food={toOffFood(row({ name_lt_auto: 'Pasterizuotas pienas' }))} onOpen={() => undefined} />);
-    expect(screen.getByText('Pasterizuotas pienas')).toBeTruthy();
+    await render(<ReferenceFoodRow food={toOffFood(row({ name_lt_auto: 'Nenugriebtas UHT pienas, 3,5 % riebumo' }))} onOpen={() => undefined} />);
+    expect(screen.getByText('Nenugriebtas UHT pienas, 3,5 % riebumo')).toBeTruthy();
     expect(screen.getByText(lt.off.translatedTag)).toBeTruthy();
     expect(screen.getByText(lt.off.originalLine('Whole milk 3.5% fat UHT'))).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Pasterizuotas pienas, išversta automatiškai, originalas Whole milk 3.5% fat UHT' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Nenugriebtas UHT pienas, 3,5 % riebumo, išversta automatiškai, originalas Whole milk 3.5% fat UHT' })).toBeTruthy();
   });
   it.each([['equal', 'whole milk 3.5% fat uht'], ['null', null], ['missing', undefined]])('not translated (%s): no tag, no original line', async (_n, v) => {
     await render(<ReferenceFoodRow food={toOffFood(row({ name_lt_auto: v as string | null }))} onOpen={() => undefined} />);

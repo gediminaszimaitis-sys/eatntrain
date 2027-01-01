@@ -13,7 +13,7 @@ test.use({ baseURL: 'http://localhost:8082' });
 const CODE = '5901234123457';
 const id = (n: number) => `cccccccc-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const offRow = (over: Record<string, unknown> = {}) => ({
-  id: id(1), barcode: CODE, name: 'Whole milk 3.5% fat UHT', name_lt_auto: 'Pasterizuotas pienas', brand: 'Farmer', serving_g: null, basis: 'ml', package_ml: 1000, serving_ml: 250, kcal_per100: '64', protein_g_per100: '3.3', fat_g_per100: '3.5',
+  id: id(1), barcode: CODE, name: 'Whole milk 3.5% fat UHT', name_lt_auto: 'Nenugriebtas UHT pienas, 3,5 % riebumo', brand: 'Farmer', serving_g: null, basis: 'ml', package_ml: 1000, serving_ml: 250, kcal_per100: '64', protein_g_per100: '3.3', fat_g_per100: '3.5',
   carbs_g_per100: '4.8', fiber_g_per100: null, sugar_g_per100: '4.8', sat_fat_g_per100: '2.3', salt_g_per100: '0.1', value_marks: {}, license: 'ODbL 1.0',
   source_url: `https://world.openfoodfacts.org/product/${CODE}`, source_version: 'api 3.6; product 1004', imported_at: '2026-12-10T08:00:00Z', ...over,
 });
@@ -58,7 +58,7 @@ for (const scheme of ['light', 'dark'] as const) {
         l.reply = { status: 200, body: foundBody(row) };
       });
       await scanCode(page);
-      await expect(page.getByRole('heading', { level: 1, name: /^Pasterizuotas pienas, išversta automatiškai, originalas Whole milk 3.5% fat UHT$/ })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: /^Nenugriebtas UHT pienas, 3,5 % riebumo, išversta automatiškai, originalas Whole milk 3.5% fat UHT$/ })).toBeVisible();
       await expect(page.getByText(lt.off.translatedTag)).toBeVisible();
       await expect(page.getByText(lt.off.originalLine('Whole milk 3.5% fat UHT'), { exact: true })).toBeVisible();
       await expect(page.getByTestId('off-translated-note')).toContainText('Whole milk 3.5% fat UHT');
@@ -68,7 +68,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('opened by id (read from the table): the same', async ({ page }) => {
       await start(page, `/produktas/${id(1)}`, (d) => { d.offFoods.push(offRow()); });
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pasterizuotas pienas');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nenugriebtas UHT pienas, 3,5 % riebumo');
       await expect(page.getByText(lt.off.translatedTag)).toBeVisible();
       await expect(page.getByText(lt.off.originalLine('Whole milk 3.5% fat UHT'), { exact: true })).toBeVisible();
     });
