@@ -162,13 +162,13 @@ describe('product page: Open Food Facts', () => {
     expect(screen.queryByText(lt.status.verified)).toBeNull();
   });
   it('a translated name: the page title is the translation, with the mark, the original and a note in the source card; the label flow gets the shown name', async () => {
-    await openProduct(food({ name: 'Whole milk 3.5% fat UHT', name_lt_auto: 'Pasterizuotas pienas' }), { valgis: 'pietus' });
-    expect(screen.getByRole('heading', { name: 'Pasterizuotas pienas, išversta automatiškai, originalas Whole milk 3.5% fat UHT' })).toBeTruthy();
+    await openProduct(food({ name: 'Whole milk 3.5% fat UHT', name_lt_auto: 'Nenugriebtas UHT pienas, 3,5 % riebumo' }), { valgis: 'pietus' });
+    expect(screen.getByRole('heading', { name: 'Nenugriebtas UHT pienas, 3,5 % riebumo, išversta automatiškai, originalas Whole milk 3.5% fat UHT' })).toBeTruthy();
     expect(screen.getByText(lt.off.translatedTag)).toBeTruthy();
     expect(screen.getByText(lt.off.originalLine('Whole milk 3.5% fat UHT'))).toBeTruthy();
     expect(screen.getByTestId('off-translated-note')).toBeTruthy();
     await press(lt.off.wrongButton);
-    expect((router.push as jest.Mock).mock.calls[0][0].params.vardas).toBe('Pasterizuotas pienas');
+    expect((router.push as jest.Mock).mock.calls[0][0].params.vardas).toBe('Nenugriebtas UHT pienas, 3,5 % riebumo');
   });
   it.each([['equal to the name', 'makaronai barilla'], ['empty', null], ['blank', '  '], ['missing', undefined]])('name_lt_auto %s: no mark, no original, the name as it is', async (_n, v) => {
     await openProduct(food({ name_lt_auto: v as string | null }));

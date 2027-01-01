@@ -45,7 +45,7 @@ function setup(opts: { reserve?: Reserve | (() => Promise<Reserve>); answer?: un
       spy.call.push(i);
       if (opts.answer instanceof Error) throw opts.answer;
       const tokens = opts.tokens ?? { input: 200, output: 20 };
-      return { raw: opts.answer ?? 'Pilnas pienas', tokens, costUsd: costUsd('claude-haiku-5-5', tokens) } as Translated;
+      return { raw: opts.answer ?? 'Nenugriebtas pienas', tokens, costUsd: costUsd('claude-haiku-5-5', tokens) } as Translated;
     },
     saveName: async (id, n, at) => { spy.saveName.push({ id, n, at }); if (opts.saveNameFails) throw new Error('db'); },
   };
@@ -75,12 +75,12 @@ describe('a fresh product from Open Food Facts', () => {
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ status: 'found', from: 'off', stale: false });
     expect(r.body.food.name).toBe('Whole milk');
-    expect(r.body.food.name_lt_auto).toBe('Pilnas pienas');
+    expect(r.body.food.name_lt_auto).toBe('Nenugriebtas pienas');
     expect(spy.call).toEqual([{ name: 'Whole milk', brand: 'Barilla' }]);
     expect(spy.reserve[0].p).toEqual({ dayLimit: 20, monthLimit: 300, model: 'claude-haiku-5-5' });
     expect(spy.saveName).toHaveLength(1);
-    expect(spy.saveName[0]).toMatchObject({ id: 'f0000000-0000-4000-8000-0000000000aa', n: 'Pilnas pienas', at: new Date(NOW).toISOString() });
-    expect(spy.finish[0].p.response).toEqual({ name_lt: 'Pilnas pienas' });
+    expect(spy.saveName[0]).toMatchObject({ id: 'f0000000-0000-4000-8000-0000000000aa', n: 'Nenugriebtas pienas', at: new Date(NOW).toISOString() });
+    expect(spy.finish[0].p.response).toEqual({ name_lt: 'Nenugriebtas pienas' });
     expect(spy.finish[0].p.costUsd).toBe(0.00003);
     expect(spy.fail).toEqual([]);
     expect(spy.saved[0].name).toBe('Whole milk');
@@ -103,10 +103,10 @@ describe('a fresh product from Open Food Facts', () => {
     expect(spy.logs[0]).toMatchObject({ translate: 'unchanged' });
   });
   it('a refreshed product keeps its translation while the original name is the same, drops it when the name changed', async () => {
-    const old = stored({ imported_at: new Date(NOW - 40 * 86_400_000).toISOString(), name: 'Whole milk', name_lt_auto: 'Pilnas pienas', name_lt_auto_at: 'x' });
+    const old = stored({ imported_at: new Date(NOW - 40 * 86_400_000).toISOString(), name: 'Whole milk', name_lt_auto: 'Nenugriebtas pienas', name_lt_auto_at: 'x' });
     const same = setup({ row: old });
     await ask(same.deps);
-    expect(same.spy.saved[0].name_lt_auto).toBe('Pilnas pienas');
+    expect(same.spy.saved[0].name_lt_auto).toBe('Nenugriebtas pienas');
     expect(same.spy.call).toEqual([]);
     const changed = setup({ row: { ...old, name: 'Old name' } });
     await ask(changed.deps);
@@ -124,9 +124,9 @@ describe('a fresh product from Open Food Facts', () => {
 
 describe('a stored product', () => {
   it('with name_lt_auto set: no attempt', async () => {
-    const { deps, spy } = setup({ row: stored({ name_lt_auto: 'Pilnas pienas', name_lt_auto_at: 'x' }) });
+    const { deps, spy } = setup({ row: stored({ name_lt_auto: 'Nenugriebtas pienas', name_lt_auto_at: 'x' }) });
     const r = await ask(deps);
-    expect(r.body.food.name_lt_auto).toBe('Pilnas pienas');
+    expect(r.body.food.name_lt_auto).toBe('Nenugriebtas pienas');
     expect(spy.reserve).toEqual([]);
     expect(spy.call).toEqual([]);
     expect(spy.logs[0]).toMatchObject({ translate: 'skipped_already' });
@@ -135,7 +135,7 @@ describe('a stored product', () => {
     const { deps, spy } = setup({ row: stored() });
     const r = await ask(deps);
     expect(r.body).toMatchObject({ status: 'found', from: 'cache' });
-    expect(r.body.food.name_lt_auto).toBe('Pilnas pienas');
+    expect(r.body.food.name_lt_auto).toBe('Nenugriebtas pienas');
     expect(spy.call).toHaveLength(1);
     expect(spy.saveName).toHaveLength(1);
   });
@@ -143,7 +143,7 @@ describe('a stored product', () => {
     const { deps, spy } = setup({ row: stored({ imported_at: new Date(NOW - 40 * 86_400_000).toISOString() }), off: { kind: 'unavailable', reason: 'timeout', httpStatus: null } as OffFetch });
     const r = await ask(deps);
     expect(r.body).toMatchObject({ status: 'found', stale: true });
-    expect(r.body.food.name_lt_auto).toBe('Pilnas pienas');
+    expect(r.body.food.name_lt_auto).toBe('Nenugriebtas pienas');
     expect(spy.call).toHaveLength(1);
   });
   it('a drink for an app that does not know ml is not translated (it only gets names)', async () => {
@@ -209,9 +209,9 @@ describe('every problem serves the original and stores nothing', () => {
     }
   });
   it('a translation that was already made today (done) is used again without a new AI call', async () => {
-    const { deps, spy } = setup({ reserve: { state: 'done', response: { name_lt: 'Pilnas pienas' } } });
+    const { deps, spy } = setup({ reserve: { state: 'done', response: { name_lt: 'Nenugriebtas pienas' } } });
     const r = await ask(deps);
-    expect(r.body.food.name_lt_auto).toBe('Pilnas pienas');
+    expect(r.body.food.name_lt_auto).toBe('Nenugriebtas pienas');
     expect(spy.call).toEqual([]);
     expect(spy.finish).toEqual([]);
     expect(spy.saveName).toHaveLength(1);
