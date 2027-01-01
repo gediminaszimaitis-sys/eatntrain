@@ -18,6 +18,18 @@ export type Config = {
   maxReplyBytes: number;
   /** Largest request body, in bytes (it only holds a code). */
   maxBodyBytes: number;
+  /** Name translation (Anthropic). True when ANTHROPIC_API_KEY is set; without it no name is translated, silently. */
+  hasKey: boolean;
+  /** Translations one person may have a day (own limit, apart from the photo limit; the money is in the shared monthly sum). */
+  translateDayLimit: number;
+  /** Translations one person may have in a month (AI_TRANSLATE_MONTH_LIMIT). */
+  translateMonthLimit: number;
+  /** The translation is not waited for longer than this, so scanning is not slowed. */
+  translateTimeoutMs: number;
+  /** The model that translates (fixed: the cheapest, see cost.ts). */
+  translateModel: string;
+  /** How long ai_usage keeps the saved answer of a translation (hours). */
+  translateKeepHours: number;
 };
 
 export const DEFAULT_ORIGIN = 'https://eatntrain.ntx-crm.workers.dev';
@@ -49,6 +61,12 @@ export function readConfig(env: (name: string) => string | undefined): Config {
     timeoutMs: 8000,
     maxReplyBytes: 300_000,
     maxBodyBytes: 2_000,
+    hasKey: !!env('ANTHROPIC_API_KEY')?.trim(),
+    translateDayLimit: 20,
+    translateMonthLimit: int(env('AI_TRANSLATE_MONTH_LIMIT'), 300, 1, 5000),
+    translateTimeoutMs: 4000,
+    translateModel: 'claude-haiku-5-5',
+    translateKeepHours: 30,
   };
 }
 

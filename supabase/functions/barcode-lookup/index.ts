@@ -6,7 +6,9 @@ import { createClient } from '@supabase/supabase-js';
 import { readConfig } from './config.ts';
 import { handle, type Deps, type OffFoodRow, type OffFoodWrite, type SlotAnswer } from './handler.ts';
 import { readKeys } from './keys.ts';
+import { makeTranslateCall } from './anthropic.ts';
 import { fetchOff } from './off-client.ts';
+import type { TranslateDeps } from './translate-flow.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve(handler: (req: Request) => Promise<Response> | Response): void };
 
@@ -16,7 +18,33 @@ const url = env('SUPABASE_URL') ?? '';
 const { serviceKey, publicKey: anonKey } = readKeys(env);
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-const COLUMNS = 'id, barcode, name, brand, serving_g, basis, package_ml, serving_ml, extra_nutrients, kcal_per100, protein_g_per100, fat_g_per100, carbs_g_per100, fiber_g_per100, sugar_g_per100, sat_fat_g_per100, salt_g_per100, value_marks, license, source_url, source_version, imported_at';
+const COLUMNS = 'id, barcode, name, brand, serving_g, basis, package_ml, serving_ml, extra_nutrients, kcal_per100, protein_g_per100, fat_g_per100, carbs_g_per100, fiber_g_per100, sugar_g_per100, sat_fat_g_per100, salt_g_per100, value_marks, license, source_url, source_version, imported_at, name_lt_auto, name_lt_auto_at';
+
+const rpc = async (fn: string, args: Record<string, unknown>) => {
+  const { data, error } = await admin.rpc(fn, args);
+  if (error) throw new Error(`rpc ${fn} failed`);
+  return data;
+};
+
+// Name translation (Anthropic). Without ANTHROPIC_API_KEY it is left out and names are served as they are.
+const translate: TranslateDeps | undefined = config.hasKey
+  ? {
+      reserve: async (userId, requestId, p) =>
+        (await rpc('ai_reserve', { p_user: userId, p_request_id: requestId, p_day_limit: p.dayLimit, p_month_limit: p.monthLimit, p_model: p.model, p_kind: 'translate' })) as never,
+      finish: async (userId, requestId, p) => {
+        await rpc('ai_finish', { p_user: userId, p_request_id: requestId, p_input_tokens: p.tokens.input, p_output_tokens: p.tokens.output, p_cost_usd: p.costUsd, p_response: p.response, p_keep_hours: p.keepHours });
+      },
+      fail: async (userId, requestId, p) => {
+        await rpc('ai_fail', { p_user: userId, p_request_id: requestId, p_error_kind: p.kind, p_input_tokens: p.tokens ? p.tokens.input : null, p_output_tokens: p.tokens ? p.tokens.output : null, p_cost_usd: p.costUsd });
+      },
+      call: makeTranslateCall(config, env('ANTHROPIC_API_KEY')!.trim()),
+      saveName: async (id, nameLt, atIso) => {
+        // only these two columns; the original name and the values are never touched
+        const { error } = await admin.from('off_foods').update({ name_lt_auto: nameLt, name_lt_auto_at: atIso }).eq('id', id);
+        if (error) throw new Error('save name');
+      },
+    }
+  : undefined;
 
 const deps: Deps = {
   config,
@@ -48,6 +76,7 @@ const deps: Deps = {
   fetchOff: (code) => fetchOff(code, config, (u, init) => fetch(u, init)),
   now: () => Date.now(),
   newBatch: () => crypto.randomUUID(),
+  translate,
   log: (e) => console.log(JSON.stringify({ fn: 'barcode-lookup', ...e })),
 };
 

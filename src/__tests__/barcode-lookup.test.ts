@@ -19,7 +19,7 @@ const stored = (over: Partial<OffFoodRow> = {}): OffFoodRow => ({
   id: 'f0000000-0000-4000-8000-000000000009', barcode: CODE, name: 'Seno', brand: null, serving_g: null, basis: 'g', package_ml: null, serving_ml: null, extra_nutrients: {},
   kcal_per100: 350, protein_g_per100: 12, fat_g_per100: 2, carbs_g_per100: 70, fiber_g_per100: null, sugar_g_per100: null, sat_fat_g_per100: null, salt_g_per100: null,
   value_marks: {}, license: 'ODbL 1.0', source_url: 'https://world.openfoodfacts.org/product/' + CODE, source_version: 'api 3.6; product 1004',
-  imported_at: new Date(NOW - 5 * 86_400_000).toISOString(), ...over,
+  name_lt_auto: null, name_lt_auto_at: null, imported_at: new Date(NOW - 5 * 86_400_000).toISOString(), ...over,
 });
 
 type Calls = { readStored: string[]; takeSlot: string[]; fetchOff: string[]; saved: OffFoodWrite[]; logs: Record<string, unknown>[] };
