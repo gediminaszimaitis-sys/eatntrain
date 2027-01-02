@@ -1,6 +1,6 @@
 /** @jest-environment node */
 // R2 2d: the AI may name a prepared dish ("dish_name") on the parts of one dish. The server cleans it, drops a dish with a lone part and
-// never lets a hidden fat into a dish. An answer without "dish_name" (an older saved answer) is still accepted.
+// lets a hidden fat carry the dish name only as an optional part. An answer without "dish_name" (an older saved answer) is still accepted.
 import { ANSWER_SCHEMA, TEXT_ANSWER_SCHEMA, validateAnswer, resolveItems } from '../../supabase/functions/photo-log/answer.ts';
 import { buildCatalog } from '../../supabase/functions/photo-log/catalog.ts';
 import { SYSTEM_RULES, TEXT_RULES, REFINE_RULES } from '../../supabase/functions/photo-log/prompt.ts';
@@ -28,9 +28,10 @@ describe('dish_name in the answer', () => {
     expect(r.items.map((i) => i.dish)).toEqual([null, null]);
   });
 
-  it('a hidden fat is never a part of a dish', () => {
+  it('a hidden fat may carry the name of a dish that stands on its own food parts (it stays optional)', () => {
     const r = validateAnswer({ items: [item({ dish_name: 'Troškinys' }), item({ name: 'Morka', dish_name: 'Troškinys' }), item({ name: 'Aliejus', kind: 'hidden_fat', dish_name: 'Troškinys' })] })!;
-    expect(r.items.map((i) => i.dish)).toEqual(['Troškinys', 'Troškinys', null]);
+    expect(r.items.map((i) => i.dish)).toEqual(['Troškinys', 'Troškinys', 'Troškinys']);
+    expect(resolveItems(r.items, catalog).map((i) => i.include_by_default)).toEqual([true, true, false]);
   });
 
   it('an empty, blank or non-text dish name is no dish; a long one is cut', () => {

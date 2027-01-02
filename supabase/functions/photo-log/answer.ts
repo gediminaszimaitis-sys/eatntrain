@@ -14,8 +14,10 @@ export const DISH_NAME_MAX = 60;
 export const ANSWER_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['items'],
+  required: ['items', 'summary'],
   properties: {
+    // ONE short Lithuanian sentence: what the AI assumed was eaten and how much (no nutrition values); null when there is no food. Its length and content are checked in code (validateSummary), not in the schema.
+    summary: { type: ['string', 'null'] },
     items: {
       type: 'array',
       items: {
@@ -52,6 +54,7 @@ export const ANSWER_SCHEMA = {
 export const TEXT_ANSWER_SCHEMA = {
   ...ANSWER_SCHEMA,
   properties: {
+    summary: ANSWER_SCHEMA.properties.summary,
     items: {
       ...ANSWER_SCHEMA.properties.items,
       items: {
@@ -112,8 +115,9 @@ export function validateAnswer(raw: unknown, text?: { today: string }): { items:
         estimate = { kcal: round1(kcal), protein: round1(p), fat: round1(f), carbs: round1(c) };
       }
     }
-    // a hidden fat is never a part of a dish (it is only a guess and is not counted unless the person adds it)
-    const dish = kind === 'food' && typeof it.dish_name === 'string' ? clean(it.dish_name, DISH_NAME_MAX) || null : null;
+    // A hidden fat may carry the dish name of its plate: it is then an optional part (include_by_default false), never counted until the person adds it.
+    // lonelyDishesOut keeps the name only when at least two FOOD parts share it.
+    const dish = typeof it.dish_name === 'string' ? clean(it.dish_name, DISH_NAME_MAX) || null : null;
     items.push({
       name, dish, prepared, kind, grams: round1(grams), catalogNumber: cn !== null && Number.isInteger(cn) ? cn : null, alternatives: alts, estimate,
       ...(text ? { day: validateDay(it.day, text.today), meal: validateMeal(it.meal) } : {}),
@@ -125,17 +129,42 @@ export function validateAnswer(raw: unknown, text?: { today: string }): { items:
 
 const dishKey = (it: RawItem, text: boolean): string => `${it.dish!.toLowerCase()}|${text ? `${it.day ?? '-'}|${it.meal ?? '-'}` : ''}`;
 
-/** A dish needs at least two parts that are logged together (for a text: the same day and meal); a lone part is a separate food. */
+/**
+ * A dish needs at least two FOOD parts that are logged together (for a text: the same day and meal); a lone food is a separate food.
+ * A hidden fat never counts toward the two: it joins a dish only when the dish stands without it, and it stays optional (not included by default).
+ */
 function lonelyDishesOut(items: RawItem[], text: boolean): RawItem[] {
   const count = new Map<string, number>();
-  const first = new Map<string, string>(); // every part gets the name of the first part (the same text on the whole dish)
+  const first = new Map<string, string>(); // every part gets the name of the first food part (the same text on the whole dish)
   for (const it of items) {
-    if (!it.dish) continue;
+    if (!it.dish || it.kind !== 'food') continue;
     const k = dishKey(it, text);
     count.set(k, (count.get(k) ?? 0) + 1);
     if (!first.has(k)) first.set(k, it.dish);
   }
-  return items.map((it) => (it.dish ? ((count.get(dishKey(it, text)) ?? 0) < 2 ? { ...it, dish: null } : { ...it, dish: first.get(dishKey(it, text))! }) : it));
+  return items.map((it) => {
+    if (!it.dish) return it;
+    const k = dishKey(it, text);
+    return (count.get(k) ?? 0) < 2 ? { ...it, dish: null } : { ...it, dish: first.get(k)! };
+  });
+}
+
+/** Words that mean a nutrition value. A summary that puts a number next to one of them is refused: the AI must not state nutrition values. */
+const NUTRITION_WORD = '(?:kcal|kj|kalori|baltym|riebal|angliavandeni|cukr)';
+const NUTRITION_CLAIM = new RegExp(`\\d[^.!?\\n]{0,10}?\\b${NUTRITION_WORD}|\\b${NUTRITION_WORD}[^.!?\\n]{0,10}?\\d`, 'i');
+export const SUMMARY_MAX = 200;
+export type SummaryState = 'present' | 'missing' | 'invalid';
+
+/**
+ * The one-sentence summary the AI gives: cleaned (control characters and angle brackets gone, blanks collapsed), 1 to 200 characters,
+ * and without a nutrition value. Anything else is null (never an error): 'missing' = no field / null, 'invalid' = refused.
+ */
+export function validateSummary(v: unknown): { summary: string | null; state: SummaryState } {
+  if (v === undefined || v === null) return { summary: null, state: 'missing' };
+  if (typeof v !== 'string' || v.length > SUMMARY_MAX * 4) return { summary: null, state: 'invalid' };
+  const text = clean(v, SUMMARY_MAX * 4);
+  if (text.length < 1 || text.length > SUMMARY_MAX || NUTRITION_CLAIM.test(text)) return { summary: null, state: 'invalid' };
+  return { summary: text, state: 'present' };
 }
 
 /** 'reference' = a USDA food (log_meal reference_food_id), 'own' = the person's own food (log_meal food_id). */
