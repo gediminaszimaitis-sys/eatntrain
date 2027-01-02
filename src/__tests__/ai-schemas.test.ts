@@ -69,7 +69,7 @@ describe('the schemas sent to the AI follow the rules of structured outputs', ()
 
   it('union counts (a request sends one schema)', () => {
     const counts = Object.fromEntries(Object.entries(AI_SCHEMAS).map(([n, s]) => [n, checkSchema(s).unions]));
-    expect(counts).toEqual({ answer: 3, text_answer: 5, label: 0 });
+    expect(counts).toEqual({ answer: 4, text_answer: 6, label: 0 });
   });
 
   it('the meal of a text is a nullable enum written as anyOf (not a type list with enum)', () => {

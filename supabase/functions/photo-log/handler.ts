@@ -1,7 +1,7 @@
 // The whole request, with every outside thing (sign-in check, database, AI) passed in, so it can be tested
 // without any of them. Order: origin -> method -> size -> sign-in -> body -> key -> place in the limit -> AI -> answer.
 import { buildCatalog, type CatalogFood } from './catalog.ts';
-import { resolveItems, validateAnswer, type ResolvedItem } from './answer.ts';
+import { resolveItems, validateAnswer, validateSummary, type ResolvedItem } from './answer.ts';
 import { costUsd, type Tokens } from './cost.ts';
 import { validateLabel, type LabelResult } from './label.ts';
 import { cleanText, dateHints, vilniusToday, type Meal } from './text.ts';
@@ -44,9 +44,10 @@ export type Deps = {
 
 /** A correction of an answer that was already shown ("Patikslinti"): the cleaned correction and the checked previous lines. */
 export type Refine = { correction: string; previous: PreviousItem[] };
-export type PhotoResponse = { request_id: string; model: string; items: ResolvedItem[]; dropped: number };
+/** summary: one short Lithuanian sentence about what the AI assumed was eaten (no nutrition values); null when there is none or it was refused. An older app ignores it. */
+export type PhotoResponse = { request_id: string; model: string; items: ResolvedItem[]; dropped: number; summary: string | null };
 /** The answer for a text: `today` is the day the dates were worked out from (the app shows it, so a different clock is visible). */
-export type TextResponse = { request_id: string; model: string; mode: 'text'; today: string; items: ResolvedItem[]; dropped: number };
+export type TextResponse = { request_id: string; model: string; mode: 'text'; today: string; items: ResolvedItem[]; dropped: number; summary: string | null };
 export type { Meal };
 export type LabelResponse = { request_id: string; model: string; mode: 'label'; label: LabelResult; dropped: number };
 
@@ -283,8 +284,16 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     return reply(502, { error: 'bad_answer' }, 'ai_bad_answer');
   }
   const items = resolveItems(checked.items, catalog);
+  // one sentence for the meal; without any food there is nothing to say
+  const said = validateSummary((result.raw as Record<string, unknown>).summary);
+  const summary = items.length === 0 ? null : said.summary;
+  const summaryState = items.length === 0 && said.state === 'present' ? 'missing' : said.state;
   const response: PhotoResponse | TextResponse = isText
-    ? { request_id: requestId, model: cfg.model, mode: 'text', today, items, dropped: checked.dropped }
-    : { request_id: requestId, model: cfg.model, items, dropped: checked.dropped };
-  return saveAndReply(response as unknown as Record<string, unknown>, result.tokens, { items: items.length });
+    ? { request_id: requestId, model: cfg.model, mode: 'text', today, items, dropped: checked.dropped, summary }
+    : { request_id: requestId, model: cfg.model, items, dropped: checked.dropped, summary };
+  // counters only: never a food, a dish name or the summary text
+  const dishes = new Set(items.filter((i) => i.dish).map((i) => i.dish!.toLowerCase()));
+  return saveAndReply(response as unknown as Record<string, unknown>, result.tokens, {
+    items: items.length, dish_groups: dishes.size, dish_parts: items.filter((i) => i.dish).length, summary: summaryState,
+  });
 }
